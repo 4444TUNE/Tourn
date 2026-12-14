@@ -1,0 +1,1380 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: Does building your rig in the shed, then feeling it get through sand and a creek where the stock setup failed, make you want to keep building and touring? -->
+<!-- Date: 2026-12-14 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Tour'n Aus</title>
+<meta name="claude:search" content="A 3D Australian 4WD touring game in the browser: drive an old fictional wagon from a red-dirt roadhouse to a hidden beach camp on the Western Australian coast. Air the tyres down, lock in 4WD low, winch out of soft sand, cross a creek and swap in a diesel engine in the roadhouse workshop. Dark glass dashboard with an ochre accent over golden morning light and red pindan dust. An off-road driving and overlanding simulator.">
+<style>
+  :root { --ochre: #d9902f; --ochre2: #f0b25a; --glass: rgba(14, 16, 19, 0.72); --line: rgba(255, 255, 255, 0.12); --txt: #f2ede4; --dim: #b9b2a6; --bad: #ff6b4a; --good: #8fd18a; }
+  html, body { margin: 0; height: 100%; background: #0b0c0e; overflow: hidden; color: var(--txt); font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
+  body { font-variant-numeric: tabular-nums; }
+  canvas#game { display: block; position: fixed; inset: 0; width: 100%; height: 100%; }
+  #ui { position: fixed; inset: 0; pointer-events: none; }
+  .panel { background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,0.35); }
+  .hide { display: none !important; }
+  .k { display: inline-block; min-width: 1.4em; padding: 0 0.35em; border: 1px solid rgba(255,255,255,0.35); border-bottom-width: 2px; border-radius: 5px; font-size: 0.85em; text-align: center; color: #fff; background: #2a2a30; margin-right: 0.25em; }
+  .ochre { color: var(--ochre2); }
+  button { pointer-events: auto; font: inherit; color: var(--txt); background: #232328; border: 1px solid rgba(255,255,255,0.18); border-radius: 10px; padding: 0.55em 1em; cursor: pointer; text-align: left; }
+  button:hover, button.sel { border-color: var(--ochre); background: rgba(217,144,47,0.16); }
+  button:disabled { opacity: 0.45; cursor: default; }
+  button.primary { background: #c98326 linear-gradient(180deg, #e39a35, #b8711c); border-color: #f0b25a; color: #1a1209; font-weight: 700; }
+  button.primary .k { color: #1a1209; background: #f0c27a; border-color: rgba(26,18,9,0.5); }
+  /* HUD */
+  #hud { position: absolute; inset: 0; }
+  #notes { position: absolute; left: 18px; top: 16px; padding: 12px 16px; max-width: min(430px, 44vw); }
+  #notes .day { font-size: 15px; color: var(--dim); letter-spacing: 0.04em; }
+  #notes .day b { color: var(--txt); }
+  #notes .goal { font-size: 17px; margin-top: 6px; line-height: 1.35; }
+  #notes .goal::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--ochre); margin-right: 8px; vertical-align: middle; }
+  #gps { position: absolute; right: 18px; top: 16px; width: 200px; height: 200px; padding: 6px; }
+  #gps canvas { width: 200px; height: 200px; border-radius: 10px; display: block; }
+  #gps .n { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); font-weight: 700; font-size: 14px; color: var(--ochre2); text-shadow: 0 1px 3px #000; }
+  #gps .lbl { position: absolute; bottom: 10px; left: 12px; font-size: 14px; color: var(--txt); text-shadow: 0 1px 3px #000; }
+  #cluster { position: absolute; left: 18px; bottom: 16px; width: 430px; height: 176px; }
+  #cluster canvas { position: absolute; left: 0; top: 0; width: 430px; height: 176px; }
+  #cluster .spd { position: absolute; left: 0; top: 54px; width: 176px; text-align: center; font-size: 44px; font-weight: 700; }
+  #cluster .unit { position: absolute; left: 0; top: 104px; width: 176px; text-align: center; font-size: 14px; color: var(--dim); }
+  #cluster .gear { position: absolute; left: 0; top: 130px; width: 176px; text-align: center; font-size: 20px; font-weight: 700; color: var(--ochre2); }
+  #cluster .rows { position: absolute; left: 190px; top: 14px; right: 14px; font-size: 14px; line-height: 21px; }
+  #cluster .rows div { display: flex; justify-content: space-between; }
+  #cluster .rows span:first-child { color: var(--dim); }
+  #msgs { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); width: min(560px, 46vw); display: flex; flex-direction: column; gap: 6px; align-items: center; }
+  #msgs .m { padding: 8px 14px; font-size: 16px; border-radius: 10px; background: var(--glass); border: 1px solid var(--line); transition: opacity 0.4s; }
+  #msgs .m.warn { border-color: var(--bad); color: #ffd2c6; }
+  #msgs .m.radio { border-color: #6fb3c7; }
+  #prompt { position: absolute; left: 50%; bottom: 210px; transform: translateX(-50%); padding: 10px 18px; font-size: 18px; white-space: nowrap; }
+  #keys { position: absolute; right: 18px; bottom: 16px; padding: 10px 14px; font-size: 14px; line-height: 23px; max-width: 360px; }
+  #perf { position: absolute; left: 18px; top: 140px; padding: 8px 12px; font-size: 14px; line-height: 20px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  #tags { position: absolute; inset: 0; }
+  .tag { position: absolute; transform: translate(-50%, -100%); font-size: 14px; padding: 3px 8px; border-radius: 6px; background: rgba(10,12,14,0.7); border: 1px solid rgba(111,179,199,0.7); white-space: nowrap; }
+  /* full screens */
+  .screen { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: auto; }
+  .screen.dim { background: radial-gradient(ellipse at center, rgba(0,0,0,0.35), rgba(0,0,0,0.75)); }
+  #title { justify-content: flex-start; padding-left: 6vw; background: linear-gradient(90deg, rgba(8,9,11,0.88) 0%, rgba(8,9,11,0.55) 42%, rgba(8,9,11,0) 70%); }
+  #title .brand { font-size: clamp(44px, 7vw, 92px); font-weight: 800; letter-spacing: 0.02em; line-height: 0.95; }
+  #title .brand span { color: var(--ochre); }
+  #title .tag2 { margin-top: 10px; font-size: 16px; letter-spacing: 0.28em; color: var(--dim); }
+  #title .menu { margin-top: 30px; display: flex; flex-direction: column; gap: 10px; width: min(380px, 80vw); }
+  #title .menu button { font-size: 17px; padding: 12px 16px; }
+  #title .controls { margin-top: 26px; font-size: 14px; line-height: 24px; color: var(--dim); max-width: 520px; }
+  #title .fine { margin-top: 18px; font-size: 14px; color: #9c958a; max-width: 520px; line-height: 1.45; }
+  .card { padding: 26px 30px; width: min(620px, 90vw); }
+  .card h1 { margin: 0 0 6px; font-size: 32px; }
+  .card h2 { margin: 0 0 14px; font-size: 17px; color: var(--dim); font-weight: 500; }
+  .card .grid { display: grid; grid-template-columns: 1fr auto; gap: 6px 20px; font-size: 16px; margin: 14px 0; }
+  .card .grid span:nth-child(odd) { color: var(--dim); }
+  .card .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  /* workshop */
+  #shop { align-items: stretch; justify-content: flex-end; padding: 16px; box-sizing: border-box; }
+  #shop .side { width: min(560px, 52vw); display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+  #shop .head { padding: 14px 18px; display: flex; justify-content: space-between; align-items: baseline; }
+  #shop .head b { font-size: 21px; }
+  #shop .head span { font-size: 15px; color: var(--dim); }
+  #shop .body { padding: 12px 14px; overflow-y: auto; flex: 1; font-size: 15px; }
+  #shop h3 { margin: 10px 4px 8px; font-size: 14px; letter-spacing: 0.16em; color: var(--ochre2); font-weight: 600; }
+  #shop .item { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 12px; margin-bottom: 6px; width: 100%; box-sizing: border-box; }
+  #shop .item .nm { font-weight: 600; }
+  #shop .item .px { text-align: right; color: var(--ochre2); }
+  #shop .item .fx { grid-column: 1 / 3; font-size: 14px; color: var(--dim); }
+  #shop .sheet { display: grid; grid-template-columns: 1fr auto; gap: 3px 14px; padding: 6px 6px 4px; font-size: 14px; }
+  #shop .sheet span:nth-child(odd) { color: var(--dim); }
+  #shop .warnline { color: #ffc2b2; font-size: 14px; margin: 4px 6px; }
+  #shop .steps { margin: 4px 4px 8px; font-size: 14px; line-height: 22px; }
+  #shop .steps .done { color: var(--good); }
+  #shop .steps .now { color: var(--ochre2); font-weight: 600; }
+  #shop .foot { padding: 10px 14px; display: flex; gap: 10px; justify-content: space-between; align-items: center; font-size: 14px; color: var(--dim); }
+  #weld { position: absolute; left: 3vw; bottom: 4vh; width: min(520px, 40vw); padding: 16px 18px; pointer-events: auto; }
+  #weld canvas { width: 100%; height: 150px; display: block; border-radius: 8px; }
+  #weld .t { font-size: 17px; margin-bottom: 8px; }
+  #weld .s { font-size: 14px; color: var(--dim); margin-top: 8px; }
+  /* map */
+  #map .mapbox { position: relative; padding: 14px; }
+  #map canvas { width: min(78vh, 86vw); height: min(78vh, 86vw); display: block; border-radius: 10px; }
+  #map .legend { position: absolute; left: 26px; bottom: 24px; font-size: 14px; line-height: 21px; background: rgba(10,12,14,0.7); padding: 8px 12px; border-radius: 8px; }
+  /* touch */
+  #touch { position: absolute; inset: 0; }
+  #touch .wheel { position: absolute; left: 4vw; bottom: 5vh; width: 30vmin; height: 30vmin; border-radius: 50%; border: 3.2vmin solid rgba(30,30,32,0.78); box-shadow: inset 0 0 0 2px rgba(255,255,255,0.2), 0 0 0 2px rgba(255,255,255,0.2); pointer-events: auto; }
+  #touch .wheel::before { content: ""; position: absolute; left: 50%; top: 50%; width: 82%; height: 3vmin; background: rgba(30,30,32,0.85); transform: translate(-50%, -50%); border-radius: 2vmin; }
+  #touch .wheel::after { content: ""; position: absolute; left: 50%; top: 50%; width: 3vmin; height: 45%; background: rgba(30,30,32,0.85); transform: translate(-50%, 0); border-radius: 2vmin; }
+  #touch .wheel .mark { position: absolute; left: 50%; top: -3.2vmin; width: 2vmin; height: 3.2vmin; margin-left: -1vmin; background: var(--ochre); border-radius: 1vmin; }
+  #touch .pedal { position: absolute; bottom: 5vh; width: 13vmin; height: 26vmin; border-radius: 3vmin; background: rgba(22,22,24,0.8); border: 2px solid rgba(255,255,255,0.25); pointer-events: auto; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 2vmin; box-sizing: border-box; font-size: 15px; font-weight: 700; }
+  #touch .pedal.on { border-color: var(--ochre); background: rgba(217,144,47,0.3); }
+  #touch .gas { right: 4vw; } #touch .brk { right: calc(4vw + 16vmin); height: 20vmin; }
+  #touch .btns { position: absolute; right: 2vw; top: 250px; display: grid; grid-template-columns: repeat(2, auto); gap: 8px; }
+  #touch .btns button { pointer-events: auto; min-width: 74px; text-align: center; padding: 10px 8px; font-size: 15px; background: rgba(20,20,22,0.75); }
+  #rotate { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 18px; padding: 30px; background: rgba(8,9,11,0.92); pointer-events: auto; }
+  #loading { position: absolute; left: 6vw; bottom: 6vh; font-size: 15px; color: var(--dim); }
+  @media (max-width: 900px), (max-height: 560px) {
+    #notes { max-width: 52vw; padding: 8px 12px; } #notes .goal { font-size: 15px; }
+    #gps { width: 128px; height: 128px; } #gps canvas { width: 128px; height: 128px; }
+    #cluster { transform: scale(0.72); transform-origin: left bottom; }
+    #keys { display: none; } #prompt { bottom: 40vh; font-size: 16px; }
+    #touch .btns { top: 160px; }
+    #shop .side { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="ui">
+  <div id="tags"></div>
+  <div id="hud" class="hide">
+    <div id="notes" class="panel"><div class="day" id="dayline"></div><div class="goal" id="goal"></div></div>
+    <div id="gps" class="panel"><canvas id="gpsc" width="400" height="400"></canvas><div class="n">N</div><div class="lbl" id="gpslbl"></div></div>
+    <div id="msgs"></div>
+    <div id="prompt" class="panel hide"></div>
+    <div id="cluster" class="panel"><canvas id="clc" width="860" height="352"></canvas>
+      <div class="spd" id="spd">0</div><div class="unit">km/h</div><div class="gear" id="gear">1 . 2H</div>
+      <div class="rows" id="rows"></div></div>
+    <div id="keys" class="panel"></div>
+    <div id="perf" class="panel hide"></div>
+  </div>
+  <div id="title" class="screen hide">
+    <div>
+      <div class="brand">TOUR'N <span>AUS</span></div>
+      <div class="tag2">YOUR COUNTRY. YOUR ADVENTURE. YOUR WORLD.</div>
+      <div class="menu" id="titlemenu"></div>
+      <div class="controls" id="titlekeys"></div>
+      <div class="fine">Vertical slice: the Pindan coast, WA. Every vehicle, engine and brand here is fictional and every figure is simulated, not a factory specification. Progress saves in this browser. The shared world needs a server and is not built yet; Dazza is a bot.</div>
+    </div>
+    <div id="loading"></div>
+  </div>
+  <div id="pause" class="screen dim hide"><div class="card panel"><h1>Paused</h1><h2 id="pauseinfo"></h2><div id="pausekeys" style="font-size:15px;line-height:25px"></div><div class="row" id="pausemenu"></div></div></div>
+  <div id="towed" class="screen dim hide"><div class="card panel"><h1 id="towt">Towed</h1><h2 id="towh"></h2><div class="grid" id="towg"></div><div class="row"><button class="primary" id="towgo">Next morning at the roadhouse (Enter)</button></div></div></div>
+  <div id="over" class="screen dim hide"><div class="card panel"><h1>Stranded</h1><h2 id="overh"></h2><div class="grid" id="overg"></div><div class="row"><button class="primary" id="overgo">Start a new trip (R)</button></div></div></div>
+  <div id="results" class="screen dim hide"><div class="card panel"><h1>Camp made</h1><h2 id="resh"></h2><div class="grid" id="resg"></div><div class="row"><button class="primary" id="resgo">Play again (Enter)</button></div></div></div>
+  <div id="map" class="screen dim hide"><div class="mapbox panel"><canvas id="mapc" width="1024" height="1024"></canvas><div class="legend" id="maplegend"></div></div></div>
+  <div id="shop" class="screen hide">
+    <div class="side">
+      <div class="head panel"><b>Roadhouse workshop</b><span id="shopclock"></span></div>
+      <div class="body panel" id="shopbody"></div>
+      <div class="foot panel"><span id="shopmsg">Click a job, or press its number.</span><button id="shopleave">Drive out (Esc)</button></div>
+    </div>
+    <div id="weld" class="panel hide"><div class="t" id="weldt"></div><canvas id="weldc" width="1040" height="300"></canvas><div class="s">Strike when the arc is in the green: <span class="k">Space</span> or tap. A miss is ground out and costs shop time.</div></div>
+  </div>
+  <div id="touch" class="hide">
+    <div class="wheel" id="twheel"><div class="mark"></div></div>
+    <div class="pedal brk" id="tbrk">BRAKE</div>
+    <div class="pedal gas" id="tgas">GO</div>
+    <div class="btns" id="tbtns"></div>
+  </div>
+  <div id="rotate" class="hide">Turn your phone sideways to drive.<br>Menus work either way.</div>
+</div>
+<script src="vendor/three.js"></script>
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script src="assets/packed.js"></script>
+<script src="world.js"></script>
+<script src="vehicle.js"></script>
+<script src="audio.js"></script>
+<script>
+'use strict';
+// Tour'n Aus: the game. Scenes, input (keys, gamepad, touch), camera, HUD, workshop and welding,
+// day clock, money, tows, the convoy bot, on foot, camp, graphics profiles and the perf monitor.
+
+// ---- Built to be checked ----------------------------------------------------------------
+const params = new URLSearchParams(location.search);
+const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value
+const STEP = 1 / 60;            // simulation step in seconds; motion is per second, never per frame
+const W = 1280, H = 720;        // logical size of the 2D layers (the cluster and GPS canvases scale from it)
+const PIXEL = false;
+const FONT = '"Segoe UI", system-ui, sans-serif';
+const TITLE = 'Tour\'n Aus';
+const CONTROLS = [
+  ['W / S or Arrows', 'throttle, brake and reverse'], ['A / D', 'steer'], ['Space', 'handbrake'], ['Q / E', 'shift down / up (manual)'],
+  ['F', '2WD / 4WD'], ['L', 'low range'], ['T', 'air down or up (stopped)'], ['G', 'winch to a tree (hold to reel)'],
+  ['Enter', 'use: fuel, workshop, get out, camp'], ['K', 'call a tow'], ['H', 'headlights'], ['C', 'bonnet view'], ['Drag', 'orbit camera'],
+  ['M', 'map'], ['Esc / P', 'pause'], ['N', 'mute'], ['F3', 'performance'],
+];
+const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
+const CHEAP = params.get('render') === 'cheap'; // a headless shot or check: 3D draws cheap; players never see it
+let seed;
+function rng() { // mulberry32; every gameplay random call reads this, never Math.random
+  seed = (seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const events = []; // window.game.events: anything the game wants a run to see
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+// browser storage may be missing or throw (private mode, a sandboxed frame): the game runs without it
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* not saved */ } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) { /* nothing to clear */ } },
+};
+
+// ---- Graphics profiles --------------------------------------------------------------------
+const PROFILES = {
+  LOW: { view: 620, lod0: 180, lod1: 380, vegDist: 240, vegDensity: 0.32, shadows: false, shadowSize: 0, pr: 1, aa: false, dust: 250 },
+  MEDIUM: { view: 900, lod0: 260, lod1: 560, vegDist: 380, vegDensity: 0.55, shadows: true, shadowSize: 1024, pr: 1.5, aa: false, dust: 450 },
+  HIGH: { view: 1300, lod0: 340, lod1: 760, vegDist: 520, vegDensity: 0.8, shadows: true, shadowSize: 2048, pr: 2, aa: true, dust: 700 },
+  ULTRA: { view: 1800, lod0: 460, lod1: 1000, vegDist: 700, vegDensity: 1, shadows: true, shadowSize: 4096, pr: 3, aa: true, dust: 900 },
+};
+const PROFILE_ORDER = ['LOW', 'MEDIUM', 'HIGH', 'ULTRA'];
+const isTouch = params.get('touch') === '1' || (window.matchMedia && matchMedia('(pointer: coarse)').matches);
+function detectProfile() {
+  const saved = store.get('tournaus.gfx');
+  if (saved && PROFILES[saved]) return saved;
+  if (CHEAP) return 'LOW';
+  if (isTouch || Math.min(innerWidth, innerHeight) < 600) return 'LOW';
+  return (navigator.hardwareConcurrency || 4) >= 8 ? 'HIGH' : 'MEDIUM';
+}
+let profileName = detectProfile(), profile = PROFILES[profileName], autoGfx = !store.get('tournaus.gfx');
+
+// ---- Renderer, scene, sky, sun, sea -----------------------------------------------------------
+const canvas = $('game');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !CHEAP && profile.aa, powerPreference: 'high-performance' });
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.62;
+renderer.shadowMap.enabled = !CHEAP; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene3 = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(62, 16 / 9, 0.2, 3000);
+function fit() { // fills the window at any size and pixel ratio
+  const pr = CHEAP ? 0.5 : Math.min(devicePixelRatio || 1, profile.pr);
+  renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  $('rotate').classList.toggle('hide', !(isTouch && innerHeight > innerWidth && (scene === 'play')));
+}
+addEventListener('resize', () => fit());
+const sky = new THREE.Sky(); sky.scale.setScalar(4000); scene3.add(sky);
+const skyU = sky.material.uniforms;
+skyU.turbidity.value = 6; skyU.rayleigh.value = 1.6; skyU.mieCoefficient.value = 0.006; skyU.mieDirectionalG.value = 0.86;
+const sun = new THREE.DirectionalLight('#ffe2b8', 3.2); scene3.add(sun); scene3.add(sun.target);
+const hemi = new THREE.HemisphereLight('#9cc3e6', '#7a4a30', 0.9); scene3.add(hemi);
+scene3.fog = new THREE.Fog('#d8c7ad', 300, 1200);
+function setShadows() {
+  sun.castShadow = !CHEAP && profile.shadows;
+  if (sun.castShadow) {
+    sun.shadow.mapSize.set(profile.shadowSize, profile.shadowSize);
+    const c = sun.shadow.camera; c.left = -45; c.right = 45; c.top = 45; c.bottom = -45; c.near = 1; c.far = 400; c.updateProjectionMatrix();
+    sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
+    if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+  }
+}
+setShadows();
+// sea: one plane at sea level that follows the camera; the seabed colour shows through as turquoise shallows
+const seaTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  const img = g.createImageData(256, 256); let s = 7;
+  const h = new Float32Array(256 * 256);
+  for (let i = 0; i < h.length; i++) { s = (s * 16807) % 2147483647; h[i] = s / 2147483647; }
+  for (let p = 0; p < 3; p++) for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const i = y * 256 + x; h[i] = (h[i] + h[y * 256 + ((x + 1) & 255)] + h[((y + 1) & 255) * 256 + x]) / 3; }
+  for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
+    const i = y * 256 + x, dx = h[y * 256 + ((x + 1) & 255)] - h[i], dy = h[((y + 1) & 255) * 256 + x] - h[i];
+    img.data[i * 4] = 128 + dx * 900; img.data[i * 4 + 1] = 128 + dy * 900; img.data[i * 4 + 2] = 255; img.data[i * 4 + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(220, 220); t.colorSpace = THREE.NoColorSpace; return t;
+})();
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000), new THREE.MeshStandardMaterial({ color: '#1f8ea0', roughness: 0.12, metalness: 0.15, transparent: true, opacity: 0.74, normalMap: seaTex, normalScale: new THREE.Vector2(0.35, 0.35) }));
+sea.rotation.x = -Math.PI / 2; sea.position.y = 0; sea.renderOrder = 3; scene3.add(sea);
+
+// ---- Assets: ForgeGUI GLBs from assets/packed.js (offline, file:// safe) --------------------------
+const models = {}; let assetsReady = false, assetNote = 'Loading the ForgeGUI models';
+function b64buf(s) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
+function firstMesh(root) { let m = null; root.traverse(o => { if (!m && o.isMesh) m = o; }); return m; }
+/** Bake a ForgeGUI vegetation model to one geometry in metres with its base on y = 0. */
+function vegFromModel(root, height) {
+  const m = firstMesh(root); if (!m) return null;
+  const g = m.geometry.clone(); m.updateWorldMatrix(true, false); g.applyMatrix4(m.matrixWorld);
+  g.computeBoundingBox(); const bb = g.boundingBox, s = height / (bb.max.y - bb.min.y);
+  g.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); g.scale(s, s, s);
+  const mat = m.material.clone(); mat.side = THREE.FrontSide; mat.metalness = 0; mat.metalnessMap = null; mat.roughness = 0.9;
+  return { geo: g, mat };
+}
+function loadAssets() {
+  const data = (window.ASSET_DATA && ASSET_DATA.models) || {};
+  const loader = new THREE.GLTFLoader();
+  const names = Object.keys(data);
+  return Promise.all(names.map(n => new Promise(res => {
+    try { loader.parse(b64buf(data[n]), '', g => { models[n] = g.scene; res(); }, () => res()); } catch (e) { res(); }
+  })));
+}
+/** Background asset loading: once the ForgeGUI models are decoded they replace the code-drawn stand-ins in place. */
+function useModels() {
+  const vegs = [['coastal_gum', 'tree', 7.2], ['spinifex', 'spinifex', 0.75], ['boulder', 'boulder', 1.0]];
+  for (const [file, kind, h] of vegs) if (models[file]) { const v = vegFromModel(models[file], h); if (v) World.useModel(kind, v.geo, v.mat); }
+  addStore();
+  if (models.brumby_body || models.wheel_at) {
+    const old = rig; scene3.remove(old.root); scene3.remove(old.line);
+    rig = Vehicle.buildRig(car, { body: models.brumby_body, wheel: models.wheel_at }, { cheap: CHEAP });
+    scene3.add(rig.root); scene3.add(rig.line);
+    Vehicle.applyBuild(rig); rig.engineOut = old.engineOut; Vehicle.setCutaway(rig, old.cut);
+  }
+  if (models.wheel_at && bot) { // Dazza's ute gets the ForgeGUI wheels too
+    scene3.remove(bot.root); bot.root = Vehicle.buildUte({ wheel: models.wheel_at }); scene3.add(bot.root);
+    bot.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  }
+  if (figs) { figs.items.forEach(it => it.el.remove()); figs = null; } // the lineup is drawn again with the models
+  assetNote = Object.keys(models).length + ' ForgeGUI models loaded'; assetsReady = true;
+}
+
+// ---- Input: keys by position (event.code), OS key repeat ignored ------------------------
+const down = new Set(), hit = new Set();
+const pressed = code => hit.has(code); // true for one step after the key goes down
+addEventListener('keydown', e => {
+  startAudio();
+  if (!e.repeat) { down.add(e.code); hit.add(e.code); }
+  if (e.code === 'Space' || e.code.startsWith('Arrow') || e.code === 'F3' || e.code === 'F1' || e.code === 'Tab') e.preventDefault();
+});
+addEventListener('keyup', e => down.delete(e.code));
+addEventListener('pointerdown', () => startAudio());
+addEventListener('blur', () => down.clear());
+const held = (...codes) => codes.some(c => down.has(c));
+const hitAny = (...codes) => codes.some(c => hit.has(c));
+// gamepad: polled each step into the same sets plus analogue axes
+const pad = { steer: 0, gas: 0, brk: 0, ox: 0, oy: 0, prev: [] };
+const PADMAP = { 0: 'Enter', 1: 'Space', 2: 'KeyG', 3: 'KeyC', 4: 'KeyQ', 5: 'KeyE', 8: 'KeyM', 9: 'Escape', 12: 'KeyF', 13: 'KeyL', 14: 'KeyT', 15: 'KeyH' };
+function pollPad() {
+  const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(p => p && p.connected) : null;
+  if (!gp) { pad.steer = pad.gas = pad.brk = pad.ox = pad.oy = 0; return; }
+  const dz = v => (Math.abs(v) < 0.12 ? 0 : v);
+  pad.steer = -dz(gp.axes[0] || 0); pad.ox = dz(gp.axes[2] || 0); pad.oy = dz(gp.axes[3] || 0);
+  pad.gas = gp.buttons[7] ? gp.buttons[7].value : 0; pad.brk = gp.buttons[6] ? gp.buttons[6].value : 0;
+  for (const b in PADMAP) {
+    const on = gp.buttons[b] && gp.buttons[b].pressed, code = PADMAP[b];
+    if (on && !pad.prev[b]) { hit.add(code); down.add(code); startAudio(); }
+    if (!on && pad.prev[b]) down.delete(code);
+    pad.prev[b] = on;
+  }
+}
+// touch: a steering wheel, two pedals and buttons, multi-touch
+const touch = { steer: 0, gas: 0, brk: 0, on: false, wheelId: null, wx: 0 };
+function setupTouch() {
+  if (touch.on) return; touch.on = true; $('touch').classList.remove('hide');
+  const wheel = $('twheel');
+  wheel.addEventListener('pointerdown', e => { touch.wheelId = e.pointerId; touch.wx = e.clientX; touch.wy = e.clientY; wheel.setPointerCapture(e.pointerId); e.stopPropagation(); });
+  wheel.addEventListener('pointermove', e => {
+    if (e.pointerId !== touch.wheelId) return;
+    const r = wheel.getBoundingClientRect();
+    touch.steer = clamp(-(e.clientX - touch.wx) / (r.width * 0.45), -1, 1); touch.fwd = clamp(-(e.clientY - touch.wy) / (r.width * 0.45), -1, 1);
+    wheel.style.transform = `rotate(${-touch.steer * 110}deg)`;
+  });
+  const endW = e => { if (e.pointerId !== touch.wheelId) return; touch.wheelId = null; touch.steer = 0; touch.fwd = 0; wheel.style.transform = ''; };
+  wheel.addEventListener('pointerup', endW); wheel.addEventListener('pointercancel', endW);
+  for (const [id, key] of [['tgas', 'gas'], ['tbrk', 'brk']]) {
+    const el = $(id);
+    el.addEventListener('pointerdown', e => { touch[key] = 1; el.classList.add('on'); el.setPointerCapture(e.pointerId); e.stopPropagation(); startAudio(); });
+    const off = () => { touch[key] = 0; el.classList.remove('on'); };
+    el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off);
+  }
+  const btns = [['Use', 'Enter'], ['Winch', 'KeyG'], ['Air', 'KeyT'], ['4WD', 'KeyF'], ['Low', 'KeyL'], ['Lights', 'KeyH'], ['Cam', 'KeyC'], ['Map', 'KeyM'], ['Tow', 'KeyK'], ['Pause', 'Escape']];
+  $('tbtns').innerHTML = '';
+  for (const [label, code] of btns) {
+    const b = document.createElement('button'); b.textContent = label;
+    b.addEventListener('pointerdown', e => { hit.add(code); down.add(code); e.stopPropagation(); startAudio(); });
+    b.addEventListener('pointerup', () => down.delete(code)); b.addEventListener('pointercancel', () => down.delete(code));
+    $('tbtns').appendChild(b);
+  }
+  fit();
+}
+addEventListener('pointerdown', e => { if (e.pointerType === 'touch') setupTouch(); }, { capture: true });
+if (isTouch) setTimeout(setupTouch, 0);
+// drag to orbit the camera (mouse, or a touch on open ground)
+const orbit = { yaw: 0, pitch: 0, dragging: false, id: null, x: 0, y: 0, idle: 0 };
+canvas.addEventListener('pointerdown', e => { orbit.dragging = true; orbit.id = e.pointerId; orbit.x = e.clientX; orbit.y = e.clientY; });
+addEventListener('pointermove', e => {
+  if (!orbit.dragging || e.pointerId !== orbit.id) return;
+  orbit.yaw -= (e.clientX - orbit.x) * 0.006; orbit.pitch = clamp(orbit.pitch + (e.clientY - orbit.y) * 0.004, -0.35, 0.9);
+  orbit.x = e.clientX; orbit.y = e.clientY; orbit.idle = 0;
+});
+addEventListener('pointerup', e => { if (e.pointerId === orbit.id) orbit.dragging = false; });
+
+// ---- Audio: started on first input, mute on N ------------------------------------------------
+let audio = null, muted = false;
+function startAudio() {
+  if (!audio) {
+    const ac = window.GAME_AUDIO || new (window.AudioContext || window.webkitAudioContext)(); // a check may inject one
+    const out = ac.createGain(); out.gain.value = muted ? 0 : tune.volume;
+    out.connect(ac.destination); audio = { ac, out };
+    try { Sound.init(ac, out); } catch (e) { /* sound is optional */ }
+  }
+  if (audio.ac.state === 'suspended') audio.ac.resume();
+}
+function setMuted(m) { muted = m; if (audio) audio.out.gain.value = m ? 0 : tune.volume; }
+addEventListener('tune', () => setMuted(muted));
+function tone(freq, dur, type = 'square', vol = 0.3) {
+  if (!audio || muted) return;
+  const t = audio.ac.currentTime, o = audio.ac.createOscillator(), g = audio.ac.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(audio.out); o.start(t); o.stop(t + dur);
+}
+
+// ---- The world ------------------------------------------------------------------------------------
+let worldReady = false, car = null, rig = null, bot = null, person = null;
+const P = World.PLACES;
+const START = { x: 929.5, z: 318, yaw: Math.PI };
+function initWorld() {
+  World.init(scene3, profile);
+  car = Vehicle.create(Vehicle.newBuild(), START.x, START.z, START.yaw);
+  rig = Vehicle.buildRig(car, {}, { cheap: CHEAP }); // code-drawn until the ForgeGUI models arrive
+  scene3.add(rig.root); scene3.add(rig.line);
+  bot = makeBot(); person = makePerson(); scene3.add(person.root); person.root.visible = false;
+  dust.init();
+  worldReady = true;
+}
+function addStore() {
+  // the ForgeGUI building beside the roadhouse: the store and dining room with its verandah
+  if (models.roadhouse_store) {
+    const b = models.roadhouse_store.clone(true); b.scale.setScalar(11); b.rotation.y = Math.PI / 2;
+    const x = P.roadhouse.x + 8, z = P.roadhouse.z + 12; b.position.set(x, World.height(x, z) + 0.26 * 11 - 0.15, z);
+    b.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.material.side = THREE.FrontSide; } });
+    World.root.add(b);
+    for (const dz of [-3.6, 0, 3.6]) extraColliders.push({ x, z: z + dz, r: 3.9, kind: 'building' });
+  }
+}
+
+// ---- Dust, sand and water spray: one pool of soft particles -----------------------------------
+const dust = {
+  n: 0, pts: null, pos: null, col: null, p: [],
+  init() {
+    this.n = PROFILES.ULTRA.dust;
+    const g = new THREE.BufferGeometry();
+    this.pos = new Float32Array(this.n * 3); this.col = new Float32Array(this.n * 3); this.size = new Float32Array(this.n);
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(this.col, 3));
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+    const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,0.55)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.22)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+    const m = new THREE.PointsMaterial({ size: 2.6, map: new THREE.CanvasTexture(c), vertexColors: true, transparent: true, depthWrite: false, sizeAttenuation: true, opacity: 0.75 });
+    this.pts = new THREE.Points(g, m); this.pts.frustumCulled = false; scene3.add(this.pts);
+    for (let i = 0; i < this.n; i++) this.p.push({ x: 0, y: -1e4, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: 1, r: 0, g: 0, b: 0 });
+    this.next = 0;
+  },
+  emit(x, y, z, vx, vy, vz, life, rgb) {
+    const lim = Math.min(this.n, profile.dust); const q = this.p[this.next]; this.next = (this.next + 1) % lim;
+    q.x = x; q.y = y; q.z = z; q.vx = vx; q.vy = vy; q.vz = vz; q.life = q.max = life; q.r = rgb[0]; q.g = rgb[1]; q.b = rgb[2];
+  },
+  step(dt) {
+    for (const q of this.p) {
+      if (q.life <= 0) continue;
+      q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
+      q.vx *= 1 - 1.2 * dt; q.vz *= 1 - 1.2 * dt; q.vy = q.vy * (1 - 1.5 * dt) + 0.25 * dt;
+    }
+  },
+  draw(ox, oz) {
+    for (let i = 0; i < this.n; i++) {
+      const q = this.p[i], k = q.life > 0 ? q.life / q.max : 0;
+      this.pos[i * 3] = q.x - ox; this.pos[i * 3 + 1] = q.life > 0 ? q.y : -1e4; this.pos[i * 3 + 2] = q.z - oz;
+      const f = 1 + 0.3 * (1 - k); // thinning dust lightens but keeps its colour: pindan dust stays red
+      this.col[i * 3] = Math.min(1, q.r * f); this.col[i * 3 + 1] = Math.min(1, q.g * f); this.col[i * 3 + 2] = Math.min(1, q.b * f);
+    }
+    this.pts.geometry.attributes.position.needsUpdate = true; this.pts.geometry.attributes.color.needsUpdate = true;
+  },
+};
+const DUSTCOL = { dirt: [0.74, 0.32, 0.16], gravel: [0.66, 0.56, 0.44], sand: [0.9, 0.84, 0.72], wetsand: [0.72, 0.64, 0.5], grass: [0.6, 0.45, 0.3], rock: [0.55, 0.3, 0.2], mud: [0.35, 0.27, 0.18], water: [0.85, 0.9, 0.9] };
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion();
+function emitWheelDust(dt) {
+  if (!car || car.speed < 1.5 && !car.slipping) return;
+  for (let i = 0; i < 4; i++) {
+    const w = car.wheels[i]; if (!w.ground) continue;
+    const sf = CATALOGUE.surfaces[w.surf] || {};
+    let rate = (sf.dust || 0) * tune.dustRate * Math.min(1, car.speed / 14) * (i >= 2 ? 22 : 10) + (Math.abs(w.slip) > 1 ? 18 : 0) * (sf.soft || w.surf === 'sand' ? 1 : 0.3);
+    if (w.surf === 'water' || car.waterDepth > 0.1) rate = car.speed > 1 ? 30 * Math.min(1, car.speed / 4) : 0;
+    let n = rate * dt; while (n > 0) {
+      if (n < 1 && rng() > n) break; n -= 1;
+      _v.copy(car.d.wheels[i].mount).applyQuaternion(car.quat).add(car.pos);
+      const col = DUSTCOL[w.surf] || DUSTCOL.dirt;
+      const sp = car.waterDepth > 0.1 ? 2.5 : 0.8;
+      dust.emit(_v.x, _v.y - car.d.v.susRest - 0.1, _v.z, -car.vel.x * 0.25 + (rng() - 0.5) * sp, 0.6 + rng() * (car.waterDepth > 0.1 ? 2.5 : 1), -car.vel.z * 0.25 + (rng() - 0.5) * sp, 1.4 + rng() * 1.6, col);
+    }
+  }
+}
+
+// ---- The convoy bot: Dazza's ute, named as a bot, drives the route ahead of you -------------------
+const ROUTE = (() => { // gravel then track, as one polyline with distance along it
+  const xs = [], zs = [], al = []; let acc = 0;
+  for (const id of ['gravel', 'track']) { const r = World.ROAD[id]; for (let i = 0; i < r.x.length; i++) { if (xs.length) acc += Math.hypot(r.x[i] - xs[xs.length - 1], r.z[i] - zs[zs.length - 1]); xs.push(r.x[i]); zs.push(r.z[i]); al.push(acc); } }
+  return { xs, zs, al, len: acc };
+})();
+function routeAt(s, out) {
+  s = clamp(s, 0, ROUTE.len); let lo = 0, hi = ROUTE.al.length - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ROUTE.al[m] > s) hi = m; else lo = m; }
+  const t = (s - ROUTE.al[lo]) / Math.max(1e-6, ROUTE.al[hi] - ROUTE.al[lo]);
+  out.x = lerp(ROUTE.xs[lo], ROUTE.xs[hi], t); out.z = lerp(ROUTE.zs[lo], ROUTE.zs[hi], t); out.dx = ROUTE.xs[hi] - ROUTE.xs[lo]; out.dz = ROUTE.zs[hi] - ROUTE.zs[lo];
+  return out;
+}
+let routeHint = 0;
+function routeProject(x, z) { // nearest distance-along, searched near the last answer
+  let best = 1e18, bi = routeHint;
+  const a = Math.max(0, routeHint - 60), b = Math.min(ROUTE.xs.length - 1, routeHint + 60);
+  const scan = (from, to) => { for (let i = from; i <= to; i++) { const d = (ROUTE.xs[i] - x) ** 2 + (ROUTE.zs[i] - z) ** 2; if (d < best) { best = d; bi = i; } } };
+  scan(a, b); if (best > 60 * 60) scan(0, ROUTE.xs.length - 1);
+  routeHint = bi; return { s: ROUTE.al[bi], d: Math.sqrt(best) };
+}
+const SIGN_S = routeProject(P.sign.x, P.sign.z).s, FORD_S = routeProject(World.FORD_X, World.FORD_Z).s; routeHint = 0;
+function makeBot() {
+  const root = Vehicle.buildUte({ wheel: models.wheel_at }); scene3.add(root);
+  root.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  const tag = document.createElement('div'); tag.className = 'tag'; tag.textContent = 'Dazza (bot)'; $('tags').appendChild(tag);
+  return { root, tag, s: SIGN_S - 8, v: 0, said: {}, x: 0, z: 0, y: 0, yaw: 0, wheelSpin: 0 };
+}
+const _ra = {}, _rb = {};
+function stepBot(dt) {
+  if (!bot) return;
+  const ps = state.onRoute ? state.routeS : 0;
+  const started = ps > SIGN_S - 70 || bot.s > SIGN_S;
+  let target = started ? ps + tune.botLead : SIGN_S - 8;
+  if (bot.s < FORD_S - 12 && target > FORD_S - 12 && ps < FORD_S - 50) target = FORD_S - 12;  // waits before the creek
+  const want = clamp((target - bot.s) * 0.4, 0, tune.botMaxSpeed);
+  bot.v += clamp(want - bot.v, -4 * dt, 2 * dt); bot.s = Math.min(ROUTE.len - 18, bot.s + bot.v * dt);
+  routeAt(bot.s, _ra); routeAt(bot.s + 2.2, _rb);
+  bot.x = _ra.x; bot.z = _ra.z; bot.yaw = Math.atan2(_rb.x - _ra.x, _rb.z - _ra.z);
+  const say = (k, txt) => { if (!bot.said[k]) { bot.said[k] = 1; msg('Dazza (bot): ' + txt, 'radio', 7); } };
+  if (state.routeS > SIGN_S - 90 && state.onRoute) say('sign', 'G\'day. Beach track from here. I\'m airing down to 18 and locking it in low. Follow my lead.');
+  if (bot.s > FORD_S - 14 && state.routeS > FORD_S - 120) say('ford', 'Creek\'s up. Walk it in slow, under 11 km/h, or you\'ll push a bow wave into your intake.');
+  if (bot.s > ROUTE.len - 300) say('dunes', 'Dunes now. Keep momentum, don\'t spin it. Camp\'s just past the last crest.');
+}
+function drawBot(ox, oz) {
+  const y0 = World.height(bot.x, bot.z);
+  const fx = Math.sin(bot.yaw), fz = Math.cos(bot.yaw);
+  const hf = World.height(bot.x + fx * 1.5, bot.z + fz * 1.5), hb = World.height(bot.x - fx * 1.5, bot.z - fz * 1.5);
+  const hl = World.height(bot.x + fz * 0.8, bot.z - fx * 0.8), hr = World.height(bot.x - fz * 0.8, bot.z + fx * 0.8);
+  bot.root.position.set(bot.x - ox, (hf + hb) / 2, bot.z - oz);
+  bot.root.rotation.set(0, 0, 0); bot.root.rotation.order = 'YXZ'; bot.root.rotation.y = bot.yaw;
+  bot.root.rotation.x = -Math.atan2(hf - hb, 3); bot.root.rotation.z = Math.atan2(hl - hr, 1.6);
+  bot.wheelSpin += bot.v * STEP / 0.39;
+  for (const w of bot.root.userData.wheels) w.rotation.x = bot.wheelSpin;
+}
+
+// ---- On foot: you, code-drawn, walking at the roadhouse and the camp --------------------------
+function makePerson() {
+  const root = new THREE.Group(); root.name = 'you';
+  const m = (hex, r = 0.8) => new THREE.MeshStandardMaterial({ color: hex, roughness: r });
+  const part = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = true; root.add(o); return o; };
+  const legs = [part(new THREE.CapsuleGeometry(0.085, 0.62, 4, 8), m('#5d5440'), 0.11, 0.5, 0), part(new THREE.CapsuleGeometry(0.085, 0.62, 4, 8), m('#5d5440'), -0.11, 0.5, 0)];
+  part(new THREE.BoxGeometry(0.16, 0.1, 0.28), m('#3a2a1c'), 0.11, 0.05, 0.04); part(new THREE.BoxGeometry(0.16, 0.1, 0.28), m('#3a2a1c'), -0.11, 0.05, 0.04);
+  part(new THREE.CapsuleGeometry(0.2, 0.4, 4, 10), m('#3f6f8f'), 0, 1.18, 0);
+  const arms = [part(new THREE.CapsuleGeometry(0.06, 0.5, 4, 8), m('#3f6f8f'), 0.28, 1.15, 0), part(new THREE.CapsuleGeometry(0.06, 0.5, 4, 8), m('#3f6f8f'), -0.28, 1.15, 0)];
+  part(new THREE.SphereGeometry(0.12, 14, 10), m('#c58e6a', 0.6), 0, 1.6, 0);
+  part(new THREE.CylinderGeometry(0.27, 0.27, 0.03, 20), m('#6b4a2b'), 0, 1.69, 0);
+  part(new THREE.CylinderGeometry(0.12, 0.14, 0.12, 14), m('#6b4a2b'), 0, 1.75, 0);
+  return { root, legs, arms, x: 0, z: 0, yaw: 0, phase: 0 };
+}
+
+// ---- Messages, prompts, trip notes ------------------------------------------------------------------
+const msgs = [];
+function msg(text, kind = '', secs = 5) {
+  if (events.length > 400) events.splice(0, events.length - 200);
+  if (msgs.length && msgs[msgs.length - 1].text === text) { msgs[msgs.length - 1].t = secs; return; }
+  msgs.push({ text, kind, t: secs }); if (msgs.length > 4) msgs.shift(); msgsDirty = true; events.push({ msg: text });
+}
+let msgsDirty = true;
+
+// ---- Game state -----------------------------------------------------------------------------------------
+let scene, state;
+function reset() {
+  seed = Number(params.get('seed')) || CONFIG.seed;
+  // state: plain finite numbers and strings only, for the checks; heavy objects live outside it
+  state = { t: 0, score: 0, gained: '', day: 1, hour: tune.dayStartHour, cash: tune.startCash, tows: 0, lostDays: 0, km: 0,
+    fuel: tune.startFuel, fuelUsed: 0, speed: 0, rpm: 0, temp: 0, gear: 1, psi: tune.roadPsi, boost: 0, camp: 0, found: 0,
+    onFoot: 0, routeS: 0, onRoute: 0, cam: 0, swapStep: -1, failure: '', bogged: 0, profile: profileName };
+  disc = {}; towConfirm = 0; msgs.length = 0; msgsDirty = true;
+  if (worldReady) {
+    car.build = Vehicle.newBuild(); Vehicle.rebuild(car);
+    Object.assign(car, { fuel: tune.startFuel, fuelUsed: 0, psi: tune.roadPsi, failure: '', running: true, temp: 84, engineWear: 0, gearboxWear: 0, flat: -1, spares: 1, tyreHeat: 0, dust: 0, gear: 1, drive4: false, low: false, auto: tune.autoShift > 0.5, lights: false, events: [] });
+    Vehicle.place(car, START.x, START.z, START.yaw); Vehicle.applyBuild(rig); rig.engineOut = false; Vehicle.setCutaway(rig, false);
+    bot.s = SIGN_S - 8; bot.v = 0; bot.said = {}; routeHint = 0;
+    World.landmarks.campSetup.visible = false; World.landmarks.fire.visible = false; World.landmarks.fireLight.intensity = 0;
+    swap.on = false; swap.i = 0; weld.on = false;
+  }
+}
+let disc = {}, towConfirm = 0, pendingStart = false;
+
+// ---- Saves (this browser) ----------------------------------------------------------------------------------
+const SAVE_KEY = 'tournaus.save';
+function save() {
+  try { store.set(SAVE_KEY, JSON.stringify({ v: 1, day: state.day, cash: state.cash, build: car.build, fuel: car.fuel, psi: car.psi, tows: state.tows, lost: state.lostDays, disc, used: car.fuelUsed, km: state.km })); } catch (e) { /* storage may be off */ }
+}
+function loadSave() { try { return JSON.parse(store.get(SAVE_KEY) || 'null'); } catch (e) { return null; } }
+function continueSave() {
+  const s = loadSave(); if (!s) return false;
+  reset(); state.day = s.day; state.cash = s.cash; state.tows = s.tows || 0; state.lostDays = s.lost || 0; state.km = s.km || 0; disc = s.disc || {};
+  car.build = Object.assign(Vehicle.newBuild(), s.build); Vehicle.rebuild(car); car.fuel = s.fuel; car.psi = s.psi; car.fuelUsed = s.used || 0;
+  Vehicle.place(car, START.x, START.z, START.yaw); Vehicle.applyBuild(rig);
+  return true;
+}
+
+// ---- Time of day: sun, sky, light, fog ------------------------------------------------------------------------
+const sunDir = new THREE.Vector3();
+function setTimeOfDay(hour) {
+  const rise = 6.2, set = 18.6;
+  const k = clamp((hour - rise) / (set - rise), -0.08, 1.08);
+  const el = Math.sin(Math.PI * k) * 1.05 - 0.03, az = Math.PI * k;
+  sunDir.set(Math.cos(az) * Math.cos(el), Math.sin(el), -0.55 * Math.sin(az) * Math.cos(el)).normalize();
+  skyU.sunPosition.value.copy(sunDir);
+  const low = 1 - clamp(el / 0.6, 0, 1);
+  const dark = clamp((hour - tune.duskHour) / (tune.darkHour - tune.duskHour), 0, 1);
+  sun.color.setRGB(1, lerp(0.93, 0.72, low), lerp(0.84, 0.5, low));
+  sun.intensity = lerp(3.4, 1.6, low) * (1 - dark * 0.92);
+  hemi.intensity = lerp(1.0, 0.55, low) * (1 - dark * 0.7);
+  hemi.color.setRGB(lerp(0.62, 0.5, dark), lerp(0.76, 0.5, dark), lerp(0.9, 0.75, dark));
+  scene3.fog.color.setRGB(lerp(lerp(0.85, 0.93, low), 0.16, dark), lerp(lerp(0.8, 0.72, low), 0.14, dark), lerp(lerp(0.72, 0.55, low), 0.2, dark));
+  scene3.fog.near = profile.view * 0.35; scene3.fog.far = profile.view * 0.98;
+  renderer.toneMappingExposure = lerp(0.62, 0.5, dark);
+}
+
+// ---- Camera ------------------------------------------------------------------------------------------------------
+const cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), init: false, bonnet: false };
+function updateCamera(dt, ox, oz) {
+  if (state.onFoot) {
+    const tx = person.x - ox, tz = person.z - oz, ty = World.height(person.x, person.z) + 1.5;
+    const yaw = person.camYaw + orbit.yaw, dist = 5.5;
+    _v.set(tx - Math.sin(yaw) * dist * Math.cos(orbit.pitch + 0.2), ty + 1.2 + orbit.pitch * 4, tz - Math.cos(yaw) * dist * Math.cos(orbit.pitch + 0.2));
+    const gy = World.height(_v.x + ox, _v.z + oz) + 0.6; if (_v.y < gy) _v.y = gy;
+    cam.pos.lerp(_v, 1 - Math.exp(-dt * 6)); camera.position.copy(cam.pos); camera.lookAt(tx, ty, tz); return;
+  }
+  const r = rig.root;
+  if (cam.bonnet && !orbit.dragging && Math.abs(orbit.yaw) < 0.01) {
+    _v.set(0, 1.5 + car.d.liftH + (car.d.r - 0.394) - car.d.cgH, 0.5).applyQuaternion(r.quaternion).add(r.position);
+    camera.position.copy(_v); _v2.set(0, -0.06, 1).applyQuaternion(r.quaternion); camera.lookAt(_v.add(_v2.multiplyScalar(10))); camera.fov = 70; camera.updateProjectionMatrix(); return;
+  }
+  if (camera.fov !== 62) { camera.fov = 62; camera.updateProjectionMatrix(); }
+  const yaw = Vehicle.yawOf(car) + orbit.yaw + (car.gear < 0 && car.fwdSpeed < -1 ? 0 : 0);
+  const dist = tune.camDist + Math.min(2.5, car.speed * 0.05), hgt = tune.camHeight + orbit.pitch * 5;
+  _v.set(r.position.x - Math.sin(yaw) * dist * Math.cos(orbit.pitch), r.position.y + hgt, r.position.z - Math.cos(yaw) * dist * Math.cos(orbit.pitch));
+  const gy = World.height(_v.x + ox, _v.z + oz) + 0.8; if (_v.y < gy) _v.y = gy;
+  if (!cam.init) { cam.pos.copy(_v); cam.init = true; }
+  cam.pos.lerp(_v, 1 - Math.exp(-dt * tune.camLag));
+  camera.position.copy(cam.pos);
+  cam.look.set(r.position.x, r.position.y + 0.8, r.position.z);
+  camera.lookAt(cam.look);
+  if (!orbit.dragging) { orbit.idle += dt; if (orbit.idle > 2.5) { orbit.yaw *= 1 - Math.min(1, dt * 1.5); orbit.pitch *= 1 - Math.min(1, dt * 1.5); } }
+  orbit.yaw -= pad.ox * dt * 2; orbit.pitch = clamp(orbit.pitch + pad.oy * dt, -0.35, 0.9); if (pad.ox || pad.oy) orbit.idle = 0;
+}
+
+// ---- Fails, tows, days -------------------------------------------------------------------------------------------
+const FAIL_TEXT = { empty: 'Out of fuel', cooked: 'Engine cooked: it ran past ' + 'seizing temperature', flooded: 'Engine flooded: water up the air intake', rolled: 'Rolled it', gearbox: 'Gearbox let go: too much torque through it', called: 'You called a tow', flat: 'Flat tyre and no spare left' };
+const REPAIR = { empty: 0, cooked: 'repairCooked', flooded: 'repairFlooded', rolled: 'repairRolled', gearbox: 'repairGearbox', called: 0, flat: 'repairTyre' };
+let towBill = null;
+function startTow(why) {
+  const km = Math.hypot(car.pos.x - P.roadhouse.x, car.pos.z - P.roadhouse.z) / 1000;
+  const tow = Math.round(tune.towBase + tune.towPerKm * km), rep = REPAIR[why] ? Math.round(tune[REPAIR[why]]) : 0;
+  const fuel = why === 'empty' ? Math.round(10 * tune.fuelPrice) : 0;
+  towBill = { why, km, tow, rep, fuel, total: tow + rep + fuel };
+  state.failure = why; events.push({ fail: why, cost: towBill.total });
+  Sound.fail();
+  if (towBill.total > state.cash) { scene = 'over'; state.gained = 'Stranded on day ' + state.day; showOver(); store.del(SAVE_KEY); }
+  else { scene = 'towed'; showTowed(); }
+}
+function finishTow() {
+  const b = towBill; state.cash -= b.total; state.tows++; state.day++; state.lostDays++; state.hour = tune.dayStartHour; state.failure = '';
+  Object.assign(car, { failure: '', running: true, temp: 84, engineWear: 0, winch: null, flat: b.why === 'flat' ? -1 : car.flat });
+  if (b.why === 'gearbox') car.gearboxWear = 0;
+  if (b.why === 'empty') car.fuel += 10;
+  if (b.why === 'flat') { car.flat = -1; car.spares = 1; }
+  car.gear = 1; car.low = false;
+  Vehicle.place(car, START.x, START.z, START.yaw); car.events.length = 0;
+  person.root.visible = false; state.onFoot = 0; cam.init = false;
+  save(); scene = 'play'; msg('Day ' + state.day + '. Morning at the roadhouse. Cash $' + state.cash + '.', '', 6);
+}
+function lostDay() {
+  state.day++; state.lostDays++; state.hour = tune.dayStartHour; save();
+  msg('Night fell short of camp: a cold night roadside. Day ' + state.day + ' starts here.', 'warn', 8);
+}
+
+// ---- Workshop: parts, the engine swap job, fabrication welds ----------------------------------------------------
+const swap = { on: false, i: 0 };
+const weld = { on: false, done: 0, need: 0, x: 0, dir: 1, zone: 0.5, beads: [], misses: 0, step: null, flash: 0 };
+let shopSel = 0, shopItems = [];
+function partCost(key) { return key ? Math.round(tune[key]) : 0; }
+function shopTime(hours) { state.hour += hours; }
+function shopList() {
+  const C = CATALOGUE, b = car.build, items = [];
+  const add = (o) => items.push(o);
+  add({ id: 'at33', name: C.tyres.at33.name, cost: partCost('price_tyres33'), hours: C.tyres.at33.hours, fx: 'Radius 0.394 to 0.419 m: diff clearance up 25 mm, 15% more grip in sand, a little lower gearing.', done: b.tyres === 'at33', act: () => { b.tyres = 'at33'; } });
+  for (const id of ['lift50', 'snorkel', 'radiatorHD', 'compressor']) {
+    const p = C.parts[id], key = id === 'lift50' ? 'lift' : id;
+    add({ id, name: p.name, cost: partCost(p.cost), hours: p.hours, fx: p.effect, done: !!b[key], act: () => { b[key] = true; } });
+  }
+  if (b.engine === 'ironbark59') add({ id: 'screw', name: b.fuelScrew ? 'Wind the fuel screw back up (full power)' : 'Wind the injection pump fuel screw back', cost: 0, hours: 0.25, fx: 'Detunes the diesel by ' + Math.round((1 - tune.fuelScrewDetune) * 100) + '% so it stays under the 5-speed\'s ' + C.gearboxes.brumby5.torqueRating + ' N m rating. Less pull, no gearbox wear.', done: false, act: () => { b.fuelScrew = !b.fuelScrew; } });
+  return items;
+}
+function swapCheck(id) { // compatibility, from the catalogue: mounts, bellhousing, cooling, fuel
+  const C = CATALOGUE, v = C.vehicles.brumby, e = C.engines[id], gb = C.gearboxes[v.gearbox];
+  const lines = [];
+  lines.push(['Mounts', e.mountPattern === v.mountPattern ? 'bolt-in' : e.mountPattern + ' on ' + v.mountPattern + ' rails: fabricate brackets']);
+  const ad = e.bellPattern === gb.bellPattern ? { stocked: true, name: 'direct' } : C.adapters.find(a => a.from === e.bellPattern && a.to === gb.bellPattern);
+  lines.push(['Gearbox', !ad ? 'no adapter exists' : ad.stocked ? (ad.name === 'direct' ? 'bolts to the 5-speed' : ad.name) : 'not possible here: ' + ad.why]);
+  lines.push(['Cooling', e.coolingNeed > 1.2 ? 'needs about ' + Math.round((e.coolingNeed - 1) * 100) + '% more radiator than stock' : 'stock radiator copes']);
+  lines.push(['Fuel and ECU', e.fuel === 'diesel' ? 'diesel lift pump and filters; ' + e.ecu : e.ecu]);
+  const peak = Math.max(...e.torque.map(p => p[1])) * (e.boost ? 1 + e.boost.torqueGain : 1);
+  lines.push(['Torque', Math.round(peak) + ' N m peak (simulated) vs gearbox rating ' + gb.torqueRating]);
+  return { ok: !!(ad && ad.stocked), lines };
+}
+function renderShop() {
+  const C = CATALOGUE, b = car.build, d = car.d;
+  shopItems = [];
+  let h = '<h3>YOUR WAGON</h3><div class="sheet">';
+  const row = (k, v) => { h += '<span>' + k + '</span><span>' + v + '</span>'; };
+  row('Engine', C.engines[b.engine].name + (b.fuelScrew ? ' (detuned)' : ''));
+  row('Gearbox', C.gearboxes.brumby5.name + ', wear ' + Math.round(car.gearboxWear * 100) + '%');
+  row('Tyres', C.tyres[b.tyres].name + ' at ' + car.psi + ' psi');
+  row('Mass', Math.round(d.mass) + ' kg');
+  row('Axle loads', 'front ' + Math.round(d.frontAxleKg) + ' kg (' + Math.round(d.frontShare * 100) + '%), rear ' + Math.round(d.rearAxleKg) + ' kg');
+  row('Centre of gravity', Math.round(d.cgH * 1000) + ' mm high, ' + Math.round(d.cgZ * 1000) + ' mm forward');
+  row('Clearance', 'body ' + Math.round((0.30 + d.liftH + d.r - 0.394) * 1000) + ' mm, diffs ' + Math.round((d.r - d.diffDrop) * 1000) + ' mm');
+  row('Air intake', Math.round((b.snorkel ? tune.intakeSnorkel : tune.intakeStock) * 1000) + ' mm off the ground');
+  row('Peak torque', Math.round(d.peakTorque) + ' N m (simulated)');
+  h += '</div>';
+  if (d.peakTorque > C.gearboxes.brumby5.torqueRating) h += '<div class="warnline">Peak torque is over the gearbox rating: hard work in low gears will wear it out. Wind the fuel screw back, or drive gently.</div>';
+  if (b.engine === 'ironbark59' && !b.radiatorHD) h += '<div class="warnline">The diesel makes more heat than the stock radiator can shed working hard at low speed.</div>';
+  h += '<h3>PARTS AND JOBS</h3>';
+  let n = 0;
+  if (!swap.on) {
+    for (const it of shopList()) {
+      n++; shopItems.push(it);
+      const can = !it.done && state.cash >= it.cost;
+      h += `<button class="item${shopSel === n - 1 ? ' sel' : ''}" data-i="${n - 1}" ${can ? '' : 'disabled'}><span class="nm"><span class="k">${n}</span>${it.name}</span><span class="px">${it.done ? 'Fitted' : (it.cost ? '$' + it.cost : 'free') + ', ' + it.hours + ' h'}</span><span class="fx">${it.fx}</span></button>`;
+    }
+  }
+  h += '<h3>ENGINE CONVERSIONS</h3>';
+  if (b.engine === 'coastline42' && !swap.on) {
+    for (const id of ['ironbark59', 'redline60']) {
+      const e = C.engines[id], chk = swapCheck(id), job = C.swapJobs[id];
+      const cost = job ? partCost(job.price) : 0, total = job ? cost + job.steps.reduce((a, s) => a + partCost(s.cost), 0) - partCost('price_sellOldEngine') : 0;
+      n++; const it = { id: 'swap-' + id, act: () => startSwap(id), can: chk.ok && !!job && state.cash >= cost };
+      shopItems.push(it);
+      h += `<button class="item${shopSel === n - 1 ? ' sel' : ''}" data-i="${n - 1}" ${it.can ? '' : 'disabled'}><span class="nm"><span class="k">${n}</span>${e.name}</span><span class="px">${job ? '$' + cost + ' engine' : 'not stocked'}</span><span class="fx">${chk.lines.map(l => l[0] + ': ' + l[1]).join('<br>')}${job ? '<br>About $' + total + ' all up and ' + job.steps.reduce((a, s) => a + s.hours, 0) + ' h of shop time, with the old engine sold back.' : ''}</span></button>`;
+    }
+  } else if (swap.on) {
+    const job = C.swapJobs.ironbark59;
+    h += '<div class="steps">' + job.steps.map((s, i) => `<div class="${i < swap.i ? 'done' : i === swap.i ? 'now' : ''}">${i < swap.i ? 'Done' : i === swap.i ? 'Next' : '    '}: ${s.name} (${s.hours} h${s.cost ? ', $' + partCost(s.cost) : ''}${s.welds ? ', ' + s.welds + ' welds' : ''})</div>`).join('') + '</div>';
+    const s = job.steps[swap.i];
+    n++; const it = { id: 'step', act: () => doStep(), can: state.cash >= partCost(s.cost) }; shopItems.push(it);
+    h += `<button class="item sel" data-i="${n - 1}" ${it.can ? '' : 'disabled'}><span class="nm"><span class="k">${n}</span>${s.kind === 'weld' ? 'Fabricate: ' : 'Do it: '}${s.name}</span><span class="px">${s.cost ? '$' + partCost(s.cost) + ', ' : ''}${s.hours} h</span><span class="fx">${s.kind === 'weld' ? 'A fabrication job: ' + s.welds + ' welds on the bench.' : s.kind === 'check' ? 'Bleed the injection pump and crank it.' : 'Labour and parts.'}</span></button>`;
+  } else h += '<div class="steps">' + C.engines[b.engine].name + ' fitted. Simulated values throughout, not factory figures.</div>';
+  $('shopbody').innerHTML = h;
+  $('shopclock').textContent = 'Day ' + state.day + ', ' + fmtHour(state.hour) + ' . $' + state.cash;
+  $('shopbody').querySelectorAll('button.item').forEach(el => el.addEventListener('click', () => { shopSel = +el.dataset.i; shopAct(); }));
+}
+function shopAct() {
+  const it = shopItems[shopSel]; if (!it) return;
+  if (it.id.startsWith('swap-') || it.id === 'step') { if (it.can) it.act(); return; }
+  if (it.done || state.cash < it.cost) return;
+  state.cash -= it.cost; shopTime(it.hours); it.act(); Vehicle.rebuild(car); placeInBay(); Vehicle.applyBuild(rig); Vehicle.setCutaway(rig, true);
+  Sound.clang(); $('shopmsg').textContent = it.name + ': done. ' + it.hours + ' h of shop time.'; events.push({ fitted: it.id });
+  renderShop();
+}
+function startSwap(id) {
+  const job = CATALOGUE.swapJobs[id]; const cost = partCost(job.price);
+  if (state.cash < cost) return;
+  state.cash -= cost; swap.on = true; swap.i = 0; swap.id = id; $('shopmsg').textContent = 'Ironbark ordered off the pallet. Pull the old engine first.'; renderShop();
+}
+function doStep() {
+  const job = CATALOGUE.swapJobs[swap.id], s = job.steps[swap.i];
+  const cost = partCost(s.cost); if (state.cash < cost) return;
+  if (s.kind === 'weld') { startWeld(s); return; }
+  state.cash -= cost; shopTime(s.hours); completeStep(s);
+}
+function completeStep(s) {
+  const job = CATALOGUE.swapJobs[swap.id];
+  if (s.sellOld) { state.cash += partCost(s.sellOld); rig.engineOut = true; Vehicle.setCutaway(rig, true); $('shopmsg').textContent = 'Old petrol six out and sold for $' + partCost(s.sellOld) + '.'; }
+  if (s.id === 'install') { car.build.engine = swap.id; rig.engineOut = false; Vehicle.rebuild(car); placeInBay(); Vehicle.applyBuild(rig); Vehicle.setCutaway(rig, true); car.running = false; }
+  Sound.clang(); swap.i++; events.push({ swapStep: s.id });
+  if (swap.i >= job.steps.length) { swap.on = false; car.running = true; car.rpm = car.d.e.idle; $('shopmsg').textContent = 'It fires, clatters and settles to a diesel idle. The swap is done.'; msg('Ironbark 5.9 conversion complete.', '', 6); save(); }
+  state.swapStep = swap.on ? swap.i : -1;
+  renderShop();
+}
+function startWeld(s) {
+  Object.assign(weld, { on: true, done: 0, need: s.welds, x: 0, dir: 1, zone: 0.2 + rng() * 0.6, beads: [], misses: 0, step: s, flash: 0 });
+  $('weld').classList.remove('hide'); $('weldt').textContent = s.name + ': weld 1 of ' + s.welds;
+}
+function strikeWeld() {
+  const hitZone = Math.abs(weld.x - weld.zone) < tune.weldZone / 2;
+  Sound.weld(); weld.flash = 0.25;
+  if (hitZone) { weld.beads.push({ x: weld.x, good: true }); weld.done++; }
+  else { weld.beads.push({ x: weld.x, good: false }); weld.misses++; shopTime(tune.weldMissHours); $('shopmsg').textContent = 'Porous weld: ground out. +' + Math.round(tune.weldMissHours * 60) + ' min.'; }
+  weld.zone = 0.15 + rng() * 0.7;
+  if (weld.done >= weld.need) {
+    const s = weld.step; state.cash -= partCost(s.cost); shopTime(s.hours); weld.on = false; $('weld').classList.add('hide');
+    $('shopmsg').textContent = s.name + ': ' + weld.need + ' good welds' + (weld.misses ? ', ' + weld.misses + ' ground out' : '') + '.';
+    completeStep(s);
+  } else $('weldt').textContent = weld.step.name + ': weld ' + (weld.done + 1) + ' of ' + weld.need;
+}
+function drawWeld() {
+  const c = $('weldc'), g = c.getContext('2d'), w = c.width, h = c.height;
+  g.fillStyle = '#26282b'; g.fillRect(0, 0, w, h);
+  // the plate and seam
+  const grd = g.createLinearGradient(0, 0, 0, h); grd.addColorStop(0, '#5b5f63'); grd.addColorStop(1, '#3d4044'); g.fillStyle = grd; g.fillRect(20, 40, w - 40, 150);
+  g.strokeStyle = '#1c1d1f'; g.lineWidth = 4; g.beginPath(); g.moveTo(20, 115); g.lineTo(w - 20, 115); g.stroke();
+  for (const b of weld.beads) {
+    const x = 20 + b.x * (w - 40);
+    for (let k = -3; k <= 3; k++) { g.fillStyle = b.good ? (k % 2 ? '#c9c2b4' : '#a9a294') : (k % 2 ? '#3a2b22' : '#56402f'); g.beginPath(); g.ellipse(x + k * 9, 115, 10, 15, 0, 0, Math.PI * 2); g.fill(); }
+  }
+  // the timing bar
+  const by = 225, bh = 40; g.fillStyle = '#111214'; g.fillRect(20, by, w - 40, bh);
+  g.fillStyle = 'rgba(120,210,120,0.75)'; g.fillRect(20 + (weld.zone - tune.weldZone / 2) * (w - 40), by, tune.weldZone * (w - 40), bh);
+  const mx = 20 + weld.x * (w - 40);
+  g.fillStyle = '#ffe9b0'; g.fillRect(mx - 4, by - 10, 8, bh + 20);
+  if (weld.flash > 0) { g.fillStyle = `rgba(200,230,255,${weld.flash * 3})`; g.beginPath(); g.arc(mx, 115, 60, 0, Math.PI * 2); g.fill(); }
+}
+function placeInBay() { Vehicle.place(car, P.bay.x, P.bay.z, Math.PI / 2); }
+function enterShop() {
+  scene = 'workshop'; car.vel.set(0, 0, 0); placeInBay(); Vehicle.setCutaway(rig, true); shopSel = 0;
+  renderShop(); msg('In the workshop. The body is shown see-through so you can watch the work.', '', 4);
+}
+function leaveShop() {
+  if (swap.on) { $('shopmsg').textContent = 'Finish the engine swap before you drive out.'; return; }
+  if (weld.on) return;
+  scene = 'play'; Vehicle.setCutaway(rig, false); Vehicle.place(car, P.bay.x - 7, P.bay.z, -Math.PI / 2); cam.init = false; save();
+  if (state.hour >= tune.darkHour) lostDay();
+}
+
+// ---- Discoveries and the camp ------------------------------------------------------------------------------------
+function checkPlaces() {
+  const x = state.onFoot ? person.x : car.pos.x, z = state.onFoot ? person.z : car.pos.z;
+  for (const dsc of World.DISCOVERIES) {
+    if (!disc[dsc.id] && Math.hypot(x - dsc.x, z - dsc.z) < dsc.r) { disc[dsc.id] = 1; msg('Discovered: ' + dsc.name + '. ' + dsc.note, '', 7); events.push({ found: dsc.id }); Sound.click(); }
+  }
+  state.found = Object.keys(disc).length;
+}
+function setUpCamp() {
+  state.camp = 1; World.landmarks.campSetup.visible = true; World.landmarks.fire.visible = true;
+  car.running = false; car.rpm = 0; state.hour += 0.5;
+  const score = Math.round(state.cash + 400 * state.found - 600 * (state.day - 1));
+  state.score = score; state.gained = 'Camp made on day ' + state.day + ' with $' + state.cash + ' left';
+  events.push({ camp: state.day }); save(); store.del(SAVE_KEY);
+  campT = 0; scene = 'camp';
+}
+let campT = 0;
+
+// ---- Context: what Enter does here ------------------------------------------------------------------------------
+function context() {
+  if (state.onFoot) {
+    const dc = Math.hypot(person.x - car.pos.x, person.z - car.pos.z);
+    if (Math.hypot(person.x - P.camp.x, person.z - P.camp.z) < P.camp.r && !state.camp && dc < 30) return { text: 'set up camp: swag, chairs, a fire', act: setUpCamp };
+    if (dc < 3.5) return { text: 'get back in', act: () => { state.onFoot = 0; person.root.visible = false; cam.init = false; } };
+    return null;
+  }
+  if (car.speed > 1.2) return null;
+  const at = (p, r) => Math.hypot(car.pos.x - p.x, car.pos.z - p.z) < r;
+  if (car.flat >= 0 && car.spares > 0) return { text: 'fit the spare (' + Math.round(tune.spareChangeMin) + ' min)', act: () => { car.flat = -1; car.spares--; state.hour += tune.spareChangeMin / 60; msg('Spare on. No spare left now: go easy.', '', 5); } };
+  if (at(P.bowser, P.bowser.r + 3)) {
+    const want = Math.max(0, Math.min(tune.tankSize - car.fuel, Math.floor(state.cash / tune.fuelPrice)));
+    if (want >= 1) return { text: 'fill up: ' + Math.round(want) + ' L for $' + Math.round(want * tune.fuelPrice), act: () => { car.fuel += want; state.cash -= Math.round(want * tune.fuelPrice); state.hour += 0.1; Sound.click(); msg('Tank full: ' + Math.round(car.fuel) + ' L.', '', 4); events.push({ fuel: Math.round(want) }); } };
+  }
+  if (at(P.bay, P.bay.r + 1.5)) return { text: 'into the workshop', act: enterShop };
+  if (at(P.camp, P.camp.r) && !state.camp) return { text: 'set up camp here', act: setUpCamp };
+  return { text: 'get out and walk', act: () => {
+    state.onFoot = 1; _v.set(1.6, 0, 0.4).applyQuaternion(car.quat); person.x = car.pos.x + _v.x; person.z = car.pos.z + _v.z; person.camYaw = Vehicle.yawOf(car); person.yaw = person.camYaw; person.root.visible = true;
+    car.throttle = 0; cam.init = false;
+  } };
+}
+
+// ---- Collisions with trees, rocks, buildings --------------------------------------------------------------------
+const near = [], extraColliders = [];
+function collide() {
+  World.collidersNear(car.pos.x, car.pos.z, near); for (const c of extraColliders) near.push(c);
+  _v.set(0, 0, 1).applyQuaternion(car.quat);
+  for (const c of near) {
+    for (const oz of [-1.55, 0, 1.55]) {
+      const cx = car.pos.x + _v.x * oz, cz = car.pos.z + _v.z * oz, rr = 0.92 + c.r;
+      const dx = cx - c.x, dz = cz - c.z, d = Math.hypot(dx, dz);
+      if (d < rr && d > 1e-4) {
+        const nx = dx / d, nz = dz / d, pen = rr - d;
+        car.pos.x += nx * pen; car.pos.z += nz * pen;
+        const vn = car.vel.x * nx + car.vel.z * nz;
+        if (vn < 0) {
+          car.vel.x -= 1.25 * vn * nx; car.vel.z -= 1.25 * vn * nz; car.angVel.multiplyScalar(0.7);
+          if (vn < -3) { Sound.clang(); msg('Hit a ' + (c.kind === 'tree' ? 'tree' : c.kind) + '.', 'warn', 2); }
+        }
+      }
+    }
+  }
+}
+
+// ---- Scenes ---------------------------------------------------------------------------------------------------------
+function fmtHour(h) { const hh = Math.floor(h), mm = Math.floor((h - hh) * 60); return (hh % 24) + ':' + String(mm).padStart(2, '0'); }
+function steerIn() { return clamp((held('KeyA', 'ArrowLeft') ? 1 : 0) - (held('KeyD', 'ArrowRight') ? 1 : 0) + pad.steer + touch.steer, -1, 1); }
+function upIn() { return Math.max(held('KeyW', 'ArrowUp') ? 1 : 0, pad.gas, touch.gas); }
+function downIn() { return Math.max(held('KeyS', 'ArrowDown') ? 1 : 0, pad.brk, touch.brk); }
+function common() {
+  if (pressed('KeyN')) setMuted(!muted);
+  if (pressed('F3')) $('perf').classList.toggle('hide');
+}
+const scenes = {
+  figures: {
+    update(dt) { state.t += dt; },
+    draw() { drawFigures(); },
+  },
+  title: {
+    update(dt) {
+      state.t += dt;
+      if (!worldReady) { if (pressed('Enter') || pressed('Space')) pendingStart = true; return; }
+      if (pressed('Enter') || pressed('Space') || pendingStart) { pendingStart = false; startTrip(false); }
+      if (pressed('KeyC') && loadSave()) startTrip(true);
+      if (pressed('KeyG')) cycleProfile();
+    },
+    draw() { drawWorld(true); },
+  },
+  play: {
+    update(dt) {
+      if (pressed('KeyP') || pressed('Escape')) { scene = 'pause'; return; }
+      if (pressed('KeyM')) { scene = 'map'; return; }
+      state.t += dt;
+      state.hour += dt * tune.timeScale / 3600;
+      if (state.hour >= tune.darkHour && !state.camp) lostDay();
+      if (pressed('KeyH')) car.lights = !car.lights;
+      if (pressed('KeyC')) { cam.bonnet = !cam.bonnet; orbit.yaw = 0; orbit.pitch = 0; }
+      const ctx = context();
+      if (pressed('Enter') && ctx) { ctx.act(); if (scene !== 'play') return; }
+      if (state.onFoot) stepPerson(dt);
+      else {
+        if (pressed('KeyQ') || pressed('KeyE')) { if (car.auto) msg('Manual gears: Q down, E up. The clutch is still automatic.', '', 4); Vehicle.shift(car, pressed('KeyQ') ? -1 : 1); }
+        if (pressed('KeyF')) msg(Vehicle.toggle4wd(car), '', 3);
+        if (pressed('KeyL')) msg(Vehicle.toggleLow(car), '', 3);
+        if (pressed('KeyT')) airTyres();
+        if (pressed('KeyG')) {
+          if (car.winch) { car.winch = null; msg('Winch line unhooked.', '', 3); }
+          else if (!car.running) msg('The winch needs the engine running.', 'warn', 3);
+          else { World.collidersNear(car.pos.x, car.pos.z, near); const t = Vehicle.winchHook(car, near.filter(c => c.kind === 'tree')); msg(t ? 'Winch hooked to a tree ' + Math.round(Math.hypot(t.x - car.pos.x, t.z - car.pos.z)) + ' m ahead. Hold G to reel in, drive gently.' : 'No tree within ' + tune.winchRange + ' m ahead to winch to.', t ? '' : 'warn', 4); }
+        }
+        if (car.winch) car.winch.reeling = held('KeyG');
+        if (pressed('KeyK')) {
+          if (towConfirm > 0) { towConfirm = 0; startTow('called'); return; }
+          towConfirm = 3; msg('Press K again to call a tow back to the roadhouse. It costs money and the day.', 'warn', 3);
+        }
+        towConfirm = Math.max(0, towConfirm - dt);
+        Vehicle.control(car, { up: upIn(), down: downIn(), steer: steerIn(), hand: held('Space') }, dt);
+      }
+      if (state.onFoot) Vehicle.control(car, { up: 0, down: 0, steer: 0, hand: true }, dt);
+      Vehicle.step(car, dt);
+      collide();
+      for (const ev of car.events) {
+        if (ev.startsWith('fail:')) { startTow(ev.slice(5)); car.events.length = 0; return; }
+        if (ev === 'flat') { msg(car.spares > 0 ? 'Tyre blown from running low pressure fast on hard ground. Stop and press Enter to fit the spare.' : 'Another flat and no spare. Call a tow (K).', 'warn', 7); events.push({ flat: 1 }); }
+      }
+      car.events.length = 0;
+      // warnings that teach
+      if (car.temp > tune.warnTemp && !warned.temp) { warned.temp = 1; msg('Engine hot: ' + Math.round(car.temp) + ' C. Ease off and let air through the radiator.', 'warn', 6); }
+      if (car.temp < tune.warnTemp - 6) warned.temp = 0;
+      if (car.bogged && !warned.bog) { warned.bog = 1; events.push({ bogged: 1 }); msg('Bogged. Ease off, reverse out, air down (T), 4WD low (F, L), winch to a tree (G), or tow (K).', 'warn', 9); }
+      if (!car.bogged && car.speed > 2) warned.bog = 0;
+      if (car.tyreHeat > 0.5 && !warned.tyre) { warned.tyre = 1; msg('Tyres are heating up at ' + car.psi + ' psi on hard ground. Slow down or air up.', 'warn', 6); }
+      if (car.tyreHeat < 0.2) warned.tyre = 0;
+      if (car.fuel < 6 && !warned.fuel) { warned.fuel = 1; msg('Fuel low: ' + car.fuel.toFixed(1) + ' L.', 'warn', 5); }
+      if (car.fuel > 8) warned.fuel = 0;
+      if (car.waterDepth > 0.3 && !warned.water) { warned.water = 1; msg('Water ' + Math.round(car.waterDepth * 100) + ' cm deep. Intake at ' + Math.round((car.build.snorkel ? tune.intakeSnorkel : tune.intakeStock) * 100) + ' cm. Keep it slow and steady.', 'warn', 6); }
+      if (car.waterDepth < 0.1) warned.water = 0;
+      // the route, the bot, places, particles
+      const rp = routeProject(car.pos.x, car.pos.z); state.onRoute = rp.d < 40 ? 1 : 0; if (state.onRoute) state.routeS = rp.s;
+      stepBot(dt); checkPlaces(); emitWheelDust(dt); dust.step(dt);
+      state.km = car.odo / 1000;
+      Object.assign(state, { fuel: car.fuel, fuelUsed: car.fuelUsed, speed: car.kmh, rpm: car.rpm, temp: car.temp, gear: car.gear, psi: car.psi, boost: car.boost, bogged: car.bogged ? 1 : 0 });
+      for (const m of msgs) m.t -= dt;
+      if (msgs.length && msgs[0].t <= 0) { msgs.shift(); msgsDirty = true; }
+    },
+    draw() { drawWorld(false); },
+  },
+  pause: {
+    update() {
+      if (pressed('KeyP') || pressed('Escape') || pressed('Enter')) scene = 'play';
+      if (pressed('KeyG')) cycleProfile();
+      if (pressed('KeyR')) { reset(); scene = 'title'; }
+    },
+    draw() { drawWorld(false); },
+  },
+  map: {
+    update() { if (pressed('KeyM') || pressed('Escape') || pressed('Enter')) scene = 'play'; },
+    draw() { drawWorld(false); drawMap(); },
+  },
+  workshop: {
+    update(dt) {
+      state.t += dt;
+      if (weld.on) {
+        weld.x += weld.dir * tune.weldSpeed * dt; if (weld.x > 1) { weld.x = 1; weld.dir = -1; } if (weld.x < 0) { weld.x = 0; weld.dir = 1; }
+        weld.flash = Math.max(0, weld.flash - dt);
+        if (pressed('Space') || pressed('Enter') || pressed('KeyE')) strikeWeld();
+        return;
+      }
+      if (pressed('Escape')) { leaveShop(); return; }
+      for (let i = 1; i <= 9; i++) if (pressed('Digit' + i)) { shopSel = i - 1; shopAct(); }
+      if (pressed('ArrowDown')) { shopSel = Math.min(shopItems.length - 1, shopSel + 1); renderShop(); }
+      if (pressed('ArrowUp')) { shopSel = Math.max(0, shopSel - 1); renderShop(); }
+      if (pressed('Enter')) shopAct();
+      Vehicle.control(car, { up: 0, down: 0, steer: 0, hand: true }, dt);
+    },
+    draw() { drawWorld(false); if (weld.on) drawWeld(); },
+  },
+  towed: {
+    update() { if (pressed('Enter') || pressed('Space')) finishTow(); },
+    draw() { drawWorld(false); },
+  },
+  camp: {
+    update(dt) {
+      campT += dt; state.t += dt; dust.step(dt);
+      World.landmarks.fireLight.intensity = 6 + 2 * Math.sin(state.t * 11) * Math.sin(state.t * 7.1);
+      if (campT > 4 || (campT > 0.6 && (pressed('Enter') || pressed('Space')))) { scene = 'results'; showResults(); }
+    },
+    draw() { drawWorld(false); },
+  },
+  over: {
+    update() { if (pressed('KeyR') || pressed('Enter')) { reset(); startTrip(false); } },
+    draw() { drawWorld(false); },
+  },
+  results: {
+    update(dt) { state.t += dt; World.landmarks.fireLight.intensity = 6 + 2 * Math.sin(state.t * 11) * Math.sin(state.t * 7.1); if (pressed('Enter')) { reset(); startTrip(false); } },
+    draw() { drawWorld(false); },
+  },
+};
+const warned = {};
+function startTrip(cont) {
+  if (cont) continueSave(); else reset();
+  scene = 'play'; cam.init = false;
+  World.update(car.pos.x, car.pos.z, 1200);
+  msg(cont ? 'Day ' + state.day + ' at the roadhouse. Trip notes are top left.' : 'Morning at Pindan Roadhouse. The old Brumby idles by the bowser with ' + Math.round(car.fuel) + ' L in it.', '', 7);
+  events.push({ start: cont ? 'continue' : 'new' });
+}
+function cycleProfile() {
+  const i = (PROFILE_ORDER.indexOf(profileName) + 1) % PROFILE_ORDER.length; applyProfile(PROFILE_ORDER[i], true);
+}
+function applyProfile(name, manual) {
+  profileName = name; profile = PROFILES[name]; state.profile = name;
+  if (manual) { store.set('tournaus.gfx', name); autoGfx = false; }
+  World.setQuality(profile); World.rebuildAll(); setShadows(); fit();
+  msg('Graphics: ' + name + (manual ? '' : ' (lowered automatically to hold the frame rate)'), '', 3);
+}
+function airTyres() {
+  if (car.speed > 0.5) { msg('Stop first to change tyre pressures.', 'warn', 3); return; }
+  const presets = [36, 26, 18, 15];
+  const atRoadhouse = Math.hypot(car.pos.x - P.roadhouse.x, car.pos.z - P.roadhouse.z) < P.roadhouse.r + 10;
+  if (car.psi > 15) {
+    const next = presets.find(p => p < car.psi); const mins = (car.psi - next) * tune.airDownMinPerPsi;
+    state.hour += mins / 60; msg('Aired down ' + car.psi + ' to ' + next + ' psi (' + Math.round(mins) + ' min). Softer, longer footprint: floats on sand, but heats up fast on hard ground.', '', 6); car.psi = next;
+  } else if (car.build.compressor || atRoadhouse) {
+    const mins = (tune.roadPsi - car.psi) * tune.airUpMinPerPsi / (atRoadhouse ? 2 : 1);
+    state.hour += mins / 60; msg('Aired back up to ' + tune.roadPsi + ' psi (' + Math.round(mins) + ' min' + (atRoadhouse ? ', roadhouse air' : ', on-board compressor') + ').', '', 5); car.psi = tune.roadPsi;
+  } else msg('At 15 psi already. No compressor fitted: air up at the roadhouse.', 'warn', 4);
+  car.tyreHeat = Math.min(car.tyreHeat, 0.4); events.push({ psi: car.psi });
+}
+function stepPerson(dt) {
+  const f = (held('KeyW', 'ArrowUp') ? 1 : 0) - (held('KeyS', 'ArrowDown') ? 1 : 0) + touch.gas - touch.brk + (touch.fwd || 0);
+  const s = (held('KeyA', 'ArrowLeft') ? 1 : 0) - (held('KeyD', 'ArrowRight') ? 1 : 0) + pad.steer + touch.steer;
+  const yaw = person.camYaw + orbit.yaw;
+  const mx = Math.sin(yaw) * f + Math.cos(yaw) * s, mz = Math.cos(yaw) * f - Math.sin(yaw) * s, m = Math.hypot(mx, mz);
+  if (m > 0.05) {
+    const sp = 1.7 * Math.min(1, m) * (held('ShiftLeft') ? 1.8 : 1);
+    const nx = person.x + mx / m * sp * dt, nz = person.z + mz / m * sp * dt;
+    if (World.waterAt(nx, nz) < World.height(nx, nz) - 0.6) { person.x = nx; person.z = nz; }
+    person.yaw = Math.atan2(mx, mz); person.phase += dt * sp * 4.5;
+  } else person.phase *= 0.9;
+}
+function drawPerson(ox, oz) {
+  person.root.position.set(person.x - ox, World.height(person.x, person.z), person.z - oz); person.root.rotation.y = person.yaw;
+  const s = Math.sin(person.phase) * 0.5;
+  person.legs[0].rotation.x = s; person.legs[1].rotation.x = -s; person.arms[0].rotation.x = -s * 0.8; person.arms[1].rotation.x = s * 0.8;
+}
+
+// ---- Drawing the world -------------------------------------------------------------------------------------------
+let frameT = 0, lastDraw = 0, fpsS = 60, slowT = 0, hudT = 0;
+function drawWorld(titleCam) {
+  if (!worldReady) { renderer.render(scene3, camera); drawHud(); return; }
+  const now = clock.now(), dt = Math.min(0.1, Math.max(0.001, now - (lastDraw || now))); lastDraw = now;
+  const t0 = performance.now();
+  // floating origin: re-centre the world when the car is far from it
+  const px = state.onFoot ? person.x : car.pos.x, pz = state.onFoot ? person.z : car.pos.z;
+  if (Math.hypot(px - World.origin.x, pz - World.origin.z) > 200) { World.setOrigin(Math.round(px), Math.round(pz)); cam.init = false; }
+  const ox = World.origin.x, oz = World.origin.z;
+  World.update(px, pz, 4);
+  if (World.mapCanvas === null || !mapDone) mapDone = World.mapStep(2);
+  setTimeOfDay(state.hour);
+  Vehicle.syncRig(rig, World.origin, scene === 'play' ? ALPHA : 1);
+  if (scene === 'workshop') rig.root.position.y += 0.9;  // up on the hoist
+  drawBot(ox, oz); if (state.onFoot) drawPerson(ox, oz);
+  dust.draw(ox, oz);
+  sea.position.set(camera.position.x, 0, camera.position.z);
+  seaTex.offset.x = (state.t * 0.004) % 1; seaTex.offset.y = (state.t * 0.003) % 1;
+  // camera
+  if (titleCam) {
+    const a = state.t * 0.06 + 2.2, r = 11;
+    camera.position.set(car.pos.x - ox + Math.sin(a) * r, car.pos.y + 2.4, car.pos.z - oz + Math.cos(a) * r);
+    camera.lookAt(car.pos.x - ox + 3.5, car.pos.y + 0.8, car.pos.z - oz);
+  } else if (scene === 'workshop') {
+    const a = 2.3 + orbit.yaw, r = 7.5;
+    camera.position.set(car.pos.x - ox + Math.sin(a) * r, car.pos.y + 2.2 + orbit.pitch * 4, car.pos.z - oz + Math.cos(a) * r);
+    camera.lookAt(car.pos.x - ox, car.pos.y + 1.0, car.pos.z - oz);
+  } else if (scene === 'camp' || scene === 'results') {
+    const a = state.t * 0.08, cp = P.camp;
+    camera.position.set(cp.x - ox + Math.sin(a) * 14, World.height(cp.x, cp.z) + 4, cp.z - oz + Math.cos(a) * 14);
+    camera.lookAt(cp.x - ox, World.height(cp.x, cp.z) + 0.6, cp.z - oz);
+  } else updateCamera(dt, ox, oz);
+  // the sun's shadow box follows the camera's subject
+  _v.set(car.pos.x - ox, car.pos.y, car.pos.z - oz);
+  sun.position.copy(_v).addScaledVector(sunDir, 200); sun.target.position.copy(_v);
+  // bot and labels
+  projectTag(bot.tag, bot.root.position, 2.6, scene === 'play' && Math.hypot(bot.x - px, bot.z - pz) < 400);
+  renderer.render(scene3, camera);
+  frameT = lerp(frameT, performance.now() - t0, 0.1);
+  fpsS = lerp(fpsS, 1 / dt, 0.05);
+  if (autoGfx && !CHEAP && scene === 'play') { slowT = fpsS < 38 ? slowT + dt : 0; if (slowT > 5 && profileName !== 'LOW') { slowT = 0; applyProfile(PROFILE_ORDER[PROFILE_ORDER.indexOf(profileName) - 1], false); } }
+  // sound follows the engine, the ground and the wind; menus over the world go quiet but the camp fire keeps crackling
+  if (audio) {
+    const heard = scene === 'play' || scene === 'title' || scene === 'workshop' ? car : null;
+    Sound.update(heard, { wind: scene === 'play' && !state.onFoot ? car.speed : 1.5, fire: !!state.camp });
+  }
+  hudT -= dt; if (hudT <= 0) { hudT = 1 / 15; drawHud(); }
+  drawCluster(); if (scene === 'play') drawGps();
+}
+let mapDone = false;
+function projectTag(el, pos, up, show) {
+  if (!show) { el.style.display = 'none'; return; }
+  _v2.copy(pos); _v2.y += up; _v2.project(camera);
+  if (_v2.z > 1 || Math.abs(_v2.x) > 1.1 || Math.abs(_v2.y) > 1.1) { el.style.display = 'none'; return; }
+  el.style.display = 'block'; el.style.left = ((_v2.x + 1) / 2 * innerWidth) + 'px'; el.style.top = ((1 - _v2.y) / 2 * innerHeight) + 'px';
+}
+
+// ---- HUD ---------------------------------------------------------------------------------------------------------------
+function goalText() {
+  const at = (p, r) => Math.hypot(car.pos.x - p.x, car.pos.z - p.z) < r;
+  if (state.camp) return 'Camp is set. Results next.';
+  if (state.onFoot) return 'On foot. Walk with W A S D; Enter by the wagon to get back in.';
+  if (car.flat >= 0) return 'Flat tyre: stop, then Enter to fit the spare.';
+  if (car.bogged) return 'Bogged: reverse out, air down (T), 4WD low (F then L), winch (G) or tow (K).';
+  if (car.fuel < 25 && at(P.roadhouse, 80) && !state.filled) return 'Fill up at the bowser: stop beside it and press Enter. Fuel is ' + Math.round(car.fuel) + ' L.';
+  if (at(P.roadhouse, 90)) return 'Shed (the open bay) for tyres, a lift, a snorkel or the diesel swap. Or head south on the highway, then west on the gravel.';
+  if (state.routeS < SIGN_S - 30) return 'West along the gravel to the beach track sign.';
+  if (state.routeS < SIGN_S + 60 && car.psi > 20) return 'Beach track: air down with T (stopped) and lock in 4WD low: F, then L.';
+  if (state.routeS < FORD_S - 10) return 'Follow the track through the sand pockets to the creek.';
+  if (state.routeS < FORD_S + 40) return 'The creek: walk it in under 11 km/h so no bow wave reaches the intake.';
+  if (Math.hypot(car.pos.x - P.camp.x, car.pos.z - P.camp.z) < P.camp.r) return 'You found it. Stop and press Enter to set up camp.';
+  return 'Over the dunes to the hidden beach camp (the flag on the GPS).';
+}
+function drawHud() {
+  const show = n => ['play', 'pause', 'map'].includes(n);
+  const playing = show(scene) && worldReady;
+  $('hud').classList.toggle('hide', !playing);
+  const booting = !worldReady && scene !== 'figures'; // the first load shows the title and its loading line, never black
+  $('title').classList.toggle('hide', scene !== 'title' && !booting);
+  $('pause').classList.toggle('hide', scene !== 'pause');
+  $('towed').classList.toggle('hide', scene !== 'towed');
+  $('over').classList.toggle('hide', scene !== 'over');
+  $('results').classList.toggle('hide', scene !== 'results');
+  $('map').classList.toggle('hide', scene !== 'map');
+  $('shop').classList.toggle('hide', scene !== 'workshop');
+  $('touch').classList.toggle('hide', !(touch.on && scene === 'play'));
+  $('rotate').classList.toggle('hide', !(isTouch && innerHeight > innerWidth && scene === 'play'));
+  if (scene === 'title' || booting) drawTitle();
+  if (scene === 'pause') drawPause();
+  if (scene === 'workshop') $('shopclock').textContent = 'Day ' + state.day + ', ' + fmtHour(state.hour) + ' . $' + state.cash;
+  if (!playing) return;
+  state.filled = state.filled || car.fuel > 40;
+  $('dayline').innerHTML = 'Day <b>' + state.day + '</b> . <b>' + fmtHour(state.hour) + '</b> . $<b>' + state.cash + '</b>' + (state.hour > tune.duskHour ? ' . <span class="ochre">dusk</span>' : '');
+  $('goal').textContent = goalText();
+  const ctx = scene === 'play' ? context() : null;
+  $('prompt').classList.toggle('hide', !ctx);
+  if (ctx) $('prompt').innerHTML = '<span class="k">' + (touch.on ? 'Use' : 'Enter') + '</span>' + ctx.text;
+  $('spd').textContent = Math.round(car.kmh);
+  $('gear').textContent = (car.gear < 0 ? 'R' : car.gear === 0 ? 'N' : car.gear) + ' . ' + (car.drive4 ? (car.low ? '4L' : '4H') : '2H') + (car.auto ? ' auto' : '');
+  const e = car.d.e, rows = [
+    ['Fuel', car.fuel.toFixed(1) + ' L, range ' + Math.round(rangeKm()) + ' km'],
+    ['Engine', Math.round(car.temp) + ' C' + (car.temp > tune.warnTemp ? ' HOT' : '')],
+    ['Boost', e.boost ? car.boost.toFixed(2) + ' bar' : 'none (petrol)'],
+    ['Tyres', car.psi + ' psi' + (car.flat >= 0 ? ', FLAT' : '') + (car.tyreHeat > 0.3 ? ', hot' : '') + ', spare ' + car.spares],
+    ['Ground', (CATALOGUE.surfaces[car.surface] || {}).name || car.surface],
+    ['Gearbox', car.gearboxWear > 0.01 ? 'wear ' + Math.round(car.gearboxWear * 100) + '%' : 'ok'],
+  ];
+  $('rows').innerHTML = rows.map(r => '<div><span>' + r[0] + '</span><span' + ((r[0] === 'Engine' && car.temp > tune.warnTemp) || (r[0] === 'Fuel' && car.fuel < 6) ? ' style="color:var(--bad)"' : '') + '>' + r[1] + '</span></div>').join('');
+  if (msgsDirty) { $('msgs').innerHTML = msgs.map(m => '<div class="m ' + m.kind + '">' + m.text + '</div>').join(''); msgsDirty = false; }
+  $('gpslbl').textContent = Math.round(Math.hypot(car.pos.x - P.camp.x, car.pos.z - P.camp.z) / 10) / 100 + ' km to camp';
+  $('keys').innerHTML = keyStrip();
+  if (!$('perf').classList.contains('hide')) {
+    const info = renderer.info.render;
+    $('perf').innerHTML = 'FPS ' + Math.round(fpsS) + ' . frame ' + frameT.toFixed(1) + ' ms<br>draws ' + info.calls + ' . tris ' + Math.round(info.triangles / 1000) + 'k<br>cells ' + World.stats.cells + ' . queued ' + World.stats.building + '<br>' + profileName + (autoGfx ? ' (auto)' : '') + ' . px ' + renderer.getPixelRatio().toFixed(2);
+  }
+}
+function rangeKm() { const lps = car.fuelUsed > 0.2 && car.odo > 200 ? car.fuelUsed / (car.odo / 1000) : 1.2; return car.fuel / lps; }
+function keyStrip() {
+  if (state.onFoot) return '<span class="k">W A S D</span>walk <span class="k">Shift</span>run <span class="k">Enter</span>use <span class="k">M</span>map';
+  return '<span class="k">W S</span>drive <span class="k">A D</span>steer <span class="k">Space</span>handbrake<br><span class="k">F</span>4WD <span class="k">L</span>low <span class="k">T</span>air <span class="k">G</span>winch <span class="k">Q E</span>shift<br><span class="k">C</span>bonnet <span class="k">H</span>lights <span class="k">M</span>map <span class="k">K</span>tow <span class="k">Esc</span>pause <span class="k">N</span>mute';
+}
+function drawCluster() {
+  if (scene !== 'play' && scene !== 'pause' && scene !== 'map') return;
+  const c = $('clc'), g = c.getContext('2d'), e = car.d.e; g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, 430, 176);
+  const cx = 88, cy = 92, R = 70, a0 = Math.PI * 0.75, a1 = Math.PI * 2.25;
+  const maxR = Math.ceil(e.redline / 1000 + 1) * 1000;
+  g.lineWidth = 9; g.lineCap = 'round';
+  g.strokeStyle = 'rgba(255,255,255,0.12)'; g.beginPath(); g.arc(cx, cy, R, a0, a1); g.stroke();
+  const ar = a0 + (a1 - a0) * (e.redline / maxR); g.strokeStyle = 'rgba(255,90,60,0.65)'; g.beginPath(); g.arc(cx, cy, R, ar, a1); g.stroke();
+  const ak = a0 + (a1 - a0) * clamp(car.rpm / maxR, 0, 1);
+  const grd = g.createLinearGradient(cx - R, 0, cx + R, 0); grd.addColorStop(0, '#b8711c'); grd.addColorStop(1, '#f0b25a');
+  g.strokeStyle = grd; g.beginPath(); g.arc(cx, cy, R, a0, ak); g.stroke();
+  g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,0.5)';
+  for (let k = 0; k <= maxR; k += 1000) { const a = a0 + (a1 - a0) * k / maxR; g.beginPath(); g.moveTo(cx + Math.cos(a) * (R - 14), cy + Math.sin(a) * (R - 14)); g.lineTo(cx + Math.cos(a) * (R - 6), cy + Math.sin(a) * (R - 6)); g.stroke(); }
+  g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx + Math.cos(ak) * 22, cy + Math.sin(ak) * 22); g.lineTo(cx + Math.cos(ak) * (R - 4), cy + Math.sin(ak) * (R - 4)); g.stroke();
+  // bars under the rows: temperature and fuel
+  const bar = (y, f, col) => { g.fillStyle = 'rgba(255,255,255,0.1)'; g.fillRect(190, y, 226, 4); g.fillStyle = col; g.fillRect(190, y, 226 * clamp(f, 0, 1), 4); };
+  bar(160, car.fuel / tune.tankSize, car.fuel < 6 ? '#ff6b4a' : '#d9902f');
+  bar(168, (car.temp - 60) / (tune.seizeTemp - 60), car.temp > tune.warnTemp ? '#ff6b4a' : '#8fc7d9');
+}
+function drawGps() {
+  const c = $('gpsc'), g = c.getContext('2d'), mc = World.mapCanvas; if (!mc) return;
+  const S = 400, scale = 400 / 520; // 520 m across
+  const yaw = Vehicle.yawOf(car);
+  g.save(); g.fillStyle = '#121416'; g.fillRect(0, 0, S, S);
+  g.translate(S / 2, S / 2); g.rotate(yaw + Math.PI); g.scale(scale, scale);
+  g.imageSmoothingEnabled = true;
+  const k = 256 / 4096; g.drawImage(mc, 0, 0, 256, 256, -(car.pos.x + 2048), -(car.pos.z + 2048), 4096, 4096);
+  g.strokeStyle = 'rgba(255,214,140,0.85)'; g.lineWidth = 3 / scale * 0.9;
+  for (const id of ['gravel', 'track']) { const r = World.ROAD[id]; g.beginPath(); for (let i = 0; i < r.x.length; i += 2) { const x = r.x[i] - car.pos.x, z = r.z[i] - car.pos.z; i ? g.lineTo(x, z) : g.moveTo(x, z); } g.stroke(); }
+  g.strokeStyle = 'rgba(230,230,230,0.9)'; g.lineWidth = 5; const hw = World.ROAD.highway; g.beginPath(); for (let i = 0; i < hw.x.length; i += 3) { const x = hw.x[i] - car.pos.x, z = hw.z[i] - car.pos.z; i ? g.lineTo(x, z) : g.moveTo(x, z); } g.stroke();
+  const flag = (x, z, col) => { g.fillStyle = col; g.beginPath(); g.arc(x - car.pos.x, z - car.pos.z, 9, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 2; g.stroke(); };
+  flag(P.camp.x, P.camp.z, '#ff5a3c'); flag(P.roadhouse.x, P.roadhouse.z, '#f0b25a'); flag(bot.x, bot.z, '#6fb3c7');
+  for (const d of World.DISCOVERIES) if (disc[d.id]) flag(d.x, d.z, '#8fd18a');
+  g.restore();
+  // you: an arrow at the centre, pointing up
+  g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.moveTo(S / 2, S / 2 - 16); g.lineTo(S / 2 + 11, S / 2 + 12); g.lineTo(S / 2, S / 2 + 6); g.lineTo(S / 2 - 11, S / 2 + 12); g.closePath(); g.fill(); g.stroke();
+}
+function drawMap() {
+  const c = $('mapc'), g = c.getContext('2d'), mc = World.mapCanvas; if (!mc) return;
+  g.imageSmoothingEnabled = true; g.drawImage(mc, 0, 0, 1024, 1024);
+  const m = v => (v + 2048) / 4096 * 1024;
+  g.lineWidth = 3; g.strokeStyle = 'rgba(255,214,140,0.9)';
+  for (const id of ['gravel', 'track']) { const r = World.ROAD[id]; g.beginPath(); for (let i = 0; i < r.x.length; i++) { i ? g.lineTo(m(r.x[i]), m(r.z[i])) : g.moveTo(m(r.x[i]), m(r.z[i])); } g.stroke(); }
+  g.strokeStyle = '#e8e8e8'; g.lineWidth = 4; { const r = World.ROAD.highway; g.beginPath(); for (let i = 0; i < r.x.length; i++) { i ? g.lineTo(m(r.x[i]), m(r.z[i])) : g.moveTo(m(r.x[i]), m(r.z[i])); } g.stroke(); }
+  const dot = (x, z, col, r = 9) => { g.fillStyle = col; g.beginPath(); g.arc(m(x), m(z), r, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#000'; g.lineWidth = 2; g.stroke(); };
+  dot(P.roadhouse.x, P.roadhouse.z, '#f0b25a'); dot(P.camp.x, P.camp.z, '#ff5a3c');
+  for (const d of World.DISCOVERIES) if (disc[d.id]) dot(d.x, d.z, '#8fd18a', 7);
+  dot(bot.x, bot.z, '#6fb3c7', 7); dot(car.pos.x, car.pos.z, '#ffffff', 10);
+  $('maplegend').innerHTML = '<span style="color:#fff">You</span> . <span style="color:#f0b25a">Pindan Roadhouse</span> . <span style="color:#ff5a3c">Hidden beach camp</span> . <span style="color:#6fb3c7">Dazza (bot)</span> . <span style="color:#8fd18a">Found ' + state.found + ' of ' + World.DISCOVERIES.length + '</span><br>North is up. Original terrain; no commercial map data. <span class="k">M</span>close';
+}
+function drawTitle() {
+  const has = !!loadSave();
+  const m = $('titlemenu');
+  if (!m.dataset.ready || m.dataset.has !== String(has) || m.dataset.ok !== String(worldReady)) {
+    m.dataset.ready = 1; m.dataset.has = String(has); m.dataset.ok = String(worldReady);
+    m.innerHTML = '';
+    const b = (label, fn, cls) => { const el = document.createElement('button'); el.innerHTML = label; if (cls) el.className = cls; el.disabled = !worldReady; el.addEventListener('click', () => { startAudio(); fn(); }); m.appendChild(el); };
+    b('<span class="k">Enter</span> Start the trip', () => startTrip(false), 'primary');
+    if (has) b('<span class="k">C</span> Continue your saved trip', () => startTrip(true));
+    b('<span class="k">G</span> Graphics: <span id="gfxname"></span>', cycleProfile);
+  }
+  const gn = $('gfxname'); if (gn) gn.textContent = profileName + (autoGfx ? ' (auto)' : '');
+  $('titlekeys').innerHTML = CONTROLS.map(c => '<span class="k">' + c[0] + '</span>' + c[1]).join(' . ') + (touch.on ? '<br>Touch: wheel bottom left, pedals bottom right, buttons on the right.' : '') + '<br>Gamepad: triggers drive, left stick steers, A use, X winch, Y camera, bumpers shift.';
+  $('loading').textContent = !worldReady ? 'Building the coast...' : assetsReady ? assetNote + '. Drive the coast.' : assetNote + ' (the coast is ready to drive)...';
+}
+function drawPause() {
+  $('pauseinfo').textContent = 'Day ' + state.day + ', ' + fmtHour(state.hour) + '. $' + state.cash + '. ' + CATALOGUE.engines[car.build.engine].name + '.';
+  $('pausekeys').innerHTML = CONTROLS.map(c => '<span class="k">' + c[0] + '</span>' + c[1]).join('<br>');
+  const m = $('pausemenu');
+  if (!m.dataset.ready) {
+    m.dataset.ready = 1;
+    const b = (label, fn, cls) => { const el = document.createElement('button'); el.innerHTML = label; if (cls) el.className = cls; el.addEventListener('click', fn); m.appendChild(el); };
+    b('<span class="k">Esc</span> Resume', () => { scene = 'play'; }, 'primary');
+    b('<span class="k">G</span> Graphics', cycleProfile);
+    b('<span class="k">N</span> Mute', () => setMuted(!muted));
+    b('<span class="k">R</span> Quit to title', () => { reset(); scene = 'title'; });
+  }
+}
+function showTowed() {
+  const b = towBill;
+  $('towt').textContent = FAIL_TEXT[b.why] || 'Towed';
+  $('towh').textContent = 'A paid tow back to Pindan Roadhouse, and the day is gone.';
+  $('towg').innerHTML = [['Tow, ' + b.km.toFixed(1) + ' km', '$' + b.tow], ['Repairs', '$' + b.rep], ['Fuel put in', '$' + b.fuel], ['Total', '$' + b.total], ['Cash after', '$' + (state.cash - b.total)], ['Next', 'Day ' + (state.day + 1) + ', ' + fmtHour(tune.dayStartHour)]].map(r => '<span>' + r[0] + '</span><span>' + r[1] + '</span>').join('');
+  $('towgo').onclick = finishTow;
+}
+function showOver() {
+  const b = towBill;
+  $('overh').textContent = (FAIL_TEXT[b.why] || 'Stuck') + '. The tow costs $' + b.total + ' and you have $' + state.cash + '. The trip is over.';
+  $('overg').innerHTML = [['Days', state.day], ['Tows', state.tows], ['Fuel used', car.fuelUsed.toFixed(1) + ' L'], ['Distance', state.km.toFixed(1) + ' km'], ['Found', state.found + ' of 3 places']].map(r => '<span>' + r[0] + '</span><span>' + r[1] + '</span>').join('');
+  $('overgo').onclick = () => { reset(); startTrip(false); };
+}
+function showResults() {
+  const b = car.build, C = CATALOGUE;
+  $('resh').textContent = state.gained + '. A swag, two chairs and a fire on the hidden beach.';
+  const parts = [b.tyres === 'at33' ? '33s' : '31s at ' + car.psi + ' psi', b.lift ? 'lift' : '', b.snorkel ? 'snorkel' : '', b.radiatorHD ? 'HD radiator' : '', b.compressor ? 'compressor' : ''].filter(Boolean).join(', ');
+  $('resg').innerHTML = [['Days taken', state.day + (state.lostDays ? ' (' + state.lostDays + ' lost)' : '')], ['Tows', state.tows], ['Fuel used', car.fuelUsed.toFixed(1) + ' L'], ['Cash left', '$' + state.cash], ['Distance', state.km.toFixed(1) + ' km'], ['Places found', state.found + ' of 3'], ['Engine', C.engines[b.engine].name], ['Build', parts], ['Trip score', state.score]].map(r => '<span>' + r[0] + '</span><span>' + r[1] + '</span>').join('');
+  $('resgo').onclick = () => { reset(); startTrip(false); };
+}
+
+// ---- Figures: every vehicle, figure, engine and plant with its name under it --------------------------------
+let figs = null;
+function buildFigures() {
+  const s = new THREE.Scene(); s.background = new THREE.Color('#2a2c30');
+  s.add(new THREE.HemisphereLight('#dfe8f0', '#6a4a36', 1.4)); const d = new THREE.DirectionalLight('#fff1dc', 2.6); d.position.set(4, 8, 6); s.add(d);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 30), new THREE.MeshStandardMaterial({ color: '#8a4a2c', roughness: 1 })); ground.rotation.x = -Math.PI / 2; s.add(ground);
+  const items = [];
+  const put = (obj, x, z, name, y = 0) => { obj.position.set(x, y, z); s.add(obj); items.push({ obj, x, z, name }); };
+  const mk = (build) => { const c = Vehicle.create(build, 0, 0, 0); const r = Vehicle.buildRig(c, { body: models.brumby_body, wheel: models.wheel_at }, {}); c.pos.set(0, 0, 0); c.prevPos.set(0, 0, 0); Vehicle.syncRig(r, { x: 0, z: 0 }, 1); r.root.position.set(0, c.d.cgH, 0); return r.root; };
+  const stock = mk(Vehicle.newBuild()); stock.rotation.y = Math.PI / 2; put(stock, -13, 0, "Brumby Wagon '91 (stock)", stock.position.y);
+  const bb = mk(Object.assign(Vehicle.newBuild(), { engine: 'ironbark59', tyres: 'at33', lift: true, snorkel: true })); bb.rotation.y = Math.PI / 2; put(bb, -7, 0, 'Built: diesel, 33s, lift, snorkel', bb.position.y);
+  const ute = Vehicle.buildUte({ wheel: models.wheel_at }); ute.rotation.y = Math.PI / 2; put(ute, -1.5, 0, 'Dazza\'s ute (bot)');
+  const p = makePerson(); put(p.root, 2.5, 0, 'You, on foot');
+  const e1 = Vehicle.buildEngine('coastline42'); e1.rotation.y = 0.6; put(e1, 4.8, 0, 'Coastline 4.2 petrol six', 0.45);
+  const e2 = Vehicle.buildEngine('ironbark59'); e2.rotation.y = 0.6; put(e2, 7, 0, 'Ironbark 5.9 turbo-diesel', 0.5);
+  const vg = World.vegGeo, vm = World.vegMat, vms = World.vegMats;
+  const plant = (kind, x, name, sc = 1) => { const geo = vg[kind]; const mesh = new THREE.Mesh(geo, vms[kind] || vm); mesh.scale.setScalar(sc); put(mesh, x, 0, name); };
+  plant('tree', 9.5, 'Coastal gum', 0.55); plant('gum', 12, 'River red gum', 0.42); plant('shrub', 14, 'Wattle'); plant('spinifex', 15.8, 'Spinifex', 1.2); plant('boulder', 17.4, 'Pindan boulder'); plant('duneGrass', 19, 'Dune grass', 1.4);
+  const cam2 = new THREE.PerspectiveCamera(30, 16 / 9, 0.5, 200); cam2.position.set(3, 8, 40); cam2.lookAt(3, 1.1, 0);
+  for (const it of items) { const el = document.createElement('div'); el.className = 'tag'; el.textContent = it.name; el.style.transform = 'translate(-50%, 0)'; el.style.borderColor = 'rgba(217,144,47,0.7)'; $('tags').appendChild(el); it.el = el; }
+  figs = { s, cam: cam2, items };
+}
+function drawFigures() {
+  if (!worldReady) { renderer.render(scene3, camera); return; }
+  if (!figs) buildFigures();
+  figs.cam.aspect = innerWidth / innerHeight; figs.cam.fov = innerWidth / innerHeight < 1.5 ? 42 : 30; figs.cam.updateProjectionMatrix();
+  renderer.render(figs.s, figs.cam);
+  for (const it of figs.items) {
+    _v2.set(it.x, -0.25, 0).project(figs.cam);
+    it.el.style.left = ((_v2.x + 1) / 2 * innerWidth) + 'px'; it.el.style.top = ((1 - _v2.y) / 2 * innerHeight + (figs.items.indexOf(it) % 3) * 30) + 'px';
+  }
+  ['hud', 'title', 'pause', 'towed', 'over', 'results', 'map', 'shop'].forEach(id => $(id).classList.add('hide'));
+}
+
+// ---- Loop: fixed step, frame time clamped ---------------------------------------------
+function step() {
+  pollPad(); common();
+  if (worldReady || scene === 'title' || scene === 'figures') scenes[scene].update(STEP);
+  hit.clear();
+}
+let last, acc = 0, ALPHA = 1; // ALPHA: how far the frame is between the last two steps
+function tick() {
+  const now = clock.now();
+  acc += Math.min(now - last, 0.25); last = now; // a stall never fast-forwards the game
+  while (acc >= STEP) { step(); acc -= STEP; }
+  ALPHA = acc / STEP; // draw between steps, so the view never judders
+  drawFrame();
+}
+function drawFrame() { scenes[scene].draw(); }
+function frame() { tick(); requestAnimationFrame(frame); }
+// A headless browser on a time budget runs timers but almost no animation frames: a timer
+// ticks when no frame has come for 100 ms on a visible page; a hidden tab stays paused.
+function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
+
+// ---- What a check can read and drive (?manual=1 stops the loop; players never see it) ----
+window.game = {
+  get scene() { return scene; },
+  get state() { return state; },
+  press(code) { hit.add(code); },
+  hold(code, on) { on ? down.add(code) : down.delete(code); },
+  get events() { return events; }, // the loop steps; a check empties it
+  step(n = 1, draw = true, alpha = 1) {
+    for (let i = 0; i < n; i++) step();
+    if (draw) { ALPHA = alpha; drawFrame(); }
+  },
+};
+
+$('shopleave').addEventListener('click', leaveShop);
+$('weld').addEventListener('pointerdown', () => { if (weld.on) hit.add('Space'); });
+reset();
+scene = params.get('scene') || 'title';
+fit(); setTimeOfDay(state.hour);
+last = clock.now();
+const assetsLoaded = loadAssets(); // decoding starts now, in the background
+setTimeout(() => { // after the first frame shows the title: build the world, then swap the models in when they land
+  initWorld(); reset();
+  World.update(START.x, START.z, 1200);
+  if (scene === 'play') startTrip(false);
+  assetsLoaded.then(useModels).catch(() => { assetNote = 'ForgeGUI models could not load: code-drawn stand-ins shown'; assetsReady = true; });
+}, 0);
+if (params.get('manual') === '1') drawFrame();
+else { requestAnimationFrame(frame); setInterval(timer, 50); }
+</script>
+</body>
+</html>

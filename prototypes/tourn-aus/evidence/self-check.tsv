@@ -1,0 +1,99 @@
+time	2026-12-14 17:28:30
+keep	lines	0	pinned	0
+briefword	3D	unlisted	no shot at play.png
+briefword	a real world	unlisted	no shot at play.png
+checklist	L1	unlisted	-	Look: grounded realism toward "premium simulation quality". 3D WA coast in golden morning-to-dusk light: red pindan dirt, olive-gold spinifex and low coastal scrub, white sand, turquoise shallows. A boxy fictional classic wagon in faded white with a sun-bleached teal stripe, PBR paint, rubber and steel bar. Hazards read by value: darker wet sand, brown creek water. Shadows cool blue, light warm gold. UI: dark modern glassy panels, ochre accent (your words). Signature: a red dust plume that slowly cakes the lower panels. Every figure drawn, no emoji, no plain circles. *(guessed, toward your words)*	
+checklist	L2	unlisted	-	References: SnowRunner (terrain as the challenge, winching), Pacific Drive (one car you keep and rebuild in a garage). *(guessed)*	
+checklist	L3	unlisted	-	View: 3D · Camera: chase behind the 4WD, drag to orbit, bonnet view on C.	
+checklist	F1	unlisted	-	Fictional classic 4WD wagon with a simulated drivetrain: torque curve, 5-speed, high/low range, part-time 4WD, open diffs, raycast suspension per wheel, tyre grip by surface and pressure	
+checklist	F2	unlisted	-	Coastal WA region ~4 × 4 km in streamed cells, no loading screens: bitumen, gravel, red-dirt track, creek crossing, dunes and beach, roadhouse, hidden camp	
+checklist	F3	unlisted	-	Surfaces that matter: bogging, wheelspin, air down/up, recovery by reverse, winch, or paid tow	
+checklist	F4	unlisted	-	Roadhouse workshop: tyre size and pressure, lift kit, one engine swap with fabrication steps (mounts, gearbox adapter, radiator) checked for compatibility	
+checklist	F5	unlisted	-	Engine sim: temperature, fuel use, turbo boost and lag, overheating and failure; engine audio by RPM and load	
+checklist	F6	unlisted	-	HUD (speed, tacho, gear, range, 4WD, temp, fuel, boost, psi, cash, clock, mini GPS); desktop, gamepad and touch controls	
+checklist	F7	unlisted	-	Graphics profiles LOW/MEDIUM/HIGH/ULTRA and an FPS/performance monitor	
+checklist	F8	unlisted	-	Day clock morning to dusk (thin stand-in)	
+checklist	F9	unlisted	-	On-foot player at roadhouse and camp (thin stand-in)	
+checklist	F10	unlisted	-	Camp setup (thin stand-in)	
+checklist	F11	unlisted	-	Cash for fuel, parts and tows (thin stand-in)	
+checklist	F12	unlisted	-	A bot convoy 4WD on the track, named as a bot (thin stand-in)	
+checklist	S1	unlisted	-	vehicle physics and suspension · in the slice	
+checklist	S2	unlisted	-	terrain interaction (surfaces, bogging) · in the slice	
+checklist	S3	unlisted	-	engine simulation · in the slice	
+checklist	S4	unlisted	-	engine swap and fabrication · in the slice	
+checklist	S5	unlisted	-	tyres, pressures and lift kit · in the slice	
+checklist	S6	unlisted	-	recovery: winching and towing · in the slice	
+checklist	S7	unlisted	-	world streaming · in the slice	
+checklist	S8	unlisted	-	engine audio · in the slice	
+checklist	S9	unlisted	-	mobile touch controls · in the slice	
+checklist	S10	unlisted	-	graphics profiles and performance monitoring · in the slice	
+checklist	S11	unlisted	-	ForgeGUI asset pipeline · in the slice	
+checklist	S12	unlisted	-	camping and touring · thin stand-in	
+checklist	S13	unlisted	-	day/night · thin stand-in *(guessed)*	
+checklist	S14	unlisted	-	player character · thin stand-in	
+checklist	S15	unlisted	-	money and economy · thin stand-in	
+checklist	M1	unlisted	-	Morning at a red-dirt roadhouse; the old wagon idles by the bowser.	
+checklist	M2	unlisted	-	On-screen keys get you onto the bitumen; tacho and engine note answer the throttle.	
+checklist	M3	unlisted	-	Onto gravel: the rear steps out, dust rises.	
+checklist	M4	unlisted	-	At the "Beach track — 4WD only.	
+checklist	M5	unlisted	-	Air down" sign, the first dune digs you in at road pressure.	
+checklist	M6	unlisted	-	Air down to 18 psi, lock in 4WD low, and the same wagon crawls over: the setup changing the drive is the hook.	
+checklist	M7	unlisted	-	*(guessed)*	
+checklist	C1	unlisted	-	Hardcore.	
+checklist	C2	unlisted	-	Soft sand about 2–3 minutes in, then a creek.	
+checklist	C3	unlisted	-	Bogging, stalling in deep water without a raised intake (engine floods), thrashing a hot engine in low range (cooks it) or running the tank dry ends the day: a paid tow back to the roadhouse, next morning, less cash.	
+checklist	C4	unlisted	-	Can't pay the tow: stranded, the run is over.	
+checklist	C5	unlisted	-	Limited starting cash must cover fuel, parts, the swap and a tow reserve; the thirsty stock petrol barely has the range, the diesel swap fixes range but runs hot without the radiator upgrade.	
+checklist	C6	unlisted	-	*(guessed numbers)*	
+webgl	ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+browser	HeadlessChrome/158.0.0.0
+console	play	2103	[.WebGL-0x2a540034ac00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+scene	play	0	title
+scene	play	1	play
+digits	log	bold 64px Arial, Helvetica, sans-serif	tabular	0
+digits	log	bold 46px Arial, Helvetica, sans-serif	tabular	0
+measure	step-time	play	0.132	6.600	462
+lane	play	stop	7.7	1654
+console	play	0	[.WebGL-0x2a540034ac00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+console	play	0	[.WebGL-0x2a540034ac00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+uncaught	play	0
+text	play	html	35,29,69,48	15.0	9.01	inside	Day
+text	play	html	69,29,79,48	15.0	16.25	inside	1
+text	play	html	93,29,129,48	15.0	16.25	inside	7:05
+text	play	html	153,29,194,48	15.0	16.25	inside	4200
+text	play	html	35,55,464,98	15.0	16.25	inside	Fill up at the bowser: stop beside it and press Enter. Fuel 
+text	play	html	1150,25,1160,42	15.0	10.12	inside	N
+text	play	html	1061,202,1173,219	15.0	16.25	inside	2.04 km to camp
+text	play	html	79,581,135,635	15.0	16.25	inside	18
+text	play	html	90,631,124,648	15.0	9.01	inside	km/h
+text	play	html	54,657,160,681	15.0	10.12	inside	2 . 2H auto
+text	play	html	209,543,237,560	15.0	9.01	inside	Fuel
+text	play	html	301,543,435,560	15.0	16.25	inside	17.7 L, range 15 km
+text	play	html	209,564,254,581	15.0	9.01	inside	Engine
+text	play	html	403,564,435,581	15.0	16.25	inside	85 C
+text	play	html	209,585,247,602	15.0	9.01	inside	Boost
+text	play	html	349,585,435,602	15.0	16.25	inside	none (petrol)
+text	play	html	209,606,246,623	15.0	9.01	inside	Tyres
+text	play	html	336,606,435,623	15.0	16.25	inside	36 psi, spare 1
+text	play	html	209,627,258,644	15.0	9.01	inside	Ground
+text	play	html	384,627,435,644	15.0	16.25	inside	Red dirt
+text	play	html	209,648,265,665	15.0	9.01	inside	Gearbox
+text	play	html	419,648,435,665	15.0	16.25	inside	ok
+text	play	html	892,594,915,609	15.0	14.26	inside	W S
+text	play	html	923,592,960,609	15.0	16.25	inside	drive
+text	play	html	965,594,985,609	15.0	14.26	inside	A D
+text	play	html	1035,594,1071,609	15.0	14.26	inside	Space
+text	play	html	897,620,904,635	15.0	14.26	inside	F
+text	play	html	964,620,971,635	15.0	14.26	inside	L
+text	play	html	1020,620,1028,635	15.0	14.26	inside	T
+text	play	html	1070,620,1079,635	15.0	14.26	inside	G
+text	play	html	1139,620,1158,635	15.0	14.26	inside	Q E
+text	play	html	896,646,905,661	15.0	14.26	inside	C
+text	play	html	976,646,985,661	15.0	14.26	inside	H
+text	play	html	1044,646,1055,661	15.0	14.26	inside	M
+text	play	html	1108,646,1116,661	15.0	14.26	inside	K
+text	play	html	1161,646,1182,661	15.0	14.26	inside	Esc
+text	play	html	896,672,905,687	15.0	14.26	inside	N
+screen	play	drawn
+shot	play	prototypes/tourn-aus/evidence/play.png
+responds	changed	124

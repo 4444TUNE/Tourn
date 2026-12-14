@@ -1,0 +1,229 @@
+# The one-shot's small check (check-run/1).
+# Written by one-shot-check.sh --record: the results are /prototype's reading of
+# evidence/self-check.tsv; never edited by hand.
+kind: check-run/1
+engine: web
+browser: "HeadlessChrome/158.0.0.0"
+time: "2026-12-14 17:28:30"
+checks:
+  - id: boots
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: shot
+    result: pass
+    evidence:
+      - "evidence/play.png"
+  - id: outlines
+    result: pass
+    evidence:
+      - "evidence/figures.png"
+  - id: brief-words
+    result: pass
+    evidence:
+      - "evidence/brief-words.tsv"
+  - id: emoji
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: nearest-game
+    result: pass
+    evidence:
+      - "evidence/nearest-game.txt"
+brief_checklist:
+  - id: L1
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Look: grounded realism toward \"premium simulation quality\". 3D WA coast in golden morning-to-dusk light: red pindan dirt, olive-gold spinifex and low coastal scrub, white sand, turquoise shallows. A boxy fictional classic wagon in faded white with a sun-bleached teal stripe, PBR paint, rubber and steel bar. Hazards read by value: darker wet sand, brown creek water. Shadows cool blue, light warm gold. UI: dark modern glassy panels, ochre accent (your words). Signature: a red dust plume that slowly cakes the lower panels. Every figure drawn, no emoji, no plain circles. *(guessed, toward your words)*"
+  - id: L2
+    result: pass
+    evidence: "index.html:927"
+    item: "References: SnowRunner (terrain as the challenge, winching), Pacific Drive (one car you keep and rebuild in a garage). *(guessed)*"
+  - id: L3
+    result: pass
+    evidence: "evidence/play.png"
+    item: "View: 3D · Camera: chase behind the 4WD, drag to orbit, bonnet view on C."
+  - id: F1
+    result: pass
+    evidence: "vehicle.js:32"
+    item: "Fictional classic 4WD wagon with a simulated drivetrain: torque curve, 5-speed, high/low range, part-time 4WD, open diffs, raycast suspension per wheel, tyre grip by surface and pressure"
+  - id: F2
+    result: pass
+    evidence: "world.js:705"
+    item: "Coastal WA region ~4 × 4 km in streamed cells, no loading screens: bitumen, gravel, red-dirt track, creek crossing, dunes and beach, roadhouse, hidden camp"
+  - id: F3
+    result: pass
+    evidence: "vehicle.js:249"
+    item: "Surfaces that matter: bogging, wheelspin, air down/up, recovery by reverse, winch, or paid tow"
+  - id: F4
+    result: pass
+    evidence: "index.html:692"
+    item: "Roadhouse workshop: tyre size and pressure, lift kit, one engine swap with fabrication steps (mounts, gearbox adapter, radiator) checked for compatibility"
+  - id: F5
+    result: pass
+    evidence: "vehicle.js:395"
+    item: "Engine sim: temperature, fuel use, turbo boost and lag, overheating and failure; engine audio by RPM and load"
+  - id: F6
+    result: pass
+    evidence: "evidence/play.png"
+    item: "HUD (speed, tacho, gear, range, 4WD, temp, fuel, boost, psi, cash, clock, mini GPS); desktop, gamepad and touch controls"
+  - id: F7
+    result: pass
+    evidence: "evidence/title.png"
+    item: "Graphics profiles LOW/MEDIUM/HIGH/ULTRA and an FPS/performance monitor"
+  - id: F8
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Day clock morning to dusk (thin stand-in)"
+  - id: F9
+    result: pass
+    evidence: "evidence/figures.png"
+    item: "On-foot player at roadhouse and camp (thin stand-in)"
+  - id: F10
+    result: pass
+    evidence: "index.html:832"
+    item: "Camp setup (thin stand-in)"
+  - id: F11
+    result: pass
+    evidence: "index.html:854"
+    item: "Cash for fuel, parts and tows (thin stand-in)"
+  - id: F12
+    result: pass
+    evidence: "evidence/figures.png"
+    item: "A bot convoy 4WD on the track, named as a bot (thin stand-in)"
+  - id: S1
+    result: pass
+    evidence: "vehicle.js:117"
+    item: "vehicle physics and suspension · in the slice"
+  - id: S2
+    result: pass
+    evidence: "vehicle.js:249"
+    item: "terrain interaction (surfaces, bogging) · in the slice"
+  - id: S3
+    result: pass
+    evidence: "vehicle.js:395"
+    item: "engine simulation · in the slice"
+  - id: S4
+    result: pass
+    evidence: "index.html:692"
+    item: "engine swap and fabrication · in the slice"
+  - id: S5
+    result: pass
+    evidence: "index.html:1037"
+    item: "tyres, pressures and lift kit · in the slice"
+  - id: S6
+    result: pass
+    evidence: "index.html:927"
+    item: "recovery: winching and towing · in the slice"
+  - id: S7
+    result: pass
+    evidence: "world.js:705"
+    item: "world streaming · in the slice"
+  - id: S8
+    result: not_run
+    mark: not assessed
+    why: "built from the ForgeGUI idle, tyre and turbo samples plus a firing-note synth, and a run rendered it (peak -8 dB); a sound needs ears, nobody has listened yet"
+    evidence: "audio.js:86"
+    item: "engine audio · in the slice"
+  - id: S9
+    result: not_run
+    mark: not assessed
+    why: "touch wheel, pedals and buttons are built; no phone or tablet here, and the brief says emulation is not a test"
+    evidence: "index.html:342"
+    item: "mobile touch controls · in the slice"
+  - id: S10
+    result: pass
+    evidence: "evidence/title.png"
+    item: "graphics profiles and performance monitoring · in the slice"
+  - id: S11
+    result: pass
+    evidence: "evidence/figures.png"
+    item: "ForgeGUI asset pipeline · in the slice"
+  - id: S12
+    result: pass
+    evidence: "index.html:832"
+    item: "camping and touring · thin stand-in"
+  - id: S13
+    result: pass
+    evidence: "index.html:599"
+    item: "day/night · thin stand-in *(guessed)*"
+  - id: S14
+    result: pass
+    evidence: "evidence/figures.png"
+    item: "player character · thin stand-in"
+  - id: S15
+    result: pass
+    evidence: "index.html:854"
+    item: "money and economy · thin stand-in"
+  - id: M1
+    result: pass
+    evidence: "evidence/title.png"
+    item: "Morning at a red-dirt roadhouse; the old wagon idles by the bowser."
+  - id: M2
+    result: pass
+    evidence: "evidence/play.png"
+    item: "On-screen keys get you onto the bitumen; tacho and engine note answer the throttle."
+  - id: M3
+    result: not_run
+    mark: not assessed
+    why: "dust rises off the wheels in the shot; the rear stepping out on gravel is handling only play shows"
+    evidence: "evidence/play.png"
+    item: "Onto gravel: the rear steps out, dust rises."
+  - id: M4
+    result: pass
+    evidence: "world.js:624"
+    item: "At the \"Beach track — 4WD only."
+  - id: M5
+    result: not_run
+    mark: not assessed
+    why: "the sign reads AIR DOWN 18 PSI and the first sand pocket rises after it; whether it digs you in at 36 psi needs a drive there"
+    evidence: "world.js:58"
+    item: "Air down\" sign, the first dune digs you in at road pressure."
+  - id: M6
+    result: not_run
+    mark: not assessed
+    why: "air down (T), 4WD (F) and low range (L) are built; whether the same wagon then crawls over is the hook and needs play"
+    evidence: "index.html:1037"
+    item: "Air down to 18 psi, lock in 4WD low, and the same wagon crawls over: the setup changing the drive is the hook."
+  - id: M7
+    result: not_run
+    mark: not assessed
+    why: "a brief annotation (guessed), nothing to build"
+    evidence: "brief.md"
+    item: "*(guessed)*"
+  - id: C1
+    result: pass
+    evidence: "index.html:944"
+    item: "Hardcore."
+  - id: C2
+    result: not_run
+    mark: not assessed
+    why: "sand pockets then the creek ford are placed in that order on the route (world.js:41); the minutes it takes depend on the drive"
+    evidence: "world.js:58"
+    item: "Soft sand about 2–3 minutes in, then a creek."
+  - id: C3
+    result: pass
+    evidence: "index.html:649"
+    item: "Bogging, stalling in deep water without a raised intake (engine floods), thrashing a hot engine in low range (cooks it) or running the tank dry ends the day: a paid tow back to the roadhouse, next morning, less cash."
+  - id: C4
+    result: pass
+    evidence: "index.html:656"
+    item: "Can't pay the tow: stranded, the run is over."
+  - id: C5
+    result: not_run
+    mark: not assessed
+    why: "$4200, 18 L in the tank, prices in config.js:19-36, the diesel's heat needs the HD radiator (data.js:124); whether the petrol barely has the range needs a full drive (the HUD showed range 15 km at a light cruise)"
+    evidence: "config.js:18"
+    item: "Limited starting cash must cover fuel, parts, the swap and a tow reserve; the thirsty stock petrol barely has the range, the diesel swap fixes range but runs hot without the radiator upgrade."
+  - id: C6
+    result: not_run
+    mark: not assessed
+    why: "a brief annotation (guessed numbers), nothing to build"
+    evidence: "brief.md"
+    item: "*(guessed numbers)*"
+measures:
+  - id: step-time
+    value: 6.600
+    unit: ms
+    by: browser
+    detail: "mean 0.132 ms, slowest 6.600 ms, 462 steps"

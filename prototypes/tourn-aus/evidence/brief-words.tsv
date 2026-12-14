@@ -1,0 +1,35 @@
+3D	three.js scene: streamed WA coast terrain, ForgeGUI GLB models, chase camera behind the wagon	evidence/play.png
+premium simulation quality	PBR ForgeGUI models, ACES tone mapping, physical sky, four-wheel raycast suspension and drivetrain sim; a slice toward it, not shipped quality	evidence/play.png
+physically based rendering	MeshStandardMaterial from the GLBs' base colour, metal/roughness and normal maps (index.html loadAssets, vehicle.js buildRig)	evidence/figures.png
+GLB/GLTF	six ForgeGUI GLBs (wagon body, wheel, roadhouse store, coastal gum, spinifex, boulder) parsed by GLTFLoader	evidence/figures.png
+high-quality models	ForgeGUI models checked and optimised: body 15k tris, wheel 2.7k, store 4.4k, 512-1024 WebP textures	evidence/figures.png
+realistic vehicle materials	the ForgeGUI body's PBR paint with a dust-caking shader on the lower panels, rubber tyres, steel wheels	evidence/play.png
+detailed environments	terrain by surface (bitumen, gravel, red dirt, sand, wet sand, creek, rock), instanced trees, spinifex, boulders, shrubs, dune grass, roadhouse	evidence/play.png
+realistic water	sea plane with a scrolling normal map and fogged horizon, a brown creek ford; no wave or buoyancy sim	evidence/play.png
+dynamic lighting	sun and sky follow the day clock, hemisphere fill, headlights and spotlights on H	evidence/play.png
+shadows	directional sun shadows on MEDIUM and above (index.html renderer.shadowMap); off in the CHEAP check shots	not in the CHEAP shots
+day/night	day clock morning to dusk moves the sun, sky, fog and exposure (index.html setTimeOfDay); nights past dusk are out of scope	evidence/play.png
+weather	miss: weather is Out of scope in the brief (change it after play); the slice is always clear
+dust	red dust plume particles behind the wheels by surface, and dust that slowly cakes the lower panels	evidence/play.png
+mud	mud surface in the catalogue (data.js surfaces.mud) at the creek banks; mud splatter on the body is not drawn	evidence/play.png
+atmospheric effects	THREE.Sky scattering, distance fog tinted by sun height	evidence/play.png
+vegetation	instanced ForgeGUI coastal gums, spinifex and boulders plus code-drawn wattle and dune grass	evidence/figures.png
+detailed interiors	miss: no cabin interior in the slice; the bonnet view looks out over the bonnet
+engine bays	the workshop cutaway shows the code-drawn petrol six or diesel swap in the bay (vehicle.js buildEngine, setCutaway)	not shot: workshop scene
+animated mechanical parts	wheels spin and steer, beam axles articulate with the suspension, winch line pays out	evidence/play.png
+vehicle lights	headlight lenses, spot beams and tail lamps on H (vehicle.js buildRig)	not in the morning play shot
+environmental audio	miss in a picture: engine, turbo, tyre, wind and water sound through Web Audio, checked by ear only
+ULTRA, HIGH, MEDIUM and LOW	four graphics profiles with auto-detect and an adaptive drop when FPS stays low; G on the title cycles them	evidence/title.png
+LOD	terrain cells drawn at three detail levels by distance (world.js lodFor)	evidence/play.png
+instancing	InstancedMesh per vegetation kind per cell (world.js)	evidence/play.png
+texture compression	miss: textures are WebP-compressed inside the GLBs, but no GPU texture compression (KTX2/Basis) in the slice
+visibility culling	three.js frustum culling and cell streaming by distance; no occlusion culling yet	evidence/play.png
+WebGPU	miss: the slice draws with the three.js WebGL 2 renderer; WebGPU is part of the /setup-engine benchmark
+WebGL 2 fallback	three.js WebGL 2 renderer	evidence/play.png
+Babylon.js	miss: the slice is three.js; the Babylon.js vs three.js benchmark is /setup-engine, Out of scope in the brief
+dark, modern visual identity	dark glass panels with an ochre accent on the HUD, title, pause, workshop and result screens	evidence/play.png
+vehicle camera	chase camera behind the wagon, drag to orbit, C for the bonnet view	evidence/play.png
+landscape orientation	on a touch screen held upright, driving shows 'Turn your phone sideways'	not shot: touch
+portrait-oriented menus	menus are centred DOM panels that work either way	evidence/title.png
+Western Australia	a 4 x 4 km Pindan coast region: red dirt, spinifex, white sand, turquoise shallows	evidence/play.png
+a real world	one continuous streamed coast: roadhouse, highway, gravel, red-dirt track, creek, dunes and the hidden camp in one world with no loading screens; fuel, cash, the day clock and the bot carry across it	evidence/play.png

@@ -1,0 +1,117 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Question: Does building your rig in the shed, then feeling it get through sand and a creek where the stock setup failed, make you want to keep building and touring?
+// Date: 2026-12-14
+// Every tuning value lives here, each with value, min, max and step. The game reads them live
+// through tune.<name> (index.html); the tweak panel, an add-on, writes them back here.
+// All mechanical numbers are SIMULATED / GAME-SCALED, not factory specifications.
+window.CONFIG = {
+  seed: 1, // every gameplay random call reads rng(), seeded from this (or ?seed= in the address)
+  volume: { value: 0.5, min: 0, max: 1, step: 0.05 },
+
+  // ---- Time and the day -------------------------------------------------------------------
+  timeScale: { value: 40, min: 1, max: 240, step: 1 },        // in-game seconds per real second
+  dayStartHour: { value: 7, min: 5, max: 10, step: 0.25 },     // hour the day (and each lost day) starts
+  duskHour: { value: 18.5, min: 16, max: 20, step: 0.25 },     // sun on the horizon, headlights on
+  darkHour: { value: 19.25, min: 17, max: 21, step: 0.25 },    // full dark: not at camp = a lost day
+
+  // ---- Money (AUD, game values) -------------------------------------------------------------
+  startCash: { value: 4200, min: 500, max: 20000, step: 50 },  // $ at the start of a run
+  startFuel: { value: 18, min: 2, max: 90, step: 1 },          // litres in the tank at the start
+  tankSize: { value: 90, min: 40, max: 180, step: 5 },         // litres
+  fuelPrice: { value: 2.1, min: 0.5, max: 5, step: 0.05 },     // $ per litre at the roadhouse
+  fuelScale: { value: 15, min: 1, max: 40, step: 0.5 },        // game-scaled burn: one short trip stands in for a long touring day
+  towBase: { value: 400, min: 0, max: 3000, step: 25 },        // $ call-out fee
+  towPerKm: { value: 250, min: 0, max: 2000, step: 25 },       // $ per km from the roadhouse
+  repairCooked: { value: 700, min: 0, max: 5000, step: 25 },   // $ head gasket and cooling repair after a cooked engine
+  repairFlooded: { value: 600, min: 0, max: 5000, step: 25 },  // $ drain cylinders, oil change after a flooded engine
+  repairGearbox: { value: 1100, min: 0, max: 5000, step: 25 }, // $ secondhand gearbox after a failure
+  repairRolled: { value: 500, min: 0, max: 5000, step: 25 },   // $ panel and roof rack after a rollover
+  repairTyre: { value: 180, min: 0, max: 1000, step: 10 },     // $ replace a destroyed tyre at the roadhouse
+
+  // ---- Workshop prices (AUD) ----------------------------------------------------------------
+  price_tyres33: { value: 1250, min: 0, max: 5000, step: 10 },
+  price_lift: { value: 950, min: 0, max: 5000, step: 10 },
+  price_snorkel: { value: 450, min: 0, max: 3000, step: 10 },
+  price_compressor: { value: 320, min: 0, max: 2000, step: 10 },
+  price_radiatorHD: { value: 420, min: 0, max: 3000, step: 10 },
+  price_engineIronbark: { value: 1800, min: 0, max: 10000, step: 25 },
+  price_sellOldEngine: { value: 300, min: 0, max: 3000, step: 25 },
+  price_adapter: { value: 380, min: 0, max: 3000, step: 10 },
+  price_mountSteel: { value: 60, min: 0, max: 500, step: 5 },
+  price_fuelSystem: { value: 220, min: 0, max: 2000, step: 10 },
+  price_wiring: { value: 70, min: 0, max: 1000, step: 5 },
+  price_intake: { value: 90, min: 0, max: 1000, step: 5 },
+  price_exhaust: { value: 260, min: 0, max: 2000, step: 10 },
+  weldMissHours: { value: 0.25, min: 0, max: 2, step: 0.05 },  // in-game hours a missed weld costs
+  weldZone: { value: 0.16, min: 0.04, max: 0.5, step: 0.01 },  // width of the good-weld zone (0-1 of the bar)
+  weldSpeed: { value: 0.9, min: 0.2, max: 3, step: 0.05 },     // sweeps per second of the weld marker
+
+  // ---- Vehicle physics ----------------------------------------------------------------------
+  substeps: { value: 4, min: 1, max: 12, step: 1 },            // physics substeps per 1/60 s
+  springScale: { value: 1, min: 0.4, max: 2, step: 0.05 },
+  damperScale: { value: 1, min: 0.3, max: 2.5, step: 0.05 },
+  gripScale: { value: 1, min: 0.4, max: 1.6, step: 0.02 },
+  lateralGrip: { value: 0.55, min: 0.1, max: 1, step: 0.01 },  // fraction of side slip cancelled per substep
+  slideFactor: { value: 0.82, min: 0.4, max: 1, step: 0.01 },  // sliding friction vs peak
+  steerMaxDeg: { value: 34, min: 15, max: 45, step: 1 },
+  steerRate: { value: 2.4, min: 0.5, max: 8, step: 0.1 },      // rad/s the wheel turns under key steering
+  steerSpeedReduce: { value: 0.55, min: 0, max: 0.9, step: 0.05 }, // steering lock removed at 100 km/h (assist)
+  aeroCdA: { value: 1.7, min: 0.5, max: 3, step: 0.05 },       // m^2, a boxy wagon with a roof rack
+  hillHold: { value: 1, min: 0, max: 1, step: 1 },             // 1: brakes hold when stopped with no input (assist)
+  autoShift: { value: 1, min: 0, max: 1, step: 1 },            // 1: automatic shifting until Q/E is pressed
+
+  // ---- Tyres and sand -----------------------------------------------------------------------
+  roadPsi: { value: 36, min: 20, max: 45, step: 1 },           // highway pressure (start)
+  sandRR36: { value: 0.27, min: 0.05, max: 0.6, step: 0.01 },  // soft-sand rolling resistance at 36 psi
+  sandRR18: { value: 0.085, min: 0.02, max: 0.4, step: 0.005 },// soft-sand rolling resistance at 18 psi
+  sandGripLowPsi: { value: 0.35, min: 0, max: 1, step: 0.05 }, // extra sand grip at the lowest pressure
+  sinkRate: { value: 0.11, min: 0, max: 1, step: 0.01 },       // m of sinkage per second of wheelspin (per m/s slip)
+  sinkRecover: { value: 0.05, min: 0, max: 1, step: 0.01 },    // m per second recovered while rolling
+  sinkMax: { value: 0.24, min: 0.05, max: 0.5, step: 0.01 },   // m
+  airDownMinPerPsi: { value: 0.5, min: 0, max: 5, step: 0.1 }, // in-game minutes per psi let out (all four)
+  airUpMinPerPsi: { value: 2.5, min: 0, max: 10, step: 0.1 },  // in-game minutes per psi with a compressor
+  tyreHeatRate: { value: 0.0016, min: 0, max: 0.02, step: 0.0001 }, // low pressure at speed on hard ground
+  spareChangeMin: { value: 25, min: 0, max: 120, step: 1 },    // in-game minutes to fit the spare
+
+  // ---- Engine heat and failure --------------------------------------------------------------
+  radiatorStock: { value: 1.55, min: 0.3, max: 5, step: 0.05 },// kW per degree C of cooling at full airflow
+  radiatorHD: { value: 2.65, min: 0.3, max: 6, step: 0.05 },
+  thermalMass: { value: 40, min: 5, max: 200, step: 1 },       // kJ per degree C
+  warnTemp: { value: 105, min: 90, max: 130, step: 1 },
+  damageTemp: { value: 112, min: 95, max: 140, step: 1 },
+  seizeTemp: { value: 124, min: 100, max: 160, step: 1 },
+  gearboxStress: { value: 0.018, min: 0, max: 0.2, step: 0.001 }, // damage per second per 100% over the torque rating
+
+  // ---- Water --------------------------------------------------------------------------------
+  intakeStock: { value: 0.74, min: 0.3, max: 1.5, step: 0.01 },// m above ground at stock height
+  intakeSnorkel: { value: 1.95, min: 1, max: 2.6, step: 0.01 },
+  splashSpeed: { value: 3.2, min: 0.5, max: 10, step: 0.1 },   // m/s in water before the bow splash rises
+  splashRise: { value: 0.32, min: 0, max: 1, step: 0.01 },     // m the splash adds at the intake
+  waterDrag: { value: 900, min: 0, max: 5000, step: 50 },      // N per m/s per m of depth
+
+  // ---- Winch --------------------------------------------------------------------------------
+  winchForce: { value: 32000, min: 5000, max: 80000, step: 500 }, // N, single line pull
+  winchSpeed: { value: 0.35, min: 0.05, max: 2, step: 0.05 },  // m/s line speed
+  winchRange: { value: 36, min: 10, max: 80, step: 1 },        // m of cable
+
+  // ---- Camera and feel ----------------------------------------------------------------------
+  camDist: { value: 7.4, min: 3, max: 20, step: 0.1 },
+  camHeight: { value: 2.5, min: 0.5, max: 10, step: 0.1 },
+  camLag: { value: 5, min: 1, max: 20, step: 0.5 },            // follow stiffness
+  dustRate: { value: 1, min: 0, max: 3, step: 0.05 },
+
+  // ---- Bot convoy ---------------------------------------------------------------------------
+  botLead: { value: 55, min: 15, max: 200, step: 5 },          // m the convoy bot drives ahead
+  botMaxSpeed: { value: 11, min: 2, max: 30, step: 0.5 },      // m/s on the track
+  // ---- Chassis extras (vehicle.js) ----
+  antiRollFront: { value: 26000, min: 0, max: 80000, step: 1000 },   // N/m between left and right compression
+  antiRollRear: { value: 14000, min: 0, max: 80000, step: 1000 },
+  tyreForceLift: { value: 0.35, min: 0, max: 1, step: 0.05 },        // tyre forces act this far up toward the CG (roll feel)
+  bumpStopK: { value: 260000, min: 50000, max: 800000, step: 10000 },
+  bodyContactK: { value: 160000, min: 20000, max: 600000, step: 10000 },
+  diffCoupling: { value: 0.25, min: 0, max: 1, step: 0.05 },          // 0 open diffs, 1 locked
+  shiftTime: { value: 0.35, min: 0.1, max: 1.5, step: 0.05 },         // s of no drive during a shift
+  rolloverSec: { value: 2.5, min: 0.5, max: 8, step: 0.5 },           // s on its side before it counts as rolled
+  fuelScrewDetune: { value: 0.75, min: 0.5, max: 1, step: 0.05 },     // boost torque kept with the fuel screw wound back
+  dustCake: { value: 0.004, min: 0, max: 0.05, step: 0.001 },         // how fast red dust cakes the lower panels
+};

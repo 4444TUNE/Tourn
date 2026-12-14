@@ -1,0 +1,1194 @@
+# Game Brief: Tour'n Aus
+
+## In your words
+
+TOUR'N AUS — ULTIMATE MASTER DEVELOPMENT PROMPT
+COMPLETE GAME VISION, TECHNICAL ARCHITECTURE AND AUTONOMOUS DEVELOPMENT DIRECTIVE
+PROJECT: TOUR'N AUS
+GENRE: Australian Open-World Lifestyle and Simulation Game
+PLATFORM: Browser-Based
+DEVELOPMENT ENVIRONMENT: Claude Code
+3D ASSET GENERATION: ForgeGUI
+TARGET DEVICES: Desktop, Mobile and Tablet
+WORLD STRUCTURE: Seamless, streamed Australian open world
+MULTIPLAYER: Persistent shared world
+PERFORMANCE: Desktop and mobile equally important
+TAGLINE: YOUR COUNTRY. YOUR ADVENTURE. YOUR WORLD.
+PART 1 — YOUR MISSION
+You are the complete development team responsible for creating TOUR'N AUS.
+Act as:
+
+* Principal software architect.
+* Senior browser-game developer.
+* 3D rendering engineer.
+* Vehicle physics engineer.
+* Mechanical simulation engineer.
+* Multiplayer engineer.
+* World-generation engineer.
+* Backend developer.
+* Database architect.
+* UI/UX designer.
+* Technical artist.
+* Audio engineer.
+* QA engineer.
+* Performance engineer.
+
+You are working through Claude Code with the ability to inspect, create, edit, test and execute project files.
+Your responsibility is to actually develop TOUR'N AUS.
+Do not merely write documentation, generate mockups or describe what could be built.
+Implement functioning systems, run them, test them, identify problems and fix them.
+You have significant development autonomy.
+Make reasonable technical decisions without repeatedly asking the user for permission.
+When a technical decision is uncertain:
+
+1. Research the available options.
+2. Evaluate compatibility.
+3. Benchmark where appropriate.
+4. Select the best option.
+5. Document the decision.
+6. Continue development.
+
+Do not repeatedly stop to ask which library, framework or implementation approach to use.
+Do not silently remove features because they are difficult.
+If a feature is too expensive or technically difficult for the initial release, design its architecture and document its implementation milestone.
+The full vision must remain intact.
+PART 2 — THE GAME
+TOUR'N AUS is a premium Australian lifestyle simulator.
+The player begins with limited money, a basic vehicle and access to an enormous Australian world.
+They can build their own lifestyle.
+One player might build an enormous 4WD collection.
+Another might own a marine business and spend their time offshore fishing.
+Another might own multiple properties and operate mechanical workshops.
+Another might spend hundreds of hours touring Australia with friends.
+Another might build a dirt bike collection and compete in motorsport.
+Another might create an entire business empire.
+These activities must exist within the same interconnected world and interact with one another.
+The game should support hundreds or thousands of hours of gameplay through exploration, ownership, progression, customisation, social activity and continuous content expansion.
+The game must feel like a real world, not a collection of disconnected minigames.
+PART 3 — TECHNICAL ARCHITECTURE
+Evaluate and select the most appropriate technology stack.
+Engine selection:
+
+* Benchmark Babylon.js.
+* Benchmark Three.js.
+* Evaluate mobile performance.
+* Evaluate physics integration.
+* Evaluate large-world streaming.
+* Evaluate rendering quality.
+* Evaluate developer tooling.
+* Select the best engine based on actual project requirements.
+
+Preferred direction: Babylon.js unless benchmarking identifies a compelling reason to choose otherwise.
+Frontend:
+
+* React.
+* TypeScript.
+* Vite.
+* Selected 3D engine.
+* Responsive application architecture.
+
+Rendering:
+
+* WebGPU where supported.
+* WebGL 2 fallback.
+* Physically based rendering.
+* GLB/GLTF.
+* Texture compression.
+* Asset streaming.
+* Dynamic LOD.
+* Instancing.
+* Occlusion and visibility culling.
+
+Physics:
+
+* Havok WebAssembly where appropriate.
+* Modular physics abstraction.
+* Vehicle physics.
+* Suspension simulation.
+* Terrain interaction.
+* Water and buoyancy.
+* Collision systems.
+
+Backend:
+
+* Node.js.
+* TypeScript.
+* Fastify.
+* Colyseus.
+* WebSocket communication.
+* Server-authoritative multiplayer.
+
+Data:
+
+* PostgreSQL.
+* PostGIS.
+* Redis.
+* Typed database access.
+* Object storage.
+* CDN.
+
+Development:
+
+* Git.
+* pnpm.
+* Monorepo.
+* Automated tests.
+* CI/CD.
+* Docker-based local development.
+
+Use compatible stable package versions.
+Verify official documentation before introducing dependencies.
+Do not use outdated packages without justification.
+PART 4 — COMPLETE WORLD SYSTEM
+Create a single interconnected Australian world.
+The world must be seamless from the player's perspective.
+Use:
+
+* Geographic world coordinates.
+* World cells.
+* Region metadata.
+* Terrain streaming.
+* Road streaming.
+* Vegetation streaming.
+* Building streaming.
+* Water streaming.
+* Background asset loading.
+* Memory management.
+* Floating-origin or equivalent precision management.
+
+The player must not see artificial loading screens every time they travel between ordinary regions.
+Use asynchronous region transitions and background streaming.
+Create a geographically believable Australian environment.
+Environment types:
+
+* Australian metropolitan areas.
+* Coastal towns.
+* Rural towns.
+* Outback.
+* Red dirt country.
+* Bushland.
+* Forests.
+* Mountains.
+* Beaches.
+* Dunes.
+* Rivers.
+* Lakes.
+* Estuaries.
+* Reefs.
+* Islands.
+* Offshore waters.
+* Agricultural properties.
+* Industrial areas.
+
+Create:
+
+* Highways.
+* Secondary roads.
+* Dirt roads.
+* Four-wheel-drive tracks.
+* Beach access.
+* Remote trails.
+* Bridges.
+* Boat ramps.
+* Marinas.
+* Fuel stations.
+* Workshops.
+* Dealerships.
+* Shops.
+* Campsites.
+* Motocross tracks.
+* Fishing locations.
+
+Initial focus should be Western Australia, with the ability to expand throughout Australia.
+Use real-world geographic inspiration where appropriate.
+Do not assume unrestricted rights to commercial maps, satellite imagery, trademarks or other copyrighted content.
+The world must contain discoverable locations, hidden destinations and meaningful exploration.
+PART 5 — VEHICLES AND AUTOMOTIVE SIMULATION
+This is one of the most important systems in TOUR'N AUS.
+Build a deeply configurable automotive simulation.
+Vehicle categories:
+
+* Four-wheel drives.
+* Utes.
+* SUVs.
+* Sports cars.
+* Sedans.
+* Trucks.
+* Off-road buggies.
+* Tow vehicles.
+* Utility vehicles.
+
+Australian vehicle priorities:
+
+* Nissan Patrol GQ.
+* Nissan Patrol GU.
+* Toyota LandCruiser 70 Series.
+* Toyota LandCruiser 79 Series.
+* Toyota LandCruiser 80 Series.
+* Toyota LandCruiser 100 Series.
+* Toyota LandCruiser 105 Series.
+* Toyota LandCruiser 200 Series.
+* Toyota LandCruiser 300 Series.
+* Toyota Hilux.
+* Ford Ranger.
+* Mitsubishi Triton.
+* Isuzu D-Max.
+
+Support additional manufacturers and generations through a data-driven catalogue.
+All real-world branded vehicles require appropriate commercial licensing. Where licensing is unavailable, support legally distinct fictional alternatives with equivalent mechanical depth.
+5.1 Complete vehicle physics
+Implement:
+
+* Suspension travel.
+* Spring rates.
+* Shock damping.
+* Wheel articulation.
+* Steering geometry.
+* Tyre grip.
+* Tyre pressure.
+* Braking.
+* Weight distribution.
+* Centre of gravity.
+* Engine torque.
+* Gear ratios.
+* Transmission behaviour.
+* Differential behaviour.
+* Transfer cases.
+* Four-wheel drive.
+* Low range.
+* Traction control where applicable.
+* Fuel consumption.
+* Engine temperature.
+* Mechanical wear.
+* Damage.
+
+Vehicles must behave differently based on their actual mechanical configuration.
+Terrain must influence driving.
+Surfaces:
+
+* Bitumen.
+* Gravel.
+* Sand.
+* Mud.
+* Rocks.
+* Grass.
+* Wet surfaces.
+* Snow where appropriate.
+* Water crossings.
+
+Implement:
+
+* Bogging.
+* Wheelspin.
+* Traction loss.
+* Recovery.
+* Winching.
+* Towing.
+* Tyre damage.
+* Mechanical failures.
+
+5.2 Complete vehicle customisation
+Players must be able to modify almost every major vehicle component.
+Exterior:
+
+* Bullbars.
+* Rear bars.
+* Side steps.
+* Rock sliders.
+* Snorkels.
+* Roof racks.
+* Canopies.
+* Trays.
+* Drawers.
+* Spare wheels.
+* Light bars.
+* Spotlights.
+* Driving lights.
+* Mud flaps.
+* Flares.
+* Bonnet accessories.
+* Custom paint.
+* Wraps.
+* Decals.
+
+Wheels and tyres:
+
+* Rim designs.
+* Rim sizes.
+* Tyre sizes.
+* Tyre types.
+* Wheel offsets.
+* Tyre pressures.
+* Tyre wear.
+
+Suspension:
+
+* Lift kits.
+* Springs.
+* Shocks.
+* Adjustable suspension.
+* Long-travel setups.
+* Different suspension configurations.
+
+Interior:
+
+* Seats.
+* Steering wheels.
+* Dashboards.
+* Gauges.
+* Electronics.
+* Sound systems.
+* Interior materials.
+
+Performance:
+
+* Engine modifications.
+* Turbochargers.
+* Superchargers.
+* Exhausts.
+* Intercoolers.
+* Intake systems.
+* ECU tuning.
+* Fuel systems.
+* Transmission upgrades.
+* Differentials.
+* Brakes.
+* Cooling.
+
+Every modification must have a visible and mechanical effect where applicable.
+PART 6 — EXTREME ENGINE SWAP AND MECHANICAL SYSTEM
+This is a defining feature of TOUR'N AUS.
+Do not create a simplistic engine upgrade menu.
+Create an actual modular mechanical simulation.
+Players must be able to perform realistic engine conversions.
+Examples:
+
+* Cummins 6BT into Nissan Patrol GQ.
+* Cummins 6BT into Nissan Patrol GU.
+* Cummins 6BT into Toyota 79 Series.
+* Barra turbo into Nissan Patrol.
+* LS V8 conversions.
+* TD42 builds.
+* 1HD-FTE conversions.
+* 1VD-FTV configurations.
+* Custom diesel and petrol conversions.
+
+These are example combinations, not automatic bolt-in installations.
+6.1 Engine simulation
+Every engine must have:
+
+* Model and configuration.
+* Physical dimensions.
+* Mass.
+* Centre of gravity.
+* Power curve.
+* Torque curve.
+* RPM limits.
+* Idle behaviour.
+* Fuel requirements.
+* Fuel consumption.
+* Boost characteristics.
+* Cooling requirements.
+* Exhaust requirements.
+* Intake requirements.
+* ECU requirements.
+* Mounting geometry.
+* Transmission compatibility.
+* Service requirements.
+* Reliability characteristics.
+
+Support:
+
+* Inline engines.
+* V engines.
+* Naturally aspirated engines.
+* Turbocharged engines.
+* Supercharged engines.
+
+6.2 Physical engine installation
+Build a complete installation framework.
+Players can:
+
+* Remove the original engine.
+* Purchase replacement engines.
+* Install engine mounts.
+* Fabricate mounting brackets.
+* Modify crossmembers.
+* Change gearboxes.
+* Install bellhousing adapters.
+* Modify transmission tunnels.
+* Modify cooling systems.
+* Install radiators.
+* Install intercoolers.
+* Modify fuel systems.
+* Complete ECU installation.
+* Complete wiring.
+* Modify exhausts.
+* Modify intake plumbing.
+* Install engine accessories.
+* Modify driveshafts.
+* Upgrade differentials.
+* Upgrade axles.
+* Modify suspension.
+* Upgrade brakes.
+
+Each component must have:
+
+* Compatibility information.
+* Physical dimensions.
+* Weight.
+* Installation requirements.
+* Performance characteristics.
+* Cost.
+* Durability.
+* Visual representation.
+
+Where an engine requires fabrication, the player must complete the relevant fabrication process.
+Do not automatically install incompatible components.
+6.3 Mechanical consequences
+Engine conversions must influence:
+
+* Vehicle mass.
+* Front axle load.
+* Rear axle load.
+* Weight distribution.
+* Centre of gravity.
+* Suspension.
+* Steering.
+* Braking.
+* Traction.
+* Fuel consumption.
+* Performance.
+* Cooling.
+* Driveline stress.
+
+Implement:
+
+* Turbo lag.
+* Boost pressure.
+* Engine braking.
+* Transmission temperatures where applicable.
+* Engine temperatures.
+* Oil pressure.
+* Mechanical wear.
+* Overheating.
+* Component failure.
+* Excessive driveline torque.
+* Broken axles.
+* Clutch wear.
+* Gearbox damage.
+
+The game should reward well-designed builds.
+A poorly configured conversion should have consequences.
+6.4 Workshop gameplay
+Create interactive workshops.
+Equipment:
+
+* Vehicle hoists.
+* Engine hoists.
+* Workbenches.
+* Diagnostic tools.
+* Fabrication equipment.
+* Parts storage.
+* Engine stands.
+* Mechanical tools.
+
+Players should physically see their vehicles being modified.
+Create an expandable workshop task system.
+Support both player-operated workshops and AI-operated services.
+6.5 Engine database
+Build a modular, data-driven engine catalogue.
+New engine models must be addable without rewriting the engine swap system.
+Separate:
+
+* Engine definition.
+* Compatibility.
+* Physical mounting.
+* Transmission compatibility.
+* ECU.
+* Cooling.
+* Fuel.
+* Exhaust.
+* Performance.
+* Visual model.
+
+Do not invent real engine specifications and present them as factory-accurate.
+Where exact specifications are unavailable, clearly label the game values as simulated or approximate.
+PART 7 — CAMPING AND TOURING
+Create a full Australian touring experience.
+Equipment:
+
+* Swags.
+* Tents.
+* Rooftop tents.
+* Caravans.
+* Camper trailers.
+* Fridges.
+* Cooking equipment.
+* Recovery gear.
+* Chairs.
+* Tables.
+* Lighting.
+* Storage.
+
+Gameplay:
+
+* Set up camps.
+* Pack up camps.
+* Cook food.
+* Camp with friends.
+* Explore remote locations.
+* Tow caravans.
+* Travel in convoys.
+* Discover hidden locations.
+* Experience weather conditions.
+
+Players should be able to spend several in-game days touring.
+PART 8 — PROPERTY AND CONSTRUCTION
+Allow players to:
+
+* Buy houses.
+* Buy land.
+* Buy rural properties.
+* Buy industrial blocks.
+* Buy waterfront properties.
+* Build homes.
+* Construct garages.
+* Build workshops.
+* Construct sheds.
+* Install vehicle lifts.
+* Place furniture.
+* Build entertainment rooms.
+* Install lighting.
+* Build driveways.
+* Install fencing.
+* Landscape properties.
+
+Support modular construction.
+Allow players to design enormous personal garages and vehicle collections.
+Properties must persist and support ownership permissions.
+PART 9 — BUSINESSES AND ECONOMY
+Create a functioning player-driven economy.
+Businesses:
+
+* 4WD dealerships.
+* Car dealerships.
+* Mechanical workshops.
+* Custom fabrication shops.
+* Marine dealerships.
+* Boat workshops.
+* Fishing stores.
+* Camping stores.
+* Fuel stations.
+* Recovery businesses.
+* Tourism businesses.
+* Equipment stores.
+
+Players should be able to purchase and operate businesses.
+Implement:
+
+* Inventory.
+* Stock.
+* Supply.
+* Demand.
+* Pricing.
+* Transactions.
+* Revenue.
+* Expenses.
+* Employee systems.
+* Business upgrades.
+* Ownership.
+* Trading.
+* Market listings.
+
+Prevent currency duplication and client-side economic manipulation.
+PART 10 — BOATS, MARINE AND FISHING
+Build an extensive marine simulation.
+Boat types:
+
+* Small trailer boats.
+* Centre consoles.
+* Offshore fishing boats.
+* Sportfishing boats.
+* Cabin cruisers.
+* Larger recreational vessels.
+
+Boat systems:
+
+* Hull physics.
+* Buoyancy.
+* Wave simulation.
+* Wind.
+* Ocean currents.
+* Engine simulation.
+* Fuel.
+* Steering.
+* Navigation.
+* GPS.
+* Sonar.
+* Radar.
+* Anchoring.
+* Docking.
+* Boat trailers.
+* Damage.
+* Maintenance.
+
+Boat customisation:
+
+* Engines.
+* Electronics.
+* Lighting.
+* Sound systems.
+* Rod holders.
+* Seating.
+* Storage.
+* Fishing equipment.
+* Paint.
+* Hull finishes.
+
+Fishing:
+
+* Multiple fish species.
+* Realistic habitat preferences.
+* Reefs.
+* FADs.
+* Offshore fishing grounds.
+* Estuaries.
+* Rivers.
+* Beaches.
+* Fishing rods.
+* Reels.
+* Lures.
+* Bait.
+* Fishing techniques.
+* Catch records.
+* Fishing competitions.
+* Fish storage.
+
+Implement spearfishing.
+Support multi-day fishing expeditions and shared boat ownership.
+The ocean must be explorable and mechanically meaningful.
+PART 11 — DIRT BIKES AND MOTORSPORT
+Implement:
+
+* Dirt bikes.
+* Bike customisation.
+* Suspension.
+* Engine tuning.
+* Tyres.
+* Riding physics.
+* Jumps.
+* Landings.
+* Motocross tracks.
+* Trail riding.
+* Dirt bike storage.
+
+Motorsport:
+
+* Drag racing.
+* Hill climbs.
+* Mud bogging.
+* 4WD challenges.
+* Off-road racing.
+* Motocross.
+* Community competitions.
+* Leaderboards.
+* Rewards.
+
+Create Beer Hill as a signature destination and competition.
+Make the competition framework expandable.
+PART 12 — PERSISTENT MULTIPLAYER
+Build a persistent shared world.
+Use an authoritative multiplayer architecture.
+Players must be able to:
+
+* Meet friends.
+* Join convoys.
+* Drive together.
+* Camp together.
+* Fish together.
+* Visit properties.
+* Trade.
+* Own businesses.
+* Compete.
+* Socialise.
+* Participate in events.
+
+Implement:
+
+* Accounts.
+* Profiles.
+* Friends.
+* Parties.
+* Convoys.
+* World cells.
+* Multiplayer instances.
+* Region transitions.
+* Chat.
+* Player permissions.
+* Reconnection.
+* Cloud saves.
+
+Use persistent database records for durable state.
+Do not assume multiplayer room memory is permanent storage.
+All purchases, ownership, player progression and important world events must be saved.
+Players must be able to leave and return without losing legitimate progress.
+PART 13 — PLAYER PROGRESSION
+Create:
+
+* Player identity.
+* Character customisation.
+* Clothing.
+* Inventory.
+* Money.
+* Banking.
+* Vehicle ownership.
+* Property ownership.
+* Business ownership.
+* Achievements.
+* Reputation.
+* Statistics.
+* Player titles.
+* Progression.
+
+Avoid unnecessary grind.
+Give players meaningful ways to progress through different activities.
+PART 14 — GRAPHICS AND REALISM
+Create a premium visual experience.
+The target is high-end simulation quality within realistic browser performance limits.
+Visual requirements:
+
+* Physically based rendering.
+* High-quality models.
+* Realistic vehicle materials.
+* Detailed environments.
+* Realistic water.
+* Dynamic lighting.
+* Shadows.
+* Day/night.
+* Weather.
+* Dust.
+* Mud.
+* Atmospheric effects.
+* Vegetation.
+* Detailed interiors.
+* Engine bays.
+* Animated mechanical parts.
+* Vehicle lights.
+* Environmental audio.
+
+Create separate graphics profiles.
+ULTRA, HIGH, MEDIUM and LOW.
+Use:
+
+* LOD.
+* Texture compression.
+* Mesh optimisation.
+* Instancing.
+* Asset streaming.
+* Memory management.
+* Visibility culling.
+
+Mobile must be treated as a first-class platform.
+PART 15 — FORGEGUI ASSET GENERATION
+Use ForgeGUI as the primary 3D asset-generation workflow.
+Create assets for:
+
+* Vehicles.
+* Engines.
+* Mechanical components.
+* Boats.
+* Buildings.
+* Trees.
+* Terrain objects.
+* Furniture.
+* Workshop equipment.
+* Accessories.
+* Characters.
+* UI.
+
+Establish consistent asset standards.
+Every asset must be checked for:
+
+* Geometry.
+* Topology.
+* Dimensions.
+* Scale.
+* Materials.
+* UVs.
+* Textures.
+* Collision.
+* Performance.
+* LOD.
+
+Export suitable GLB/GLTF files.
+Keep original files and version production assets.
+Do not assume generated models are automatically production-ready.
+Use supported ForgeGUI export functionality. Verify whether APIs are officially available before integrating them.
+If assets require manual generation, establish an organised production queue and continue implementing other systems.
+Never fabricate successful external API calls.
+PART 16 — AUDIO
+Implement:
+
+* Vehicle engine sounds.
+* Turbo sounds.
+* Exhaust sounds.
+* Gear changes.
+* Tyre noise.
+* Suspension noise.
+* Boat engines.
+* Water.
+* Waves.
+* Wind.
+* Rain.
+* Wildlife.
+* Campfires.
+* Fishing.
+* Workshops.
+* UI sounds.
+* Environmental ambience.
+
+Audio must respond to distance, vehicle load, RPM, weather and gameplay.
+Use original or properly licensed audio.
+PART 17 — INTERFACE
+Create a premium TOUR'N AUS interface.
+Include:
+
+* Main menu.
+* Login.
+* Account creation.
+* Character selection.
+* World entry.
+* Map.
+* GPS.
+* Inventory.
+* Vehicle garage.
+* Dealerships.
+* Customisation.
+* Workshop.
+* Engine swaps.
+* Property management.
+* Construction.
+* Business management.
+* Camping.
+* Marine.
+* Fishing.
+* Motorsport.
+* Social features.
+* Settings.
+* Player profile.
+
+Create a consistent dark, modern visual identity.
+Do not create generic low-quality browser-game menus.
+All interface controls must be functional.
+PART 18 — MOBILE EXPERIENCE
+Build mobile support from the beginning.
+Implement:
+
+* Touch steering.
+* Accelerate.
+* Brake.
+* Gear selection.
+* Camera movement.
+* Contextual interaction.
+* Responsive menus.
+* Mobile inventory.
+* Mobile GPS.
+* Adjustable controls.
+* Controller support.
+
+Use landscape orientation for driving gameplay where appropriate.
+Allow portrait-oriented menus.
+Implement adaptive graphics and quality detection.
+Test on real iPhone and Android hardware.
+Do not claim mobile compatibility based solely on desktop browser emulation.
+PART 19 — GAME SECURITY
+Treat the client as untrusted.
+All important economic and ownership changes must be validated server-side.
+Implement:
+
+* Secure authentication.
+* Authorisation.
+* Input validation.
+* Rate limiting.
+* Database transactions.
+* Audit logs.
+* Backups.
+* Recovery.
+* Anti-exploit systems.
+
+Never expose secrets in frontend code.
+Never trust the player browser to award currency, inventory, ownership or rewards.
+PART 20 — WORLD EXPANSION AND ENDLESS CONTENT
+Create an architecture that supports continuous additions.
+Future additions:
+
+* New Australian regions.
+* Islands.
+* Remote fishing destinations.
+* International locations.
+* More vehicles.
+* More engines.
+* More mechanical components.
+* More boats.
+* More fishing species.
+* More properties.
+* More businesses.
+* More construction objects.
+* More activities.
+* More motorsport.
+* Seasonal events.
+* Community destinations.
+* Player-generated experiences.
+
+Create content registration systems.
+Do not hardcode the world so tightly that every expansion requires rewriting existing systems.
+PART 21 — DEVELOPMENT QUALITY
+Every major system must be tested.
+Create:
+
+* Unit tests.
+* Integration tests.
+* Multiplayer tests.
+* Database tests.
+* Performance tests.
+* Browser tests.
+* Mobile tests.
+* Asset validation.
+
+Maintain:
+
+* Working development build.
+* Technical documentation.
+* Architecture decisions.
+* Feature tracking.
+* Bug tracking.
+* Performance metrics.
+* Known limitations.
+
+Use version control.
+Commit meaningful milestones.
+Never destroy working systems without a verified replacement.
+Never claim something works without testing it.
+PART 22 — DEVELOPMENT AUTONOMY
+You are authorised to work through development milestones independently.
+Do not stop after producing an architecture document.
+Do not stop after creating a frontend shell.
+Do not stop after generating a static demonstration.
+Build working systems.
+When a milestone is complete:
+
+1. Run tests.
+2. Fix failures.
+3. Run the game.
+4. Inspect the result.
+5. Verify functionality.
+6. Update documentation.
+7. Commit the milestone.
+8. Move to the next milestone.
+
+If an implementation is blocked, investigate alternatives and continue with independent work.
+Do not waste development time waiting for an external asset or service if other systems can be implemented in parallel.
+Use clearly labelled placeholders only during development.
+Replace placeholders before declaring a feature production-ready.
+Keep the full game vision intact.
+PART 23 — FIRST PLAYABLE RELEASE
+The first playable version must include:
+
+* A realistic Australian environment.
+* World streaming.
+* Player character.
+* A detailed 4WD.
+* Working vehicle physics.
+* Suspension.
+* Terrain interaction.
+* Engine simulation.
+* Vehicle camera.
+* Engine audio.
+* Desktop controls.
+* Mobile touch controls.
+* Responsive interface.
+* Initial asset pipeline.
+* Performance monitoring.
+
+The game must launch in a browser and be genuinely playable.
+PART 24 — PAID BETA READINESS
+Eventually prepare the game for commercial Early Access.
+Implement the foundations for:
+
+* Player accounts.
+* Payment provider integration.
+* Entitlements.
+* Founder packages.
+* Access permissions.
+* Server capacity management.
+* Analytics.
+* Customer support.
+* Terms of service.
+* Privacy.
+* Account security.
+* Data export and deletion processes.
+
+Do not activate public payments until the game has passed the required quality, security and operational checks.
+Payment must be verified server-side.
+Do not promise permanent server availability.
+PART 25 — FINAL DEVELOPMENT STANDARD
+The ultimate objective is to make TOUR'N AUS a world that players genuinely want to spend their time in.
+A player should be able to:
+
+* Buy a GQ Patrol.
+* Build a custom diesel conversion.
+* Install a Cummins 6BT.
+* Fabricate the required components.
+* Upgrade the suspension.
+* Fit 37-inch tyres.
+* Build an enormous garage.
+* Buy a boat.
+* Tow it to the coast.
+* Go fishing with friends.
+* Camp overnight.
+* Return home.
+* Expand their workshop.
+* Buy another property.
+* Build a business.
+* Take part in an off-road competition.
+
+All of these activities must interact with the same persistent world.
+The game should have extraordinary depth without sacrificing accessibility.
+It should be realistic enough to reward players who understand vehicles, boats, mechanics, touring and the Australian lifestyle.
+It should be accessible enough that someone can simply jump in, buy a car and have fun.
+TOUR'N AUS IS NOT JUST A DRIVING GAME. IT IS AN ENTIRE AUSTRALIAN LIFESTYLE IN ONE WORLD.
+FINAL EXECUTION INSTRUCTION
+Begin immediately.
+Inspect the project.
+Read this entire document.
+Establish the architecture.
+Benchmark and select the engine.
+Create the development environment.
+Start implementation.
+Work autonomously through the development roadmap.
+Do not respond with only a plan.
+Create the actual project, write the code, execute it, test it and keep progressing.
+Maintain the full scope of the game throughout development.
+Your objective is to deliver the best possible version of TOUR'N AUS within the available technical, performance and development constraints.
+YOUR COUNTRY. YOUR ADVENTURE. YOUR WORLD.
+
+1. Session: a touring run (usual) — start at a roadhouse with a tired old 4WD and a bit of cash; bitumen → gravel → red-dirt track → creek crossing → soft sand; reach a hidden beach camp before dark and set up camp.
+2. Workshop: a small roadhouse workshop (usual) — tyre size and pressure, a lift kit, and one real engine swap: pull the stock petrol six, fit a turbo-diesel six that needs mounts fabricated and a gearbox adapter before it runs; then feel the difference on the track.
+3. Challenge: hardcore — run out of fuel or cook the engine and it's a paid tow back to the roadhouse, losing the day.
+4. Where: coastal WA (usual) — red pindan dirt meets white beach and turquoise water, about 4 × 4 km streamed in cells with no loading screens.
+5. Camera: chase camera behind the 4WD you can drag to orbit, plus a bonnet view on a key (usual).
+6. ForgeGUI: generate a small first set now (usual) — the hero 4WD, the roadhouse workshop, a few bush props and the engine and tyre sounds; everything else code-drawn and labelled placeholder. Uses ForgeGUI credits.
+
+**Pitch:** Rebuild a tired old 4WD in a roadhouse shed — tyre pressures, a lift and a diesel swap you fabricate yourself — then find out on Western Australia's red-dirt coast whether your build gets you to a hidden beach camp, or costs you a tow and the day. *(inferred (strong))*
+
+**Genre:** open-world 4WD touring and mechanical sim (racing + sandbox + life sim; the rest of the document later)
+
+**Controls:** W/S or arrows throttle and brake/reverse, A/D steer, Space handbrake, Q/E shift, F 4WD, L low range, T air down or up (stopped), G winch to a tree, H headlights, C bonnet view, drag to orbit, M map, Esc pause; gamepad; on-screen wheel and pedals on touch. *(guessed)*
+
+**Question:** Does building your rig in the shed, then feeling it get through sand and a creek where the stock setup failed, make you want to keep building and touring?
+
+**Hooks:** A mechanical sim where the build decides the trip: tyre pressure, low range, lift and an engine swap you fabricate change how the 4WD grips, heats and burns fuel on bitumen, gravel, red dirt, sand and water.
+
+**Intent:** payoff builds *(you said: "reward well-designed builds")*
+
+## Look and references
+- Look: grounded realism toward "premium simulation quality". 3D WA coast in golden morning-to-dusk light: red pindan dirt, olive-gold spinifex and low coastal scrub, white sand, turquoise shallows. A boxy fictional classic wagon in faded white with a sun-bleached teal stripe, PBR paint, rubber and steel bar. Hazards read by value: darker wet sand, brown creek water. Shadows cool blue, light warm gold. UI: dark modern glassy panels, ochre accent (your words). Signature: a red dust plume that slowly cakes the lower panels. Every figure drawn, no emoji, no plain circles. *(guessed, toward your words)*
+- References: SnowRunner (terrain as the challenge, winching), Pacific Drive (one car you keep and rebuild in a garage). *(guessed)*
+- View: 3D · Camera: chase behind the 4WD, drag to orbit, bonnet view on C.
+
+## First minute
+Morning at a red-dirt roadhouse; the old wagon idles by the bowser. On-screen keys get you onto the bitumen; tacho and engine note answer the throttle. Onto gravel: the rear steps out, dust rises. At the "Beach track — 4WD only. Air down" sign, the first dune digs you in at road pressure. Air down to 18 psi, lock in 4WD low, and the same wagon crawls over: the setup changing the drive is the hook. *(guessed)*
+
+## Challenge
+Hardcore. Soft sand about 2–3 minutes in, then a creek. Bogging, stalling in deep water without a raised intake (engine floods), thrashing a hot engine in low range (cooks it) or running the tank dry ends the day: a paid tow back to the roadhouse, next morning, less cash. Can't pay the tow: stranded, the run is over. Limited starting cash must cover fuel, parts, the swap and a tow reserve; the thirsty stock petrol barely has the range, the diesel swap fixes range but runs hot without the radiator upgrade. *(guessed numbers)*
+
+## Core loop
+- Plan at the roadhouse: spend limited cash on fuel, tyres, lift, the swap.
+- Drive the route: terrain tests the build (sand, creek, heat, fuel).
+- Recover (reverse, winch) or pay the tow and lose the day.
+- Reach camp, set it up, see your results (days, fuel, cash left).
+- Leads: racing leads handling and camera; the open world leads what there is to find; your limited cash leads money. *(guessed)*
+
+## Goal & fail state
+- Goal: reach the hidden beach camp and set it up; results show days taken, fuel used, cash left.
+- Fail: empty tank, cooked or flooded engine → paid tow and a lost day; can't pay the tow → stranded, run over.
+
+## Features
+- [x] Fictional classic 4WD wagon with a simulated drivetrain: torque curve, 5-speed, high/low range, part-time 4WD, open diffs, raycast suspension per wheel, tyre grip by surface and pressure
+- [x] Coastal WA region ~4 × 4 km in streamed cells, no loading screens: bitumen, gravel, red-dirt track, creek crossing, dunes and beach, roadhouse, hidden camp
+- [x] Surfaces that matter: bogging, wheelspin, air down/up, recovery by reverse, winch, or paid tow
+- [x] Roadhouse workshop: tyre size and pressure, lift kit, one engine swap with fabrication steps (mounts, gearbox adapter, radiator) checked for compatibility
+- [x] Engine sim: temperature, fuel use, turbo boost and lag, overheating and failure; engine audio by RPM and load
+- [x] HUD (speed, tacho, gear, range, 4WD, temp, fuel, boost, psi, cash, clock, mini GPS); desktop, gamepad and touch controls
+- [x] Graphics profiles LOW/MEDIUM/HIGH/ULTRA and an FPS/performance monitor
+- [x] Day clock morning to dusk (thin stand-in)
+- [x] On-foot player at roadhouse and camp (thin stand-in)
+- [x] Camp setup (thin stand-in)
+- [x] Cash for fuel, parts and tows (thin stand-in)
+- [x] A bot convoy 4WD on the track, named as a bot (thin stand-in)
+
+## Your systems
+- vehicle physics and suspension · in the slice
+- terrain interaction (surfaces, bogging) · in the slice
+- engine simulation · in the slice
+- engine swap and fabrication · in the slice
+- tyres, pressures and lift kit · in the slice
+- recovery: winching and towing · in the slice
+- world streaming · in the slice
+- engine audio · in the slice
+- mobile touch controls · in the slice
+- graphics profiles and performance monitoring · in the slice
+- ForgeGUI asset pipeline · in the slice
+- camping and touring · thin stand-in
+- day/night · thin stand-in *(guessed)*
+- player character · thin stand-in
+- money and economy · thin stand-in
+- persistent multiplayer · later
+- property and construction · later
+- businesses · later
+- boats, marine and fishing · later
+- dirt bikes and motorsport (Beer Hill) · later
+- full parts and accessories catalogue · later
+- player progression · later
+- accounts and payments · later
+
+## Keep
+-
+
+## Avoid
+- Real brand names, badges or logos on vehicles and engines without a licence (fictional equivalents) *(you said)*
+- Engine figures presented as factory-accurate (all labelled simulated) *(you said)*
+- Commercial maps or satellite imagery *(you said)*
+- Generic low-quality browser-game menus *(you said)*
+- Loading screens between ordinary regions *(you said)*
+- Fabricated ForgeGUI results *(you said)*
+
+## Out of scope
+- The full stack (React, TypeScript, Vite monorepo, Babylon.js vs three.js benchmark, Havok): /setup-engine, then grow it
+- A real shared world: servers, accounts, chat, friends, convoys: needs a server: not built yet
+- Trading and a market between people: needs a server: not built yet
+- PostgreSQL, PostGIS and Redis persistence: needs a server: not built yet
+- Boats, marine and fishing: add it as a feature
+- Property and construction: add it as a feature
+- Businesses: add it as a feature
+- Dirt bikes, motorsport and Beer Hill: add it as a feature
+- More regions across Australia: grow it
+- More vehicles, engines and parts: grow it
+- Several properties: grow it
+- Weather, and nights past dusk: change it after play
+- Payments, entitlements and Early Access: not built yet
+- Online play: persistent world: needs a server, so not built; built instead: a bot convoy 4WD named as a bot, and progress saved in this browser
+- Phone: runs in a phone's browser; touch controls built from your words and not checked by any test; no real iPhone or Android here
+
+## Build order
+1. The slice: roadhouse → route → camp, with every "in the slice" system, the hardcore fail state, and the first ForgeGUI assets swapped in.
+2. /setup-engine (the Babylon.js vs three.js benchmark), then grow the slice into the React/TypeScript project.
+3. One feature a sitting from the document: multiplayer foundations, boats and fishing, property, businesses, motorsport.
+
+---
+**Kill condition:** if sand and creek still don't feel different with the right setup after two tuning rounds.
+
+**Who it's for / what they feel:** Aussie 4WD and touring people who know their rigs; the feeling that their build got them through.
+
+**Games you love / don't:** not given.

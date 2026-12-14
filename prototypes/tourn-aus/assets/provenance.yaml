@@ -1,0 +1,83 @@
+# Where each file in assets/ and vendor/ came from, one entry per file. The field names are the
+# provenance record's, so the entries carry over when the game grows.
+# - path: assets/hit.wav      # relative to this game's folder
+#   origin: ai                # ai | bought | cc0 | you | outsourced | template | plugin | licensed | code | unknown
+#   tool: "what made or fetched it: the generator, or the script for code"
+#   model: "the model ID, when a model made it or an AI wrote its code"
+#   source: {vendor: "who made or sold it", product: "its name", url: "where from"}   # a download
+#   licence: {id: CC0-1.0}    # a download: the SPDX id where one exists
+#   date: 2026-01-31
+#   ships: true               # false for a file only the build uses
+#   placeholder: true         # until it is replaced; leave the line out otherwise
+- path: vendor/three.js
+  origin: licensed
+  source: {product: three.js, version: "0.186.1", url: https://threejs.org}
+  licence: {id: MIT}
+  tool: "esbuild 0.28.2, one plain script for play from a file"
+  date: 2026-12-14
+  ships: true
+- path: assets/models/brumby_body.glb
+  origin: ai
+  tool: "ForgeGUI generation_model_3d, job cdf11ec1-fe06-4d91-99ed-16ec3581ee81: 3D model (Meshy via ForgeGUI): fictional 1990s 4WD wagon body, no wheels; textures cut 2048 to 1024 WebP with glTF-Transform 4"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation cdf11ec1-fe06-4d91-99ed-16ec3581ee81", url: https://forgegui.com}
+  date: 2026-12-14
+  ships: false
+- path: assets/models/wheel_at.glb
+  origin: ai
+  tool: "ForgeGUI generation_model_3d, job 9e4a6cf2-9465-4fef-9084-6224b643267d: 3D model (Meshy via ForgeGUI): all-terrain tyre on white steel wheel; simplified, 512 WebP textures"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation 9e4a6cf2-9465-4fef-9084-6224b643267d", url: https://forgegui.com}
+  date: 2026-12-14
+  ships: false
+- path: assets/models/roadhouse_store.glb
+  origin: ai
+  tool: "ForgeGUI generation_model_3d, job e1c94fa5-e0ab-4ab4-a8c6-ee5f594ca260: 3D model (Meshy via ForgeGUI): corrugated-iron building with verandah, used as the roadhouse store; simplified, 1024 WebP"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation e1c94fa5-e0ab-4ab4-a8c6-ee5f594ca260", url: https://forgegui.com}
+  date: 2026-12-14
+  ships: false
+- path: assets/models/coastal_gum.glb
+  origin: ai
+  tool: "ForgeGUI generation_model_3d, job a3a094d3-1fb5-4ed1-86a3-79f95420ee65: 3D model (Meshy via ForgeGUI): wind-leaning coastal eucalypt; simplified to about 2.1k triangles, 512 WebP"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation a3a094d3-1fb5-4ed1-86a3-79f95420ee65", url: https://forgegui.com}
+  date: 2026-12-14
+  ships: false
+- path: assets/models/spinifex.glb
+  origin: ai
+  tool: "ForgeGUI generation_model_3d, job cb0a92aa-48ac-4950-ab37-be7b338de44b: 3D model (Meshy via ForgeGUI): spinifex hummock; simplified, 512 WebP"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation cb0a92aa-48ac-4950-ab37-be7b338de44b", url: https://forgegui.com}
+  date: 2026-12-14
+  ships: false
+- path: assets/models/boulder.glb
+  origin: ai
+  tool: "ForgeGUI generation_model_3d, job 42b02041-658c-4127-b3f0-88252bfeb1b1: 3D model (Meshy via ForgeGUI): red sandstone boulder; simplified to about 1k triangles, 512 WebP"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation 42b02041-658c-4127-b3f0-88252bfeb1b1", url: https://forgegui.com}
+  date: 2026-12-14
+  ships: false
+- path: assets/audio/diesel_idle.mp3
+  origin: ai
+  tool: "ForgeGUI generation_sound_effect, job 98906942-7dc3-4432-94fd-7fc3716fab4a: sound effect (ElevenLabs text-to-sound v2 via ForgeGUI): turbo-diesel six idle, 4 s loop"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation 98906942-7dc3-4432-94fd-7fc3716fab4a", url: https://forgegui.com}
+  date: 2026-12-14
+  ships: false
+- path: assets/audio/petrol_idle.mp3
+  origin: ai
+  tool: "ForgeGUI generation_sound_effect, job f30a4572-5840-46cf-aa4a-65d4e48a2053: sound effect (ElevenLabs text-to-sound v2 via ForgeGUI): petrol six idle, 3.9 s loop"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation f30a4572-5840-46cf-aa4a-65d4e48a2053", url: https://forgegui.com}
+  date: 2026-12-14
+  ships: false
+- path: assets/audio/gravel_tyres.mp3
+  origin: ai
+  tool: "ForgeGUI generation_sound_effect, job 70d8a0ae-0d4e-455c-9253-44adbec4f130: sound effect (ElevenLabs text-to-sound v2 via ForgeGUI): tyres on gravel, 5 s loop"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation 70d8a0ae-0d4e-455c-9253-44adbec4f130", url: https://forgegui.com}
+  date: 2026-12-14
+  ships: false
+- path: assets/audio/turbo_whistle.mp3
+  origin: ai
+  tool: "ForgeGUI generation_sound_effect, job 62bddbfe-6f92-47d9-9e5e-d43bda070901: sound effect (ElevenLabs text-to-sound v2 via ForgeGUI): turbo spool whistle, 3 s"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation 62bddbfe-6f92-47d9-9e5e-d43bda070901", url: https://forgegui.com}
+  date: 2026-12-14
+  ships: false
+- path: assets/packed.js
+  origin: code
+  tool: "pack-assets.js: base64 of assets/models/*.glb and assets/audio/*.mp3, so the game plays from file:// offline"
+  date: 2026-12-14
+  ships: true

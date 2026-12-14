@@ -1,0 +1,43 @@
+L1	pass	evidence/play.png	red pindan dirt, olive spinifex and scrub, red dust plume off the wheels, dark glass HUD with ochre accent; evidence/title.png shows the ForgeGUI wagon in faded white with its stripe; white sand, turquoise shallows, darker wet sand and brown creek water are the terrain colours in world.js:283. Sun shadows are off in the CHEAP shots
+L2	pass	index.html:927	terrain is the challenge (soft sand pockets world.js:58, creek ford world.js:41) with a winch to a tree on G; one wagon you keep and rebuild in the roadhouse workshop (index.html:813)
+L3	pass	evidence/play.png	3D chase camera behind the wagon; drag to orbit (index.html:374) and C for the bonnet view (index.html:918)
+F1	pass	vehicle.js:32	fictional Brumby wagon: torque curve (data.js:41), 5-speed (data.js:90), high/low range (vehicle.js:146), part-time 4WD (vehicle.js:142), open diffs (vehicle.js:284), four raycast suspension wheels, grip by surface and pressure (vehicle.js:249, vehicle.js:202); evidence/play.png shows it driving at 18 km/h in 2nd
+F2	pass	world.js:705	4 x 4 km world in 256 m cells streamed by distance with no loading screens (world.js:11); highway, gravel, red-dirt track, creek ford, dunes, beach, roadhouse and hidden camp placed in world.js:44; the creek, dunes and camp are not in a shot
+F3	pass	vehicle.js:249	sand sinkage cuts grip and adds drag (bogging, wheelspin); air down/up on T (index.html:1037); recovery by reverse, winch (index.html:927) or a paid tow (index.html:649). That the first dune actually bogs at road pressure is not seen in a shot: M5
+F4	pass	index.html:692	roadhouse workshop: 33-inch tyres, pressure, 50 mm lift, snorkel, HD radiator, compressor; the diesel swap is checked for mounts, bellhousing, cooling and fuel and needs its fabrication steps (data.js:131) with the weld game (index.html:677). The workshop is not in a shot
+F5	pass	vehicle.js:395	engine temperature with radiator and airflow, fuel by BSFC, turbo boost with lag (vehicle.js:165), overheating to a cooked engine (vehicle.js:397); engine audio follows RPM and load (audio.js:86) and a run rendered it (peak -8 dB); how it sounds is unheard
+F6	pass	evidence/play.png	speed 18, tacho, gear 2 . 2H, range 15 km, temp 85 C, fuel 17.7 L, boost, 36 psi, $4200, 7:05 and the mini GPS all on screen with the key strip; gamepad (index.html:327) and touch (index.html:342) are built, touch not tried on a phone
+F7	pass	evidence/title.png	Graphics: LOW (auto) on the title, G cycles LOW/MEDIUM/HIGH/ULTRA (index.html:207, index.html:1028); F3 shows FPS, frame time, draws, triangles and cells (index.html:893)
+F8	pass	evidence/play.png	the clock reads 7:05 on day 1; sun, sky and fog follow it (index.html:599) and dark without camp loses the day (index.html:916)
+F9	pass	evidence/figures.png	You, on foot, code-drawn; Enter gets out at the roadhouse and camp and you walk (index.html:1050)
+F10	pass	index.html:832	Enter at the camp sets up the swag, table and fire, then the results
+F11	pass	index.html:854	fuel costs $2.10 a litre at the bowser, parts and the swap cost cash (index.html:754), tows bill by distance (index.html:649); $4200 on screen in evidence/play.png
+F12	pass	evidence/figures.png	Dazza's ute (bot), named as a bot on its tag, drives the route ahead and waits at the sign and the ford (index.html:512)
+S1	pass	vehicle.js:117	rigid body on four raycast spring-damper wheels with bump stops and anti-roll bars; the run reached 18 km/h in 2nd after the throttle keys (evidence/play.png)
+S2	pass	vehicle.js:249	each wheel reads its surface (Ground: Red dirt in evidence/play.png), sand sinks the tyres and drags; bogging itself not seen in a shot
+S3	pass	vehicle.js:395	torque curve, auto clutch, boost and lag, heat, fuel burn and failures
+S4	pass	index.html:692	compatibility check plus ordered swap steps with welds (data.js:131, index.html:782)
+S5	pass	index.html:1037	air presets 36/26/18/15 psi, 33-inch tyres and the 50 mm lift change radius, grip and springs (data.js:104, data.js:109)
+S6	pass	index.html:927	winch hooks the nearest tree and reels on hold; K calls a paid tow (index.html:933)
+S7	pass	world.js:705	cells stream in and out around the car with LOD and a floating origin (index.html drawWorld)
+S8	not_assessed	audio.js:86	built from the ForgeGUI idle, tyre and turbo samples plus a firing-note synth, and a run rendered it (peak -8 dB); a sound needs ears, nobody has listened yet
+S9	not_assessed	index.html:342	touch wheel, pedals and buttons are built; no phone or tablet here, and the brief says emulation is not a test
+S10	pass	evidence/title.png	profiles with auto-detect and an adaptive drop below 38 FPS (index.html:207), F3 monitor (index.html:893)
+S11	pass	evidence/figures.png	six ForgeGUI models (wagon, wheel, store, gum, spinifex, boulder) and four ForgeGUI sounds, validated, optimised and packed (assets/provenance.yaml); the models stream in after the world is built (index.html:293)
+S12	pass	index.html:832	set up camp at the hidden beach camp, then results
+S13	pass	index.html:599	morning-to-dusk clock moves the sun and light; nights past dusk out of scope
+S14	pass	evidence/figures.png	code-drawn on-foot player who gets out and walks (index.html:1050)
+S15	pass	index.html:854	cash for fuel, parts, the swap and tows; stranded when the tow cannot be paid (index.html:656)
+M1	pass	evidence/title.png	morning at the red-dirt roadhouse, the wagon by the bowser under the canopy with its engine running
+M2	pass	evidence/play.png	on-screen key strip, and the tacho and speed answered the throttle keys; the engine note follows RPM in code (audio.js:86) and is unheard
+M3	not_assessed	evidence/play.png	dust rises off the wheels in the shot; the rear stepping out on gravel is handling only play shows
+M4	pass	world.js:624	the BEACH TRACK / 4WD ONLY sign stands at the start of the track
+M5	not_assessed	world.js:58	the sign reads AIR DOWN 18 PSI and the first sand pocket rises after it; whether it digs you in at 36 psi needs a drive there
+M6	not_assessed	index.html:1037	air down (T), 4WD (F) and low range (L) are built; whether the same wagon then crawls over is the hook and needs play
+M7	not_assessed	brief.md	a brief annotation (guessed), nothing to build
+C1	pass	index.html:944	a failure ends the day with a paid tow; an unpaid tow ends the run (index.html:656)
+C2	not_assessed	world.js:58	sand pockets then the creek ford are placed in that order on the route (world.js:41); the minutes it takes depend on the drive
+C3	pass	index.html:649	empty tank, cooked (vehicle.js:397) or flooded (vehicle.js:402) engine, or a call for a tow when bogged: tow to the roadhouse, next morning, bill off the cash
+C4	pass	index.html:656	a tow bill above your cash shows Stranded and the run is over
+C5	not_assessed	config.js:18	$4200, 18 L in the tank, prices in config.js:19-36, the diesel's heat needs the HD radiator (data.js:124); whether the petrol barely has the range needs a full drive (the HUD showed range 15 km at a light cruise)
+C6	not_assessed	brief.md	a brief annotation (guessed numbers), nothing to build
