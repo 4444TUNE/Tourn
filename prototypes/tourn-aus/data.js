@@ -149,6 +149,167 @@ window.CATALOGUE = {
     },
   },
 
+  // ---- People, jobs and places they point at ----------------------------------------------------
+  // Everyone here is fictional. x, z are world metres (the roadhouse is at 952, 330). 'look' colours
+  // the code-drawn stand-in until the ForgeGUI figure named in 'model' has loaded.
+  npcs: {
+    shaz: {
+      name: 'Shaz', role: 'runs Pindan Roadhouse and its pumps', x: 935.5, z: 321.5, yaw: -2.1, model: 'npc_shaz',
+      look: { top: '#b49a6a', legs: '#33415a', skin: '#c99272', hat: null, apron: '#b8711c' },
+      idle: [
+        "Fuel's two-ten a litre. Don't look at me like that, it came eleven hundred k on a truck.",
+        "Air down at the beach track sign. Every summer some bloke doesn't, and I send Kev out with the snatch strap.",
+        "Pies are from yesterday. Still good. Probably.",
+        "The creek's up after the rain inland. Walk it in slow or you'll be drinking it through your intake.",
+      ],
+    },
+    kev: {
+      name: 'Kev', role: 'bush mechanic, roadhouse workshop', x: 966.5, z: 357.5, yaw: 2.2, model: 'npc_kev',
+      look: { top: '#2b3a5c', legs: '#2b3a5c', skin: '#b67f5c', hat: '#7a5a36' },
+      idle: [
+        "That petrol six will go forever if you don't cook it. Watch the temp gauge in the soft stuff.",
+        "Want real grunt? The Ironbark diesel. Heavy as sin, but it pulls like a tractor.",
+        "Bring her into the bay when you want work done. Lift, tyres, snorkel, the lot.",
+        "A good build is a balanced build. Big torque and a stock gearbox end in a bucket of bits.",
+      ],
+    },
+    backpackers: {
+      name: 'Finn', role: 'backpacker; Lotte is minding the van', follow: 'van', model: 'npc_backpacker',
+      look: { top: '#d8d2c0', legs: '#3f7f8f', skin: '#e0a888', hat: '#c8462e' },
+      idle: [
+        "Lotte wanted to see the hidden beach. I wanted to drive on the sand at 36 psi. We have learned things today.",
+        "We have biscuits. You want a biscuit? They are a bit sandy.",
+      ],
+      idleDone: [
+        "We go to the roadhouse for pies now. Shaz says they are from yesterday but still good.",
+        "Next time we let the air out first. Lesson learned!",
+      ],
+    },
+    dazza: { name: 'Dazza', role: 'convoy lead (a bot), on the radio', radio: true },
+  },
+
+  // Things to pick up for a job: shown only while a job's current step wants them.
+  pickups: {
+    crate: { x: 435.8, z: -637.6, item: 'adapter', name: 'rusty crate in the lean-to', text: 'take the adapter plate from the crate' },
+  },
+
+  // Bogged vehicles that a winch can pull out. The van is there from the first morning; a recovery
+  // job puts the ute at one of the 'spots' (picked with the seeded rng).
+  stuck: {
+    van: { what: 'van', name: "Lotte and Finn's campervan", x: 94.0, z: 90.6, yaw: 2.6, model: 'campervan', scale: 4.6, rotY: Math.PI / 2 },
+    ute: { what: 'ute', name: 'a bogged tourist ute', spots: [[-545, -157, 1.9], [-693, -155, -1.2], [-921, -245, 2.3]] },
+  },
+
+  // Jobs. Steps finish on an event (ev), a place (reach), or a named test (test); see quests.js.
+  // 'at' names what the marker points at: a place, 'npc:<id>', 'pickup:<id>', 'stuck' or 'nextDiscovery'.
+  // Rewards name config keys (cash: 'reward_x'); rep is reputation points.
+  quests: {
+    morning: {
+      name: 'Morning at Pindan', main: true,
+      brief: 'First light at the roadhouse. Shaz knows the coast, and the tank is nearly dry.',
+      steps: [
+        { text: "Say g'day to Shaz out by the bowser: stop or walk up beside her and press Enter.", ev: 'talk', npc: 'shaz', at: 'npc:shaz',
+          line: "Morning, love. Dazza's waiting at the beach track sign for the convoy run to the hidden beach. Fill her up before you go: it's a long way to the next bowser and the sand drinks fuel. And if you're after work, ask me or Kev." },
+        { text: 'Fill the tank at the bowser: stop beside it and press Enter.', test: 'fuelAtLeast', value: 60, at: 'bowser' },
+      ],
+      reward: { rep: 5 }, next: 'convoy',
+    },
+    convoy: {
+      name: 'Convoy to the coast', main: true,
+      brief: 'Dazza leads the run from the beach track sign to the hidden beach camp.',
+      steps: [
+        { text: 'Meet Dazza at the beach track sign: south on the highway, then west on the gravel.', reach: 'sign', r: 45, start: 'sundowner' },
+        { text: 'Air down to 18 psi for the sand: stop, then press T until it reads 18.', test: 'psiAtMost', value: 18, at: 'sign' },
+        { text: 'Follow the track through the sand pockets and walk the creek crossing under 11 km/h.', test: 'crossedFord', at: 'ford' },
+        { text: 'Over the dunes to the hidden beach camp.', reach: 'camp', r: 22 },
+        { text: 'Set up camp: stop in the clearing and press Enter.', ev: 'camp', at: 'camp' },
+      ],
+      reward: { cash: 'reward_convoy', rep: 15 },
+    },
+    sundowner: {
+      name: 'Sundowner', from: 'dazza', untilHour: 17.5,
+      brief: "Dazza on the radio: \"Camp set by half five and the first cold one's on me.\"",
+      steps: [
+        { text: 'Have camp set up at the hidden beach before 17:30.', ev: 'camp', before: 17.5, at: 'camp' },
+      ],
+      reward: { rep: 10 }, failText: 'The sun beat you to the beach. Dazza drank your beer.',
+    },
+    bogged: {
+      name: 'Bogged on the beach track', giver: 'backpackers',
+      brief: 'Two backpackers have their campervan buried to the hubs in a sand pocket off the beach track.',
+      offer: [
+        "Oh thank god, a real four-wheel drive! We are stuck since this morning. The van just digs and digs.",
+        "Lotte says you have a winch on the front? Can you pull us out?",
+      ],
+      steps: [
+        { text: 'Stop 15 to 30 m from the mint campervan, facing it. Hook the winch on (G), then hold G to reel it out of the sand.', ev: 'freed', what: 'van', at: 'stuck:van' },
+        { text: 'Check on Finn and Lotte.', ev: 'talk', npc: 'backpackers', at: 'npc:backpackers',
+          line: "You are a legend! Here, for your fuel. And Lotte says sorry I called your car a bus." },
+      ],
+      reward: { cash: 'reward_bogged', rep: 12 },
+    },
+    partsRun: {
+      name: "Parts run to the shearers' hut", giver: 'kev', requires: ['morning'],
+      brief: "Kev has the diesel, but not the plate that bolts its bellhousing to your gearbox. There's one at the old shearers' hut.",
+      offer: [
+        "Thinking about that diesel swap, eh? I've got the Ironbark, but not the adapter plate for the bellhousing.",
+        "There's one in the lean-to at the old shearers' hut, north-west of here in the scrub. No road in: you'll have to pick a line. Fetch it and I'll fit it for nothing.",
+      ],
+      steps: [
+        { text: "Drive cross-country to the old shearers' hut, north-west through the scrub (the marker on the GPS).", reach: 'hut', r: 40 },
+        { text: 'Find the adapter plate in the lean-to: walk up to the rusty crate and press Enter.', ev: 'pickup', item: 'adapter', at: 'pickup:crate' },
+        { text: 'Bring the adapter plate back to Kev at the workshop.', ev: 'talk', npc: 'kev', at: 'npc:kev',
+          line: "Ripper. That's an SAE number three to your five-speed, the real deal. It's yours when you do the swap, no charge." },
+      ],
+      reward: { rep: 10, flag: 'freeAdapter' },
+    },
+    dieselHeart: {
+      name: 'Diesel heart', giver: 'kev', requires: ['morning'],
+      brief: 'Kev wants to hear his Ironbark diesel run in your wagon.',
+      offer: [
+        "Do the Ironbark swap in my bay and put two k on it. Then come and tell me how she pulls.",
+        "Mounts and the exhaust are welding jobs. You do the welding; I'll hold the torch steady.",
+      ],
+      steps: [
+        { text: 'Do the Ironbark diesel swap in the workshop bay: drive in and press Enter.', test: 'engineIs', value: 'ironbark59', at: 'bay' },
+        { text: 'Put 2 km on the new diesel.', test: 'kmSinceStep', value: 2 },
+        { text: 'Tell Kev how she pulls.', ev: 'talk', npc: 'kev', at: 'npc:kev',
+          line: "Hear that? That's a proper engine note. Wind the fuel screw back if you're keeping the stock box, or you'll bring me a gearbox in a bucket." },
+      ],
+      reward: { cash: 'reward_diesel', rep: 15 },
+    },
+    explorer: {
+      name: 'Pindan explorer', giver: 'shaz', requires: ['morning'],
+      brief: 'Shaz has a wall of photos of people who found the three places tourists never find.',
+      offer: [
+        "Three spots on this coast the tourists never find: the old shearers' hut in the scrub, the red cliff lookout up north, and the boiler off a wreck down the south beach.",
+        "Find all three and your photo goes on the wall. And I'll pay your fuel.",
+      ],
+      steps: [
+        { text: "Find the three hidden places: the shearers' hut, the cliff lookout and the wreck boiler.", test: 'foundAll', at: 'nextDiscovery' },
+        { text: 'Tell Shaz you found them all.', ev: 'talk', npc: 'shaz', at: 'npc:shaz',
+          line: "Look at you, a proper local. Here's your fuel money, and the photo's going up next to the one of Kev with the croc." },
+      ],
+      reward: { cash: 'reward_explorer', rep: 15 },
+    },
+    recovery: {
+      name: 'Recovery call-out', giver: 'shaz', requires: ['bogged'], repeatable: true, limitHours: 10,
+      brief: 'A tourist has called in a ute bogged in the dunes past the creek. Shaz pays what the tow truck would have charged.',
+      offer: [
+        "Got a call on the HF: a ute's bogged to the axles in the dunes past the creek. Tourist, naturally.",
+        "Go pull him out and I'll pay you what the tow truck would have cost me. Before dark, mind.",
+      ],
+      onStart: 'spawnUte', onFail: 'removeUte',
+      steps: [
+        { text: 'Find the bogged ute in the dunes past the creek (the marker on the GPS).', reach: 'stuck:ute', r: 40 },
+        { text: 'Winch the ute out: face it, hook on with G, hold G to reel.', ev: 'freed', what: 'ute', at: 'stuck:ute', hook: 'uteLeaves' },
+        { text: 'Back to Shaz at the roadhouse to get paid.', ev: 'talk', npc: 'shaz', at: 'npc:shaz',
+          line: "He rang already. Said you were a gentleman and a scholar. Here's your money, and there'll be more calls." },
+      ],
+      reward: { cash: 'reward_recovery', rep: 6 }, failText: 'Too slow: another rig got to him first.',
+    },
+  },
+
   // Surfaces: grip (mu), rolling resistance on hard tyres, and how each one behaves.
   surfaces: {
     bitumen: { name: 'Bitumen', mu: 1.0, rr: 0.013, soft: false, dust: 0, hard: true, color: '#3a3a3e' },

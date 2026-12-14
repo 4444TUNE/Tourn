@@ -114,4 +114,15 @@ window.CONFIG = {
   rolloverSec: { value: 2.5, min: 0.5, max: 8, step: 0.5 },           // s on its side before it counts as rolled
   fuelScrewDetune: { value: 0.75, min: 0.5, max: 1, step: 0.05 },     // boost torque kept with the fuel screw wound back
   dustCake: { value: 0.004, min: 0, max: 0.05, step: 0.001 },         // how fast red dust cakes the lower panels
+  // ---- Jobs and reputation ------------------------------------------------------------------
+  reward_convoy: { value: 300, min: 0, max: 3000, step: 10 },     // $ for finishing the convoy run
+  reward_bogged: { value: 150, min: 0, max: 3000, step: 10 },     // $ from the backpackers
+  reward_diesel: { value: 200, min: 0, max: 3000, step: 10 },     // $ from Kev for the diesel run-in
+  reward_explorer: { value: 250, min: 0, max: 3000, step: 10 },   // $ from Shaz for the three places
+  reward_recovery: { value: 220, min: 0, max: 3000, step: 10 },   // $ per recovery call-out
+  repDiscountAt: { value: 45, min: 0, max: 200, step: 1 },        // reputation for the locals' parts discount
+  repDiscount: { value: 0.1, min: 0, max: 0.5, step: 0.01 },      // fraction off workshop parts and labour
+  stuckResist: { value: 4200, min: 1000, max: 40000, step: 500 },  // N of winch load before a bogged vehicle moves
+  stuckFreeDist: { value: 4, min: 2, max: 40, step: 0.5 },       // m it must move to be free
+  talkRange: { value: 8, min: 2, max: 20, step: 0.5 },            // m from the car to talk (on foot: a third of it)
 };

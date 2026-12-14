@@ -81,3 +81,27 @@
   tool: "pack-assets.js: base64 of assets/models/*.glb and assets/audio/*.mp3, so the game plays from file:// offline"
   date: 2026-12-14
   ships: true
+- path: assets/models/campervan.glb
+  origin: ai
+  tool: "ForgeGUI generation_model_3d, job 7abb2919-ac98-4417-adcf-b490c2e820ca: 3D model (Meshy via ForgeGUI): 1990s high-roof backpacker campervan, mint with a sunset mural, no logos; simplified to about 7.6k triangles, 1024 WebP"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation 7abb2919-ac98-4417-adcf-b490c2e820ca", url: https://forgegui.com}
+  date: 2026-12-14
+  ships: false
+- path: assets/models/npc_shaz.glb
+  origin: ai
+  tool: "ForgeGUI generation_model_3d, job d079bfb9-507e-437a-b0a2-283824dbc892: 3D model (Meshy via ForgeGUI): fictional roadhouse owner in a khaki shirt and ochre apron; simplified to about 4.9k triangles, 512 WebP"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation d079bfb9-507e-437a-b0a2-283824dbc892", url: https://forgegui.com}
+  date: 2026-12-14
+  ships: false
+- path: assets/models/npc_kev.glb
+  origin: ai
+  tool: "ForgeGUI generation_model_3d, job 77c8ece9-0d24-4852-8618-91724d8cf761: 3D model (Meshy via ForgeGUI): fictional bush mechanic in navy overalls with a spanner; simplified to about 5.5k triangles, 512 WebP"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation 77c8ece9-0d24-4852-8618-91724d8cf761", url: https://forgegui.com}
+  date: 2026-12-14
+  ships: false
+- path: assets/models/npc_backpacker.glb
+  origin: ai
+  tool: "ForgeGUI generation_model_3d, job 4cf0caec-f03e-468b-8971-4b12e0400a66: 3D model (Meshy via ForgeGUI): fictional backpacker waving for help; simplified to about 4.8k triangles, 512 WebP"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation 4cf0caec-f03e-468b-8971-4b12e0400a66", url: https://forgegui.com}
+  date: 2026-12-14
+  ships: false

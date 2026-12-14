@@ -1082,6 +1082,8 @@ YOUR COUNTRY. YOUR ADVENTURE. YOUR WORLD.
 
 **Pitch:** Rebuild a tired old 4WD in a roadhouse shed — tyre pressures, a lift and a diesel swap you fabricate yourself — then find out on Western Australia's red-dirt coast whether your build gets you to a hidden beach camp, or costs you a tow and the day. *(inferred (strong))*
 
+After handover: "thats good but keep building i want a detailed game following the fiorst prompt i sent extremely detailed give players quests and you know what to do"
+
 **Genre:** open-world 4WD touring and mechanical sim (racing + sandbox + life sim; the rest of the document later)
 
 **Controls:** W/S or arrows throttle and brake/reverse, A/D steer, Space handbrake, Q/E shift, F 4WD, L low range, T air down or up (stopped), G winch to a tree, H headlights, C bonnet view, drag to orbit, M map, Esc pause; gamepad; on-screen wheel and pedals on touch. *(guessed)*
@@ -1111,7 +1113,7 @@ Hardcore. Soft sand about 2–3 minutes in, then a creek. Bogging, stalling in d
 - Leads: racing leads handling and camera; the open world leads what there is to find; your limited cash leads money. *(guessed)*
 
 ## Goal & fail state
-- Goal: reach the hidden beach camp and set it up; results show days taken, fuel used, cash left.
+- Goal: reach the hidden beach camp and set it up; results show days taken, fuel used, cash left. Then keep touring: jobs for cash and reputation.
 - Fail: empty tank, cooked or flooded engine → paid tow and a lost day; can't pay the tow → stranded, run over.
 
 ## Features
@@ -1127,6 +1129,10 @@ Hardcore. Soft sand about 2–3 minutes in, then a creek. Bogging, stalling in d
 - [x] Camp setup (thin stand-in)
 - [x] Cash for fuel, parts and tows (thin stand-in)
 - [x] A bot convoy 4WD on the track, named as a bot (thin stand-in)
+- [x] Jobs: people with work (Shaz at the pumps, Kev in the workshop, Finn the backpacker, Dazza on the radio), seven jobs with steps, rewards, time limits and a repeatable recovery call-out; a jobs journal (J); job markers on the road, the GPS and the map
+- [x] Recovery work: winch a bogged campervan and tourist utes out of the sand
+- [x] Reputation with titles (Blow-in to Pindan legend) and a locals' discount at the workshop (thin stand-in for progression)
+- [x] Keep touring after camp: the next morning the trip and its jobs go on, saved in this browser (thin stand-in)
 
 ## Your systems
 - vehicle physics and suspension · in the slice
@@ -1139,6 +1145,7 @@ Hardcore. Soft sand about 2–3 minutes in, then a creek. Bogging, stalling in d
 - engine audio · in the slice
 - mobile touch controls · in the slice
 - graphics profiles and performance monitoring · in the slice
+- jobs, quest givers and reputation · in the slice
 - ForgeGUI asset pipeline · in the slice
 - camping and touring · thin stand-in
 - day/night · thin stand-in *(guessed)*
@@ -1150,7 +1157,7 @@ Hardcore. Soft sand about 2–3 minutes in, then a creek. Bogging, stalling in d
 - boats, marine and fishing · later
 - dirt bikes and motorsport (Beer Hill) · later
 - full parts and accessories catalogue · later
-- player progression · later
+- player progression · thin stand-in (reputation, titles, a discount)
 - accounts and payments · later
 
 ## Keep

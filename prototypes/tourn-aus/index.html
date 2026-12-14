@@ -42,7 +42,7 @@
   #cluster .rows { position: absolute; left: 190px; top: 14px; right: 14px; font-size: 14px; line-height: 21px; }
   #cluster .rows div { display: flex; justify-content: space-between; }
   #cluster .rows span:first-child { color: var(--dim); }
-  #msgs { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); width: min(560px, 46vw); display: flex; flex-direction: column; gap: 6px; align-items: center; }
+  #msgs { position: absolute; left: max(500px, 39vw); right: 240px; top: 16px; display: flex; flex-direction: column; gap: 6px; align-items: center; } /* between the trip notes and the GPS */
   #msgs .m { padding: 8px 14px; font-size: 16px; border-radius: 10px; background: var(--glass); border: 1px solid var(--line); transition: opacity 0.4s; }
   #msgs .m.warn { border-color: var(--bad); color: #ffd2c6; }
   #msgs .m.radio { border-color: #6fb3c7; }
@@ -108,11 +108,45 @@
   #touch .btns button { pointer-events: auto; min-width: 74px; text-align: center; padding: 10px 8px; font-size: 15px; background: rgba(20,20,22,0.75); }
   #rotate { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 18px; padding: 30px; background: rgba(8,9,11,0.92); pointer-events: auto; }
   #loading { position: absolute; left: 6vw; bottom: 6vh; font-size: 15px; color: var(--dim); }
+  /* jobs, talk, journal: a diamond marks a job everywhere (drawn, never a font symbol) */
+  #notes .job { font-size: 15px; margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--line); color: var(--dim); }
+  #notes .job b { color: var(--ochre2); font-weight: 600; }
+  .dia { display: inline-block; width: 9px; height: 9px; background: var(--ochre2); transform: rotate(45deg); margin: 0 9px 1px 2px; vertical-align: middle; border-radius: 1px; }
+  .dia.g { background: var(--good); }
+  .dia.o { background: transparent; border: 2px solid var(--ochre2); width: 6px; height: 6px; }
+  .tag.npc { border-color: rgba(240,178,90,0.8); }
+  #talk { align-items: flex-end; padding-bottom: 5vh; box-sizing: border-box; }
+  #talk .card { width: min(760px, 92vw); }
+  #talk .who { font-size: 24px; font-weight: 700; }
+  #talk .who span { font-size: 15px; color: var(--dim); font-weight: 400; margin-left: 10px; }
+  #talk .job { font-size: 15px; color: var(--ochre2); margin-top: 4px; }
+  #talk .say { font-size: 18px; line-height: 1.5; margin: 12px 0 2px; }
+  #talk .say p { margin: 0 0 8px; }
+  #talk .reward { font-size: 15px; color: var(--dim); }
+  #journal .card { width: min(880px, 94vw); max-height: 88vh; overflow-y: auto; box-sizing: border-box; }
+  #journal .jhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  #journal .rep { font-size: 15px; color: var(--dim); }
+  #journal .rep b { color: var(--ochre2); }
+  #journal .bar { height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; margin: 8px 0 6px; }
+  #journal .bar i { display: block; height: 100%; background: var(--ochre); border-radius: 3px; }
+  #journal h3 { margin: 18px 0 8px; font-size: 14px; letter-spacing: 0.16em; color: var(--ochre2); font-weight: 600; }
+  #journal .q { display: block; width: 100%; padding: 12px 14px; margin-bottom: 8px; box-sizing: border-box; }
+  #journal .q .nm { font-size: 17px; font-weight: 600; }
+  #journal .q .br { font-size: 14px; color: var(--dim); margin: 3px 0 6px; line-height: 1.4; }
+  #journal .q .st { font-size: 15px; line-height: 23px; }
+  #journal .q .st .ok { color: var(--good); }
+  #journal .q .st .later { color: #9c958a; }
+  #journal .q .rw { font-size: 14px; color: var(--ochre2); margin-top: 4px; }
+  #journal .offer { font-size: 15px; line-height: 25px; }
+  #journal .offer span { color: var(--dim); }
+  #journal .doneq { font-size: 15px; color: var(--dim); line-height: 24px; }
   @media (max-width: 900px), (max-height: 560px) {
     #notes { max-width: 52vw; padding: 8px 12px; } #notes .goal { font-size: 15px; }
     #gps { width: 128px; height: 128px; } #gps canvas { width: 128px; height: 128px; }
     #cluster { transform: scale(0.72); transform-origin: left bottom; }
     #keys { display: none; } #prompt { bottom: 40vh; font-size: 16px; }
+    #msgs { left: 50%; right: auto; top: 31vh; transform: translateX(-50%); width: min(520px, 70vw); } #msgs .m { font-size: 15px; }
+    #talk .say { font-size: 16px; } #talk .who { font-size: 20px; }
     #touch .btns { top: 160px; }
     #shop .side { width: 100%; }
   }
@@ -123,7 +157,7 @@
 <div id="ui">
   <div id="tags"></div>
   <div id="hud" class="hide">
-    <div id="notes" class="panel"><div class="day" id="dayline"></div><div class="goal" id="goal"></div></div>
+    <div id="notes" class="panel"><div class="day" id="dayline"></div><div class="goal" id="goal"></div><div class="job hide" id="job"></div></div>
     <div id="gps" class="panel"><canvas id="gpsc" width="400" height="400"></canvas><div class="n">N</div><div class="lbl" id="gpslbl"></div></div>
     <div id="msgs"></div>
     <div id="prompt" class="panel hide"></div>
@@ -146,7 +180,9 @@
   <div id="pause" class="screen dim hide"><div class="card panel"><h1>Paused</h1><h2 id="pauseinfo"></h2><div id="pausekeys" style="font-size:15px;line-height:25px"></div><div class="row" id="pausemenu"></div></div></div>
   <div id="towed" class="screen dim hide"><div class="card panel"><h1 id="towt">Towed</h1><h2 id="towh"></h2><div class="grid" id="towg"></div><div class="row"><button class="primary" id="towgo">Next morning at the roadhouse (Enter)</button></div></div></div>
   <div id="over" class="screen dim hide"><div class="card panel"><h1>Stranded</h1><h2 id="overh"></h2><div class="grid" id="overg"></div><div class="row"><button class="primary" id="overgo">Start a new trip (R)</button></div></div></div>
-  <div id="results" class="screen dim hide"><div class="card panel"><h1>Camp made</h1><h2 id="resh"></h2><div class="grid" id="resg"></div><div class="row"><button class="primary" id="resgo">Play again (Enter)</button></div></div></div>
+  <div id="results" class="screen dim hide"><div class="card panel"><h1>Camp made</h1><h2 id="resh"></h2><div class="grid" id="resg"></div><div class="row"><button class="primary" id="resgo"><span class="k">Enter</span> Sleep in the swag and keep touring</button><button id="resnew"><span class="k">R</span> Start a new trip</button></div></div></div>
+  <div id="talk" class="screen hide"><div class="card panel"><div class="who" id="talkwho"></div><div class="job" id="talkjob"></div><div class="say" id="talksay"></div><div class="reward" id="talkrw"></div><div class="row" id="talkbtns"></div></div></div>
+  <div id="journal" class="screen dim hide"><div class="card panel"><div class="jhead"><h1>Jobs</h1><button class="primary" id="jclose"><span class="k">J</span> Back to the road</button></div><div class="rep" id="jrep"></div><div class="bar"><i id="jbar"></i></div><div id="jbody"></div></div></div>
   <div id="map" class="screen dim hide"><div class="mapbox panel"><canvas id="mapc" width="1024" height="1024"></canvas><div class="legend" id="maplegend"></div></div></div>
   <div id="shop" class="screen hide">
     <div class="side">
@@ -171,6 +207,7 @@
 <script src="world.js"></script>
 <script src="vehicle.js"></script>
 <script src="audio.js"></script>
+<script src="quests.js"></script>
 <script>
 'use strict';
 // Tour'n Aus: the game. Scenes, input (keys, gamepad, touch), camera, HUD, workshop and welding,
@@ -187,7 +224,7 @@ const TITLE = 'Tour\'n Aus';
 const CONTROLS = [
   ['W / S or Arrows', 'throttle, brake and reverse'], ['A / D', 'steer'], ['Space', 'handbrake'], ['Q / E', 'shift down / up (manual)'],
   ['F', '2WD / 4WD'], ['L', 'low range'], ['T', 'air down or up (stopped)'], ['G', 'winch to a tree (hold to reel)'],
-  ['Enter', 'use: fuel, workshop, get out, camp'], ['K', 'call a tow'], ['H', 'headlights'], ['C', 'bonnet view'], ['Drag', 'orbit camera'],
+  ['Enter', 'use: talk, fuel, workshop, get out, camp'], ['J', 'jobs'], ['K', 'call a tow'], ['H', 'headlights'], ['C', 'bonnet view'], ['Drag', 'orbit camera'],
   ['M', 'map'], ['Esc / P', 'pause'], ['N', 'mute'], ['F3', 'performance'],
 ];
 const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
@@ -311,6 +348,8 @@ function useModels() {
     scene3.remove(bot.root); bot.root = Vehicle.buildUte({ wheel: models.wheel_at }); scene3.add(bot.root);
     bot.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
   }
+  if (models.campervan && stuckV.van) { const s = stuckV.van; scene3.remove(s.root); s.root = vanModel(); scene3.add(s.root); }
+  for (const n of Object.values(npcs)) if (n.def.model && models[n.def.model]) npcModel(n, models[n.def.model]);
   if (figs) { figs.items.forEach(it => it.el.remove()); figs = null; } // the lineup is drawn again with the models
   assetNote = Object.keys(models).length + ' ForgeGUI models loaded'; assetsReady = true;
 }
@@ -364,7 +403,7 @@ function setupTouch() {
     const off = () => { touch[key] = 0; el.classList.remove('on'); };
     el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off);
   }
-  const btns = [['Use', 'Enter'], ['Winch', 'KeyG'], ['Air', 'KeyT'], ['4WD', 'KeyF'], ['Low', 'KeyL'], ['Lights', 'KeyH'], ['Cam', 'KeyC'], ['Map', 'KeyM'], ['Tow', 'KeyK'], ['Pause', 'Escape']];
+  const btns = [['Use', 'Enter'], ['Winch', 'KeyG'], ['Air', 'KeyT'], ['4WD', 'KeyF'], ['Low', 'KeyL'], ['Lights', 'KeyH'], ['Cam', 'KeyC'], ['Map', 'KeyM'], ['Jobs', 'KeyJ'], ['Tow', 'KeyK'], ['Pause', 'Escape']];
   $('tbtns').innerHTML = '';
   for (const [label, code] of btns) {
     const b = document.createElement('button'); b.textContent = label;
@@ -417,6 +456,7 @@ function initWorld() {
   rig = Vehicle.buildRig(car, {}, { cheap: CHEAP }); // code-drawn until the ForgeGUI models arrive
   scene3.add(rig.root); scene3.add(rig.line);
   bot = makeBot(); person = makePerson(); scene3.add(person.root); person.root.visible = false;
+  makeNpcs(); crate = makeCrate(); marker = makeMarker();
   dust.init();
   worldReady = true;
 }
@@ -430,6 +470,190 @@ function addStore() {
     for (const dz of [-3.6, 0, 3.6]) extraColliders.push({ x, z: z + dz, r: 3.9, kind: 'building' });
   }
 }
+
+// ---- People, bogged vehicles, pickups and the job marker ----------------------------------------
+const NPC = CATALOGUE.npcs, STUCK = CATALOGUE.stuck, PICK = CATALOGUE.pickups;
+const npcs = {};      // id -> { def, root, tag, x, z, yaw, idleI, col }
+const stuckV = {};    // 'van' | 'ute' -> { what, name, root, x, z, yaw, moved, freed, cols }
+let crate = null, marker = null, flags = {};
+const FLAG_TEXT = { freeAdapter: 'the bellhousing adapter plate, free in the diesel swap' };
+function makeNpcs() {
+  for (const [id, d] of Object.entries(NPC)) {
+    if (d.radio) continue;
+    const p = makePerson(d.look); scene3.add(p.root);
+    const tag = document.createElement('div'); tag.className = 'tag npc'; $('tags').appendChild(tag);
+    const col = { x: d.x || 0, z: d.z || 0, r: 0.45, kind: 'person' }; extraColliders.push(col);
+    npcs[id] = { id, def: d, root: p.root, person: p, tag, x: d.x || 0, z: d.z || 0, yaw: d.yaw || 0, idleI: 0, col };
+  }
+}
+/** Swap a person's code-drawn figure for a ForgeGUI figure, scaled to 1.75 m, feet on the ground. */
+function npcModel(n, model) {
+  const m = model.clone(true); const box = new THREE.Box3().setFromObject(m), h = box.max.y - box.min.y || 1;
+  m.scale.setScalar(1.75 / h); m.position.y = -box.min.y * (1.75 / h);
+  m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.material.side = THREE.FrontSide; } });
+  const g = new THREE.Group(); g.add(m); scene3.remove(n.root); n.root = g; scene3.add(g); n.model = true;
+}
+function vanModel() { // the ForgeGUI campervan, or a code-drawn box van until it has loaded
+  const g = new THREE.Group(), d = STUCK.van;
+  if (models.campervan) {
+    const m = models.campervan.clone(true); m.scale.setScalar(d.scale); m.rotation.y = d.rotY;
+    const box = new THREE.Box3().setFromObject(m); m.position.y = -box.min.y;
+    m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.material.side = THREE.FrontSide; } });
+    g.add(m);
+  } else {
+    const mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.9, 4.4), mat('#9fd4c4')); body.position.y = 1.35; g.add(body);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.5, 3.2), mat('#9fd4c4')); roof.position.set(0, 2.5, -0.3); g.add(roof);
+    for (const [x, z] of [[0.85, 1.4], [-0.85, 1.4], [0.85, -1.4], [-0.85, -1.4]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.25, 14), mat('#1b1b1b')); w.rotation.z = Math.PI / 2; w.position.set(x, 0.36, z); g.add(w); }
+    g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  }
+  return g;
+}
+function makeStuck(kind, x, z, yaw) {
+  removeStuck(kind);
+  const d = STUCK[kind], root = kind === 'van' ? vanModel() : Vehicle.buildUte({ wheel: models.wheel_at });
+  root.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene3.add(root);
+  const cols = [{ x, z, r: 1.35, kind: d.what }, { x, z, r: 1.35, kind: d.what }]; extraColliders.push(...cols);
+  stuckV[kind] = { kind, what: d.what, name: d.name, root, x, z, yaw, moved: 0, freed: false, cols };
+  return stuckV[kind];
+}
+function removeStuck(kind) {
+  const s = stuckV[kind]; if (!s) return;
+  scene3.remove(s.root); for (const c of s.cols) { const i = extraColliders.indexOf(c); if (i >= 0) extraColliders.splice(i, 1); }
+  if (car && car.winch && car.winch.target === s) car.winch = null;
+  delete stuckV[kind];
+}
+function makeCrate() {
+  const g = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: '#6e4a2a', roughness: 0.95 }), iron = new THREE.MeshStandardMaterial({ color: '#7a3a1c', roughness: 0.8, metalness: 0.5 });
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.55, 0.6), wood); box.position.y = 0.28; g.add(box);
+  for (const x of [-0.3, 0.3]) { const band = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.57, 0.62), iron); band.position.set(x, 0.28, 0); g.add(band); }
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.04, 20), iron); plate.position.set(0, 0.58, 0); g.add(plate);
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.visible = false; scene3.add(g); return g;
+}
+function makeMarker() { // the tracked job's marker: a tall ochre diamond on a thin pole, drawn unlit so it reads at dusk
+  const g = new THREE.Group();
+  const dia = new THREE.Mesh(new THREE.OctahedronGeometry(0.9, 0), new THREE.MeshBasicMaterial({ color: '#f0b25a', fog: false }));
+  dia.scale.set(1, 1.5, 1); g.add(dia); g.userData.dia = dia;
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1, 6), new THREE.MeshBasicMaterial({ color: '#f0b25a', transparent: true, opacity: 0.45, fog: false }));
+  g.add(pole); g.userData.pole = pole; g.visible = false; scene3.add(g); return g;
+}
+function wantsPickup(id) { return Quests.activeIds().some(q => { const s = Quests.stepOf(q); return s && s.at === 'pickup:' + id; }); }
+/** Bogged vehicles: colliders follow them; a winch line over the resisting load drags them out. */
+function stepStuck(dt) {
+  for (const s of Object.values(stuckV)) {
+    const fx = Math.sin(s.yaw), fz = Math.cos(s.yaw);
+    s.cols[0].x = s.x + fx * 1.2; s.cols[0].z = s.z + fz * 1.2; s.cols[1].x = s.x - fx * 1.2; s.cols[1].z = s.z - fz * 1.2;
+    if (s.kind === 'ute' && s.freed && Math.hypot(car.pos.x - s.x, car.pos.z - s.z) > 140) removeStuck('ute'); // he drives off
+  }
+  const w = car.winch; if (!w || !w.target) return;
+  const s = w.target, dx = car.pos.x - s.x, dz = car.pos.z - s.z, d = Math.hypot(dx, dz) || 1;
+  if (dt > 0 && !s.freed && w.load > tune.stuckResist) {
+    const mv = Math.min(0.08, (w.load - tune.stuckResist) / 220000); // the stretch over the resisting load is taken up by the bogged vehicle
+    s.x += dx / d * mv; s.z += dz / d * mv; s.moved += mv;
+    if (s.moved >= tune.stuckFreeDist) {
+      s.freed = true; car.winch = null; Sound.click();
+      msg(s.name.charAt(0).toUpperCase() + s.name.slice(1) + ' is out of the sand and on firm ground. Line unhooked.', '', 6);
+      events.push({ freed: s.what }); Quests.note({ ev: 'freed', what: s.what }); save(); return;
+    }
+  }
+  if (dt > 0 && !s.freed && w.len <= 3.05 && w.reeling && !warned.lineIn) { warned.lineIn = 1; msg('Line wound right in and still stuck: unhook (G), back up and hook on again.', 'warn', 6); }
+  if (w.len > 4) warned.lineIn = 0;
+  if (dt > 0 && !s.freed && w.load > tune.stuckResist && rng() < 0.5) { // sand spraying off the bogged wheels
+    const fx = Math.sin(s.yaw), fz = Math.cos(s.yaw), side = rng() < 0.5 ? 1 : -1, end = rng() < 0.5 ? 1.4 : -1.4;
+    dust.emit(s.x + fx * end + fz * side, World.height(s.x, s.z) + 0.3, s.z + fz * end - fx * side, (rng() - 0.5) * 2, 1 + rng(), (rng() - 0.5) * 2, 1.4, DUSTCOL.sand);
+  }
+  w.x = s.x + dx / d * 2.1; w.z = s.z + dz / d * 2.1; w.y = World.height(w.x, w.z) + 0.7; // the line meets the end facing you
+}
+function drawPeople(ox, oz, px, pz) {
+  for (const n of Object.values(npcs)) {
+    const sv = n.def.follow ? stuckV[n.def.follow] : null;
+    if (sv) { const k = sv.freed ? 3.2 : 3.6; n.x = sv.x + Math.cos(sv.yaw) * k; n.z = sv.z - Math.sin(sv.yaw) * k; }
+    n.col.x = n.x; n.col.z = n.z;
+    const dist = Math.hypot(px - n.x, pz - n.z);
+    if (dist < 18) { const want = Math.atan2(px - n.x, pz - n.z); let dy = want - n.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); n.yaw += dy * 0.08; }
+    n.root.position.set(n.x - ox, World.height(n.x, n.z), n.z - oz); n.root.rotation.y = n.yaw;
+    if (!n.model && sv && !sv.freed) { n.person.arms[0].rotation.z = 2.6 + Math.sin(state.t * 6) * 0.35; } // waving for help
+    else if (!n.model) n.person.arms[0].rotation.z = 0;
+    const has = npcHas(n.id);
+    n.tag.innerHTML = (has ? '<i class="dia' + (has === 'turnin' ? ' g' : '') + '"></i>' : '') + n.def.name;
+    projectTag(n.tag, n.root.position, 2.3, (scene === 'play' || scene === 'talk') && dist < 70);
+  }
+  for (const s of Object.values(stuckV)) {
+    const sink = s.freed ? 0 : 0.32 * (1 - s.moved / tune.stuckFreeDist);
+    s.root.position.set(s.x - ox, World.height(s.x, s.z) - sink, s.z - oz); s.root.rotation.set(s.freed ? 0 : -0.05, s.yaw, s.freed ? 0 : 0.04, 'YXZ');
+  }
+  if (crate) { const p = PICK.crate; crate.visible = wantsPickup('crate'); crate.position.set(p.x - ox, World.height(p.x, p.z), p.z - oz); }
+  // the tracked job's marker
+  const t = Quests.tracked ? Quests.target(Quests.tracked) : null;
+  marker.visible = !!t && ['play', 'pause', 'map', 'talk'].includes(scene);
+  if (marker.visible) {
+    const dist = Math.hypot(px - t.x, pz - t.z), k = clamp(dist / 45, 1, 9), gy = World.height(t.x, t.z);
+    const top = gy + (t.npc ? 2.6 : 5) * k ** 0.6 + 0.25 * Math.sin(state.t * 2.5);
+    marker.position.set(t.x - ox, 0, t.z - oz); marker.visible = dist > 4;
+    const dia = marker.userData.dia, pole = marker.userData.pole;
+    dia.position.y = top + 0.9 * k; dia.scale.set(k, 1.5 * k, k); dia.rotation.y = state.t * 1.4;
+    pole.position.y = (gy + top) / 2; pole.scale.set(k, Math.max(0.1, top - gy), k);
+  }
+}
+/** What a person has for you: 'turnin' (a job of yours ends with them), 'offer' (a job to give), or ''. */
+function npcHas(id) {
+  for (const q of Quests.activeIds()) { const s = Quests.stepOf(q); if (s && s.ev === 'talk' && s.npc === id) return 'turnin'; }
+  for (const q of Object.keys(Quests.defs)) if (Quests.defs[q].giver === id && Quests.available(q)) return 'offer';
+  return '';
+}
+function nearestUnfound(x, z) {
+  let best = null, bd = 1e9;
+  for (const d of World.DISCOVERIES) if (!disc[d.id]) { const dd = Math.hypot(d.x - x, d.z - z); if (dd < bd) { bd = dd; best = d; } }
+  return best;
+}
+const questEnv = {
+  place(key) {
+    if (key.startsWith('npc:')) { const n = npcs[key.slice(4)]; return n ? { x: n.x, z: n.z, r: 6, npc: 1, name: n.def.name } : null; }
+    if (key.startsWith('stuck:')) { const s = stuckV[key.slice(6)]; return s ? { x: s.x, z: s.z, r: 30, name: s.name } : null; }
+    if (key.startsWith('pickup:')) { const p = PICK[key.slice(7)]; return p ? { x: p.x, z: p.z, r: 4, name: p.name } : null; }
+    if (key === 'nextDiscovery') { const me = questEnv.pos(), d = nearestUnfound(me.x, me.z); return d ? { x: d.x, z: d.z, r: d.r, name: d.name } : null; }
+    if (key === 'ford') return { x: World.FORD_X, z: World.FORD_Z, r: 30, name: 'the creek crossing' };
+    if (key === 'sign') return { x: P.sign.x, z: P.sign.z, r: 45, name: 'the beach track sign' };
+    if (key === 'bowser') return { x: P.bowser.x, z: P.bowser.z, r: P.bowser.r, name: 'the bowser' };
+    if (key === 'bay') return { x: P.bay.x, z: P.bay.z, r: P.bay.r, name: 'the workshop bay' };
+    const d = World.DISCOVERIES.find(q => q.id === key); if (d) return d;
+    return P[key] || null;
+  },
+  pos() { return state.onFoot ? { x: person.x, z: person.z } : { x: car.pos.x, z: car.pos.z }; },
+  hour() { return (state.day - 1) * 24 + state.hour; },
+  tests: {
+    fuelAtLeast: s => car.fuel >= s.value,
+    psiAtMost: s => car.psi <= s.value,
+    crossedFord: () => state.onRoute && state.routeS > FORD_S + 25,
+    engineIs: s => car.build.engine === s.value && !swap.on,
+    kmSinceStep: (s, id) => { const d = Quests.data(id); if (d.km0 === undefined) d.km0 = state.km; return state.km - d.km0 >= s.value; },
+    foundAll: () => Object.keys(disc).length >= World.DISCOVERIES.length,
+  },
+  pay(rw) {
+    const out = [];
+    if (rw.cash) { const c = Math.round(tune[rw.cash]); state.cash += c; out.push('$' + c); }
+    if (rw.rep) out.push('+' + rw.rep + ' reputation');
+    if (rw.flag) { flags[rw.flag] = 1; out.push(FLAG_TEXT[rw.flag] || rw.flag); if (rw.flag === 'freeAdapter') state.carry = ''; }
+    state.rep = Quests.rep; state.jobs = Quests.doneIds().length; tone(660, 0.12, 'triangle', 0.25); setTimeout(() => tone(880, 0.18, 'triangle', 0.25), 120);
+    return out.join(', ');
+  },
+  hook(name) { if (HOOKS[name]) HOOKS[name](); },
+  say(text, kind) { msg(text, kind, 8); },
+  log(ev) { events.push(ev); },
+};
+const HOOKS = {
+  spawnUte() { const sp = STUCK.ute.spots, k = Math.floor(rng() * sp.length); makeStuck('ute', sp[k][0], sp[k][1], sp[k][2]); },
+  removeUte() { removeStuck('ute'); },
+  uteLeaves() { msg('The driver shakes your hand, throws you a cold can and heads for the bitumen.', '', 6); },
+};
+function rewardText(rw) {
+  const out = [];
+  if (rw.cash) out.push('$' + Math.round(tune[rw.cash]));
+  if (rw.rep) out.push(rw.rep + ' reputation');
+  if (rw.flag) out.push(FLAG_TEXT[rw.flag] || rw.flag);
+  return out.join(', ');
+}
+Quests.init(CATALOGUE.quests, questEnv);
 
 // ---- Dust, sand and water spray: one pool of soft particles -----------------------------------
 const dust = {
@@ -544,17 +768,19 @@ function drawBot(ox, oz) {
 }
 
 // ---- On foot: you, code-drawn, walking at the roadhouse and the camp --------------------------
-function makePerson() {
-  const root = new THREE.Group(); root.name = 'you';
+/** A code-drawn person. look: { top, legs, skin, hat (null for none), apron } colours; you by default. */
+function makePerson(look = {}) {
+  const L = Object.assign({ top: '#3f6f8f', legs: '#5d5440', skin: '#c58e6a', hat: '#6b4a2b', apron: null }, look);
+  const root = new THREE.Group(); root.name = 'person';
   const m = (hex, r = 0.8) => new THREE.MeshStandardMaterial({ color: hex, roughness: r });
   const part = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = true; root.add(o); return o; };
-  const legs = [part(new THREE.CapsuleGeometry(0.085, 0.62, 4, 8), m('#5d5440'), 0.11, 0.5, 0), part(new THREE.CapsuleGeometry(0.085, 0.62, 4, 8), m('#5d5440'), -0.11, 0.5, 0)];
+  const legs = [part(new THREE.CapsuleGeometry(0.085, 0.62, 4, 8), m(L.legs), 0.11, 0.5, 0), part(new THREE.CapsuleGeometry(0.085, 0.62, 4, 8), m(L.legs), -0.11, 0.5, 0)];
   part(new THREE.BoxGeometry(0.16, 0.1, 0.28), m('#3a2a1c'), 0.11, 0.05, 0.04); part(new THREE.BoxGeometry(0.16, 0.1, 0.28), m('#3a2a1c'), -0.11, 0.05, 0.04);
-  part(new THREE.CapsuleGeometry(0.2, 0.4, 4, 10), m('#3f6f8f'), 0, 1.18, 0);
-  const arms = [part(new THREE.CapsuleGeometry(0.06, 0.5, 4, 8), m('#3f6f8f'), 0.28, 1.15, 0), part(new THREE.CapsuleGeometry(0.06, 0.5, 4, 8), m('#3f6f8f'), -0.28, 1.15, 0)];
-  part(new THREE.SphereGeometry(0.12, 14, 10), m('#c58e6a', 0.6), 0, 1.6, 0);
-  part(new THREE.CylinderGeometry(0.27, 0.27, 0.03, 20), m('#6b4a2b'), 0, 1.69, 0);
-  part(new THREE.CylinderGeometry(0.12, 0.14, 0.12, 14), m('#6b4a2b'), 0, 1.75, 0);
+  part(new THREE.CapsuleGeometry(0.2, 0.4, 4, 10), m(L.top), 0, 1.18, 0);
+  if (L.apron) part(new THREE.BoxGeometry(0.34, 0.62, 0.03), m(L.apron), 0, 1.0, 0.2);
+  const arms = [part(new THREE.CapsuleGeometry(0.06, 0.5, 4, 8), m(L.top), 0.28, 1.15, 0), part(new THREE.CapsuleGeometry(0.06, 0.5, 4, 8), m(L.top), -0.28, 1.15, 0)];
+  part(new THREE.SphereGeometry(0.12, 14, 10), m(L.skin, 0.6), 0, 1.6, 0);
+  if (L.hat) { part(new THREE.CylinderGeometry(0.27, 0.27, 0.03, 20), m(L.hat), 0, 1.69, 0); part(new THREE.CylinderGeometry(0.12, 0.14, 0.12, 14), m(L.hat), 0, 1.75, 0); }
   return { root, legs, arms, x: 0, z: 0, yaw: 0, phase: 0 };
 }
 
@@ -574,8 +800,8 @@ function reset() {
   // state: plain finite numbers and strings only, for the checks; heavy objects live outside it
   state = { t: 0, score: 0, gained: '', day: 1, hour: tune.dayStartHour, cash: tune.startCash, tows: 0, lostDays: 0, km: 0,
     fuel: tune.startFuel, fuelUsed: 0, speed: 0, rpm: 0, temp: 0, gear: 1, psi: tune.roadPsi, boost: 0, camp: 0, found: 0,
-    onFoot: 0, routeS: 0, onRoute: 0, cam: 0, swapStep: -1, failure: '', bogged: 0, profile: profileName };
-  disc = {}; towConfirm = 0; msgs.length = 0; msgsDirty = true;
+    onFoot: 0, routeS: 0, onRoute: 0, cam: 0, swapStep: -1, failure: '', bogged: 0, profile: profileName, rep: 0, jobs: 0, carry: '' };
+  disc = {}; towConfirm = 0; msgs.length = 0; msgsDirty = true; flags = {}; Quests.reset();
   if (worldReady) {
     car.build = Vehicle.newBuild(); Vehicle.rebuild(car);
     Object.assign(car, { fuel: tune.startFuel, fuelUsed: 0, psi: tune.roadPsi, failure: '', running: true, temp: 84, engineWear: 0, gearboxWear: 0, flat: -1, spares: 1, tyreHeat: 0, dust: 0, gear: 1, drive4: false, low: false, auto: tune.autoShift > 0.5, lights: false, events: [] });
@@ -583,6 +809,8 @@ function reset() {
     bot.s = SIGN_S - 8; bot.v = 0; bot.said = {}; routeHint = 0;
     World.landmarks.campSetup.visible = false; World.landmarks.fire.visible = false; World.landmarks.fireLight.intensity = 0;
     swap.on = false; swap.i = 0; weld.on = false;
+    removeStuck('ute'); makeStuck('van', STUCK.van.x, STUCK.van.z, STUCK.van.yaw);
+    for (const n of Object.values(npcs)) { n.x = n.def.x || 0; n.z = n.def.z || 0; n.yaw = n.def.yaw || 0; }
   }
 }
 let disc = {}, towConfirm = 0, pendingStart = false;
@@ -590,14 +818,22 @@ let disc = {}, towConfirm = 0, pendingStart = false;
 // ---- Saves (this browser) ----------------------------------------------------------------------------------
 const SAVE_KEY = 'tournaus.save';
 function save() {
-  try { store.set(SAVE_KEY, JSON.stringify({ v: 1, day: state.day, cash: state.cash, build: car.build, fuel: car.fuel, psi: car.psi, tows: state.tows, lost: state.lostDays, disc, used: car.fuelUsed, km: state.km })); } catch (e) { /* storage may be off */ }
+  const sv = k => (stuckV[k] ? { x: stuckV[k].x, z: stuckV[k].z, yaw: stuckV[k].yaw, moved: stuckV[k].moved, freed: stuckV[k].freed } : null);
+  try {
+    store.set(SAVE_KEY, JSON.stringify({ v: 2, day: state.day, cash: state.cash, build: car.build, fuel: car.fuel, psi: car.psi, tows: state.tows, lost: state.lostDays, disc, used: car.fuelUsed, km: state.km,
+      q: Quests.save(), flags, carry: state.carry, pos: [car.pos.x, car.pos.z, Vehicle.yawOf(car)], van: sv('van'), ute: sv('ute') }));
+  } catch (e) { /* storage may be off */ }
 }
 function loadSave() { try { return JSON.parse(store.get(SAVE_KEY) || 'null'); } catch (e) { return null; } }
 function continueSave() {
   const s = loadSave(); if (!s) return false;
   reset(); state.day = s.day; state.cash = s.cash; state.tows = s.tows || 0; state.lostDays = s.lost || 0; state.km = s.km || 0; disc = s.disc || {};
   car.build = Object.assign(Vehicle.newBuild(), s.build); Vehicle.rebuild(car); car.fuel = s.fuel; car.psi = s.psi; car.fuelUsed = s.used || 0;
-  Vehicle.place(car, START.x, START.z, START.yaw); Vehicle.applyBuild(rig);
+  const at = s.pos && s.pos.every(Number.isFinite) ? s.pos : [START.x, START.z, START.yaw];
+  Vehicle.place(car, at[0], at[1], at[2]); Vehicle.applyBuild(rig);
+  Quests.load(s.q); flags = s.flags || {}; state.carry = s.carry || ''; state.rep = Quests.rep; state.jobs = Quests.doneIds().length;
+  for (const k of ['van', 'ute']) if (s[k]) Object.assign(makeStuck(k, s[k].x, s[k].z, s[k].yaw), { moved: s[k].moved, freed: s[k].freed });
+  if (!s.ute && Quests.isActive('recovery')) HOOKS.spawnUte();
   return true;
 }
 
@@ -683,7 +919,14 @@ function lostDay() {
 const swap = { on: false, i: 0 };
 const weld = { on: false, done: 0, need: 0, x: 0, dir: 1, zone: 0.5, beads: [], misses: 0, step: null, flash: 0 };
 let shopSel = 0, shopItems = [];
-function partCost(key) { return key ? Math.round(tune[key]) : 0; }
+/** Workshop prices: the locals' discount applies once your reputation is high enough. */
+function partCost(key) { return key ? Math.round(tune[key] * (Quests.rep >= tune.repDiscountAt ? 1 - tune.repDiscount : 1)) : 0; }
+function sellPrice(key) { return Math.round(tune[key]); }
+/** A swap step's price: its own parts, or the bellhousing adapter (free once Kev has yours). */
+function stepCost(s) {
+  if (s.adapter) { const ad = CATALOGUE.adapters.find(a => a.from === s.adapter); return flags.freeAdapter ? 0 : partCost(ad && ad.cost); }
+  return partCost(s.cost);
+}
 function shopTime(hours) { state.hour += hours; }
 function shopList() {
   const C = CATALOGUE, b = car.build, items = [];
@@ -711,7 +954,7 @@ function swapCheck(id) { // compatibility, from the catalogue: mounts, bellhousi
 function renderShop() {
   const C = CATALOGUE, b = car.build, d = car.d;
   shopItems = [];
-  let h = '<h3>YOUR WAGON</h3><div class="sheet">';
+  let h = (Quests.rep >= tune.repDiscountAt ? '<div class="steps ochre">Locals\' discount: ' + Math.round(tune.repDiscount * 100) + '% off parts and jobs (reputation ' + Quests.rep + ').</div>' : '') + '<h3>YOUR WAGON</h3><div class="sheet">';
   const row = (k, v) => { h += '<span>' + k + '</span><span>' + v + '</span>'; };
   row('Engine', C.engines[b.engine].name + (b.fuelScrew ? ' (detuned)' : ''));
   row('Gearbox', C.gearboxes.brumby5.name + ', wear ' + Math.round(car.gearboxWear * 100) + '%');
@@ -738,17 +981,17 @@ function renderShop() {
   if (b.engine === 'coastline42' && !swap.on) {
     for (const id of ['ironbark59', 'redline60']) {
       const e = C.engines[id], chk = swapCheck(id), job = C.swapJobs[id];
-      const cost = job ? partCost(job.price) : 0, total = job ? cost + job.steps.reduce((a, s) => a + partCost(s.cost), 0) - partCost('price_sellOldEngine') : 0;
+      const cost = job ? partCost(job.price) : 0, total = job ? cost + job.steps.reduce((a, s) => a + stepCost(s), 0) - sellPrice('price_sellOldEngine') : 0;
       n++; const it = { id: 'swap-' + id, act: () => startSwap(id), can: chk.ok && !!job && state.cash >= cost };
       shopItems.push(it);
       h += `<button class="item${shopSel === n - 1 ? ' sel' : ''}" data-i="${n - 1}" ${it.can ? '' : 'disabled'}><span class="nm"><span class="k">${n}</span>${e.name}</span><span class="px">${job ? '$' + cost + ' engine' : 'not stocked'}</span><span class="fx">${chk.lines.map(l => l[0] + ': ' + l[1]).join('<br>')}${job ? '<br>About $' + total + ' all up and ' + job.steps.reduce((a, s) => a + s.hours, 0) + ' h of shop time, with the old engine sold back.' : ''}</span></button>`;
     }
   } else if (swap.on) {
     const job = C.swapJobs.ironbark59;
-    h += '<div class="steps">' + job.steps.map((s, i) => `<div class="${i < swap.i ? 'done' : i === swap.i ? 'now' : ''}">${i < swap.i ? 'Done' : i === swap.i ? 'Next' : '    '}: ${s.name} (${s.hours} h${s.cost ? ', $' + partCost(s.cost) : ''}${s.welds ? ', ' + s.welds + ' welds' : ''})</div>`).join('') + '</div>';
+    h += '<div class="steps">' + job.steps.map((s, i) => `<div class="${i < swap.i ? 'done' : i === swap.i ? 'now' : ''}">${i < swap.i ? 'Done' : i === swap.i ? 'Next' : '    '}: ${s.name} (${s.hours} h${stepCost(s) ? ', $' + stepCost(s) : s.adapter && flags.freeAdapter ? ", Kev's plate, free" : ''}${s.welds ? ', ' + s.welds + ' welds' : ''})</div>`).join('') + '</div>';
     const s = job.steps[swap.i];
-    n++; const it = { id: 'step', act: () => doStep(), can: state.cash >= partCost(s.cost) }; shopItems.push(it);
-    h += `<button class="item sel" data-i="${n - 1}" ${it.can ? '' : 'disabled'}><span class="nm"><span class="k">${n}</span>${s.kind === 'weld' ? 'Fabricate: ' : 'Do it: '}${s.name}</span><span class="px">${s.cost ? '$' + partCost(s.cost) + ', ' : ''}${s.hours} h</span><span class="fx">${s.kind === 'weld' ? 'A fabrication job: ' + s.welds + ' welds on the bench.' : s.kind === 'check' ? 'Bleed the injection pump and crank it.' : 'Labour and parts.'}</span></button>`;
+    n++; const it = { id: 'step', act: () => doStep(), can: state.cash >= stepCost(s) }; shopItems.push(it);
+    h += `<button class="item sel" data-i="${n - 1}" ${it.can ? '' : 'disabled'}><span class="nm"><span class="k">${n}</span>${s.kind === 'weld' ? 'Fabricate: ' : 'Do it: '}${s.name}</span><span class="px">${stepCost(s) ? '$' + stepCost(s) + ', ' : ''}${s.hours} h</span><span class="fx">${s.kind === 'weld' ? 'A fabrication job: ' + s.welds + ' welds on the bench.' : s.kind === 'check' ? 'Bleed the injection pump and crank it.' : 'Labour and parts.'}</span></button>`;
   } else h += '<div class="steps">' + C.engines[b.engine].name + ' fitted. Simulated values throughout, not factory figures.</div>';
   $('shopbody').innerHTML = h;
   $('shopclock').textContent = 'Day ' + state.day + ', ' + fmtHour(state.hour) + ' . $' + state.cash;
@@ -769,13 +1012,13 @@ function startSwap(id) {
 }
 function doStep() {
   const job = CATALOGUE.swapJobs[swap.id], s = job.steps[swap.i];
-  const cost = partCost(s.cost); if (state.cash < cost) return;
+  const cost = stepCost(s); if (state.cash < cost) return;
   if (s.kind === 'weld') { startWeld(s); return; }
   state.cash -= cost; shopTime(s.hours); completeStep(s);
 }
 function completeStep(s) {
   const job = CATALOGUE.swapJobs[swap.id];
-  if (s.sellOld) { state.cash += partCost(s.sellOld); rig.engineOut = true; Vehicle.setCutaway(rig, true); $('shopmsg').textContent = 'Old petrol six out and sold for $' + partCost(s.sellOld) + '.'; }
+  if (s.sellOld) { state.cash += sellPrice(s.sellOld); rig.engineOut = true; Vehicle.setCutaway(rig, true); $('shopmsg').textContent = 'Old petrol six out and sold for $' + sellPrice(s.sellOld) + '.'; }
   if (s.id === 'install') { car.build.engine = swap.id; rig.engineOut = false; Vehicle.rebuild(car); placeInBay(); Vehicle.applyBuild(rig); Vehicle.setCutaway(rig, true); car.running = false; }
   Sound.clang(); swap.i++; events.push({ swapStep: s.id });
   if (swap.i >= job.steps.length) { swap.on = false; car.running = true; car.rpm = car.d.e.idle; $('shopmsg').textContent = 'It fires, clatters and settles to a diesel idle. The swap is done.'; msg('Ironbark 5.9 conversion complete.', '', 6); save(); }
@@ -793,7 +1036,7 @@ function strikeWeld() {
   else { weld.beads.push({ x: weld.x, good: false }); weld.misses++; shopTime(tune.weldMissHours); $('shopmsg').textContent = 'Porous weld: ground out. +' + Math.round(tune.weldMissHours * 60) + ' min.'; }
   weld.zone = 0.15 + rng() * 0.7;
   if (weld.done >= weld.need) {
-    const s = weld.step; state.cash -= partCost(s.cost); shopTime(s.hours); weld.on = false; $('weld').classList.add('hide');
+    const s = weld.step; state.cash -= stepCost(s); shopTime(s.hours); weld.on = false; $('weld').classList.add('hide');
     $('shopmsg').textContent = s.name + ': ' + weld.need + ' good welds' + (weld.misses ? ', ' + weld.misses + ' ground out' : '') + '.';
     completeStep(s);
   } else $('weldt').textContent = weld.step.name + ': weld ' + (weld.done + 1) + ' of ' + weld.need;
@@ -836,18 +1079,46 @@ function checkPlaces() {
   state.found = Object.keys(disc).length;
 }
 function setUpCamp() {
+  const hour = state.hour;
   state.camp = 1; World.landmarks.campSetup.visible = true; World.landmarks.fire.visible = true;
+  if (state.onFoot) { state.onFoot = 0; person.root.visible = false; }
   car.running = false; car.rpm = 0; state.hour += 0.5;
-  const score = Math.round(state.cash + 400 * state.found - 600 * (state.day - 1));
-  state.score = score; state.gained = 'Camp made on day ' + state.day + ' with $' + state.cash + ' left';
-  events.push({ camp: state.day }); save(); store.del(SAVE_KEY);
+  Quests.note({ ev: 'camp', hour });
+  const score = Math.round(state.cash + 400 * state.found + 10 * Quests.rep - 600 * (state.day - 1));
+  state.score = score; state.gained = 'Camp made on day ' + state.day + ' at ' + fmtHour(hour) + ' with $' + state.cash;
+  events.push({ camp: state.day }); save();
   campT = 0; scene = 'camp';
+}
+/** Morning after a night at camp: the trip goes on from here, jobs and all. */
+function keepTouring() {
+  state.day++; state.hour = tune.dayStartHour; state.camp = 0; state.failure = '';
+  World.landmarks.fire.visible = false; World.landmarks.fireLight.intensity = 0;
+  car.running = true; car.rpm = car.d.e.idle; scene = 'play'; cam.init = false; save();
+  msg('Day ' + state.day + '. Sunrise over the hidden beach. The swag is rolled; the coast is yours. Jobs: J.', '', 8);
+  events.push({ morning: state.day });
 }
 let campT = 0;
 
 // ---- Context: what Enter does here ------------------------------------------------------------------------------
+function nearNpc(x, z, range) {
+  let best = null, bd = range;
+  for (const n of Object.values(npcs)) { const d = Math.hypot(n.x - x, n.z - z); if (d < bd) { bd = d; best = n; } }
+  return best;
+}
+function pickupAct(id) {
+  const p = PICK[id]; state.carry = p.item; Sound.click(); events.push({ pickup: p.item });
+  msg('Got it: a heavy cast plate wrapped in an oily hessian sack.', '', 5); Quests.note({ ev: 'pickup', item: p.item });
+}
 function context() {
+  const me = state.onFoot ? person : car.pos;
+  const n = nearNpc(me.x, me.z, state.onFoot ? tune.talkRange / 3 : tune.talkRange);
+  const talkCtx = n && (state.onFoot || car.speed < 1.2) ? { text: 'talk to ' + n.def.name + (npcHas(n.id) ? ' (job)' : ''), act: () => openTalk(n.id) } : null;
+  for (const id of Object.keys(PICK)) {
+    const p = PICK[id];
+    if (wantsPickup(id) && Math.hypot(me.x - p.x, me.z - p.z) < (state.onFoot ? 2.6 : 5) && (state.onFoot || car.speed < 1.2)) return { text: p.text, act: () => pickupAct(id) };
+  }
   if (state.onFoot) {
+    if (talkCtx) return talkCtx;
     const dc = Math.hypot(person.x - car.pos.x, person.z - car.pos.z);
     if (Math.hypot(person.x - P.camp.x, person.z - P.camp.z) < P.camp.r && !state.camp && dc < 30) return { text: 'set up camp: swag, chairs, a fire', act: setUpCamp };
     if (dc < 3.5) return { text: 'get back in', act: () => { state.onFoot = 0; person.root.visible = false; cam.init = false; } };
@@ -855,12 +1126,14 @@ function context() {
   }
   if (car.speed > 1.2) return null;
   const at = (p, r) => Math.hypot(car.pos.x - p.x, car.pos.z - p.z) < r;
+  if (talkCtx && npcHas(n.id)) return talkCtx; // someone with a job for you comes before the pump
   if (car.flat >= 0 && car.spares > 0) return { text: 'fit the spare (' + Math.round(tune.spareChangeMin) + ' min)', act: () => { car.flat = -1; car.spares--; state.hour += tune.spareChangeMin / 60; msg('Spare on. No spare left now: go easy.', '', 5); } };
   if (at(P.bowser, P.bowser.r + 3)) {
     const want = Math.max(0, Math.min(tune.tankSize - car.fuel, Math.floor(state.cash / tune.fuelPrice)));
-    if (want >= 1) return { text: 'fill up: ' + Math.round(want) + ' L for $' + Math.round(want * tune.fuelPrice), act: () => { car.fuel += want; state.cash -= Math.round(want * tune.fuelPrice); state.hour += 0.1; Sound.click(); msg('Tank full: ' + Math.round(car.fuel) + ' L.', '', 4); events.push({ fuel: Math.round(want) }); } };
+    if (want >= 1) return { text: 'fill up: ' + Math.round(want) + ' L for $' + Math.round(want * tune.fuelPrice), act: () => { car.fuel += want; state.cash -= Math.round(want * tune.fuelPrice); state.hour += 0.1; Sound.click(); msg('Tank full: ' + Math.round(car.fuel) + ' L.', '', 4); events.push({ fuel: Math.round(want) }); Quests.note({ ev: 'fuel' }); } };
   }
   if (at(P.bay, P.bay.r + 1.5)) return { text: 'into the workshop', act: enterShop };
+  if (talkCtx) return talkCtx;
   if (at(P.camp, P.camp.r) && !state.camp) return { text: 'set up camp here', act: setUpCamp };
   return { text: 'get out and walk', act: () => {
     state.onFoot = 1; _v.set(1.6, 0, 0.4).applyQuaternion(car.quat); person.x = car.pos.x + _v.x; person.z = car.pos.z + _v.z; person.camYaw = Vehicle.yawOf(car); person.yaw = person.camYaw; person.root.visible = true;
@@ -918,6 +1191,7 @@ const scenes = {
     update(dt) {
       if (pressed('KeyP') || pressed('Escape')) { scene = 'pause'; return; }
       if (pressed('KeyM')) { scene = 'map'; return; }
+      if (pressed('KeyJ')) { openJournal(); return; }
       state.t += dt;
       state.hour += dt * tune.timeScale / 3600;
       if (state.hour >= tune.darkHour && !state.camp) lostDay();
@@ -934,7 +1208,13 @@ const scenes = {
         if (pressed('KeyG')) {
           if (car.winch) { car.winch = null; msg('Winch line unhooked.', '', 3); }
           else if (!car.running) msg('The winch needs the engine running.', 'warn', 3);
-          else { World.collidersNear(car.pos.x, car.pos.z, near); const t = Vehicle.winchHook(car, near.filter(c => c.kind === 'tree')); msg(t ? 'Winch hooked to a tree ' + Math.round(Math.hypot(t.x - car.pos.x, t.z - car.pos.z)) + ' m ahead. Hold G to reel in, drive gently.' : 'No tree within ' + tune.winchRange + ' m ahead to winch to.', t ? '' : 'warn', 4); }
+          else {
+            World.collidersNear(car.pos.x, car.pos.z, near);
+            const bogged = Object.values(stuckV).filter(sv => !sv.freed).map(sv => ({ x: sv.x, z: sv.z, stuck: sv }));
+            const t = Vehicle.winchHook(car, bogged) || Vehicle.winchHook(car, near.filter(c => c.kind === 'tree')); // a bogged vehicle in front comes first
+            if (t && t.stuck) { car.winch.target = t.stuck; msg('Winch hooked to ' + t.stuck.name + '. Stay put and hold G to reel it out of the sand.', '', 5); events.push({ winch: t.stuck.what }); }
+            else msg(t ? 'Winch hooked to a tree ' + Math.round(Math.hypot(t.x - car.pos.x, t.z - car.pos.z)) + ' m ahead. Hold G to reel in, drive gently.' : 'No tree or bogged vehicle within ' + tune.winchRange + ' m ahead to winch to.', t ? '' : 'warn', 4);
+          }
         }
         if (car.winch) car.winch.reeling = held('KeyG');
         if (pressed('KeyK')) {
@@ -945,8 +1225,9 @@ const scenes = {
         Vehicle.control(car, { up: upIn(), down: downIn(), steer: steerIn(), hand: held('Space') }, dt);
       }
       if (state.onFoot) Vehicle.control(car, { up: 0, down: 0, steer: 0, hand: true }, dt);
+      if (car.winch && car.winch.target) stepStuck(0); // the line's anchor follows the bogged vehicle
       Vehicle.step(car, dt);
-      collide();
+      collide(); stepStuck(dt);
       for (const ev of car.events) {
         if (ev.startsWith('fail:')) { startTow(ev.slice(5)); car.events.length = 0; return; }
         if (ev === 'flat') { msg(car.spares > 0 ? 'Tyre blown from running low pressure fast on hard ground. Stop and press Enter to fit the spare.' : 'Another flat and no spare. Call a tow (K).', 'warn', 7); events.push({ flat: 1 }); }
@@ -966,6 +1247,8 @@ const scenes = {
       // the route, the bot, places, particles
       const rp = routeProject(car.pos.x, car.pos.z); state.onRoute = rp.d < 40 ? 1 : 0; if (state.onRoute) state.routeS = rp.s;
       stepBot(dt); checkPlaces(); emitWheelDust(dt); dust.step(dt);
+      Quests.tick(); state.rep = Quests.rep;
+      if (World.landmarks.campSetup.visible && !state.camp && Math.hypot(car.pos.x - P.camp.x, car.pos.z - P.camp.z) > 150) World.landmarks.campSetup.visible = false; // packed up behind you
       state.km = car.odo / 1000;
       Object.assign(state, { fuel: car.fuel, fuelUsed: car.fuelUsed, speed: car.kmh, rpm: car.rpm, temp: car.temp, gear: car.gear, psi: car.psi, boost: car.boost, bogged: car.bogged ? 1 : 0 });
       for (const m of msgs) m.t -= dt;
@@ -978,6 +1261,23 @@ const scenes = {
       if (pressed('KeyP') || pressed('Escape') || pressed('Enter')) scene = 'play';
       if (pressed('KeyG')) cycleProfile();
       if (pressed('KeyR')) { reset(); scene = 'title'; }
+    },
+    draw() { drawWorld(false); },
+  },
+  talk: {
+    update(dt) {
+      state.t += dt; Vehicle.control(car, { up: 0, down: 0, steer: 0, hand: true }, dt); Vehicle.step(car, dt);
+      const acts = talk ? talk.actions : [];
+      if (pressed('Enter') || pressed('Space') || pressed('Digit1')) { if (acts[0]) acts[0][2](); return; }
+      if (pressed('Escape') || pressed('KeyP') || pressed('Digit2')) { const a = acts.find(x => x[0] === 'Esc') || acts[1]; if (a) a[2](); else closeTalk(); }
+    },
+    draw() { drawWorld(false); },
+  },
+  journal: {
+    update() {
+      if (pressed('KeyJ') || pressed('Escape') || pressed('Enter')) { scene = 'play'; return; }
+      for (let i = 1; i <= 9; i++) if (pressed('Digit' + i)) { const id = Quests.activeIds()[i - 1]; if (id) { Quests.track(id); renderJournal(); } }
+      if (pressed('Tab')) { Quests.cycleTracked(); renderJournal(); }
     },
     draw() { drawWorld(false); },
   },
@@ -1020,7 +1320,7 @@ const scenes = {
     draw() { drawWorld(false); },
   },
   results: {
-    update(dt) { state.t += dt; World.landmarks.fireLight.intensity = 6 + 2 * Math.sin(state.t * 11) * Math.sin(state.t * 7.1); if (pressed('Enter')) { reset(); startTrip(false); } },
+    update(dt) { state.t += dt; World.landmarks.fireLight.intensity = 6 + 2 * Math.sin(state.t * 11) * Math.sin(state.t * 7.1); if (pressed('Enter')) keepTouring(); else if (pressed('KeyR')) { reset(); startTrip(false); } },
     draw() { drawWorld(false); },
   },
 };
@@ -1029,7 +1329,8 @@ function startTrip(cont) {
   if (cont) continueSave(); else reset();
   scene = 'play'; cam.init = false;
   World.update(car.pos.x, car.pos.z, 1200);
-  msg(cont ? 'Day ' + state.day + ' at the roadhouse. Trip notes are top left.' : 'Morning at Pindan Roadhouse. The old Brumby idles by the bowser with ' + Math.round(car.fuel) + ' L in it.', '', 7);
+  if (!cont || (!Quests.activeIds().length && !Quests.doneIds().length)) { Quests.start('morning'); Quests.start('convoy'); Quests.track('morning'); }
+  msg(cont ? 'Day ' + state.day + '. Trip notes are top left; jobs on J.' : 'Morning at Pindan Roadhouse. The old Brumby idles by the bowser with ' + Math.round(car.fuel) + ' L in it.', '', 7);
   events.push({ start: cont ? 'continue' : 'new' });
 }
 function cycleProfile() {
@@ -1088,6 +1389,7 @@ function drawWorld(titleCam) {
   Vehicle.syncRig(rig, World.origin, scene === 'play' ? ALPHA : 1);
   if (scene === 'workshop') rig.root.position.y += 0.9;  // up on the hoist
   drawBot(ox, oz); if (state.onFoot) drawPerson(ox, oz);
+  drawPeople(ox, oz, px, pz);
   dust.draw(ox, oz);
   sea.position.set(camera.position.x, 0, camera.position.z);
   seaTex.offset.x = (state.t * 0.004) % 1; seaTex.offset.y = (state.t * 0.003) % 1;
@@ -1116,7 +1418,7 @@ function drawWorld(titleCam) {
   if (autoGfx && !CHEAP && scene === 'play') { slowT = fpsS < 38 ? slowT + dt : 0; if (slowT > 5 && profileName !== 'LOW') { slowT = 0; applyProfile(PROFILE_ORDER[PROFILE_ORDER.indexOf(profileName) - 1], false); } }
   // sound follows the engine, the ground and the wind; menus over the world go quiet but the camp fire keeps crackling
   if (audio) {
-    const heard = scene === 'play' || scene === 'title' || scene === 'workshop' ? car : null;
+    const heard = scene === 'play' || scene === 'title' || scene === 'workshop' || scene === 'talk' ? car : null;
     Sound.update(heard, { wind: scene === 'play' && !state.onFoot ? car.speed : 1.5, fire: !!state.camp });
   }
   hudT -= dt; if (hudT <= 0) { hudT = 1 / 15; drawHud(); }
@@ -1130,13 +1432,77 @@ function projectTag(el, pos, up, show) {
   el.style.display = 'block'; el.style.left = ((_v2.x + 1) / 2 * innerWidth) + 'px'; el.style.top = ((1 - _v2.y) / 2 * innerHeight) + 'px';
 }
 
+// ---- Talking and the jobs journal ---------------------------------------------------------------------------------------
+let talk = null; // { id, lines, job, reward, actions: [[key, label, fn]] }
+function openTalk(id) {
+  const n = npcs[id], d = n.def, defs = Quests.defs;
+  talk = null;
+  for (const q of Quests.activeIds()) { // a job of yours that ends with them
+    const st = Quests.stepOf(q);
+    if (st && st.ev === 'talk' && st.npc === id) {
+      talk = { id, lines: [st.line], job: defs[q].name, actions: [['Enter', 'Cheers', () => { closeTalk(); Quests.note({ ev: 'talk', npc: id }); }]] };
+      break;
+    }
+  }
+  if (!talk) {
+    const offer = Object.keys(defs).find(q => defs[q].giver === id && Quests.available(q));
+    if (offer) {
+      const q = defs[offer];
+      talk = { id, lines: q.offer, job: 'Job: ' + q.name + (q.repeatable && Quests.isDone(offer) ? ' (again)' : ''), reward: 'Pays ' + rewardText(q.reward) + (q.limitHours ? '. Within ' + q.limitHours + ' hours.' : '.'),
+        actions: [['Enter', 'Take the job', () => { closeTalk(); Quests.start(offer); }], ['Esc', 'Not now', closeTalk]] };
+    }
+  }
+  if (!talk) {
+    const mine = Object.keys(defs).filter(q => defs[q].giver === id);
+    const pool = d.idleDone && mine.length && mine.every(q => Quests.isDone(q)) ? d.idleDone : d.idle;
+    talk = { id, lines: [pool[n.idleI++ % pool.length]], actions: [['Enter', 'See ya', closeTalk]] };
+  }
+  scene = 'talk'; renderTalk(); events.push({ talk: id }); Sound.click();
+}
+function closeTalk() { scene = 'play'; talk = null; }
+function renderTalk() {
+  const d = npcs[talk.id].def;
+  $('talkwho').innerHTML = d.name + '<span>' + d.role + '</span>';
+  $('talkjob').textContent = talk.job || ''; $('talkjob').classList.toggle('hide', !talk.job);
+  $('talksay').innerHTML = talk.lines.map(l => '<p>' + l + '</p>').join('');
+  $('talkrw').textContent = talk.reward || ''; $('talkrw').classList.toggle('hide', !talk.reward);
+  const m = $('talkbtns'); m.innerHTML = '';
+  talk.actions.forEach((a, i) => { const b = document.createElement('button'); if (i === 0) b.className = 'primary'; b.innerHTML = '<span class="k">' + (touch.on ? i + 1 : a[0]) + '</span> ' + a[1]; b.addEventListener('click', () => a[2]()); m.appendChild(b); });
+}
+function openJournal() { scene = 'journal'; renderJournal(); events.push({ journal: 1 }); }
+function renderJournal() {
+  const defs = Quests.defs, rep = Quests.rep, nt = Quests.nextTitle();
+  $('jrep').innerHTML = 'Reputation <b>' + rep + '</b> . ' + Quests.title() + (nt ? ' . ' + (nt.at - rep) + ' more to ' + nt.name : '') + ' . ' +
+    (rep >= tune.repDiscountAt ? "<b>Locals' discount: " + Math.round(tune.repDiscount * 100) + "% off at Kev's</b>" : "Locals' discount at Kev's from " + tune.repDiscountAt);
+  $('jbar').style.width = Math.round(clamp(rep / (nt ? nt.at : rep || 1), 0, 1) * 100) + '%';
+  let h = '<h3>ACTIVE JOBS</h3>';
+  const act = Quests.activeIds();
+  if (!act.length) h += '<div class="doneq">No jobs on. People with a diamond over their head have work going.</div>';
+  act.forEach((id, i) => {
+    const q = defs[id], a = Quests.state.active[id], tr = Quests.tracked === id;
+    const steps = q.steps.map((st, k) => k < a.step ? '<div class="ok">Done: ' + st.text + '</div>' : k === a.step ? '<div><i class="dia' + (tr ? '' : ' o') + '"></i>' + st.text + '</div>' : '<div class="later">Later: ' + st.text + '</div>').join('');
+    const left = q.limitHours ? ' . ' + Math.max(0, q.limitHours - (questEnv.hour() - a.t0)).toFixed(1) + ' h left' : a.until >= 0 ? ' . by ' + fmtHour(a.until % 24) : '';
+    h += '<button class="q' + (tr ? ' sel' : '') + '" data-id="' + id + '"><div class="nm"><span class="k">' + (i + 1) + '</span>' + q.name + (tr ? ' (tracked)' : '') + '</div><div class="br">' + q.brief + '</div><div class="st">' + steps + '</div><div class="rw">Pays ' + rewardText(q.reward) + left + '</div></button>';
+  });
+  const offers = Object.keys(defs).filter(id => defs[id].giver && Quests.available(id));
+  if (offers.length) h += '<h3>WORK GOING</h3><div class="offer">' + offers.map(id => '<i class="dia o"></i>' + defs[id].name + ' <span>. ask ' + NPC[defs[id].giver].name + ', ' + NPC[defs[id].giver].role + '</span>').join('<br>') + '</div>';
+  const done = Quests.doneIds();
+  if (done.length) h += '<h3>DONE</h3><div class="doneq">' + done.map(id => '<i class="dia g"></i>' + defs[id].name + (Quests.state.done[id] > 1 ? ' (x' + Quests.state.done[id] + ')' : '')).join('<br>') + '</div>';
+  h += '<div class="doneq" style="margin-top:12px">Click a job, or press its number, to track it on the GPS, the map and the road. <span class="k">Tab</span>next job</div>';
+  $('jbody').innerHTML = h;
+  $('jbody').querySelectorAll('button.q').forEach(el => el.addEventListener('click', () => { Quests.track(el.dataset.id); renderJournal(); }));
+}
+$('jclose').addEventListener('click', () => { scene = 'play'; });
+
 // ---- HUD ---------------------------------------------------------------------------------------------------------------
 function goalText() {
   const at = (p, r) => Math.hypot(car.pos.x - p.x, car.pos.z - p.z) < r;
   if (state.camp) return 'Camp is set. Results next.';
+  if (car.flat >= 0 && !state.onFoot) return 'Flat tyre: stop, then Enter to fit the spare.';
+  if (car.bogged && !state.onFoot) return 'Bogged: reverse out, air down (T), 4WD low (F then L), winch (G) or tow (K).';
+  const tq = Quests.tracked && Quests.stepOf(Quests.tracked);
+  if (tq) return tq.text;
   if (state.onFoot) return 'On foot. Walk with W A S D; Enter by the wagon to get back in.';
-  if (car.flat >= 0) return 'Flat tyre: stop, then Enter to fit the spare.';
-  if (car.bogged) return 'Bogged: reverse out, air down (T), 4WD low (F then L), winch (G) or tow (K).';
   if (car.fuel < 25 && at(P.roadhouse, 80) && !state.filled) return 'Fill up at the bowser: stop beside it and press Enter. Fuel is ' + Math.round(car.fuel) + ' L.';
   if (at(P.roadhouse, 90)) return 'Shed (the open bay) for tyres, a lift, a snorkel or the diesel swap. Or head south on the highway, then west on the gravel.';
   if (state.routeS < SIGN_S - 30) return 'West along the gravel to the beach track sign.';
@@ -1147,7 +1513,7 @@ function goalText() {
   return 'Over the dunes to the hidden beach camp (the flag on the GPS).';
 }
 function drawHud() {
-  const show = n => ['play', 'pause', 'map'].includes(n);
+  const show = n => ['play', 'pause', 'map', 'talk', 'journal'].includes(n);
   const playing = show(scene) && worldReady;
   $('hud').classList.toggle('hide', !playing);
   const booting = !worldReady && scene !== 'figures'; // the first load shows the title and its loading line, never black
@@ -1157,6 +1523,8 @@ function drawHud() {
   $('over').classList.toggle('hide', scene !== 'over');
   $('results').classList.toggle('hide', scene !== 'results');
   $('map').classList.toggle('hide', scene !== 'map');
+  $('talk').classList.toggle('hide', scene !== 'talk');
+  $('journal').classList.toggle('hide', scene !== 'journal');
   $('shop').classList.toggle('hide', scene !== 'workshop');
   $('touch').classList.toggle('hide', !(touch.on && scene === 'play'));
   $('rotate').classList.toggle('hide', !(isTouch && innerHeight > innerWidth && scene === 'play'));
@@ -1167,6 +1535,9 @@ function drawHud() {
   state.filled = state.filled || car.fuel > 40;
   $('dayline').innerHTML = 'Day <b>' + state.day + '</b> . <b>' + fmtHour(state.hour) + '</b> . $<b>' + state.cash + '</b>' + (state.hour > tune.duskHour ? ' . <span class="ochre">dusk</span>' : '');
   $('goal').textContent = goalText();
+  const tq = Quests.tracked, tt = tq ? Quests.target(tq) : null, me = questEnv.pos();
+  $('job').classList.toggle('hide', !tq);
+  if (tq) $('job').innerHTML = '<i class="dia"></i><b>' + Quests.defs[tq].name + '</b>' + (tt ? ' . ' + fmtDist(Math.hypot(tt.x - me.x, tt.z - me.z)) : '') + (Quests.activeIds().length > 1 ? ' . ' + Quests.activeIds().length + ' jobs on (J)' : '') + (Quests.rep ? ' . rep ' + Quests.rep : '');
   const ctx = scene === 'play' ? context() : null;
   $('prompt').classList.toggle('hide', !ctx);
   if (ctx) $('prompt').innerHTML = '<span class="k">' + (touch.on ? 'Use' : 'Enter') + '</span>' + ctx.text;
@@ -1182,17 +1553,18 @@ function drawHud() {
   ];
   $('rows').innerHTML = rows.map(r => '<div><span>' + r[0] + '</span><span' + ((r[0] === 'Engine' && car.temp > tune.warnTemp) || (r[0] === 'Fuel' && car.fuel < 6) ? ' style="color:var(--bad)"' : '') + '>' + r[1] + '</span></div>').join('');
   if (msgsDirty) { $('msgs').innerHTML = msgs.map(m => '<div class="m ' + m.kind + '">' + m.text + '</div>').join(''); msgsDirty = false; }
-  $('gpslbl').textContent = Math.round(Math.hypot(car.pos.x - P.camp.x, car.pos.z - P.camp.z) / 10) / 100 + ' km to camp';
+  $('gpslbl').textContent = tt ? fmtDist(Math.hypot(tt.x - me.x, tt.z - me.z)) + ' to ' + (tt.name || 'the job') : Math.round(Math.hypot(car.pos.x - P.camp.x, car.pos.z - P.camp.z) / 10) / 100 + ' km to camp';
   $('keys').innerHTML = keyStrip();
   if (!$('perf').classList.contains('hide')) {
     const info = renderer.info.render;
     $('perf').innerHTML = 'FPS ' + Math.round(fpsS) + ' . frame ' + frameT.toFixed(1) + ' ms<br>draws ' + info.calls + ' . tris ' + Math.round(info.triangles / 1000) + 'k<br>cells ' + World.stats.cells + ' . queued ' + World.stats.building + '<br>' + profileName + (autoGfx ? ' (auto)' : '') + ' . px ' + renderer.getPixelRatio().toFixed(2);
   }
 }
+function fmtDist(m) { return m < 950 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km'; }
 function rangeKm() { const lps = car.fuelUsed > 0.2 && car.odo > 200 ? car.fuelUsed / (car.odo / 1000) : 1.2; return car.fuel / lps; }
 function keyStrip() {
-  if (state.onFoot) return '<span class="k">W A S D</span>walk <span class="k">Shift</span>run <span class="k">Enter</span>use <span class="k">M</span>map';
-  return '<span class="k">W S</span>drive <span class="k">A D</span>steer <span class="k">Space</span>handbrake<br><span class="k">F</span>4WD <span class="k">L</span>low <span class="k">T</span>air <span class="k">G</span>winch <span class="k">Q E</span>shift<br><span class="k">C</span>bonnet <span class="k">H</span>lights <span class="k">M</span>map <span class="k">K</span>tow <span class="k">Esc</span>pause <span class="k">N</span>mute';
+  if (state.onFoot) return '<span class="k">W A S D</span>walk <span class="k">Shift</span>run <span class="k">Enter</span>use <span class="k">M</span>map <span class="k">J</span>jobs';
+  return '<span class="k">W S</span>drive <span class="k">A D</span>steer <span class="k">Space</span>handbrake<br><span class="k">F</span>4WD <span class="k">L</span>low <span class="k">T</span>air <span class="k">G</span>winch <span class="k">Q E</span>shift<br><span class="k">C</span>bonnet <span class="k">H</span>lights <span class="k">M</span>map <span class="k">J</span>jobs <span class="k">K</span>tow<br><span class="k">Esc</span>pause <span class="k">N</span>mute';
 }
 function drawCluster() {
   if (scene !== 'play' && scene !== 'pause' && scene !== 'map') return;
@@ -1227,6 +1599,17 @@ function drawGps() {
   const flag = (x, z, col) => { g.fillStyle = col; g.beginPath(); g.arc(x - car.pos.x, z - car.pos.z, 9, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 2; g.stroke(); };
   flag(P.camp.x, P.camp.z, '#ff5a3c'); flag(P.roadhouse.x, P.roadhouse.z, '#f0b25a'); flag(bot.x, bot.z, '#6fb3c7');
   for (const d of World.DISCOVERIES) if (disc[d.id]) flag(d.x, d.z, '#8fd18a');
+  // jobs: people with work (hollow), the tracked job's target (solid, pinned to the edge when far)
+  const dia = (x, z, col, r, hollow) => {
+    let dx = x - car.pos.x, dz = z - car.pos.z; const d = Math.hypot(dx, dz), lim = 236;
+    if (d > lim) { dx *= lim / d; dz *= lim / d; }
+    g.save(); g.translate(dx, dz); g.rotate(-(yaw + Math.PI)); g.beginPath(); g.moveTo(0, -r * 1.35); g.lineTo(r, 0); g.lineTo(0, r * 1.35); g.lineTo(-r, 0); g.closePath();
+    if (hollow) { g.strokeStyle = col; g.lineWidth = 4; g.stroke(); } else { g.fillStyle = col; g.fill(); g.strokeStyle = '#111'; g.lineWidth = 2.5; g.stroke(); }
+    g.restore();
+  };
+  for (const n of Object.values(npcs)) { const h = npcHas(n.id); if (h && Math.hypot(n.x - car.pos.x, n.z - car.pos.z) < 260) dia(n.x, n.z, h === 'turnin' ? '#8fd18a' : '#f0b25a', 9, true); }
+  const tq = Quests.tracked ? Quests.target(Quests.tracked) : null;
+  if (tq) dia(tq.x, tq.z, '#f0b25a', 13, false);
   g.restore();
   // you: an arrow at the centre, pointing up
   g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.moveTo(S / 2, S / 2 - 16); g.lineTo(S / 2 + 11, S / 2 + 12); g.lineTo(S / 2, S / 2 + 6); g.lineTo(S / 2 - 11, S / 2 + 12); g.closePath(); g.fill(); g.stroke();
@@ -1241,8 +1624,12 @@ function drawMap() {
   const dot = (x, z, col, r = 9) => { g.fillStyle = col; g.beginPath(); g.arc(m(x), m(z), r, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#000'; g.lineWidth = 2; g.stroke(); };
   dot(P.roadhouse.x, P.roadhouse.z, '#f0b25a'); dot(P.camp.x, P.camp.z, '#ff5a3c');
   for (const d of World.DISCOVERIES) if (disc[d.id]) dot(d.x, d.z, '#8fd18a', 7);
-  dot(bot.x, bot.z, '#6fb3c7', 7); dot(car.pos.x, car.pos.z, '#ffffff', 10);
-  $('maplegend').innerHTML = '<span style="color:#fff">You</span> . <span style="color:#f0b25a">Pindan Roadhouse</span> . <span style="color:#ff5a3c">Hidden beach camp</span> . <span style="color:#6fb3c7">Dazza (bot)</span> . <span style="color:#8fd18a">Found ' + state.found + ' of ' + World.DISCOVERIES.length + '</span><br>North is up. Original terrain; no commercial map data. <span class="k">M</span>close';
+  dot(bot.x, bot.z, '#6fb3c7', 7);
+  const dia = (x, z, col, r, hollow) => { g.beginPath(); g.moveTo(m(x), m(z) - r * 1.35); g.lineTo(m(x) + r, m(z)); g.lineTo(m(x), m(z) + r * 1.35); g.lineTo(m(x) - r, m(z)); g.closePath(); if (hollow) { g.strokeStyle = col; g.lineWidth = 3; g.stroke(); } else { g.fillStyle = col; g.fill(); g.strokeStyle = '#000'; g.lineWidth = 2; g.stroke(); } };
+  for (const n of Object.values(npcs)) { const h = npcHas(n.id); if (h) dia(n.x, n.z, h === 'turnin' ? '#8fd18a' : '#f0b25a', 8, true); }
+  for (const id of Quests.activeIds()) { const t = Quests.target(id); if (t) dia(t.x, t.z, '#f0b25a', id === Quests.tracked ? 12 : 8, id !== Quests.tracked); }
+  dot(car.pos.x, car.pos.z, '#ffffff', 10);
+  $('maplegend').innerHTML = '<span style="color:#fff">You</span> . <span style="color:#f0b25a">Pindan Roadhouse</span> . <span style="color:#ff5a3c">Hidden beach camp</span> . <span style="color:#6fb3c7">Dazza (bot)</span> . <span style="color:#8fd18a">Found ' + state.found + ' of ' + World.DISCOVERIES.length + '</span><br><i class="dia"></i>tracked job <i class="dia o"></i>other jobs and people with work. North is up. Original terrain; no commercial map data. <span class="k">M</span>close';
 }
 function drawTitle() {
   const has = !!loadSave();
@@ -1289,8 +1676,8 @@ function showResults() {
   const b = car.build, C = CATALOGUE;
   $('resh').textContent = state.gained + '. A swag, two chairs and a fire on the hidden beach.';
   const parts = [b.tyres === 'at33' ? '33s' : '31s at ' + car.psi + ' psi', b.lift ? 'lift' : '', b.snorkel ? 'snorkel' : '', b.radiatorHD ? 'HD radiator' : '', b.compressor ? 'compressor' : ''].filter(Boolean).join(', ');
-  $('resg').innerHTML = [['Days taken', state.day + (state.lostDays ? ' (' + state.lostDays + ' lost)' : '')], ['Tows', state.tows], ['Fuel used', car.fuelUsed.toFixed(1) + ' L'], ['Cash left', '$' + state.cash], ['Distance', state.km.toFixed(1) + ' km'], ['Places found', state.found + ' of 3'], ['Engine', C.engines[b.engine].name], ['Build', parts], ['Trip score', state.score]].map(r => '<span>' + r[0] + '</span><span>' + r[1] + '</span>').join('');
-  $('resgo').onclick = () => { reset(); startTrip(false); };
+  $('resg').innerHTML = [['Days taken', state.day + (state.lostDays ? ' (' + state.lostDays + ' lost)' : '')], ['Tows', state.tows], ['Fuel used', car.fuelUsed.toFixed(1) + ' L'], ['Cash left', '$' + state.cash], ['Distance', state.km.toFixed(1) + ' km'], ['Places found', state.found + ' of 3'], ['Jobs done', Quests.doneIds().length + ', reputation ' + Quests.rep + ' (' + Quests.title() + ')'], ['Engine', C.engines[b.engine].name], ['Build', parts], ['Trip score', state.score]].map(r => '<span>' + r[0] + '</span><span>' + r[1] + '</span>').join('');
+  $('resgo').onclick = keepTouring; $('resnew').onclick = () => { reset(); startTrip(false); };
 }
 
 // ---- Figures: every vehicle, figure, engine and plant with its name under it --------------------------------
@@ -1306,12 +1693,14 @@ function buildFigures() {
   const bb = mk(Object.assign(Vehicle.newBuild(), { engine: 'ironbark59', tyres: 'at33', lift: true, snorkel: true })); bb.rotation.y = Math.PI / 2; put(bb, -7, 0, 'Built: diesel, 33s, lift, snorkel', bb.position.y);
   const ute = Vehicle.buildUte({ wheel: models.wheel_at }); ute.rotation.y = Math.PI / 2; put(ute, -1.5, 0, 'Dazza\'s ute (bot)');
   const p = makePerson(); put(p.root, 2.5, 0, 'You, on foot');
+  { const v = vanModel(); v.rotation.y = Math.PI / 2; v.scale.setScalar(0.8); put(v, 23, 0, "Lotte and Finn's campervan"); }
+  let fx = 27; for (const [id, d] of Object.entries(NPC)) { if (d.radio) continue; let o; if (d.model && models[d.model]) { const n = { root: new THREE.Group() }; npcModel(n, models[d.model]); scene3.remove(n.root); o = n.root; } else o = makePerson(d.look).root; put(o, fx, 0, d.name); fx += 1.8; }
   const e1 = Vehicle.buildEngine('coastline42'); e1.rotation.y = 0.6; put(e1, 4.8, 0, 'Coastline 4.2 petrol six', 0.45);
   const e2 = Vehicle.buildEngine('ironbark59'); e2.rotation.y = 0.6; put(e2, 7, 0, 'Ironbark 5.9 turbo-diesel', 0.5);
   const vg = World.vegGeo, vm = World.vegMat, vms = World.vegMats;
   const plant = (kind, x, name, sc = 1) => { const geo = vg[kind]; const mesh = new THREE.Mesh(geo, vms[kind] || vm); mesh.scale.setScalar(sc); put(mesh, x, 0, name); };
   plant('tree', 9.5, 'Coastal gum', 0.55); plant('gum', 12, 'River red gum', 0.42); plant('shrub', 14, 'Wattle'); plant('spinifex', 15.8, 'Spinifex', 1.2); plant('boulder', 17.4, 'Pindan boulder'); plant('duneGrass', 19, 'Dune grass', 1.4);
-  const cam2 = new THREE.PerspectiveCamera(30, 16 / 9, 0.5, 200); cam2.position.set(3, 8, 40); cam2.lookAt(3, 1.1, 0);
+  const cam2 = new THREE.PerspectiveCamera(30, 16 / 9, 0.5, 200); cam2.position.set(9.5, 9, 54); cam2.lookAt(9.5, 1.1, 0);
   for (const it of items) { const el = document.createElement('div'); el.className = 'tag'; el.textContent = it.name; el.style.transform = 'translate(-50%, 0)'; el.style.borderColor = 'rgba(217,144,47,0.7)'; $('tags').appendChild(el); it.el = el; }
   figs = { s, cam: cam2, items };
 }
@@ -1324,7 +1713,7 @@ function drawFigures() {
     _v2.set(it.x, -0.25, 0).project(figs.cam);
     it.el.style.left = ((_v2.x + 1) / 2 * innerWidth) + 'px'; it.el.style.top = ((1 - _v2.y) / 2 * innerHeight + (figs.items.indexOf(it) % 3) * 30) + 'px';
   }
-  ['hud', 'title', 'pause', 'towed', 'over', 'results', 'map', 'shop'].forEach(id => $(id).classList.add('hide'));
+  ['hud', 'title', 'pause', 'towed', 'over', 'results', 'map', 'shop', 'talk', 'journal'].forEach(id => $(id).classList.add('hide'));
 }
 
 // ---- Loop: fixed step, frame time clamped ---------------------------------------------

@@ -11,7 +11,7 @@ const THREE_VERSION = '0.186.1';
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(path.join(out, 'assets'), { recursive: true });
-for (const f of ['config.js', 'data.js', 'world.js', 'vehicle.js', 'audio.js']) fs.copyFileSync(path.join(dist, f), path.join(out, f));
+for (const f of ['config.js', 'data.js', 'world.js', 'vehicle.js', 'audio.js', 'quests.js']) fs.copyFileSync(path.join(dist, f), path.join(out, f));
 fs.copyFileSync(path.join(dist, 'assets', 'packed.js'), path.join(out, 'assets', 'packed.js'));
 
 let html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
