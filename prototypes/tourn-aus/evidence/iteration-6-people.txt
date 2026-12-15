@@ -1,0 +1,32 @@
+PROTOTYPE - NOT FOR PRODUCTION
+Iteration 6: detailed, rigged and animated people. Measured 2026-12-15 in headless Chromium (SwiftShader), manual mode, MEDIUM profile.
+
+Figures (ForgeGUI generation_model_3d high quality, A pose, rigged by generation_rig_3d: 24 joints, the same names on all six)
+  shaz 13.6k tris, kev 15.7k, finn 15.7k, lotte 13.6k, robbo 15.8k, player 15.5k; WebP 2048 colour / 1024 others (LOW profile: 1024)
+  packed into assets/packed-people.js (15.3 MB), loaded in the background after the world is up; assets/packed.js fell from 7.97 to 6.49 MB
+
+Clips
+  walk and run: each figure's own (from the rig job). idle: Shaz's (generation_animate_3d preset:idle); the other five could not get their
+  own (ForgeGUI credits ran out), so chars.js bakes Shaz's idle onto each skeleton at load:
+    world-space retarget: each bone takes the source bone's turn away from its own A-pose rest; limbs (shoulder, arm, forearm, up leg, leg)
+    also point where the source limb points, since the two A poses hold the arms at different angles (before this, Kev's and Robbo's
+    arms stood out from their sides); hips travel scales with hip height.
+  idle steadied: the clip's hips face 40 degrees off front on average and swing from -76 to +7; one fixed turn re-fronts it (feet stay
+    planted) and the torso keeps 35% of its swing (config idleSway). Hips yaw after: -37 to +47 around 0 at the sampled times.
+  natural speeds (planted-foot speed at time scale 1), m/s:
+    player walk 1.44 run 2.98 | shaz 1.39 / 2.88 | kev 1.42 / 2.93 | finn 1.52 / 3.14 | lotte 1.47 / 3.04 | robbo 1.42 / 2.93
+    the walk clip runs at walkSpeed / natural (1.7 / 1.44 = 1.18x for you), the run clip at running speed / natural.
+  running on the fuel island (Shift + W, 25 steps): weights idle 0.37 run 0.63 (fading in), speed 3.06 m/s, feet on the slab (+0.24 m over the ground).
+
+Layers over the clip (after the mixer, world space)
+  look at you within 12 m (head and a little of the neck; clamped to 63 degrees aside, 26 down, 20 up)
+  talking: hands, forearms, chest and a nod, faded in and out with the talk box
+  Finn waves for help while the van is bogged (Lotte, new, minds it); you hold the rod with both hands (two-bone IK) while fishing
+  conversation camera: an over-the-shoulder two-shot (config talkCamDist 2.2 m) with their face above the talk box; you turn to them and look at them
+
+Feet: ankle bone over the floor, every local: shaz 0.042, kev 0.035, finn 0.037, lotte 0.036, robbo 0.036 m (the sole under it)
+Floors: people stand on the fuel island slab (0.245 m) and the shed floor (World.floorAt), no longer knee-deep in the slab.
+
+Errors: none in any run (pageerror and console error/warning, except the three.js PCFSoftShadowMap notice and the GL ReadPixels notice).
+Tests: node tests/quests.test.js all 40 passed; node tests/fishing.test.js all 38 passed.
+Not checked: real phones; the hosted copy (this sandbox cannot reach its CDN and has no WebGL in the artifact check).

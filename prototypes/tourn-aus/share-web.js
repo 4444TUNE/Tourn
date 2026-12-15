@@ -7,7 +7,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const dist = path.join(__dirname, 'dist'), out = path.join(dist, 'web');
-const THREE_VERSION = '0.186.1';
+const THREE_VERSION = '0.186.1', JOLT_VERSION = '1.1.2'; // the same versions as vendor/three.js and vendor/jolt.js
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(path.join(out, 'assets'), { recursive: true });
@@ -17,10 +17,11 @@ const inline = html.match(/<script>\n([\s\S]*)<\/script>\s*<\/body>/);
 if (!inline) throw new Error('inline game script not found');
 fs.writeFileSync(path.join(out, 'game.js'), '// PROTOTYPE - NOT FOR PRODUCTION\n' + inline[1]);
 // the page's own scripts, in order, without the bundled three.js
-const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>\n?/g)].map(m => m[1]).filter(s => s !== 'vendor/three.js');
+const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>\n?/g)].map(m => m[1]).filter(s => s !== 'vendor/three.js' && s !== 'vendor/jolt.js');
 // copy each of them (vendor/jolt.js, the game's modules, assets/packed.js) beside the page
 for (const f of scripts) { fs.mkdirSync(path.dirname(path.join(out, f)), { recursive: true }); fs.copyFileSync(path.join(dist, f), path.join(out, f)); }
-if (fs.existsSync(path.join(dist, 'vendor', 'jolt-LICENSE.txt'))) fs.copyFileSync(path.join(dist, 'vendor', 'jolt-LICENSE.txt'), path.join(out, 'vendor', 'jolt-LICENSE.txt'));
+// files the page fetches itself: the people, loaded in the background (Jolt comes from the CDN, like three.js)
+for (const f of ['assets/packed-people.js']) if (fs.existsSync(path.join(dist, f))) fs.copyFileSync(path.join(dist, f), path.join(out, f));
 scripts.push('game.js');
 const cdn = `https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}`;
 const loader = `<script type="importmap">{"imports":{"three":"${cdn}/build/three.module.js","three/addons/":"${cdn}/examples/jsm/"}}</script>
@@ -31,6 +32,9 @@ try {
   const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
   const { Sky } = await import('three/addons/objects/Sky.js');
   window.THREE = Object.assign({}, T, { GLTFLoader, Sky });
+  note('Loading the physics...');
+  try { window.Jolt = (await import('https://cdn.jsdelivr.net/npm/jolt-physics@${JOLT_VERSION}/dist/jolt-physics.wasm-compat.js')).default; }
+  catch (e) { console.warn('Jolt did not load: the classic physics drives', e); }
   note('Loading the coast...');
   for (const src of ${JSON.stringify(scripts)}) {
     await new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src + ' did not load')); document.body.appendChild(s); });

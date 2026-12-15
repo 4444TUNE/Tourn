@@ -91,7 +91,7 @@
   ships: false
 - path: assets/packed.js
   origin: code
-  tool: "pack-assets.js: base64 of assets/models/*.glb and assets/audio/*.mp3, so the game plays from file:// offline"
+  tool: "pack-assets.js: base64 of assets/models/*.glb (not the people), assets/audio/*.mp3 and assets/terrain/*.webp, so the game plays from file:// offline"
   date: 2026-12-14
   ships: true
 - path: assets/models/campervan.glb
@@ -100,30 +100,125 @@
   source: {vendor: ForgeGUI, product: "ForgeGUI generation 7abb2919-ac98-4417-adcf-b490c2e820ca", url: https://forgegui.com}
   date: 2026-12-14
   ships: false
-- path: assets/models/npc_shaz.glb
+- path: assets/models/char_shaz.glb
   origin: ai
-  tool: "ForgeGUI generation_model_3d, job d079bfb9-507e-437a-b0a2-283824dbc892: 3D model (Meshy via ForgeGUI): fictional roadhouse owner in a khaki shirt and ochre apron; simplified to about 4.9k triangles, 512 WebP"
-  source: {vendor: ForgeGUI, product: "ForgeGUI generation d079bfb9-507e-437a-b0a2-283824dbc892", url: https://forgegui.com}
-  date: 2026-12-14
-  ships: false
-- path: assets/models/npc_kev.glb
-  origin: ai
-  tool: "ForgeGUI generation_model_3d, job 77c8ece9-0d24-4852-8618-91724d8cf761: 3D model (Meshy via ForgeGUI): fictional bush mechanic in navy overalls with a spanner; simplified to about 5.5k triangles, 512 WebP"
-  source: {vendor: ForgeGUI, product: "ForgeGUI generation 77c8ece9-0d24-4852-8618-91724d8cf761", url: https://forgegui.com}
-  date: 2026-12-14
-  ships: false
-- path: assets/models/npc_backpacker.glb
-  origin: ai
-  tool: "ForgeGUI generation_model_3d, job 4cf0caec-f03e-468b-8971-4b12e0400a66: 3D model (Meshy via ForgeGUI): fictional backpacker waving for help; simplified to about 4.8k triangles, 512 WebP"
-  source: {vendor: ForgeGUI, product: "ForgeGUI generation 4cf0caec-f03e-468b-8971-4b12e0400a66", url: https://forgegui.com}
-  date: 2026-12-14
-  ships: false
-- path: assets/models/npc_robbo.glb
-  origin: ai
-  tool: "ForgeGUI generation_model_3d, job 83bc77dd-a4ef-4712-b734-2910cd8e29ce: 3D model (Meshy via ForgeGUI): fictional old beach fisherman holding a surf rod; simplified to about 5.4k triangles, 512 WebP"
-  source: {vendor: ForgeGUI, product: "ForgeGUI generation 83bc77dd-a4ef-4712-b734-2910cd8e29ce", url: https://forgegui.com}
+  tool: "ForgeGUI generation_model_3d, job c92c9e92-3d38-449e-b6d8-589ac7cf8868 (Meshy via ForgeGUI, high quality, A pose): fictional roadhouse owner in a khaki shirt and ochre apron; rigged by ForgeGUI generation_rig_3d, job 1a347375-53d1-4bba-87d4-48f5de230f6c (24 joints); 13.6k triangles; textures re-encoded to WebP (2048 colour, 1024 others) and clips removed by tools/glb-tool.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generations c92c9e92-3d38-449e-b6d8-589ac7cf8868, 1a347375-53d1-4bba-87d4-48f5de230f6c", url: https://forgegui.com}
   date: 2026-12-15
   ships: false
+- path: assets/models/anim_shaz_walk.glb
+  origin: ai
+  tool: "ForgeGUI generation_rig_3d, job 1a347375-53d1-4bba-87d4-48f5de230f6c: the walking clip that came with the rig, kept as nodes and animation only by tools/glb-tool.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation 1a347375-53d1-4bba-87d4-48f5de230f6c", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/models/anim_shaz_run.glb
+  origin: ai
+  tool: "ForgeGUI generation_rig_3d, job 1a347375-53d1-4bba-87d4-48f5de230f6c: the runing clip that came with the rig, kept as nodes and animation only by tools/glb-tool.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation 1a347375-53d1-4bba-87d4-48f5de230f6c", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/models/char_kev.glb
+  origin: ai
+  tool: "ForgeGUI generation_model_3d, job 7f0070fd-b357-4beb-8ca3-5e7702b5ca4e (Meshy via ForgeGUI, high quality, A pose): fictional bush mechanic in navy overalls and a felt hat; rigged by ForgeGUI generation_rig_3d, job 7eaf4ff7-a9a9-423d-8ec7-d353e7432d7d (24 joints); 15.7k triangles; textures re-encoded to WebP (2048 colour, 1024 others) and clips removed by tools/glb-tool.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generations 7f0070fd-b357-4beb-8ca3-5e7702b5ca4e, 7eaf4ff7-a9a9-423d-8ec7-d353e7432d7d", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/models/anim_kev_walk.glb
+  origin: ai
+  tool: "ForgeGUI generation_rig_3d, job 7eaf4ff7-a9a9-423d-8ec7-d353e7432d7d: the walking clip that came with the rig, kept as nodes and animation only by tools/glb-tool.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation 7eaf4ff7-a9a9-423d-8ec7-d353e7432d7d", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/models/anim_kev_run.glb
+  origin: ai
+  tool: "ForgeGUI generation_rig_3d, job 7eaf4ff7-a9a9-423d-8ec7-d353e7432d7d: the runing clip that came with the rig, kept as nodes and animation only by tools/glb-tool.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation 7eaf4ff7-a9a9-423d-8ec7-d353e7432d7d", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/models/char_finn.glb
+  origin: ai
+  tool: "ForgeGUI generation_model_3d, job 291de209-7737-45ae-b8f4-acb99083b10d (Meshy via ForgeGUI, high quality, A pose): fictional young backpacker with a red cap and a pack; rigged by ForgeGUI generation_rig_3d, job 9061539c-5498-43b7-8a7d-b26894df10f8 (24 joints); 15.7k triangles; textures re-encoded to WebP (2048 colour, 1024 others) and clips removed by tools/glb-tool.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generations 291de209-7737-45ae-b8f4-acb99083b10d, 9061539c-5498-43b7-8a7d-b26894df10f8", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/models/anim_finn_walk.glb
+  origin: ai
+  tool: "ForgeGUI generation_rig_3d, job 9061539c-5498-43b7-8a7d-b26894df10f8: the walking clip that came with the rig, kept as nodes and animation only by tools/glb-tool.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation 9061539c-5498-43b7-8a7d-b26894df10f8", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/models/anim_finn_run.glb
+  origin: ai
+  tool: "ForgeGUI generation_rig_3d, job 9061539c-5498-43b7-8a7d-b26894df10f8: the runing clip that came with the rig, kept as nodes and animation only by tools/glb-tool.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation 9061539c-5498-43b7-8a7d-b26894df10f8", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/models/char_lotte.glb
+  origin: ai
+  tool: "ForgeGUI generation_model_3d, job 729275ab-4730-4273-b65b-6c9517651916 (Meshy via ForgeGUI, high quality, A pose): fictional young backpacker in a chambray shirt and shorts; rigged by ForgeGUI generation_rig_3d, job 36a1fa13-eb8f-4d2a-b23b-6637a5944517 (24 joints); 13.6k triangles; textures re-encoded to WebP (2048 colour, 1024 others) and clips removed by tools/glb-tool.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generations 729275ab-4730-4273-b65b-6c9517651916, 36a1fa13-eb8f-4d2a-b23b-6637a5944517", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/models/anim_lotte_walk.glb
+  origin: ai
+  tool: "ForgeGUI generation_rig_3d, job 36a1fa13-eb8f-4d2a-b23b-6637a5944517: the walking clip that came with the rig, kept as nodes and animation only by tools/glb-tool.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation 36a1fa13-eb8f-4d2a-b23b-6637a5944517", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/models/anim_lotte_run.glb
+  origin: ai
+  tool: "ForgeGUI generation_rig_3d, job 36a1fa13-eb8f-4d2a-b23b-6637a5944517: the runing clip that came with the rig, kept as nodes and animation only by tools/glb-tool.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation 36a1fa13-eb8f-4d2a-b23b-6637a5944517", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/models/char_robbo.glb
+  origin: ai
+  tool: "ForgeGUI generation_model_3d, job e7f1ad3c-2d2e-4696-9a82-08f3b2d441d6 (Meshy via ForgeGUI, high quality, A pose): fictional old beach fisherman in a sun hat and fishing shirt; rigged by ForgeGUI generation_rig_3d, job a25f7459-301d-4d3e-92a5-f973fd044251 (24 joints); 15.8k triangles; textures re-encoded to WebP (2048 colour, 1024 others) and clips removed by tools/glb-tool.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generations e7f1ad3c-2d2e-4696-9a82-08f3b2d441d6, a25f7459-301d-4d3e-92a5-f973fd044251", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/models/anim_robbo_walk.glb
+  origin: ai
+  tool: "ForgeGUI generation_rig_3d, job a25f7459-301d-4d3e-92a5-f973fd044251: the walking clip that came with the rig, kept as nodes and animation only by tools/glb-tool.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation a25f7459-301d-4d3e-92a5-f973fd044251", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/models/anim_robbo_run.glb
+  origin: ai
+  tool: "ForgeGUI generation_rig_3d, job a25f7459-301d-4d3e-92a5-f973fd044251: the runing clip that came with the rig, kept as nodes and animation only by tools/glb-tool.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation a25f7459-301d-4d3e-92a5-f973fd044251", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/models/char_player.glb
+  origin: ai
+  tool: "ForgeGUI generation_model_3d, job 2d3c15ea-1893-4988-ac9a-00473a3eb360 (Meshy via ForgeGUI, high quality, A pose): fictional outback tourer in a work shirt, shorts and a cap; rigged by ForgeGUI generation_rig_3d, job e3acdbc9-fe99-44cb-bcc0-c1b760c9d302 (24 joints); 15.5k triangles; textures re-encoded to WebP (2048 colour, 1024 others) and clips removed by tools/glb-tool.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generations 2d3c15ea-1893-4988-ac9a-00473a3eb360, e3acdbc9-fe99-44cb-bcc0-c1b760c9d302", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/models/anim_player_walk.glb
+  origin: ai
+  tool: "ForgeGUI generation_rig_3d, job e3acdbc9-fe99-44cb-bcc0-c1b760c9d302: the walking clip that came with the rig, kept as nodes and animation only by tools/glb-tool.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation e3acdbc9-fe99-44cb-bcc0-c1b760c9d302", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/models/anim_player_run.glb
+  origin: ai
+  tool: "ForgeGUI generation_rig_3d, job e3acdbc9-fe99-44cb-bcc0-c1b760c9d302: the runing clip that came with the rig, kept as nodes and animation only by tools/glb-tool.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation e3acdbc9-fe99-44cb-bcc0-c1b760c9d302", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/models/anim_shaz_idle.glb
+  origin: ai
+  tool: "ForgeGUI generation_animate_3d, job 669a57a7-8c88-4659-aa24-402db1d7948f (Meshy action preset:idle on Shaz's rig): kept as nodes and animation only by tools/glb-tool.py; the game steadies it and bakes it onto the other five rigs (chars.js)"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation 669a57a7-8c88-4659-aa24-402db1d7948f", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/packed-people.js
+  origin: code
+  tool: "pack-assets.js: base64 of assets/models/char_*.glb and anim_*.glb, loaded in the background once the world is up"
+  date: 2026-12-15
+  ships: true
 - path: assets/audio/reel_drag.mp3
   origin: ai
   tool: "ForgeGUI generation_sound_effect, job 5d7b1fb4-fcc2-4e53-b914-6c502eef60c6 (ElevenLabs via ForgeGUI): fishing reel drag screaming, 3 s loop"

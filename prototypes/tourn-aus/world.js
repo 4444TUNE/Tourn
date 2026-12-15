@@ -262,6 +262,10 @@ const World = (function () {
     return false;
   }
   const height = (x, z) => sample(x, z).h;
+  // Slabs people stand on (the fuel island, the shed floor): axis-aligned rectangles with a top height in world metres.
+  const floors = [];
+  /** Where a person's feet go: the ground, or the top of a slab they are on. */
+  const floorAt = (x, z) => { let h = height(x, z); for (const f of floors) if (Math.abs(x - f.x) <= f.hw && Math.abs(z - f.z) <= f.hd) h = Math.max(h, f.top); return h; };
   function normalAt(x, z, out) {
     const e = 0.6;
     const h0 = height(x, z), hx = height(x + e, z), hz = height(x, z + e);
@@ -786,7 +790,7 @@ const World = (function () {
     box(10, 5, 0.2, ironRed, 0, 2.5, 5, 0, shed);
     box(0.2, 1.2, 10, ironRed, -5, 4.4, 0, 0, shed);       // header over the open door
     box(10.8, 0.25, 11, roofMat, 0, 5.15, 0, 0, shed);
-    box(10, 0.06, 10, concrete, 0, 0.03, 0, 0, shed);
+    box(10, 0.06, 10, concrete, 0, 0.03, 0, 0, shed); floors.push({ x: bay.x + 3, z: bay.z, hw: 5, hd: 5, top: y0 + 0.06 });
     // 2-post hoist, workbench, engine hoist, tyre stack, drums, tool board
     box(0.35, 4, 0.35, yellow, 0, 2, -2.6, 0, shed); box(0.35, 4, 0.35, yellow, 0, 2, 2.6, 0, shed);
     box(0.25, 0.25, 5.4, yellow, 0, 3.9, 0, 0, shed);
@@ -809,7 +813,7 @@ const World = (function () {
       box(0.72, 0.5, 0.52, new THREE.MeshStandardMaterial({ color: '#e8e2d2', roughness: 0.4 }), 0, 1.55, 0, 0, b);
       box(0.08, 0.6, 0.08, dark, -0.4, 0.9, 0.15, 0, b);
     }
-    box(2.4, 0.25, 12, concrete, bw.x - rh.x, 0.12, bw.z - rh.z);
+    box(2.4, 0.25, 12, concrete, bw.x - rh.x, 0.12, bw.z - rh.z); floors.push({ x: bw.x, z: bw.z, hw: 1.2, hd: 6, top: y0 + 0.245 });
     box(5, 0.15, 14, roofMat, bw.x - rh.x, 5, bw.z - rh.z);
     box(0.25, 5, 0.25, steel, bw.x - rh.x, 2.5, bw.z - rh.z - 6.5); box(0.25, 5, 0.25, steel, bw.x - rh.x, 2.5, bw.z - rh.z + 6.5);
     addCollider(bw.x, bw.z - 4, 0.6, 'bowser'); addCollider(bw.x, bw.z + 4, 0.6, 'bowser');
@@ -1128,7 +1132,7 @@ const World = (function () {
 
   return {
     HALF, CELL, PLACES, DISCOVERIES, POCKETS, ROADS, ROAD, FORD_X, FORD_Z, CREEK_WATER, FP,
-    sample, height, normalAt, waterAt, coastX, creekX, rawH, nearRoads, LAYERS, layerWeights, setWaterNormals, setWaterEnv,
+    sample, height, floorAt, normalAt, waterAt, coastX, creekX, rawH, nearRoads, LAYERS, layerWeights, setWaterNormals, setWaterEnv,
     init, useModel, update, collidersNear, setOrigin, origin, stats, landmarks, anchors: () => anchors,
     mapStep, get mapCanvas() { return mapCanvas; }, get root() { return root; }, get vegGeo() { return vegGeo; },
     get vegMat() { return vegMat; }, get vegMats() { return vegMats; }, indexAtAlong, setQuality(q) { quality = q; setTerrainQuality(q); },

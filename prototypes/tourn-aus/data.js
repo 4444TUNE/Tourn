@@ -149,12 +149,17 @@ window.CATALOGUE = {
     },
   },
 
+  // You on foot: the rigged ForgeGUI figure (assets/models/char_player.glb) and how tall you stand, in metres.
+  player: { rig: 'player', height: 1.78 },
+
   // ---- People, jobs and places they point at ----------------------------------------------------
   // Everyone here is fictional. x, z are world metres (the roadhouse is at 952, 330). 'look' colours
-  // the code-drawn stand-in until the ForgeGUI figure named in 'model' has loaded.
+  // the code-drawn stand-in until the rigged ForgeGUI figure named in 'rig' (assets/models/char_<rig>.glb, with its
+  // anim_<rig>_<clip>.glb clips) has loaded; height is metres tall. followSide: which side of the vehicle they stand;
+  // waves: they wave for help while their vehicle is bogged.
   npcs: {
     shaz: {
-      name: 'Shaz', role: 'runs Pindan Roadhouse, its pumps and the counter', x: 935.5, z: 321.5, yaw: -2.1, model: 'npc_shaz', counter: true,
+      name: 'Shaz', role: 'runs Pindan Roadhouse, its pumps and the counter', x: 935.5, z: 321.5, yaw: -2.1, rig: 'shaz', height: 1.66, counter: true,
       look: { top: '#b49a6a', legs: '#33415a', skin: '#c99272', hat: null, apron: '#b8711c' },
       idle: [
         "Fuel's two-ten a litre. Don't look at me like that, it came eleven hundred k on a truck.",
@@ -164,7 +169,7 @@ window.CATALOGUE = {
       ],
     },
     kev: {
-      name: 'Kev', role: 'bush mechanic, roadhouse workshop', x: 966.5, z: 357.5, yaw: 2.2, model: 'npc_kev',
+      name: 'Kev', role: 'bush mechanic, roadhouse workshop', x: 966.5, z: 357.5, yaw: 2.2, rig: 'kev', height: 1.80,
       look: { top: '#2b3a5c', legs: '#2b3a5c', skin: '#b67f5c', hat: '#7a5a36' },
       idle: [
         "That petrol six will go forever if you don't cook it. Watch the temp gauge in the soft stuff.",
@@ -174,7 +179,7 @@ window.CATALOGUE = {
       ],
     },
     backpackers: {
-      name: 'Finn', role: 'backpacker; Lotte is minding the van', follow: 'van', model: 'npc_backpacker',
+      name: 'Finn', role: 'backpacker; Lotte is minding the van', follow: 'van', waves: true, rig: 'finn', height: 1.84,
       look: { top: '#d8d2c0', legs: '#3f7f8f', skin: '#e0a888', hat: '#c8462e' },
       idle: [
         "Lotte wanted to see the hidden beach. I wanted to drive on the sand at 36 psi. We have learned things today.",
@@ -185,9 +190,22 @@ window.CATALOGUE = {
         "Next time we let the air out first. Lesson learned!",
       ],
     },
+    lotte: {
+      name: 'Lotte', role: 'backpacker, minding the van while Finn digs', follow: 'van', followSide: -1, rig: 'lotte', height: 1.70,
+      look: { top: '#c9a3c0', legs: '#4a4f6a', skin: '#e8b898', hat: null },
+      idle: [
+        "Finn says the sand is soft because of the moon. I say it is because he did not let the tyres down.",
+        "We have been digging for one hour with a frying pan. It is not a good shovel.",
+        "The man at the roadhouse said 'she'll be right'. I am still waiting for her to be right.",
+      ],
+      idleDone: [
+        "Now I let the air out myself. Eighteen psi. Finn is not allowed to touch the tyres any more.",
+        "We saw a sea eagle this morning at the hidden beach! Worth the digging. Nearly.",
+      ],
+    },
     dazza: { name: 'Dazza', role: 'convoy lead (a bot), on the radio', radio: true },
     robbo: {
-      name: 'Robbo', role: 'fishes the surf below the hidden beach camp', beach: 13, z: -318, yaw: -1.4, model: 'npc_robbo',
+      name: 'Robbo', role: 'fishes the surf below the hidden beach camp', beach: 13, z: -318, yaw: -1.4, rig: 'robbo', height: 1.74,
       look: { top: '#9cc3d8', legs: '#3f5f6f', skin: '#a8714e', hat: '#d8cfb4' },
       idle: [
         "Tailor come through at first and last light. In between you're feeding the toadies.",

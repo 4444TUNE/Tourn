@@ -137,6 +137,12 @@ window.CONFIG = {
   stuckResist: { value: 4200, min: 1000, max: 40000, step: 500 },  // N of winch load before a bogged vehicle moves
   stuckFreeDist: { value: 4, min: 2, max: 40, step: 0.5 },       // m it must move to be free
   talkRange: { value: 8, min: 2, max: 20, step: 0.5 },            // m from the car to talk (on foot: a third of it)
+  walkSpeed: { value: 1.7, min: 0.8, max: 3, step: 0.1 },          // m/s on foot (the walk clip's stride is matched to it)
+  runMul: { value: 1.8, min: 1, max: 3, step: 0.1 },               // holding Shift: walking speed times this (the run clip)
+  peopleAnimRange: { value: 70, min: 10, max: 300, step: 5 },      // m: locals nearer than this breathe, shift and wave; further, the pose holds
+  peopleLookRange: { value: 12, min: 0, max: 40, step: 1 },        // m: locals nearer than this turn their heads to you
+  idleSway: { value: 0.35, min: 0, max: 1, step: 0.05 },           // how much of the idle clip's torso swing the locals keep (they face front on average)
+  talkCamDist: { value: 2.2, min: 1.5, max: 6, step: 0.1 },        // m from the person you talk to, for the over-the-shoulder shot
   // ---- Fishing (fishing.js). Simulated, game-scaled ------------------------------------------------
   biteBase: { value: 0.025, min: 0.005, max: 0.5, step: 0.005 },      // bites per second per unit of species weight
   biteCap: { value: 2.5, min: 0.5, max: 8, step: 0.1 },              // the most the spot's weights add up to

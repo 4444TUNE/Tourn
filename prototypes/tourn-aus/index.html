@@ -255,6 +255,7 @@
 <script src="audio.js"></script>
 <script src="quests.js"></script>
 <script src="fishing.js"></script>
+<script src="chars.js"></script>
 <script>
 'use strict';
 // Tour'n Aus: the game. Scenes, input (keys, gamepad, touch), camera, HUD, workshop and welding,
@@ -296,7 +297,7 @@ const store = {
 
 // ---- Graphics profiles --------------------------------------------------------------------
 const PROFILES = {
-  LOW: { seg0: 64, terrainLQ: true, view: 620, lod0: 180, lod1: 380, vegDist: 240, vegDensity: 0.32, shadows: false, shadowSize: 0, pr: 1, aa: false, dust: 250 },
+  LOW: { seg0: 64, terrainLQ: true, view: 620, lod0: 180, lod1: 380, vegDist: 240, vegDensity: 0.32, shadows: false, shadowSize: 0, pr: 1, aa: false, dust: 250, charTex: 1024 },
   MEDIUM: { seg0: 96, terrainLQ: false, view: 900, lod0: 260, lod1: 560, vegDist: 380, vegDensity: 0.55, shadows: true, shadowSize: 1024, pr: 1.5, aa: false, dust: 450 },
   HIGH: { seg0: 128, terrainLQ: false, view: 1300, lod0: 340, lod1: 760, vegDist: 520, vegDensity: 0.8, shadows: true, shadowSize: 2048, pr: 2, aa: true, dust: 700 },
   ULTRA: { seg0: 128, terrainLQ: false, view: 1800, lod0: 460, lod1: 1000, vegDist: 700, vegDensity: 1, shadows: true, shadowSize: 4096, pr: 3, aa: true, dust: 900 },
@@ -400,6 +401,40 @@ function loadAssets() {
     try { loader.parse(b64buf(data[n]), '', g => { models[n] = g.scene; res(); }, () => res()); } catch (e) { res(); }
   })));
 }
+/** The rigged people: assets/packed-people.js loads in the background once the world is up (the code-drawn stand-ins
+ *  until then), each figure registers with Chars with the clips named anim_<rig>_<clip>, and clips a figure lacks are baked. */
+let peopleReady = false;
+function loadPeople() {
+  return new Promise(res => {
+    if (window.ASSET_PEOPLE) return res();
+    const s = document.createElement('script'); s.src = 'assets/packed-people.js'; s.onload = res; s.onerror = res; document.body.appendChild(s);
+  }).then(() => {
+    const data = (window.ASSET_PEOPLE && ASSET_PEOPLE.models) || {}, loader = new THREE.GLTFLoader(), got = {};
+    return Promise.all(Object.keys(data).map(n => new Promise(res => {
+      try { loader.parse(b64buf(data[n]), '', g => { got[n] = g; res(); }, () => res()); } catch (e) { res(); }
+    }))).then(() => { delete window.ASSET_PEOPLE; return got; });
+  }).then(got => {
+    const H = { [CATALOGUE.player.rig]: CATALOGUE.player.height };
+    for (const d of Object.values(NPC)) if (d.rig) H[d.rig] = d.height;
+    for (const [rig, h] of Object.entries(H)) {
+      const g = got['char_' + rig]; if (!g) continue;
+      const clips = {};
+      for (const [n, a] of Object.entries(got)) { const m = n.match(/^anim_([a-z0-9]+)_([a-z0-9]+)$/); if (m && m[1] === rig && a.animations[0]) clips[m[2]] = a.animations[0]; }
+      Chars.add(rig, g.scene, clips, h);
+      if (profile.charTex) Chars.shrink(rig, profile.charTex);
+    }
+    Chars.finish({ idleKeep: tune.idleSway }); usePeople();
+  });
+}
+function usePeople() {
+  for (const n of Object.values(npcs)) if (n.def.rig && Chars.has(n.def.rig) && !n.ch) npcChar(n);
+  if (person && !person.ch && Chars.has(CATALOGUE.player.rig)) {
+    person.ch = Chars.make(CATALOGUE.player.rig); person.root.add(person.ch.root); person.body.visible = false;
+    rodGear.g.position.set(-0.1, 1.02, 0.3);   // the rod sits where the figure's hands can reach it
+  }
+  if (figs) { figs.items.forEach(it => it.el.remove()); figs = null; } // the lineup is drawn again with the figures
+  peopleReady = true;
+}
 /** Background asset loading: once the ForgeGUI models are decoded they replace the code-drawn stand-ins in place. */
 function useModels() {
   const vegs = [['coastal_gum', 'tree', 7.2], ['spinifex', 'spinifex', 0.75], ['boulder', 'boulder', 1.0],
@@ -417,7 +452,6 @@ function useModels() {
     bot.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
   }
   if (models.campervan && stuckV.van) { const s = stuckV.van; scene3.remove(s.root); s.root = vanModel(); scene3.add(s.root); }
-  for (const n of Object.values(npcs)) if (n.def.model && models[n.def.model]) npcModel(n, models[n.def.model]);
   if (figs) { figs.items.forEach(it => it.el.remove()); figs = null; } // the lineup is drawn again with the models
   assetNote = Object.keys(models).length + ' ForgeGUI models loaded'; assetsReady = true;
 }
@@ -553,15 +587,13 @@ function makeNpcs() {
     const p = makePerson(d.look); scene3.add(p.root);
     const tag = document.createElement('div'); tag.className = 'tag npc'; $('tags').appendChild(tag);
     const col = { x: d.x || 0, z: d.z || 0, r: 0.45, kind: 'person' }; extraColliders.push(col);
-    npcs[id] = { id, def: d, root: p.root, person: p, tag, x: d.x || 0, z: d.z || 0, yaw: d.yaw || 0, idleI: 0, col };
+    npcs[id] = { id, def: d, root: p.root, person: p, tag, x: d.x || 0, z: d.z || 0, yaw: d.yaw || 0, idleI: 0, col, ch: null, talkK: 0 };
   }
 }
-/** Swap a person's code-drawn figure for a ForgeGUI figure, scaled to 1.75 m, feet on the ground. */
-function npcModel(n, model) {
-  const m = model.clone(true); const box = new THREE.Box3().setFromObject(m), h = box.max.y - box.min.y || 1;
-  m.scale.setScalar(1.75 / h); m.position.y = -box.min.y * (1.75 / h);
-  m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.material.side = THREE.FrontSide; } });
-  const g = new THREE.Group(); g.add(m); scene3.remove(n.root); n.root = g; scene3.add(g); n.model = true;
+/** Swap a person's code-drawn figure for their rigged ForgeGUI figure, idling (each at their own point in the clip). */
+function npcChar(n) {
+  n.ch = Chars.make(n.def.rig, (n.id.charCodeAt(0) * 0.37 + n.id.length * 0.13) % 1);
+  n.root.add(n.ch.root); n.person.body.visible = false; n.model = true; n.talkK = 0;
 }
 function vanModel() { // the ForgeGUI campervan, or a code-drawn box van until it has loaded
   const g = new THREE.Group(), d = STUCK.van;
@@ -634,19 +666,36 @@ function stepStuck(dt) {
   }
   w.x = s.x + dx / d * 2.1; w.z = s.z + dz / d * 2.1; w.y = World.height(w.x, w.z) + 0.7; // the line meets the end facing you
 }
+/** A rigged local: the idle clip, then the layers over it: waving for help, talking with their hands, looking at you. */
+const _look = new THREE.Vector3();
+function drawNpcChar(n, dist, sv, ox, oz, px, pz) {
+  const ch = n.ch; if (dist > tune.peopleAnimRange) return; // too far to see them breathe: the pose holds
+  const talking = scene === 'talk' && talk && talk.id === n.id;
+  n.talkK += ((talking ? 1 : 0) - n.talkK) * Math.min(1, animDt * 3);
+  Chars.move(ch, 0, animDt, tune.walkSpeed * 1.3); Chars.update(ch, animDt);
+  if (sv && !sv.freed && !talking && n.def.waves) Chars.wave(ch, animT);
+  else Chars.talk(ch, animT, n.talkK);
+  if (talking) _look.copy(camera.position);
+  else _look.set(px - ox, World.floorAt(px, pz) + (state.onFoot ? 1.62 : 1.45), pz - oz);
+  Chars.lookAt(ch, _look, talking ? 1 : clamp((tune.peopleLookRange - dist) / 4, 0, 1));
+}
 function drawPeople(ox, oz, px, pz) {
   for (const n of Object.values(npcs)) {
     const sv = n.def.follow ? stuckV[n.def.follow] : null;
-    if (sv) { const k = sv.freed ? 3.2 : 3.6; n.x = sv.x + Math.cos(sv.yaw) * k; n.z = sv.z - Math.sin(sv.yaw) * k; }
+    if (sv) { // beside their vehicle: followSide -1 is the far side, a little along it
+      const side = n.def.followSide || 1, k = (sv.freed ? 3.2 : 3.6) * side, a = side < 0 ? 1.6 : 0;
+      n.x = sv.x + Math.cos(sv.yaw) * k + Math.sin(sv.yaw) * a; n.z = sv.z - Math.sin(sv.yaw) * k + Math.cos(sv.yaw) * a;
+    }
     n.col.x = n.x; n.col.z = n.z;
     const dist = Math.hypot(px - n.x, pz - n.z);
     if (dist < 18) { const want = Math.atan2(px - n.x, pz - n.z); let dy = want - n.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); n.yaw += dy * 0.08; }
-    n.root.position.set(n.x - ox, World.height(n.x, n.z), n.z - oz); n.root.rotation.y = n.yaw;
-    if (!n.model && sv && !sv.freed) { n.person.arms[0].rotation.z = 2.6 + Math.sin(state.t * 6) * 0.35; } // waving for help
-    else if (!n.model) n.person.arms[0].rotation.z = 0;
+    n.root.position.set(n.x - ox, World.floorAt(n.x, n.z), n.z - oz); n.root.rotation.y = n.yaw;
+    if (n.ch) drawNpcChar(n, dist, sv, ox, oz, px, pz);
+    else if (sv && !sv.freed && n.def.waves) { n.person.arms[0].rotation.z = 2.6 + Math.sin(state.t * 6) * 0.35; } // waving for help
+    else n.person.arms[0].rotation.z = 0;
     const has = npcHas(n.id);
     n.tag.innerHTML = (has ? '<i class="dia' + (has === 'turnin' ? ' g' : '') + '"></i>' : '') + n.def.name;
-    projectTag(n.tag, n.root.position, 2.3, (scene === 'play' || scene === 'talk' || scene === 'fish') && dist < 70);
+    projectTag(n.tag, n.root.position, 2.3, (scene === 'play' || scene === 'talk' || scene === 'fish') && dist < 70 && !(scene === 'talk' && talk && talk.id === n.id)); // the talk box names them
   }
   for (const s of Object.values(stuckV)) {
     const sink = s.freed ? 0 : 0.32 * (1 - s.moved / tune.stuckFreeDist);
@@ -851,8 +900,9 @@ function drawBot(ox, oz) {
 function makePerson(look = {}) {
   const L = Object.assign({ top: '#3f6f8f', legs: '#5d5440', skin: '#c58e6a', hat: '#6b4a2b', apron: null }, look);
   const root = new THREE.Group(); root.name = 'person';
+  const body = new THREE.Group(); root.add(body); // the code-drawn parts: hidden once the rigged figure is in
   const m = (hex, r = 0.8) => new THREE.MeshStandardMaterial({ color: hex, roughness: r });
-  const part = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = true; root.add(o); return o; };
+  const part = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = true; body.add(o); return o; };
   const legs = [part(new THREE.CapsuleGeometry(0.085, 0.62, 4, 8), m(L.legs), 0.11, 0.5, 0), part(new THREE.CapsuleGeometry(0.085, 0.62, 4, 8), m(L.legs), -0.11, 0.5, 0)];
   part(new THREE.BoxGeometry(0.16, 0.1, 0.28), m('#3a2a1c'), 0.11, 0.05, 0.04); part(new THREE.BoxGeometry(0.16, 0.1, 0.28), m('#3a2a1c'), -0.11, 0.05, 0.04);
   part(new THREE.CapsuleGeometry(0.2, 0.4, 4, 10), m(L.top), 0, 1.18, 0);
@@ -860,7 +910,7 @@ function makePerson(look = {}) {
   const arms = [part(new THREE.CapsuleGeometry(0.06, 0.5, 4, 8), m(L.top), 0.28, 1.15, 0), part(new THREE.CapsuleGeometry(0.06, 0.5, 4, 8), m(L.top), -0.28, 1.15, 0)];
   part(new THREE.SphereGeometry(0.12, 14, 10), m(L.skin, 0.6), 0, 1.6, 0);
   if (L.hat) { part(new THREE.CylinderGeometry(0.27, 0.27, 0.03, 20), m(L.hat), 0, 1.69, 0); part(new THREE.CylinderGeometry(0.12, 0.14, 0.12, 14), m(L.hat), 0, 1.75, 0); }
-  return { root, legs, arms, x: 0, z: 0, yaw: 0, phase: 0 };
+  return { root, body, legs, arms, x: 0, z: 0, yaw: 0, phase: 0, spd: 0, ch: null };
 }
 
 // ---- Messages, prompts, trip notes ------------------------------------------------------------------
@@ -943,10 +993,26 @@ function setTimeOfDay(hour) {
 }
 
 // ---- Camera ------------------------------------------------------------------------------------------------------
-const cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), init: false, bonnet: false };
+const cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), init: false, bonnet: false, talk: false };
+/** The person you are talking to, while the talk box is up, or null. */
+function talkNpc() { return scene === 'talk' && talk && npcs[talk.id] ? npcs[talk.id] : null; }
+const _tc = new THREE.Vector3();
 function updateCamera(dt, ox, oz) {
+  const tn = talkNpc();
+  if (tn) { // a two-shot over your shoulder, their face above the talk box
+    const px = state.onFoot ? person.x : car.pos.x, pz = state.onFoot ? person.z : car.pos.z;
+    let dx = px - tn.x, dz = pz - tn.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
+    const gy = World.floorAt(tn.x, tn.z), k = tune.talkCamDist;
+    _v.set(tn.x - ox + dx * k + dz * k * 0.36, gy + 1.7, tn.z - oz + dz * k - dx * k * 0.36);
+    _tc.set(tn.x - ox - dz * 0.22, gy + 1.3, tn.z - oz + dx * 0.22);
+    if (!cam.talk) { cam.pos.copy(camera.position); cam.look.copy(_tc); cam.talk = true; }
+    const a = 1 - Math.exp(-dt * 4); cam.pos.lerp(_v, a); cam.look.lerp(_tc, a);
+    if (camera.fov !== 62) { camera.fov = 62; camera.updateProjectionMatrix(); }
+    camera.position.copy(cam.pos); camera.lookAt(cam.look); return;
+  }
+  if (cam.talk) { cam.talk = false; cam.init = false; }
   if (state.onFoot) {
-    const tx = person.x - ox, tz = person.z - oz, ty = World.height(person.x, person.z) + 1.5;
+    const tx = person.x - ox, tz = person.z - oz, ty = World.floorAt(person.x, person.z) + 1.5;
     const yaw = person.camYaw + orbit.yaw, dist = 5.5;
     _v.set(tx - Math.sin(yaw) * dist * Math.cos(orbit.pitch + 0.2), ty + 1.2 + orbit.pitch * 4, tz - Math.cos(yaw) * dist * Math.cos(orbit.pitch + 0.2));
     const gy = World.height(_v.x + ox, _v.z + oz) + 0.6; if (_v.y < gy) _v.y = gy;
@@ -1508,14 +1574,21 @@ function stepPerson(dt) {
   const yaw = person.camYaw + orbit.yaw;
   const mx = Math.sin(yaw) * f + Math.cos(yaw) * s, mz = Math.cos(yaw) * f - Math.sin(yaw) * s, m = Math.hypot(mx, mz);
   if (m > 0.05) {
-    const sp = 1.7 * Math.min(1, m) * (held('ShiftLeft') ? 1.8 : 1);
+    const sp = tune.walkSpeed * Math.min(1, m) * (held('ShiftLeft') ? tune.runMul : 1);
     const nx = person.x + mx / m * sp * dt, nz = person.z + mz / m * sp * dt;
     if (World.waterAt(nx, nz) < World.height(nx, nz) + tune.wadeDepth) { person.x = nx; person.z = nz; } // wade the wash, no deeper
-    person.yaw = Math.atan2(mx, mz); person.phase += dt * sp * 4.5;
-  } else person.phase *= 0.9;
+    person.yaw = Math.atan2(mx, mz); person.phase += dt * sp * 4.5; person.spd = sp;
+  } else { person.phase *= 0.9; person.spd = 0; }
 }
 function drawPerson(ox, oz) {
-  person.root.position.set(person.x - ox, World.height(person.x, person.z), person.z - oz); person.root.rotation.y = person.yaw;
+  person.root.position.set(person.x - ox, World.floorAt(person.x, person.z), person.z - oz); person.root.rotation.y = person.yaw;
+  const tn = talkNpc();
+  if (tn) { let dy = Math.atan2(tn.x - person.x, tn.z - person.z) - person.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); person.yaw += dy * Math.min(1, animDt * 5); }
+  if (person.ch) {
+    Chars.move(person.ch, fish.on ? 0 : person.spd, animDt, tune.walkSpeed * 1.3); Chars.update(person.ch, animDt);
+    if (tn) Chars.lookAt(person.ch, _look.set(tn.x - ox, tn.ch ? Chars.headY(tn.ch) : World.floorAt(tn.x, tn.z) + 1.55, tn.z - oz), 1);
+    return;
+  }
   const s = Math.sin(person.phase) * 0.5;
   person.legs[0].rotation.x = s; person.legs[1].rotation.x = -s; person.arms[0].rotation.x = -s * 0.8; person.arms[1].rotation.x = s * 0.8;
 }
@@ -1618,7 +1691,8 @@ function openTalk(id) {
   }
   if (!talk) {
     const mine = Object.keys(defs).filter(q => defs[q].giver === id);
-    const pool = d.idleDone && mine.length && mine.every(q => Quests.isDone(q)) ? d.idleDone : d.idle;
+    const done = mine.length ? mine.every(q => Quests.isDone(q)) : !!(d.follow && stuckV[d.follow] && stuckV[d.follow].freed); // Lotte has no job: hers is the van
+    const pool = d.idleDone && done ? d.idleDone : d.idle;
     talk = { id, lines: [pool[n.idleI++ % pool.length]], actions: [['Enter', 'See ya', closeTalk]] };
   }
   if (d.counter) talk.actions.splice(1, 0, ['C', 'The counter: bait, tackle, sell fish', () => openCounter()]);
@@ -1894,6 +1968,7 @@ function fishMesh(sp) {
   const dors = new THREE.Mesh(new THREE.ConeGeometry(0.12, L.depth * 0.6, 3), fin); dors.scale.set(0.1, 1, 1.6); dors.position.set(0, L.depth * 0.55, -0.05); g.add(dors);
   return g;
 }
+const _gripR = new THREE.Vector3(), _gripL = new THREE.Vector3();
 function drawFishing(ox, oz) {
   const G = rodGear, me = person, yaw = fish.spot ? fish.spot.yaw : person.yaw;
   let ang = 0.55, out = null, sag = 0.03, tension = 0;
@@ -1903,8 +1978,10 @@ function drawFishing(ox, oz) {
   else if (fish.phase === 'fight') { tension = clamp(fish.fight.tension / RODS[kit.rod].lineKg, 0, 1.2); ang = 0.45 + 0.45 * tension; sag = 0.035 * (1 - Math.min(1, tension * 1.5)); }
   fish.tapT = Math.max(0, fish.tapT - 1 / 60);
   G.rod.rotation.x = ang; G.rod.scale.y = 1; G.rod.rotation.z = 0;
-  person.arms[1].rotation.x = -0.9; person.legs[0].rotation.x = 0; person.legs[1].rotation.x = 0;
   person.root.updateMatrixWorld(true);
+  if (person.ch) { // both hands on the rod: the right on the reel seat, the left on the butt
+    G.rod.localToWorld(_gripR.set(0, 0.44, 0.02)); G.rod.localToWorld(_gripL.set(0, 0.04, 0.02)); Chars.holdRod(person.ch, _gripR, _gripL);
+  } else { person.arms[1].rotation.x = -0.9; person.legs[0].rotation.x = 0; person.legs[1].rotation.x = 0; }
   G.tip.set(0, 3.4, 0); G.rod.localToWorld(G.tip);
   const sx = Math.sin(yaw), sz = Math.cos(yaw);
   if (fish.phase === 'flight') { const t = fish.flightT / tune.castFlight, lx = lerp(G.tip.x + ox, fish.land.x, t), lz = lerp(G.tip.z + oz, fish.land.z, t); out = { x: lx, z: lz, y: lerp(G.tip.y, World.waterAt(fish.land.x, fish.land.z), t) + 4 * t * (1 - t) * fish.cast * 0.25 }; }
@@ -2256,9 +2333,10 @@ function buildFigures() {
   const stock = mk(Vehicle.newBuild()); stock.rotation.y = Math.PI / 2; put(stock, -13, 0, "Brumby Wagon '91 (stock)", stock.position.y);
   const bb = mk(Object.assign(Vehicle.newBuild(), { engine: 'ironbark59', tyres: 'at33', lift: true, snorkel: true })); bb.rotation.y = Math.PI / 2; put(bb, -7, 0, 'Built: diesel, 33s, lift, snorkel', bb.position.y);
   const ute = Vehicle.buildUte({ wheel: models.wheel_at }); ute.rotation.y = Math.PI / 2; put(ute, -1.5, 0, 'Dazza\'s ute (bot)');
-  const p = makePerson(); put(p.root, 2.5, 0, 'You, on foot');
+  const chs = [], fig = (rig, look) => { const c = Chars.has(rig) ? Chars.make(rig, chs.length * 0.29 % 1) : null; if (c) { chs.push(c); return c.root; } return makePerson(look).root; };
+  put(fig(CATALOGUE.player.rig), 2.5, 0, 'You, on foot');
   { const v = vanModel(); v.rotation.y = Math.PI / 2; v.scale.setScalar(0.8); put(v, 23, 0, "Lotte and Finn's campervan"); }
-  let fx = 27; for (const [id, d] of Object.entries(NPC)) { if (d.radio) continue; let o; if (d.model && models[d.model]) { const n = { root: new THREE.Group() }; npcModel(n, models[d.model]); scene3.remove(n.root); o = n.root; } else o = makePerson(d.look).root; put(o, fx, 0, d.name); fx += 1.8; }
+  let fx = 27; for (const d of Object.values(NPC)) { if (d.radio) continue; put(fig(d.rig, d.look), fx, 0, d.name); fx += 1.8; }
   const e1 = Vehicle.buildEngine('coastline42'); e1.rotation.y = 0.6; put(e1, 4.8, 0, 'Coastline 4.2 petrol six', 0.45);
   const e2 = Vehicle.buildEngine('ironbark59'); e2.rotation.y = 0.6; put(e2, 7, 0, 'Ironbark 5.9 turbo-diesel', 0.5);
   const vg = World.vegGeo, vm = World.vegMat, vms = World.vegMats;
@@ -2266,12 +2344,13 @@ function buildFigures() {
   plant('tree', 9.5, 'Coastal gum', 0.55); plant('gum', 12, 'River red gum', 0.42); plant('shrub', 14, 'Wattle'); plant('spinifex', 15.8, 'Spinifex', 1.2); plant('boulder', 17.4, 'Pindan boulder'); plant('duneGrass', 19, 'Dune grass', 1.4);
   const cam2 = new THREE.PerspectiveCamera(30, 16 / 9, 0.5, 200); cam2.position.set(9.5, 9, 54); cam2.lookAt(9.5, 1.1, 0);
   for (const it of items) { const el = document.createElement('div'); el.className = 'tag'; el.textContent = it.name; el.style.transform = 'translate(-50%, 0)'; el.style.borderColor = 'rgba(217,144,47,0.7)'; $('tags').appendChild(el); it.el = el; }
-  figs = { s, cam: cam2, items };
+  figs = { s, cam: cam2, items, chs };
 }
 function drawFigures() {
   if (!worldReady) { renderer.render(scene3, camera); return; }
   if (!figs) buildFigures();
   figs.cam.aspect = innerWidth / innerHeight; figs.cam.fov = innerWidth / innerHeight < 1.5 ? 42 : 30; figs.cam.updateProjectionMatrix();
+  for (const c of figs.chs) Chars.update(c, animDt);
   renderer.render(figs.s, figs.cam);
   for (const it of figs.items) {
     _v2.set(it.x, -0.25, 0).project(figs.cam);
@@ -2281,8 +2360,9 @@ function drawFigures() {
 }
 
 // ---- Loop: fixed step, frame time clamped ---------------------------------------------
+let animT = 0, animLast = 0, animDt = 0; // the people's clock: game steps in any scene, so talking hands keep moving in the talk box
 function step() {
-  pollPad(); common();
+  animT += STEP; pollPad(); common();
   if (worldReady || scene === 'title' || scene === 'figures') scenes[scene].update(STEP);
   hit.clear();
 }
@@ -2294,7 +2374,7 @@ function tick() {
   ALPHA = acc / STEP; // draw between steps, so the view never judders
   drawFrame();
 }
-function drawFrame() { scenes[scene].draw(); }
+function drawFrame() { animDt = Math.min(0.1, Math.max(0, animT - animLast)); animLast = animT; scenes[scene].draw(); }
 function frame() { tick(); requestAnimationFrame(frame); }
 // A headless browser on a time budget runs timers but almost no animation frames: a timer
 // ticks when no frame has come for 100 ms on a visible page; a hidden tab stays paused.
@@ -2325,7 +2405,8 @@ setTimeout(() => { // after the first frame shows the title: build the world, th
   initWorld(); reset();
   World.update(START.x, START.z, 1200);
   if (scene === 'play') startTrip(false);
-  assetsLoaded.then(useModels).catch(() => { assetNote = 'ForgeGUI models could not load: code-drawn stand-ins shown'; assetsReady = true; });
+  assetsLoaded.then(useModels).catch(() => { assetNote = 'ForgeGUI models could not load: code-drawn stand-ins shown'; assetsReady = true; })
+    .then(loadPeople).catch(e => { peopleReady = true; console.warn('people did not load', e); });
 }, 0);
 if (params.get('manual') === '1') drawFrame();
 else { requestAnimationFrame(frame); setInterval(timer, 50); }
