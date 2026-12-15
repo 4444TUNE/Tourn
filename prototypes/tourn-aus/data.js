@@ -485,11 +485,12 @@ window.CATALOGUE = {
     bitumen: { name: 'Bitumen', mu: 1.0, rr: 0.013, soft: false, dust: 0, hard: true, color: '#3a3a3e' },
     gravel: { name: 'Gravel', mu: 0.66, rr: 0.03, soft: false, dust: 1.0, hard: true, color: '#a08a6c' },
     dirt: { name: 'Red dirt', mu: 0.72, rr: 0.035, soft: false, dust: 1.2, hard: true, color: '#9a3f24' },
-    sand: { name: 'Soft sand', mu: 0.55, rr: 0.27, soft: true, dust: 0.7, hard: false, color: '#e6d6b4' },
-    wetsand: { name: 'Wet sand', mu: 0.62, rr: 0.04, soft: false, dust: 0, hard: true, color: '#b9a37c' },
-    mud: { name: 'Mud', mu: 0.34, rr: 0.11, soft: true, dust: 0, hard: false, color: '#5a4630' },
-    grass: { name: 'Spinifex', mu: 0.6, rr: 0.05, soft: false, dust: 0.5, hard: false, color: '#8c8a48' },
-    water: { name: 'Water', mu: 0.45, rr: 0.07, soft: false, dust: 0, hard: false, color: '#5b6b52' },
+    // cushion: how much of a body hit the ground passes on (damage.js); soft sand and water give, rock does not
+    sand: { name: 'Soft sand', mu: 0.55, rr: 0.27, soft: true, dust: 0.7, hard: false, color: '#e6d6b4', cushion: 0.45 },
+    wetsand: { name: 'Wet sand', mu: 0.62, rr: 0.04, soft: false, dust: 0, hard: true, color: '#b9a37c', cushion: 0.8 },
+    mud: { name: 'Mud', mu: 0.34, rr: 0.11, soft: true, dust: 0, hard: false, color: '#5a4630', cushion: 0.5 },
+    grass: { name: 'Spinifex', mu: 0.6, rr: 0.05, soft: false, dust: 0.5, hard: false, color: '#8c8a48', cushion: 0.9 },
+    water: { name: 'Water', mu: 0.45, rr: 0.07, soft: false, dust: 0, hard: false, color: '#5b6b52', cushion: 0.35 },
     rock: { name: 'Rock', mu: 0.8, rr: 0.02, soft: false, dust: 0.2, hard: true, color: '#7d3a22' },
   },
 };

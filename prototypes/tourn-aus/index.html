@@ -14,6 +14,7 @@
   body { font-variant-numeric: tabular-nums; }
   canvas#game { display: block; position: fixed; inset: 0; width: 100%; height: 100%; }
   #ui { position: fixed; inset: 0; pointer-events: none; }
+  #crack { position: absolute; inset: 0; pointer-events: none; } #crack svg { width: 100%; height: 100%; display: block; }
   .panel { background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,0.35); }
   .hide { display: none !important; }
   .k { display: inline-block; min-width: 1.4em; padding: 0 0.35em; border: 1px solid rgba(255,255,255,0.35); border-bottom-width: 2px; border-radius: 5px; font-size: 0.85em; text-align: center; color: #fff; background: #2a2a30; margin-right: 0.25em; }
@@ -193,6 +194,7 @@
 <body>
 <canvas id="game"></canvas>
 <div id="ui">
+  <div id="crack" class="hide"></div>
   <div id="tags"></div>
   <div id="hud" class="hide">
     <div id="notes" class="panel"><div class="day" id="dayline"></div><div class="goal" id="goal"></div><div class="job hide" id="job"></div></div>
@@ -251,6 +253,7 @@
 <script src="world.js"></script>
 <script src="vendor/jolt.js"></script>
 <script src="phys.js"></script>
+<script src="damage.js"></script>
 <script src="vehicle.js"></script>
 <script src="audio.js"></script>
 <script src="quests.js"></script>
@@ -930,12 +933,13 @@ function reset() {
   // state: plain finite numbers and strings only, for the checks; heavy objects live outside it
   state = { t: 0, score: 0, gained: '', day: 1, hour: tune.dayStartHour, cash: tune.startCash, tows: 0, lostDays: 0, km: 0,
     fuel: tune.startFuel, fuelUsed: 0, speed: 0, rpm: 0, temp: 0, gear: 1, psi: tune.roadPsi, boost: 0, camp: 0, found: 0,
-    onFoot: 0, routeS: 0, onRoute: 0, cam: 0, swapStep: -1, failure: '', bogged: 0, profile: profileName, rep: 0, jobs: 0, carry: '', caught: 0, eskyKg: 0, dinner: '' };
+    onFoot: 0, routeS: 0, onRoute: 0, cam: 0, swapStep: -1, failure: '', bogged: 0, profile: profileName, rep: 0, jobs: 0, carry: '', caught: 0, eskyKg: 0, dinner: '', condition: 100 };
   hero.on = false; hintT = 0;
   disc = {}; towConfirm = 0; msgs.length = 0; msgsDirty = true; flags = {}; Quests.reset(); kit = newKit(); fish.on = false;
   if (worldReady) {
     car.build = Vehicle.newBuild(); Vehicle.rebuild(car);
-    Object.assign(car, { fuel: tune.startFuel, fuelUsed: 0, psi: tune.roadPsi, failure: '', running: true, temp: 84, engineWear: 0, gearboxWear: 0, flat: -1, spares: 1, tyreHeat: 0, dust: 0, gear: 1, drive4: false, low: false, auto: tune.autoShift > 0.5, lights: false, events: [] });
+    Object.assign(car, { fuel: tune.startFuel, fuelUsed: 0, psi: tune.roadPsi, failure: '', running: true, temp: 84, engineWear: 0, gearboxWear: 0, flat: -1, spares: 1, tyreHeat: 0, dust: 0, gear: 1, drive4: false, low: false, auto: tune.autoShift > 0.5, lights: false, events: [],
+      dmg: Damage.create(), dmgMsgs: [], dentGen: car.dentGen + 1, oilLost: 0 });
     Vehicle.place(car, START.x, START.z, START.yaw); Vehicle.applyBuild(rig); rig.engineOut = false; Vehicle.setCutaway(rig, false);
     bot.s = SIGN_S - 8; bot.v = 0; bot.said = {}; routeHint = 0;
     World.landmarks.campSetup.visible = false; World.landmarks.fire.visible = false; World.landmarks.fireLight.intensity = 0;
@@ -952,7 +956,7 @@ function save() {
   const sv = k => (stuckV[k] ? { x: stuckV[k].x, z: stuckV[k].z, yaw: stuckV[k].yaw, moved: stuckV[k].moved, freed: stuckV[k].freed } : null);
   try {
     store.set(SAVE_KEY, JSON.stringify({ v: 2, day: state.day, cash: state.cash, build: car.build, fuel: car.fuel, psi: car.psi, tows: state.tows, lost: state.lostDays, disc, used: car.fuelUsed, km: state.km,
-      q: Quests.save(), flags, carry: state.carry, pos: [car.pos.x, car.pos.z, Vehicle.yawOf(car)], van: sv('van'), ute: sv('ute'), kit }));
+      q: Quests.save(), flags, carry: state.carry, pos: [car.pos.x, car.pos.z, Vehicle.yawOf(car)], van: sv('van'), ute: sv('ute'), kit, dmg: Damage.save(car.dmg), oil: car.oilLost }));
   } catch (e) { /* storage may be off */ }
 }
 function loadSave() { try { return JSON.parse(store.get(SAVE_KEY) || 'null'); } catch (e) { return null; } }
@@ -960,6 +964,7 @@ function continueSave() {
   const s = loadSave(); if (!s) return false;
   reset(); state.day = s.day; state.cash = s.cash; state.tows = s.tows || 0; state.lostDays = s.lost || 0; state.km = s.km || 0; disc = s.disc || {};
   car.build = Object.assign(Vehicle.newBuild(), s.build); Vehicle.rebuild(car); car.fuel = s.fuel; car.psi = s.psi; car.fuelUsed = s.used || 0;
+  car.dmg = Damage.load(s.dmg); car.oilLost = Number.isFinite(s.oil) ? s.oil : 0; car.dentGen++;  // old saves load a whole wagon
   const at = s.pos && s.pos.every(Number.isFinite) ? s.pos : [START.x, START.z, START.yaw];
   Vehicle.place(car, at[0], at[1], at[2]); Vehicle.applyBuild(rig);
   Quests.load(s.q); flags = s.flags || {}; state.carry = s.carry || ''; state.rep = Quests.rep; state.jobs = Quests.doneIds().length;
@@ -1039,8 +1044,8 @@ function updateCamera(dt, ox, oz) {
 }
 
 // ---- Fails, tows, days -------------------------------------------------------------------------------------------
-const FAIL_TEXT = { empty: 'Out of fuel', cooked: 'Engine cooked: it ran past ' + 'seizing temperature', flooded: 'Engine flooded: water up the air intake', rolled: 'Rolled it', gearbox: 'Gearbox let go: too much torque through it', called: 'You called a tow', flat: 'Flat tyre and no spare left' };
-const REPAIR = { empty: 0, cooked: 'repairCooked', flooded: 'repairFlooded', rolled: 'repairRolled', gearbox: 'repairGearbox', called: 0, flat: 'repairTyre' };
+const FAIL_TEXT = { empty: 'Out of fuel', cooked: 'Engine cooked: it ran past ' + 'seizing temperature', flooded: 'Engine flooded: water up the air intake', rolled: 'Rolled it', gearbox: 'Gearbox let go: too much torque through it', called: 'You called a tow', flat: 'Flat tyre and no spare left', oil: 'Engine seized: the split sump bled it dry of oil' };
+const REPAIR = { empty: 0, cooked: 'repairCooked', flooded: 'repairFlooded', rolled: 'repairRolled', gearbox: 'repairGearbox', called: 0, flat: 'repairTyre', oil: 'repairCooked' };
 let towBill = null;
 function startTow(why) {
   const km = Math.hypot(car.pos.x - P.roadhouse.x, car.pos.z - P.roadhouse.z) / 1000;
@@ -1056,6 +1061,7 @@ function finishTow() {
   const b = towBill; state.cash -= b.total; state.tows++; state.day++; state.lostDays++; state.hour = tune.dayStartHour; state.failure = '';
   Object.assign(car, { failure: '', running: true, temp: 84, engineWear: 0, winch: null, flat: b.why === 'flat' ? -1 : car.flat });
   if (b.why === 'gearbox') car.gearboxWear = 0;
+  if (b.why === 'oil') { Damage.repair(car.dmg, 'sump'); car.oilLost = 0; }   // the rebuild includes welding the sump
   if (b.why === 'empty') car.fuel += 10;
   if (b.why === 'flat') { car.flat = -1; car.spares = 1; }
   car.gear = 1; car.low = false;
@@ -1084,6 +1090,10 @@ function shopTime(hours) { state.hour += hours; }
 function shopList() {
   const C = CATALOGUE, b = car.build, items = [];
   const add = (o) => items.push(o);
+  // repairs first: what the hits bent or broke (damage.js), at Kev's prices with the locals' discount
+  const off = Quests.rep >= tune.repDiscountAt ? 1 - tune.repDiscount : 1;
+  for (const r of Damage.repairs(car.dmg, tune)) add({ id: 'fix-' + r.id, fix: true, name: r.name, cost: Math.round(r.cost * off), hours: r.hours, fx: repairFx(r.id), done: false,
+    act: () => { Damage.repair(car.dmg, r.id); if (r.id === 'panel') car.dentGen++; if (r.id === 'sump') car.oilLost = 0; } });
   add({ id: 'at33', name: C.tyres.at33.name, cost: partCost('price_tyres33'), hours: C.tyres.at33.hours, fx: 'Radius 0.394 to 0.419 m: diff clearance up 25 mm, 15% more grip in sand, a little lower gearing.', done: b.tyres === 'at33', act: () => { b.tyres = 'at33'; } });
   for (const id of ['lift50', 'snorkel', 'radiatorHD', 'compressor']) {
     const p = C.parts[id], key = id === 'lift50' ? 'lift' : id;
@@ -1091,6 +1101,20 @@ function shopList() {
   }
   if (b.engine === 'ironbark59') add({ id: 'screw', name: b.fuelScrew ? 'Wind the fuel screw back up (full power)' : 'Wind the injection pump fuel screw back', cost: 0, hours: 0.25, fx: 'Detunes the diesel by ' + Math.round((1 - tune.fuelScrewDetune) * 100) + '% so it stays under the 5-speed\'s ' + C.gearboxes.brumby5.torqueRating + ' N m rating. Less pull, no gearbox wear.', done: false, act: () => { b.fuelScrew = !b.fuelScrew; } });
   return items;
+}
+/** What a repair puts right, in a line, for the shop. */
+function repairFx(id) {
+  const D = car.dmg, g = Damage.grade, sh = ['FL', 'FR', 'RL', 'RR'];
+  return {
+    panel: 'Body ' + g(D.body) + ', ' + D.dents.length + ' dent' + (D.dents.length === 1 ? '' : 's') + '. Straight panels and fresh paint.',
+    radiator: 'Radiator ' + g(D.radiator) + ': it sheds ' + Math.round(Damage.effects(D, tune).cool * 100) + '% of its heat. Back to full cooling.',
+    align: 'Steering ' + g(D.steering) + ', pulling ' + (D.pull > 0 ? 'left' : 'right') + '. Back to straight.',
+    shocks: 'Bent: ' + D.shock.map((v, i) => v > 0.03 ? sh[i] + ' ' + g(v) : '').filter(Boolean).join(', ') + '. No more float or sag.',
+    rims: 'Bent: ' + D.rim.map((v, i) => v > 0.03 ? sh[i] + ' ' + g(v) : '').filter(Boolean).join(', ') + '. No more wobble.',
+    lights: 'Left ' + g(D.lightL) + ', right ' + g(D.lightR) + '. Full beams again.',
+    screen: 'Windscreen ' + g(D.windscreen) + '. A clear view again.',
+    sump: 'Sump ' + g(D.sump) + ', ' + Math.round(car.oilLost * 100) + '% of the oil gone. Welded and refilled.',
+  }[id] || '';
 }
 function swapCheck(id) { // compatibility, from the catalogue: mounts, bellhousing, cooling, fuel
   const C = CATALOGUE, v = C.vehicles.brumby, e = C.engines[id], gb = C.gearboxes[v.gearbox];
@@ -1118,13 +1142,17 @@ function renderShop() {
   row('Clearance', 'body ' + Math.round((0.30 + d.liftH + d.r - 0.394) * 1000) + ' mm, diffs ' + Math.round((d.r - d.diffDrop) * 1000) + ' mm');
   row('Air intake', Math.round((b.snorkel ? tune.intakeSnorkel : tune.intakeStock) * 1000) + ' mm off the ground');
   row('Peak torque', Math.round(d.peakTorque) + ' N m (simulated)');
+  const fl = Damage.faults(car.dmg);
+  row('Condition', Damage.condition(car.dmg) + '%' + (fl.length ? ': ' + fl.slice(0, 3).map(f => f.name.toLowerCase() + ' ' + f.grade).join(', ') : ', nothing wrong'));
   h += '</div>';
   if (d.peakTorque > C.gearboxes.brumby5.torqueRating) h += '<div class="warnline">Peak torque is over the gearbox rating: hard work in low gears will wear it out. Wind the fuel screw back, or drive gently.</div>';
   if (b.engine === 'ironbark59' && !b.radiatorHD) h += '<div class="warnline">The diesel makes more heat than the stock radiator can shed working hard at low speed.</div>';
-  h += '<h3>PARTS AND JOBS</h3>';
   let n = 0;
   if (!swap.on) {
-    for (const it of shopList()) {
+    const list = shopList();
+    if (list.some(it => it.fix)) h += '<h3>REPAIRS</h3>';
+    for (const it of list) {
+      if (!it.fix && (n === 0 || shopItems[n - 1].fix)) h += '<h3>PARTS AND JOBS</h3>';
       n++; shopItems.push(it);
       const can = !it.done && state.cash >= it.cost;
       h += `<button class="item${shopSel === n - 1 ? ' sel' : ''}" data-i="${n - 1}" ${can ? '' : 'disabled'}><span class="nm"><span class="k">${n}</span>${it.name}</span><span class="px">${it.done ? 'Fitted' : (it.cost ? '$' + it.cost : 'free') + ', ' + it.hours + ' h'}</span><span class="fx">${it.fx}</span></button>`;
@@ -1293,7 +1321,7 @@ function context() {
   if (car.speed > 1.2) return null;
   const at = (p, r) => Math.hypot(car.pos.x - p.x, car.pos.z - p.z) < r;
   if (talkCtx && npcHas(n.id)) return talkCtx; // someone with a job for you comes before the pump
-  if (car.flat >= 0 && car.spares > 0) return { text: 'fit the spare (' + Math.round(tune.spareChangeMin) + ' min)', act: () => { car.flat = -1; car.spares--; state.hour += tune.spareChangeMin / 60; msg('Spare on. No spare left now: go easy.', '', 5); } };
+  if (car.flat >= 0 && car.spares > 0) return { text: 'fit the spare (' + Math.round(tune.spareChangeMin) + ' min)', act: () => { car.dmg.rim[car.flat] = 0; car.flat = -1; car.spares--; state.hour += tune.spareChangeMin / 60; msg('Spare on. No spare left now: go easy.', '', 5); } };
   if (at(P.bowser, P.bowser.r + 3)) {
     const want = Math.max(0, Math.min(tune.tankSize - car.fuel, Math.floor(state.cash / tune.fuelPrice)));
     if (want >= 1) return { text: 'fill up: ' + Math.round(want) + ' L for $' + Math.round(want * tune.fuelPrice), act: () => { car.fuel += want; state.cash -= Math.round(want * tune.fuelPrice); state.hour += 0.1; Sound.click(); msg('Tank full: ' + Math.round(car.fuel) + ' L.', '', 4); events.push({ fuel: Math.round(want) }); Quests.note({ ev: 'fuel' }); } };
@@ -1341,9 +1369,14 @@ function impactHit(v, kind) {
   if (impactT > 0) return;
   impactT = 1.2; Sound.clang();
   const what = { rock: 'a rock', tree: 'a tree', building: 'a wall', ground: 'the ground' }[kind] || 'something';
+  const z = Damage.zone([car.impactN.x, car.impactN.y, car.impactN.z]);
+  if (kind === 'ground' && z !== 'under') {   // the ground came up at the roof or a flank: a roll
+    msg((z === 'roof' ? 'Over onto the roof' : 'Rolled onto its ' + z + ' side') + ' at ' + Math.round(v * 3.6) + ' km/h. Condition ' + Damage.condition(car.dmg) + '%.', 'warn', 5);
+    return;
+  }
   if (v > tune.impactDamageSpeed) {
     car.engineWear = Math.min(1, car.engineWear + (v - tune.impactDamageSpeed) * tune.impactWear);
-    msg('Hit ' + what + ' at ' + Math.round(v * 3.6) + ' km/h. Something bent: engine wear ' + Math.round(car.engineWear * 100) + '%.', 'warn', 5);
+    msg('Hit ' + what + ' at ' + Math.round(v * 3.6) + ' km/h. Condition ' + Damage.condition(car.dmg) + '%.', 'warn', 5);
   } else msg(kind === 'ground' ? 'Bottomed out on the ground.' : 'Hit ' + what + '.', 'warn', 2);
 }
 
@@ -1414,10 +1447,16 @@ const scenes = {
       if (car.winch && car.winch.target) stepStuck(0); // the line's anchor follows the bogged vehicle
       Vehicle.step(car, dt);
       if (car.impact > tune.impactMsgSpeed) impactHit(car.impact, car.impactKind);
+      if (car.dmgMsgs.length) {   // what the hits bent or broke this step (damage.js), on one line
+        const t = car.dmgMsgs.join(', '); msg('Damage: ' + t + '.', 'warn', 8);
+        events.push({ damage: Damage.condition(car.dmg) }); car.dmgMsgs.length = 0;
+      }
+      state.condition = Damage.condition(car.dmg);
       impactT = Math.max(0, impactT - dt);
       collide(); stepStuck(dt);
       for (const ev of car.events) {
         if (ev.startsWith('fail:')) { startTow(ev.slice(5)); car.events.length = 0; return; }
+        if (ev === 'puncture') { msg('Sidewall torn on a rock: the ' + ['front left', 'front right', 'rear left', 'rear right'][car.flat] + ' tyre is flat. ' + (car.spares > 0 ? 'Stop and press Enter to fit the spare.' : 'No spare left. Call a tow (K).'), 'warn', 8); events.push({ flat: 1, puncture: 1 }); }
         if (ev === 'flat') { msg(car.spares > 0 ? 'Tyre blown from running low pressure fast on hard ground. Stop and press Enter to fit the spare.' : 'Another flat and no spare. Call a tow (K).', 'warn', 7); events.push({ flat: 1 }); }
       }
       car.events.length = 0;
@@ -1426,6 +1465,8 @@ const scenes = {
       if (car.temp < tune.warnTemp - 6) warned.temp = 0;
       if (car.bogged && !warned.bog) { warned.bog = 1; events.push({ bogged: 1 }); msg('Bogged. Ease off, reverse out, air down (T), 4WD low (F, L), winch to a tree (G), or tow (K).', 'warn', 9); }
       if (!car.bogged && car.speed > 2) warned.bog = 0;
+      if (car.oilLost > 0.5 && !warned.oil) { warned.oil = 1; msg('Oil pressure light flickering: the sump is bleeding oil. Get to Kev before it seizes, or call a tow (K).', 'warn', 8); }
+      if (car.oilLost < 0.3) warned.oil = 0;
       if (car.tyreHeat > 0.5 && !warned.tyre) { warned.tyre = 1; msg('Tyres are heating up at ' + car.psi + ' psi on hard ground. Slow down or air up.', 'warn', 6); }
       if (car.tyreHeat < 0.2) warned.tyre = 0;
       if (car.fuel < 6 && !warned.fuel) { warned.fuel = 1; msg('Fuel low: ' + car.fuel.toFixed(1) + ' L.', 'warn', 5); }
@@ -2175,8 +2216,12 @@ function drawHud() {
     ['Tyres', car.psi + ' psi' + (car.flat >= 0 ? ', FLAT' : '') + (car.tyreHeat > 0.3 ? ', hot' : '') + ', spare ' + car.spares],
     ['Ground', (CATALOGUE.surfaces[car.surface] || {}).name || car.surface],
     ['Gearbox', car.gearboxWear > 0.01 ? 'wear ' + Math.round(car.gearboxWear * 100) + '%' : 'ok'],
+    ['Damage', hudDamage()],
   ];
-  $('rows').innerHTML = rows.map(r => '<div><span>' + r[0] + '</span><span' + ((r[0] === 'Engine' && car.temp > tune.warnTemp) || (r[0] === 'Fuel' && car.fuel < 6) ? ' style="color:var(--bad)"' : '') + '>' + r[1] + '</span></div>').join('');
+  const ws = car.dmg.windscreen, crack = scene === 'play' && cam.bonnet && !state.onFoot && ws > 0.05;
+  $('crack').classList.toggle('hide', !crack);
+  if (crack && crackG !== Damage.grade(ws)) { crackG = Damage.grade(ws); $('crack').innerHTML = crackSvg(ws); $('crack').style.opacity = Math.min(1, 0.45 + ws); }
+  $('rows').innerHTML = rows.map(r => '<div><span>' + r[0] + '</span><span' + ((r[0] === 'Engine' && car.temp > tune.warnTemp) || (r[0] === 'Fuel' && car.fuel < 6) || (r[0] === 'Damage' && state.condition < 60) ? ' style="color:var(--bad)"' : r[0] === 'Damage' && state.condition < 90 ? ' style="color:var(--ochre2)"' : '') + '>' + r[1] + '</span></div>').join('');
   if (msgsDirty) { $('msgs').innerHTML = msgs.map(m => '<div class="m ' + m.kind + '">' + m.text + '</div>').join(''); msgsDirty = false; }
   $('gpslbl').textContent = tt ? fmtDist(Math.hypot(tt.x - me.x, tt.z - me.z)) + ' to ' + (tt.name || 'the job') : Math.round(Math.hypot(car.pos.x - P.camp.x, car.pos.z - P.camp.z) / 10) / 100 + ' km to camp';
   const showKeys = hintT < tune.keysHintSec || state.onFoot;
@@ -2187,6 +2232,34 @@ function drawHud() {
   }
 }
 function fmtDist(m) { return m < 950 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km'; }
+/**
+ * A spider crack across the windscreen, seen from the bonnet view: legs run out from where it was hit and there are
+ * more and longer legs as the damage grows. Drawn once per grade; the shape comes from a fixed sequence, not rng()
+ * (it is only a picture).
+ */
+let crackG = '';
+function crackSvg(level) {
+  let h = 48271; const rnd = () => (h = (h * 16807) % 2147483647) / 2147483647;
+  const cx = 104, cy = 24, legs = 7 + Math.round(level * 16); let d = '';
+  for (let i = 0; i < legs; i++) {
+    let a = (i / legs) * 6.283 + rnd() * 0.5, x = cx, y = cy; const len = 6 + rnd() * (14 + level * 60);
+    d += 'M' + x + ' ' + y;
+    for (let k = 0; k < 6; k++) { a += (rnd() - 0.5) * 0.7; x += Math.cos(a) * len / 6; y += Math.sin(a) * len / 6; d += ' L' + x.toFixed(1) + ' ' + y.toFixed(1); }
+  }
+  for (const r of [2.2, 5 + level * 7, 9 + level * 13]) {   // the rings of a stone chip's star, broken where the legs cross
+    for (let a = 0; a < 6.283; a += 0.5 + rnd() * 0.4) { const b = a + 0.25 + rnd() * 0.2, rr = r * (0.85 + rnd() * 0.3);
+      d += ' M' + (cx + Math.cos(a) * rr).toFixed(1) + ' ' + (cy + Math.sin(a) * rr).toFixed(1) + ' L' + (cx + Math.cos(b) * rr).toFixed(1) + ' ' + (cy + Math.sin(b) * rr).toFixed(1); }
+  }
+  return '<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice"><path d="' + d + '" stroke="rgba(10,12,14,0.45)" stroke-width="2.4" fill="none" vector-effect="non-scaling-stroke" transform="translate(0.15 0.2)"/>' +
+    '<path d="' + d + '" stroke="rgba(236,242,248,0.85)" stroke-width="1.1" fill="none" vector-effect="non-scaling-stroke"/>' +
+    (level >= 0.7 ? '<rect width="160" height="90" fill="rgba(220,226,232,0.10)"/>' : '') + '</svg>';
+}
+/** The HUD's damage line: condition, the worst fault, and the oil once the sump is leaking. */
+function hudDamage() {
+  const f = Damage.faults(car.dmg);
+  const short = { Windscreen: 'screen', Headlights: 'lights' };   // the row is narrow: the worst part, its colour says how bad
+  return (f.length ? state.condition + '%: ' + (short[f[0].name] || f[0].name.toLowerCase()) : 'none') + (car.oilLost > 0.05 ? ', oil ' + Math.round((1 - car.oilLost) * 100) + '%' : '');
+}
 function rangeKm() { const lps = car.fuelUsed > 0.2 && car.odo > 200 ? car.fuelUsed / (car.odo / 1000) : 1.2; return car.fuel / lps; }
 function keyStrip() {
   if (state.onFoot) return '<span class="k">W A S D</span>walk <span class="k">Shift</span>run <span class="k">Enter</span>use, fish at the water <span class="k">M</span>map <span class="k">J</span>jobs and catch log';

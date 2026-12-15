@@ -60,6 +60,34 @@ window.CONFIG = {
   impactMsgSpeed: { value: 3, min: 0.5, max: 15, step: 0.5 },   // m/s into a solid that rattles you
   impactDamageSpeed: { value: 8, min: 2, max: 30, step: 0.5 },  // m/s into a solid that bends something
   impactWear: { value: 0.012, min: 0, max: 0.2, step: 0.002 },  // engine wear per m/s over that (radiator, mounts)
+  // damage (damage.js): what a hit bends, cracks or holes, and what Kev charges. Game values, not crash-test figures.
+  dmgMinSpeed: { value: 2.5, min: 0.5, max: 10, step: 0.25 },      // m/s into a surface before anything bends
+  dmgScale: { value: 9, min: 2, max: 30, step: 0.5 },              // m/s over that which wrecks the part that took it
+  dmgBodyShare: { value: 0.35, min: 0, max: 1, step: 0.05 },       // how much of a hit the panels take (the roof twice)
+  dentDepthPerMs: { value: 0.026, min: 0, max: 0.1, step: 0.002 }, // m of dent per m/s over the threshold
+  dentMax: { value: 0.3, min: 0.02, max: 0.5, step: 0.01 },        // m: deepest one dent goes
+  dentRadius: { value: 0.3, min: 0.05, max: 1, step: 0.05 },       // m: a light dent's width (radius)
+  dentRadiusPerMs: { value: 0.035, min: 0, max: 0.2, step: 0.005 },// m wider per m/s over
+  dentKeep: { value: 60, min: 5, max: 200, step: 5 },              // dents the body remembers (the oldest go first)
+  dmgRadiatorLoss: { value: 0.8, min: 0, max: 1, step: 0.05 },     // share of cooling a wrecked radiator loses
+  dmgSteerPull: { value: 0.05, min: 0, max: 0.2, step: 0.005 },    // rad the wheels hold off-centre at worst
+  dmgShockMin: { value: 2.2, min: 0.5, max: 8, step: 0.1 },        // m/s into the bump stop before a shock bends
+  dmgShockScale: { value: 4, min: 0.5, max: 20, step: 0.5 },       // m/s over that which blows it
+  dmgShockDamp: { value: 0.7, min: 0, max: 1, step: 0.05 },        // share of damping a blown shock loses
+  dmgShockSag: { value: 0.045, min: 0, max: 0.15, step: 0.005 },   // m a blown corner sits lower
+  dmgRimMin: { value: 3, min: 0.5, max: 12, step: 0.25 },          // m/s a tyre hits a rock face before the rim bends
+  dmgRimScale: { value: 6, min: 1, max: 30, step: 0.5 },           // m/s over that which wrecks the rim
+  dmgRimWobble: { value: 0.035, min: 0, max: 0.15, step: 0.005 },  // rad of wobble a wrecked rim puts in the wheel
+  dmgPunctureChance: { value: 0.22, min: 0, max: 1, step: 0.02 },  // chance of a torn sidewall per m/s over (max 0.9)
+  dmgSumpLeak: { value: 0.0025, min: 0, max: 0.02, step: 0.0005 }, // share of the oil a split sump loses a second (all of it: seized)
+  dmgPanelCost: { value: 2400, min: 0, max: 10000, step: 50 },     // $ panel beating a wrecked body
+  dmgRadiatorCost: { value: 460, min: 0, max: 3000, step: 10 },    // $ new radiator (soldering: under half)
+  dmgAlignCost: { value: 150, min: 0, max: 2000, step: 10 },       // $ tie rod and alignment (to double)
+  dmgShockCost: { value: 220, min: 0, max: 2000, step: 10 },       // $ a shock fitted
+  dmgRimCost: { value: 190, min: 0, max: 2000, step: 10 },         // $ a steel rim fitted
+  dmgLightCost: { value: 95, min: 0, max: 1000, step: 5 },         // $ a headlight
+  dmgScreenCost: { value: 420, min: 0, max: 3000, step: 10 },      // $ a windscreen
+  dmgSumpCost: { value: 280, min: 0, max: 3000, step: 10 },        // $ weld the sump, new oil
   springScale: { value: 1, min: 0.4, max: 2, step: 0.05 },
   damperScale: { value: 1, min: 0.3, max: 2.5, step: 0.05 },
   gripScale: { value: 1, min: 0.4, max: 1.6, step: 0.02 },

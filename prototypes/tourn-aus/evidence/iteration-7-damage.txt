@@ -1,0 +1,28 @@
+Iteration 7: BeamNG-style damage. Measured 2026-12-15 in headless Chromium (SwiftShader WebGL), Jolt on, manual stepping
+at 60 Hz, on flat red dirt near the start (probes in the session scratchpad, not shipped). Figures are the game's own
+simulated values.
+
+Unit tests: node tests/damage.test.js -> all 78 passed (quests 40, fishing 38 still pass).
+
+Wall, nose first, 46 km/h (Jolt box, 2H from 10 m back):
+  radiator 1.0 (smashed), both headlights 0.9 (smashed: beams out, lenses dark), panels 0.40, one dent
+  depth 0.27 m radius 0.66 m on the nose; condition 33%. Messages: "Hit ... at 46 km/h. Condition 33%." and
+  "Damage: radiator smashed (it will boil fast), left headlight smashed, right headlight smashed, panels badly bent."
+  Mesh: 12,209 vertices, the dented ones moved, no NaN; a lift-kit rebuild keeps the dents in place (1.0 match);
+  panel beating puts every vertex back (max error 0).
+Glancing scrape down the right front, 14 km/h: two small dents (0.03 m), steering 0.12.
+Radiator, 3 min hard cruise: whole 102.5 C max; holed (0.5) 114.8 C; smashed (1.0) 124 C and the engine cooked.
+Steering pull, 6 s hands off at 40 km/h: straight -2 deg drift; fully bent left +19.9 deg, right -19.4 deg.
+Drop onto four wheels: 1.0 m no damage; 2.5 m all four shocks bent (0.57-0.69), corners sag 25-31 mm.
+Roll (forced): roof and windscreen take it (windscreen 0.62 cracked, panels 0.27); message names the roof.
+Rock garden (ten 0.22-0.34 m rocks across both tracks):
+  4L crawl (to 9 km/h): no damage.     4H trot (to 18 km/h): rims RL 0.31, RR 0.15, nothing torn.
+  30 km/h: front-left and rear-left rims wrecked, front-left sidewall torn (flat).
+  22 km/h runs: rims 0.14-0.32; one run tore a sidewall.
+Route regression, steering along the road at up to 75 km/h for 1 km (gravel then track): no damage at all.
+Dunes after the creek, aired down in 4H: at 40 km/h shocks RR 0.25, RL 0.08 (condition 84), body untouched
+  (sand cushions belly landings, data.js cushion 0.45); at 60 km/h shock RL 0.44 and a rollover tow.
+Workshop: eight repairs listed for a battered wagon ($2,250, 8.75 h in the bay); after all of them condition 100,
+  oil topped up, the dents gone from the mesh.
+Errors: none on the default and LOW (?render=cheap) profiles.
+Not checked: real phones; the hosted copy (the sandbox cannot reach its CDN).

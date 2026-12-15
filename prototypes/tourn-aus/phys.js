@@ -54,11 +54,24 @@ const Phys = (() => {
         if (!acc) { acc = hits.get(b2.GetID().GetIndex()); me = b2; other = b1; }
         if (!acc) return;
         const m = J.wrapPointer(mp, J.ContactManifold), n = m.mWorldSpaceNormal, lv = me.GetLinearVelocity();
-        const vn = Math.abs(lv.GetX() * n.GetX() + lv.GetY() * n.GetY() + lv.GetZ() * n.GetZ());
+        // where it touched (the middle of the contact patch), and the velocity of that point of the wagon (spin counts:
+        // a roll lands on the roof fast)
+        const np = Math.max(1, Math.min(8, (me === b1 ? m.mRelativeContactPointsOn1 : m.mRelativeContactPointsOn2).size()));
+        let px = 0, py = 0, pz = 0;
+        for (let i = 0; i < np; i++) { const cp = me === b1 ? m.GetWorldSpaceContactPointOn1(i) : m.GetWorldSpaceContactPointOn2(i); px += cp.GetX() / np; py += cp.GetY() / np; pz += cp.GetZ() / np; }
+        const c = me.GetCenterOfMassPosition(), av = me.GetAngularVelocity();
+        const rx = px - c.GetX(), ry = py - c.GetY(), rz = pz - c.GetZ(), wx = av.GetX(), wy = av.GetY(), wz = av.GetZ();
+        const vx = lv.GetX() + wy * rz - wz * ry, vy = lv.GetY() + wz * rx - wx * rz, vz = lv.GetZ() + wx * ry - wy * rx;
+        const vn = Math.abs(vx * n.GetX() + vy * n.GetY() + vz * n.GetZ());
         const ud = other.GetUserData();
         acc.touch = true; acc.pen = Math.max(acc.pen, m.mPenetrationDepth);
         if (ud === UD_GROUND) acc.ground = true;
-        if (added && vn > acc.impact) { acc.impact = vn; acc.kind = KIND[ud] || 'something'; }
+        if (added && vn > acc.impact) {
+          // the normal points from body 1 to body 2: the push on the wagon is against it if the wagon is body 1
+          const sg = me === b1 ? -1 : 1;
+          acc.impact = vn; acc.kind = KIND[ud] || 'something';
+          acc.px = px; acc.py = py; acc.pz = pz; acc.nx = sg * n.GetX(); acc.ny = sg * n.GetY(); acc.nz = sg * n.GetZ();
+        }
       };
       cl.OnContactAdded = (a, b, m) => onContact(a, b, m, true);
       cl.OnContactPersisted = (a, b, m) => onContact(a, b, m, false);
@@ -220,7 +233,7 @@ const Phys = (() => {
     bi.AddBody(id, J.EActivation_Activate);
     tmp.v.Set(car.vel.x, car.vel.y, car.vel.z); tmp.v2.Set(car.angVel.x, car.angVel.y, car.angVel.z);
     bi.SetLinearAndAngularVelocity(id, tmp.v, tmp.v2);
-    const acc = { touch: false, ground: false, pen: 0, impact: 0, kind: '' };
+    const acc = { touch: false, ground: false, pen: 0, impact: 0, kind: '', px: 0, py: 0, pz: 0, nx: 0, ny: 0, nz: 0 };
     hits.set(id.GetIndex(), acc);
     car.jb = {
       body, id, acc, filter: new J.IgnoreSingleBodyFilter(id),

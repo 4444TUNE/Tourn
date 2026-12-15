@@ -81,6 +81,9 @@ const Vehicle = (() => {
   const CAST_UP = 0.3, HIT = { f: 0, pen: 0, px: 0, py: 0, pz: 0, nx: 0, ny: 1, nz: 0 };
   const Q_AXLE = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -Math.PI / 2); // cylinder axis onto the axle
   const joltOn = () => tune.joltPhysics > 0.5 && typeof Phys !== 'undefined' && Phys.ready;
+  // what damage does to the drive when nothing is wrong (damage.js effects())
+  const NOFX = { cool: 1, pull: 0, damp: [1, 1, 1, 1], sag: [0, 0, 0, 0], wobble: [0, 0, 0, 0], beams: [1, 1], leak: 0 };
+  const _ip = new THREE.Vector3(), _iq = new THREE.Quaternion();
 
   /** A new wagon at (x, z) facing yaw (0 faces +z). */
   function create(build, x, z, yaw) {
@@ -88,7 +91,7 @@ const Vehicle = (() => {
     const car = {
       build, d, pos: new THREE.Vector3(), vel: new THREE.Vector3(), quat: new THREE.Quaternion(), angVel: new THREE.Vector3(),
       prevPos: new THREE.Vector3(), prevQuat: new THREE.Quaternion(),
-      wheels: d.wheels.map(() => ({ comp: 0, w: 0, steer: 0, sink: 0, Fz: 0, surf: 'dirt', ground: false, slip: 0, lat: 0, n: new THREE.Vector3(0, 1, 0), gn: new THREE.Vector3(0, 1, 0), rock: false, spin: 0, L: 0, sliding: false, gh: 0 })),
+      wheels: d.wheels.map(() => ({ comp: 0, w: 0, steer: 0, sink: 0, Fz: 0, surf: 'dirt', ground: false, slip: 0, lat: 0, n: new THREE.Vector3(0, 1, 0), gn: new THREE.Vector3(0, 1, 0), rock: false, spin: 0, L: 0, sliding: false, gh: 0, wasRock: false, stop: false, bottom: 0, strike: 0 })),
       cgh: d.contacts.map(() => -1e9), diffGh: [-1e9, -1e9],
       gear: 1, auto: tune.autoShift > 0.5, shiftT: 0, revT: 0, drive4: false, low: false,
       rpm: d.e.idle, boost: 0, temp: 84, engineWear: 0, gearboxWear: 0, running: true, failure: '',
@@ -96,7 +99,9 @@ const Vehicle = (() => {
       steer: 0, throttle: 0, brake: 0, handbrake: 0, winch: null, dust: 0, sideT: 0, odo: 0, kW: 0, inputTorque: 0,
       speed: 0, fwdSpeed: 0, kmh: 0, surface: 'bitumen', waterDepth: 0, bogT: 0, bogged: false, slipping: false,
       lights: false, events: [], sumFz: d.mass * G, _drv: { T: [0, 0, 0, 0], reflI: 0, locked: false, kW: 0, Te: 0 },
-      jb: null, impact: 0, impactKind: '', scrape: 0,
+      jb: null, impact: 0, impactKind: '', scrape: 0, impactP: new THREE.Vector3(), impactN: new THREE.Vector3(), impactW: new THREE.Vector3(),
+      // damage.js: what is bent or broken, the messages it is worth this frame, and a count the rig watches to re-dent
+      dmg: typeof Damage !== 'undefined' ? Damage.create() : null, dmgMsgs: [], dentGen: 0, fx: NOFX, oilLost: 0,
     };
     place(car, x, z, yaw);
     return car;
@@ -216,7 +221,7 @@ const Vehicle = (() => {
       w.gh = s.h - w.sink;
       let comp = -1;
       if (_up.y > 0.2) { const dist = (_mw.y - w.gh) / _up.y; comp = v.susRest - (dist - r); }
-      w.n.copy(w.gn); w.rock = false;
+      w.n.copy(w.gn); w.wasRock = w.rock; w.rock = false;
       if (jb) {   // the tyre swept down its strut: it meets a rock's edge before its centre is over it, and climbs
         _b.copy(_mw).addScaledVector(_up, CAST_UP); _a.copy(_up).negate();
         _qc.copy(q).multiply(_qs.setFromAxisAngle(_ws.set(0, 1, 0), w.steer)).multiply(Q_AXLE);
@@ -236,7 +241,7 @@ const Vehicle = (() => {
       const r = d.r - (car.flat === i ? 0.07 : 0);
       let comp = comps[i];
       if (comp <= 0) {                                         // wheel in the air: hangs at full droop
-        w.ground = false; w.Fz = 0; w.comp = 0; w.L = v.susRest; w.sliding = false;
+        w.ground = false; w.Fz = 0; w.comp = 0; w.L = v.susRest; w.sliding = false; w.stop = false;
         w.w *= 1 - 0.3 * h;
         if (drv.T[i]) w.w += drv.T[i] / (d.Iw + drv.reflI * 0.2) * h;
         continue;
@@ -245,8 +250,17 @@ const Vehicle = (() => {
       const cv = (comp - w.comp) / h;
       w.comp = comp; w.L = v.susRest - comp; w.ground = true;
       const other = comps[i ^ 1] > 0 ? Math.min(comps[i ^ 1], v.susTravel + 0.12) : 0;
-      let Fs = dw.k * comp + dw.c * cv + (dw.front ? tune.antiRollFront : tune.antiRollRear) * (comp - other);
-      if (comp > v.susTravel) Fs += tune.bumpStopK * (comp - v.susTravel) + dw.c * 2 * Math.max(0, cv);
+      // a bent shock sags its corner and lets it float (damage.js)
+      const dfx = car.fx;
+      let Fs = dw.k * (comp - dfx.sag[i]) + dw.c * dfx.damp[i] * cv + (dw.front ? tune.antiRollFront : tune.antiRollRear) * (comp - other);
+      if (comp > v.susTravel) {
+        Fs += tune.bumpStopK * (comp - v.susTravel) + dw.c * 2 * Math.max(0, cv);
+        if (!w.stop) {    // just slammed into the bump stop: how fast the body was coming down on this corner
+          _vc.copy(car.angVel).cross(_r).add(car.vel);
+          w.bottom = Math.max(w.bottom, -_vc.dot(_up));
+        }
+        w.stop = true;
+      } else if (comp < v.susTravel - 0.02) w.stop = false;
       const Fz = Math.max(0, Fs); w.Fz = Fz; sumFz += Fz;
       // on rock the ground pushes along the face's normal: the spring carries its upward part, the arms the rest,
       // so a tyre against a ledge is pushed back until the drive torque walks it up the face
@@ -263,6 +277,7 @@ const Vehicle = (() => {
       _wf.addScaledVector(n, -_wf.dot(n)).normalize();
       _ws.copy(n).cross(_wf);
       const vLong = _vc.dot(_wf), vLat = _vc.dot(_ws);
+      if (w.rock && !w.wasRock) w.strike = Math.max(w.strike, -_vc.dot(n));   // the tyre met a rock face: how fast into it
       const sf = S[w.surf] || S.dirt;
       const sandy = w.surf === 'sand' || w.surf === 'wetsand';
       let mu = sf.mu * tune.gripScale * (1 - Math.min(0.55, w.sink * 1.6));
@@ -379,13 +394,17 @@ const Vehicle = (() => {
     }
     if (!car.jb) for (let k = 0; k < d.contacts.length; k++) { _a.copy(d.contacts[k]).applyQuaternion(q).add(car.pos); car.cgh[k] = World.height(_a.x, _a.z); }
     for (let ax = 0; ax < 2; ax++) { _a.set(0, 0, d.wheels[ax * 2].mount.z).applyQuaternion(q).add(car.pos); car.diffGh[ax] = World.height(_a.x, _a.z) - (car.wheels[ax * 2].sink + car.wheels[ax * 2 + 1].sink) * 0.5; }
-    // steering with Ackermann
-    const st = car.steer, wb = d.v.wheelbase, tr = d.v.track;
+    // what is bent or broken changes the drive this step (damage.js)
+    car.fx = car.dmg ? Damage.effects(car.dmg, tune) : NOFX;
+    // steering with Ackermann; a bent tie rod holds the wheels off-centre
+    const st = car.steer + car.fx.pull, wb = d.v.wheelbase, tr = d.v.track;
     if (Math.abs(st) > 1e-4) {
       const R = wb / Math.tan(Math.abs(st)), inner = Math.atan(wb / (R - tr / 2)), outer = Math.atan(wb / (R + tr / 2));
       const sg = Math.sign(st);
       car.wheels[0].steer = sg * (st > 0 ? inner : outer); car.wheels[1].steer = sg * (st > 0 ? outer : inner);
     } else car.wheels[0].steer = car.wheels[1].steer = 0;
+    car.wheels[2].steer = car.wheels[3].steer = 0;
+    for (let i = 0; i < 4; i++) if (car.fx.wobble[i]) car.wheels[i].steer += car.fx.wobble[i] * Math.sin(car.wheels[i].spin);  // a bent rim
     // water depth under the car
     const gh = World.height(car.pos.x, car.pos.z), wl = World.waterAt(car.pos.x, car.pos.z);
     car.waterDepth = Math.max(0, wl - gh);
@@ -400,7 +419,14 @@ const Vehicle = (() => {
       const a = car.jb.acc, sp = car.vel.length();
       if (a.touch && sp > 0.4) car.scrape = Math.max(car.scrape, Math.min(1, 0.3 + a.pen * 12));
       car.impact = a.impact; car.impactKind = a.kind;
+      if (a.impact > 0) {   // where on the wagon, and which way it was pushed, in the wagon's own frame
+        _iq.copy(q).invert();
+        car.impactP.set(a.px, a.py, a.pz).sub(car.pos).applyQuaternion(_iq);
+        car.impactN.set(a.nx, a.ny, a.nz).applyQuaternion(_iq);
+        car.impactW.set(a.px, a.py, a.pz);
+      }
     }
+    if (car.dmg) damageStep(car);
     // auto gearbox
     const e = d.e;
     if (car.auto && car.running && car.shiftT <= 0 && car.gear > 0 && car._drv.locked) {
@@ -429,11 +455,13 @@ const Vehicle = (() => {
       // heat: in from work, out through the radiator with airflow
       const airflow = clamp(car.speed / 15, 0, 1);
       const qin = kW * e.heatFrac + 2.5;
-      const qout = d.radiator * Math.max(0, car.temp - 80) * (0.35 + 0.65 * airflow);
+      const qout = d.radiator * car.fx.cool * Math.max(0, car.temp - 80) * (0.35 + 0.65 * airflow);
       car.temp = Math.max(84, car.temp + (qin - qout) / tune.thermalMass * dt);
       if (car.temp > tune.damageTemp) car.engineWear += (car.temp - tune.damageTemp) * 0.004 * dt;
       if (car.temp > tune.seizeTemp) fail(car, 'cooked');
       if (car.gearboxWear >= 1) fail(car, 'gearbox');
+      car.oilLost = Math.min(1, car.oilLost + car.fx.leak * dt);   // a split sump bleeds the oil away; dry, it seizes
+      if (car.oilLost >= 1) fail(car, 'oil');
       // intake: deep water plus a bow wave above walking pace floods the engine
       _a.copy(d.intake).applyQuaternion(q).add(car.pos);
       const wave = car.speed > tune.splashSpeed ? tune.splashRise * (car.speed - tune.splashSpeed) : 0;
@@ -453,6 +481,32 @@ const Vehicle = (() => {
     if (car.waterDepth > 0.3) car.dust = Math.max(0, car.dust - 0.15 * dt);
     // winch reels in while held
     if (car.winch && car.winch.reeling && car.running) car.winch.len = Math.max(3, car.winch.len - tune.winchSpeed * dt);
+  }
+
+  /**
+   * This step's hits turned into damage (damage.js): the body from Jolt's strongest new contact (where on the wagon and
+   * which way it was pushed), each wheel from slamming its bump stop and from striking a rock face. Messages go to
+   * car.dmgMsgs for the game to show; a torn tyre goes flat; a new dent bumps car.dentGen so the rig re-dents the body.
+   */
+  function damageStep(car) {
+    const D = car.dmg, d = car.d, rnd = typeof rng === 'function' ? rng : () => 0.5;
+    // the ground gives a little where it is soft: a belly landing on a dune is not one on hardpan (data.js cushion)
+    const sp = car.impact * (car.impactKind === 'ground' ? ((CATALOGUE.surfaces[World.sample(car.impactW.x, car.impactW.z).surf] || {}).cushion || 1) : 1);
+    if (sp > tune.dmgMinSpeed && car.impactN.lengthSq() > 0.5) {
+      const p = [car.impactP.x, car.impactP.y, car.impactP.z], n = [car.impactN.x, car.impactN.y, car.impactN.z];
+      car.dmgMsgs.push(...Damage.hit(D, { speed: sp, p, n, zF: d.wheels[0].mount.z, zR: d.wheels[2].mount.z }, tune, rnd));
+      const b = bodyAt(d, _ip);                          // dents are kept from the body model's origin
+      if (Damage.dent(D, [p[0] - b.x, p[1] - b.y, p[2] - b.z], n, sp, tune)) car.dentGen++;
+    }
+    for (let i = 0; i < 4; i++) {
+      const w = car.wheels[i];
+      if (w.bottom > 0) { car.dmgMsgs.push(...Damage.wheelHit(D, i, 'bottom', w.bottom, tune, rnd).msgs); w.bottom = 0; }
+      if (w.strike > 0) {
+        const r = Damage.wheelHit(D, i, 'rock', w.strike, tune, rnd); w.strike = 0;
+        if (r.puncture) { r.msgs.shift(); if (car.flat < 0) { car.flat = i; car.events.push('puncture'); } }
+        car.dmgMsgs.push(...r.msgs);
+      }
+    }
   }
 
   function fail(car, why) {
@@ -539,12 +593,15 @@ const Vehicle = (() => {
   function dustMaterial(m, u, lo, hi) {
     m.onBeforeCompile = sh => {
       sh.uniforms.uDust = u;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vDustY;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDustY = position.y;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vDustY;\nuniform float uDust;')
+      // aDent (applyDents): how crumpled this vertex is; the paint there is scraped back to grey primer and bare steel
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vDustY;\nattribute float aDent;\nvarying float vDent;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDustY = position.y; vDent = aDent;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vDustY;\nvarying float vDent;\nuniform float uDust;')
         .replace('#include <map_fragment>', `#include <map_fragment>
         { float k = uDust * (1.0 - smoothstep(${lo.toFixed(3)}, ${hi.toFixed(3)}, vDustY));
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.50, 0.21, 0.11), clamp(k, 0.0, 0.85)); }`);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.50, 0.21, 0.11), clamp(k, 0.0, 0.85));
+          float sc = clamp(vDent, 0.0, 1.0);
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.46, 0.46, 0.44), vec3(0.62, 0.61, 0.58), step(0.75, sc)), sc * 0.7); }`);
     };
     m.customProgramCacheKey = () => 'dust' + lo + hi;
   }
@@ -572,10 +629,11 @@ const Vehicle = (() => {
     } else { const b = fallbackBody(); rig.bodyModel = b; bodyG.add(b); b.traverse(o => { if (o.isMesh) rig.bodyMats.push(o.material = o.material.clone()); }); }
     // lights: lenses always, beams on H
     const lens = new THREE.MeshStandardMaterial({ color: '#fff6dc', emissive: '#ffe9b0', emissiveIntensity: 0.2 });
+    rig.lensSide = { '-1': lens.clone(), '1': lens.clone() };   // each side its own, so one can be smashed (damage.js)
     const tail = new THREE.MeshStandardMaterial({ color: '#5a0d0a', emissive: '#ff2010', emissiveIntensity: 0.1 });
     rig.lens = lens; rig.tail = tail;
     for (const sx of [-1, 1]) {
-      const l = mesh(new THREE.CircleGeometry(0.09, 14), lens, sx * 0.64, 0, 0); bodyG.add(l); l.userData.front = true;
+      const l = mesh(new THREE.CircleGeometry(0.1, 18), rig.lensSide[sx], sx * 0.58, 0, 0); bodyG.add(l); l.userData.front = true; l.userData.sx = sx;
       const t = mesh(box(0.12, 0.2, 0.03), tail, sx * 0.79, 0, 0); bodyG.add(t); t.userData.rear = true;
     }
     rig.beams = [];
@@ -620,17 +678,92 @@ const Vehicle = (() => {
     return rig;
   }
 
+  /**
+   * Where the body model's origin sits in the wagon's frame (from the CG), for this build. Dents are kept relative to
+   * it, so a lift or new tyres move them with the panels.
+   */
+  function bodyAt(d, out) {
+    const M = d.v.model;
+    return out.set(0, (d.r - d.cgH) + d.liftH - M.wheelY * M.scale, -d.cgZ + M.axleMidX * M.scale);
+  }
+
+  /**
+   * Press the damage's dents into the body mesh. The first time, each body mesh gets its own copy of the geometry (the
+   * GLB's is shared) and keeps its original positions and normals; every call starts again from those and applies all
+   * the dents, so a rebuild, a load or a panel repair all give the right shape. A dent moves the panel along the push,
+   * most at its centre, with a ripple so it reads as crumpled steel; aDent marks it for the scraped-paint shading. The
+   * normals change only by what the dents changed, so the model's own smoothing (and its seams) stays as it was.
+   */
+  function applyDents(rig) {
+    const car = rig.car, D = car.dmg; rig.dentGen = car.dentGen;
+    if (!D || !rig.bodyModel || rig.bodyModel.name === 'body-placeholder') return;
+    if (!rig.dentMeshes) {
+      if (!D.dents.length) return;
+      rig.dentMeshes = [];
+      rig.bodyModel.traverse(o => {
+        if (!o.isMesh) return;
+        const g = o.geometry = o.geometry.clone();
+        for (const k of Object.keys(g.attributes)) {   // the GLB interleaves position, normal and uv: give each its own array
+          const a = g.attributes[k]; if (!a.isInterleavedBufferAttribute) continue;
+          const n = a.itemSize, arr = new Float32Array(a.count * n), get = ['getX', 'getY', 'getZ', 'getW'];
+          for (let i = 0; i < a.count; i++) for (let c = 0; c < n; c++) arr[i * n + c] = a[get[c]](i);
+          g.setAttribute(k, new THREE.BufferAttribute(arr, n, a.normalized));
+        }
+        if (!g.attributes.normal) g.computeVertexNormals();
+        const N0 = g.attributes.normal.array.slice(), P0 = g.attributes.position.array.slice();
+        g.computeVertexNormals(); const C0 = g.attributes.normal.array.slice(); g.attributes.normal.array.set(N0);
+        g.setAttribute('aDent', new THREE.BufferAttribute(new Float32Array(P0.length / 3), 1));
+        rig.dentMeshes.push({ o, g, P0, N0, C0 });
+      });
+    }
+    // mesh space -> the body frame (wagon axes, origin at the body model's origin) and back
+    rig.root.updateMatrixWorld(true);
+    const toBody = new THREE.Matrix4().copy(rig.bodyG.matrixWorld).multiply(new THREE.Matrix4().makeTranslation(rig.bodyModel.position)).invert();
+    const v = new THREE.Vector3(), nb = new THREE.Vector3(), nm = new THREE.Matrix3(), dents = D.dents, nd = dents.length, dmax = Math.max(1e-6, tune.dentMax);
+    for (const m of rig.dentMeshes) {
+      const rel = new THREE.Matrix4().multiplyMatrices(toBody, m.o.matrixWorld), inv = rel.clone().invert(); nm.getNormalMatrix(rel);
+      const pos = m.g.attributes.position.array, dn = m.g.attributes.aDent.array, P0 = m.P0;
+      for (let k = 0, j = 0; j < P0.length; k++, j += 3) {
+        v.set(P0[j], P0[j + 1], P0[j + 2]).applyMatrix4(rel);
+        let dx = 0, dy = 0, dz = 0, sc = 0, nbSet = false;
+        for (let i = 0; i < nd; i++) {
+          const t = dents[i], p = t.p, ex = v.x - p[0], ey = v.y - p[1], ez = v.z - p[2], d2 = ex * ex + ey * ey + ez * ez, r2 = t.r * t.r;
+          if (d2 >= r2) continue;
+          if (!nbSet) { nb.set(m.N0[j], m.N0[j + 1], m.N0[j + 2]).applyMatrix3(nm).normalize(); nbSet = true; }
+          const u = 1 - d2 / r2, f = u * u * (0.72 + 0.28 * Math.sin(v.x * 23.1 + v.y * 17.7) * Math.sin(v.z * 19.3 - v.y * 11.9));
+          // pushed in along the hit, and buckled in and out along the panel's own normal: crumpled steel, not a dimple
+          const wr = t.depth * u * 0.35 * Math.sin(v.x * 41 + v.z * 37) * Math.sin(v.y * 43 - v.x * 29);
+          dx += t.n[0] * t.depth * f + nb.x * wr; dy += t.n[1] * t.depth * f + nb.y * wr; dz += t.n[2] * t.depth * f + nb.z * wr;
+          sc += u * u * (0.4 + 1.2 * t.depth / dmax);
+        }
+        dn[k] = Math.min(1, sc);
+        if (sc === 0) { pos[j] = P0[j]; pos[j + 1] = P0[j + 1]; pos[j + 2] = P0[j + 2]; continue; }
+        v.x += dx; v.y += dy; v.z += dz; v.applyMatrix4(inv);
+        pos[j] = v.x; pos[j + 1] = v.y; pos[j + 2] = v.z;
+      }
+      const g = m.g, N = g.attributes.normal.array;
+      g.computeVertexNormals();
+      for (let j = 0; j < N.length; j += 3) {     // the model's normal, turned by what the dents changed
+        const x = m.N0[j] + N[j] - m.C0[j], y = m.N0[j + 1] + N[j + 1] - m.C0[j + 1], z = m.N0[j + 2] + N[j + 2] - m.C0[j + 2], l = Math.hypot(x, y, z) || 1;
+        N[j] = x / l; N[j + 1] = y / l; N[j + 2] = z / l;
+      }
+      g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true; g.attributes.aDent.needsUpdate = true;
+      g.computeBoundingSphere(); g.computeBoundingBox();
+    }
+  }
+
   /** Re-place the parts of the rig that depend on the build (lift, tyres, snorkel, engine). */
   function applyBuild(rig) {
     const car = rig.car, d = car.d, v = d.v, M = v.model;
-    const bodyY = (d.r - d.cgH) + d.liftH - M.wheelY * M.scale;
-    if (rig.bodyModel && rig.bodyModel.name !== 'body-placeholder') rig.bodyModel.position.set(0, bodyY, -d.cgZ + M.axleMidX * M.scale);
+    const bodyY = bodyAt(d, _a).y;
+    if (rig.bodyModel && rig.bodyModel.name !== 'body-placeholder') rig.bodyModel.position.copy(_a);
     else if (rig.bodyModel) rig.bodyModel.position.set(0, d.liftH + d.r - d.cgH - 0.394 + 0.05, -d.cgZ);
     const modelTo = (mx, my, mz, out) => out.set(mz * M.scale, bodyY + my * M.scale, -d.cgZ + M.axleMidX * M.scale - mx * M.scale);
     // headlight lenses face forward from the grille; tail lamps sit on the rear corners
-    rig.bodyG.children.filter(o => o.userData.front).forEach((o, i) => { modelTo(-0.477, -0.072, 0, o.position); o.position.x = (i ? 1 : -1) * 0.66; o.position.z += 0.01; });
+    // (measured on the model: the round headlights' faces sit at model x -0.435, y -0.0575, z +-0.1155, behind the bullbar)
+    rig.bodyG.children.filter(o => o.userData.front).forEach(o => { modelTo(-0.437, -0.0575, 0, o.position); o.position.x = o.userData.sx * 0.578; });
     rig.bodyG.children.filter(o => o.userData.rear).forEach((o, i) => { modelTo(0.468, -0.065, 0, o.position); o.position.x = (i ? 1 : -1) * 0.79; });
-    rig.beams.forEach(b => { modelTo(-0.47, -0.07, 0, b.s.position); b.s.position.x = b.sx * 0.66; b.tgt.position.copy(b.s.position).add(_a.set(b.sx * 0.5, -1.2, 18)); });
+    rig.beams.forEach(b => { modelTo(-0.47, -0.0575, 0, b.s.position); b.s.position.x = b.sx * 0.578; b.tgt.position.copy(b.s.position).add(_a.set(b.sx * 0.5, -1.2, 18)); });
     rig.snorkel.visible = car.build.snorkel;
     modelTo(-0.25, -0.1, -0.17, rig.snorkel.position); rig.snorkel.position.x = -0.92;
     for (const id in rig.engines) rig.engines[id].position.set(0, 0.62 + d.liftH + (d.r - 0.394) - d.cgH, v.engineBayZ - d.cgZ);
@@ -665,9 +798,17 @@ const Vehicle = (() => {
       g.rotation.z = Math.atan2(a.y - b.y, a.x - b.x);
     }
     rig.dust.value = car.dust;
-    rig.lens.emissiveIntensity = car.lights ? 3 : 0.2;
+    // headlights: a cracked lens dims its beam, a smashed one is dark (damage.js beams: [left, right], left is +x)
+    // the glow disc shows over the model's own headlight only while it is lit, or as dark broken glass once smashed
+    const bm = car.fx.beams;
+    for (const o of rig.bodyG.children) if (o.userData.front) {
+      const k = bm[o.userData.sx > 0 ? 0 : 1], m = rig.lensSide[o.userData.sx];
+      o.visible = (car.lights && k > 0) || k === 0;
+      m.emissiveIntensity = 3 * k; m.color.set(k > 0 ? '#fff6dc' : '#1c1d1e');
+    }
+    if (rig.dentGen !== car.dentGen) applyDents(rig);
     rig.tail.emissiveIntensity = car.brake > 0.1 && car.speed > 0.2 ? 2.5 : car.lights ? 0.8 : 0.1;
-    rig.beams.forEach(b => { b.s.intensity = car.lights ? 60 : 0; });
+    rig.beams.forEach(b => { b.s.intensity = car.lights ? 60 * bm[b.sx > 0 ? 0 : 1] : 0; });
     // winch line
     if (car.winch) {
       rig.line.visible = true;
