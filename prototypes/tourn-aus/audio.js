@@ -72,6 +72,9 @@ const Sound = (() => {
     const wf = ac.createBiquadFilter(); wf.type = 'lowpass'; wf.frequency.value = 900;
     wm.connect(wf).connect(wmg).connect(out); wm.start(); eng.winch = { o: wm, g: wmg };
     eng.fire = noiseLoop('bandpass', 2200, 1.2);
+    // the coast and the rod: ForgeGUI surf and drag loops; the reel's click is filtered noise
+    eng.surf = loop('surf_loop'); eng.drag = loop('reel_drag');
+    eng.reel = noiseLoop('bandpass', 3400, 9);
     eng.lastBoost = 0; eng.lastGear = 1;
   }
 
@@ -115,6 +118,11 @@ const Sound = (() => {
     const ws = extra.wind || 0;
     set(eng.wind.g.gain, Math.min(0.25, 0.02 + ws * ws / 2500), 0.2); set(eng.wind.f.frequency, 400 + ws * 25, 0.2);
     set(eng.fire.g.gain, extra.fire ? 0.06 + 0.04 * Math.sin(ac.currentTime * 13) * Math.sin(ac.currentTime * 7.3) : 0, 0.05);
+    // surf by distance to the water's edge; the reel's drag screams while a fish takes line
+    set(eng.surf.g.gain, 0.32 * (extra.surf || 0), 0.4);
+    set(eng.drag.g.gain, extra.drag ? 0.18 + 0.25 * Math.min(1, extra.drag) : 0, 0.04);
+    if (eng.drag.src) set(eng.drag.src.playbackRate, 0.8 + 0.5 * Math.min(1, extra.drag || 0), 0.05);
+    set(eng.reel.g.gain, extra.reel ? 0.05 * (0.6 + 0.4 * Math.sin(ac.currentTime * 70)) : 0, 0.02);
   }
 
   function oneShot(name, vol) {
@@ -133,7 +141,10 @@ const Sound = (() => {
   function weld() { for (let i = 0; i < 6; i++) setTimeout(() => burst(3000 + i * 700, 2, 0.06, 0.12), i * 45); }
   function clang() { burst(900, 12, 0.5, 0.3); burst(2300, 15, 0.35, 0.15); }
   function splash() { burst(900, 0.6, 0.6, 0.4); }
+  function cast() { if (buf.cast_splash) oneShot('cast_splash', 0.7); else { burst(1800, 0.8, 0.3, 0.2); setTimeout(() => burst(700, 0.6, 0.4, 0.3), 700); } }
+  function tap() { burst(2600, 10, 0.05, 0.14); }
+  function plop() { burst(600, 0.8, 0.35, 0.3); }
   function fail() { burst(120, 1, 0.9, 0.5); }
 
-  return { init, update, click, weld, clang, splash, fail, thunk, get ready() { return ready; } };
+  return { init, update, click, weld, clang, splash, fail, thunk, cast, tap, plop, get ready() { return ready; } };
 })();

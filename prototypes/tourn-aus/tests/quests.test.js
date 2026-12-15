@@ -71,6 +71,17 @@ function fixture() {
   Q.reset(); eq('reset clears', Q.isActive('b'), false);
   Q.load(snap); eq('load restores', Q.isActive('b'), true); eq('load restores tracked', Q.tracked, 'b');
 }
+{ // catch steps: species, place and a minimum size must all match
+  const w = fixture();
+  Q.init({ f: { name: 'F', steps: [{ text: 'big one', ev: 'catch', what: 'mulloway', where: 'surf', atLeast: { len: 90 } }], reward: { rep: 2 } } },
+    { place: () => null, pos: () => w.me, hour: () => w.hour, tests: {}, pay: () => '', hook: () => {}, say: () => {}, log: () => {} });
+  Q.start('f');
+  Q.note({ ev: 'catch', what: 'mulloway', where: 'surf', len: 85 }); eq('catch under the size does not count', Q.isActive('f'), true);
+  Q.note({ ev: 'catch', what: 'tailor', where: 'surf', len: 95 }); eq('catch of another species does not count', Q.isActive('f'), true);
+  Q.note({ ev: 'catch', what: 'mulloway', where: 'wreck', len: 95 }); eq('catch in another place does not count', Q.isActive('f'), true);
+  Q.note({ ev: 'catch', what: 'mulloway', where: 'surf' }); eq('catch with no length does not count', Q.isActive('f'), true);
+  Q.note({ ev: 'catch', what: 'mulloway', where: 'surf', len: 92 }); eq('catch that matches finishes the job', Q.isDone('f'), true);
+}
 { // titles
   fixture(); eq('title at 0', Q.title(0), 'Blow-in'); eq('title at 45', Q.title(45), 'Local'); eq('next after 50', Q.nextTitle(50).name, 'Pindan legend');
 }

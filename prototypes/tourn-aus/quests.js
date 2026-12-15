@@ -1,6 +1,6 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // Question: Does building your rig in the shed, then feeling it get through sand and a creek where the stock setup failed, make you want to keep building and touring?
-// Date: 2026-12-14
+// Date: 2026-12-14 (catch steps: 2026-12-15)
 //
 // The quest engine: jobs, their steps, rewards and reputation. Data-driven: the jobs are
 // CATALOGUE.quests (data.js); this file only knows the kinds of step. The game hands it what
@@ -13,6 +13,8 @@
 //   { reach: 'sign', r: 40 }             the player (in the car or on foot) is within r m of a place
 //   { test: 'psiAtMost', value: 18 }     a named test the game supplies returns true
 //   count: 3                             (with ev) the event must happen this many times
+//   { ev: 'catch', what: 'mulloway', where: 'surf', atLeast: { len: 90 } }
+//                                        keys must match; atLeast: each number on the event must be at least this
 // A quest may carry limitHours: past that many in-game hours since it was taken, it fails and
 // can be taken again from its giver.
 'use strict';
@@ -96,7 +98,8 @@ window.Quests = (() => {
     for (const id of Object.keys(st.active)) {
       const s = stepOf(id); if (!s || !s.ev || s.ev !== ev.ev) continue;
       let ok = true;
-      for (const k of ['npc', 'item', 'id', 'what']) if (s[k] !== undefined && s[k] !== ev[k]) ok = false;
+      for (const k of ['npc', 'item', 'id', 'what', 'where']) if (s[k] !== undefined && s[k] !== ev[k]) ok = false;
+      if (s.atLeast) for (const k of Object.keys(s.atLeast)) if (!(ev[k] >= s.atLeast[k])) ok = false;
       if (s.before !== undefined && !(ev.hour < s.before)) ok = false;
       if (!ok) continue;
       const a = st.active[id]; a.count++;

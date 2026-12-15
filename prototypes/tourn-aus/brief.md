@@ -1109,11 +1109,12 @@ Hardcore. Soft sand about 2–3 minutes in, then a creek. Bogging, stalling in d
 - Plan at the roadhouse: spend limited cash on fuel, tyres, lift, the swap.
 - Drive the route: terrain tests the build (sand, creek, heat, fuel).
 - Recover (reverse, winch) or pay the tow and lose the day.
+- Fish the surf gutter, the rocks, the wreck or the creek: sell the catch to Shaz or cook it at camp.
 - Reach camp, set it up, see your results (days, fuel, cash left).
 - Leads: racing leads handling and camera; the open world leads what there is to find; your limited cash leads money. *(guessed)*
 
 ## Goal & fail state
-- Goal: reach the hidden beach camp and set it up; results show days taken, fuel used, cash left. Then keep touring: jobs for cash and reputation.
+- Goal: reach the hidden beach camp and set it up; results show days taken, fuel used, cash left. Then keep touring: jobs for cash and reputation, and fishing for the esky, the counter and the catch log.
 - Fail: empty tank, cooked or flooded engine → paid tow and a lost day; can't pay the tow → stranded, run over.
 
 ## Features
@@ -1133,6 +1134,7 @@ Hardcore. Soft sand about 2–3 minutes in, then a creek. Bogging, stalling in d
 - [x] Recovery work: winch a bogged campervan and tourist utes out of the sand
 - [x] Reputation with titles (Blow-in to Pindan legend) and a locals' discount at the workshop (thin stand-in for progression)
 - [x] Keep touring after camp: the next morning the trip and its jobs go on, saved in this browser (thin stand-in)
+- [x] Beach and creek fishing: four habitats (surf gutter, lookout rocks, wreck gutter, ford creek), 14 fictionalised species with habitat, bait, time-of-day and tide preferences, cast with power, bites that nibble before they take, a fight with drag, line tension, runs, jumps, snags and soft mouths, size and bag limits, an esky that spoils, Shaz's counter for bait, a heavier rod and selling fish, dinner from the esky at camp, a catch log, Robbo the surf fisher and five fishing jobs (all figures simulated)
 
 ## Your systems
 - vehicle physics and suspension · in the slice
@@ -1154,7 +1156,8 @@ Hardcore. Soft sand about 2–3 minutes in, then a creek. Bogging, stalling in d
 - persistent multiplayer · later
 - property and construction · later
 - businesses · later
-- boats, marine and fishing · later
+- beach and creek fishing · in the slice
+- boats and marine (offshore, reefs, spearfishing) · later
 - dirt bikes and motorsport (Beer Hill) · later
 - full parts and accessories catalogue · later
 - player progression · thin stand-in (reputation, titles, a discount)
@@ -1176,7 +1179,7 @@ Hardcore. Soft sand about 2–3 minutes in, then a creek. Bogging, stalling in d
 - A real shared world: servers, accounts, chat, friends, convoys: needs a server: not built yet
 - Trading and a market between people: needs a server: not built yet
 - PostgreSQL, PostGIS and Redis persistence: needs a server: not built yet
-- Boats, marine and fishing: add it as a feature
+- Boats, marine, offshore and reef fishing, spearfishing: add it as a feature
 - Property and construction: add it as a feature
 - Businesses: add it as a feature
 - Dirt bikes, motorsport and Beer Hill: add it as a feature

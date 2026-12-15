@@ -105,3 +105,27 @@
   source: {vendor: ForgeGUI, product: "ForgeGUI generation 4cf0caec-f03e-468b-8971-4b12e0400a66", url: https://forgegui.com}
   date: 2026-12-14
   ships: false
+- path: assets/models/npc_robbo.glb
+  origin: ai
+  tool: "ForgeGUI generation_model_3d, job 83bc77dd-a4ef-4712-b734-2910cd8e29ce: 3D model (Meshy via ForgeGUI): fictional old beach fisherman holding a surf rod; simplified to about 5.4k triangles, 512 WebP"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation 83bc77dd-a4ef-4712-b734-2910cd8e29ce", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/audio/reel_drag.mp3
+  origin: ai
+  tool: "ForgeGUI generation_sound_effect, job 5d7b1fb4-fcc2-4e53-b914-6c502eef60c6 (ElevenLabs via ForgeGUI): fishing reel drag screaming, 3 s loop"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation 5d7b1fb4-fcc2-4e53-b914-6c502eef60c6", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/audio/cast_splash.mp3
+  origin: ai
+  tool: "ForgeGUI generation_sound_effect, job 7abf71dd-b114-479e-a9c1-6a3bc437e6f1 (ElevenLabs via ForgeGUI): rod whoosh, line off the reel, sinker splash, 2 s"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation 7abf71dd-b114-479e-a9c1-6a3bc437e6f1", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/audio/surf_loop.mp3
+  origin: ai
+  tool: "ForgeGUI generation_sound_effect, job 227e2e90-8b05-44db-b9c0-7ef2a6716ba3 (ElevenLabs via ForgeGUI): gentle surf on a sandy beach, 8 s loop (ForgeGUI noted the loop seam was not fully verified)"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation 227e2e90-8b05-44db-b9c0-7ef2a6716ba3", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false

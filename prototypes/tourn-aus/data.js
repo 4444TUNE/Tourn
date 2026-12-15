@@ -154,7 +154,7 @@ window.CATALOGUE = {
   // the code-drawn stand-in until the ForgeGUI figure named in 'model' has loaded.
   npcs: {
     shaz: {
-      name: 'Shaz', role: 'runs Pindan Roadhouse and its pumps', x: 935.5, z: 321.5, yaw: -2.1, model: 'npc_shaz',
+      name: 'Shaz', role: 'runs Pindan Roadhouse, its pumps and the counter', x: 935.5, z: 321.5, yaw: -2.1, model: 'npc_shaz', counter: true,
       look: { top: '#b49a6a', legs: '#33415a', skin: '#c99272', hat: null, apron: '#b8711c' },
       idle: [
         "Fuel's two-ten a litre. Don't look at me like that, it came eleven hundred k on a truck.",
@@ -186,6 +186,20 @@ window.CATALOGUE = {
       ],
     },
     dazza: { name: 'Dazza', role: 'convoy lead (a bot), on the radio', radio: true },
+    robbo: {
+      name: 'Robbo', role: 'fishes the surf below the hidden beach camp', beach: 13, z: -318, yaw: -1.4, model: 'npc_robbo',
+      look: { top: '#9cc3d8', legs: '#3f5f6f', skin: '#a8714e', hat: '#d8cfb4' },
+      idle: [
+        "Tailor come through at first and last light. In between you're feeding the toadies.",
+        "Read the beach: the darker water's the gutter. That's where the fish sit. Cast past the white water.",
+        "Lure? Keep it moving. A lure sitting still is just a bit of rubber.",
+        "Drag's your friend. Too tight and the big one busts you off; too loose and it empties your spool.",
+      ],
+      idleDone: [
+        "Still got the photo of your mulloway on me phone. Shows everyone at the roadhouse. Twice.",
+        "Moon's right tonight. Might see you on the sand.",
+      ],
+    },
   },
 
   // Things to pick up for a job: shown only while a job's current step wants them.
@@ -308,6 +322,144 @@ window.CATALOGUE = {
       ],
       reward: { cash: 'reward_recovery', rep: 6 }, failText: 'Too slow: another rig got to him first.',
     },
+    wetLine: {
+      name: 'Wet a line', giver: 'robbo',
+      brief: 'Robbo has fished this beach for forty years and reckons anyone can catch a feed if they read the water.',
+      offer: [
+        "You fish? No? Mate. You're camped on the best gutter on the coast.",
+        "Here, take half my pilchards. Walk down to the wet sand, face the water and press Enter. Hold to cast, let go to send it. When the rod tip loads up, strike.",
+      ],
+      onStart: 'giftBait',
+      steps: [
+        { text: 'Catch any fish: walk to the water\'s edge, press Enter to fish, hold Space to cast, strike (Space) when it takes.', ev: 'catch', at: 'npc:robbo' },
+        { text: 'Show Robbo your catch.', ev: 'talk', npc: 'robbo', at: 'npc:robbo',
+          line: "There you go! Didn't even fall in. Keep the legal ones for the esky, put the little fellas back, and Shaz'll buy what you don't eat." },
+      ],
+      reward: { cash: 'reward_wetline', rep: 6 },
+    },
+    tailorTime: {
+      name: 'Change of light', giver: 'robbo', requires: ['wetLine'],
+      brief: 'Tailor run the beach at dawn and dusk. Robbo wants two for the smoker.',
+      offer: [
+        "Tailor. Blue-green, teeth like a pocketknife, they hunt the gutter when the light changes.",
+        "Bring me two for the smoker. Pilchard or a lure, cast long, dawn or dusk. Mind your drag, they shake their heads.",
+      ],
+      steps: [
+        { text: 'Land two tailor: surf or rocks, pilchard or lure, a long cast, best at dawn or dusk.', ev: 'catch', what: 'tailor', count: 2, at: 'npc:robbo' },
+        { text: 'Bring them to Robbo.', ev: 'talk', npc: 'robbo', at: 'npc:robbo',
+          line: "Beauties. These'll go in the smoker tonight. Here, for your fuel. You're getting the hang of this." },
+      ],
+      reward: { cash: 'reward_tailor', rep: 8 },
+    },
+    ghost: {
+      name: 'Ghost of the gutter', giver: 'robbo', requires: ['tailorTime'],
+      brief: 'Mulloway: big, silver, and they come in close after dark. Robbo has chased a metre fish here for years.',
+      offer: [
+        "There's mulloway in this gutter. Proper ones. They come in at dusk and through the night, deep at the back of the gutter.",
+        "Fresh squid, longest cast you've got, and drag set so it can run. Get me one over ninety centimetres and I'll give you my lucky rig.",
+      ],
+      steps: [
+        { text: 'Land a mulloway over 90 cm: a long cast into the deep gutter or by the wreck, squid or pilchard, dusk into night.', ev: 'catch', what: 'mulloway', atLeast: { len: 90 }, at: 'npc:robbo' },
+        { text: 'Tell Robbo.', ev: 'talk', npc: 'robbo', at: 'npc:robbo',
+          line: "Over the metre mark? Get out. Forty years! Here, the lucky rig's yours. Don't you dare lose it in the wreck." },
+      ],
+      reward: { cash: 'reward_mulloway', rep: 15, flag: 'luckyRig' },
+    },
+    barraCreek: {
+      name: 'Barra in the creek', giver: 'kev', requires: ['wetLine'],
+      brief: 'Kev swears there is a barramundi under the snag by the ford. He has lost three lures to it.',
+      offer: [
+        "Between you and me, there's a barra under the snag just down from the ford. Took three of my lures.",
+        "Soft plastic, dawn or dusk, and keep it out of the timber: when it runs, lock up and turn its head. Land one and I'll throw in labour.",
+      ],
+      steps: [
+        { text: 'Land a barramundi in the creek by the ford: a lure kept moving, dawn or dusk, high drag near the snags.', ev: 'catch', what: 'barramundi', where: 'creek', at: 'ford' },
+        { text: 'Tell Kev about it.', ev: 'talk', npc: 'kev', at: 'npc:kev',
+          line: "A barra! Out of my creek! I'm both proud and annoyed. Here's your cash, and don't tell anyone which snag." },
+      ],
+      reward: { cash: 'reward_barra', rep: 12 },
+    },
+    fryer: {
+      name: 'Fish for the fryer', giver: 'shaz', requires: ['wetLine'], repeatable: true, limitHours: 30,
+      brief: 'Fish and chips on the menu if somebody brings in fresh fish. Shaz pays above the counter price.',
+      offer: [
+        "Truckies keep asking for fish and chips. Bring me three kilos of fresh fish in your esky and I'll pay over the counter price.",
+      ],
+      steps: [
+        { text: 'Get 3 kg of legal fish in the esky.', test: 'eskyKgAtLeast', value: 3, at: 'npc:robbo' },
+        { text: 'Bring the fish to Shaz at the roadhouse.', ev: 'talk', npc: 'shaz', at: 'npc:shaz', hook: 'handFish', require: { test: 'eskyKgAtLeast', value: 3, fail: "That's not three kilos, love. Back to the beach." },
+          line: "Lovely and fresh. The fryer's hot. Here you go, and some." },
+      ],
+      reward: { cash: 'reward_fryer', rep: 5 }, failText: 'The truckies had the steak instead.',
+    },
+  },
+
+  // ---- Fishing (fishing.js). Every size, weight, legal length, bag limit and price is SIMULATED ----
+  // habitats: surf (the beach gutters), rocks (under the lookout), creek (the ford creek), wreck (the
+  // gutter by the wreck boiler). Weights 0-1 for each habitat and bait; when: multipliers by time of
+  // day; range: m of line out where it feeds; len: cm; legal: cm; wa: kg = wa * (len/100)^3;
+  // fight: pull per kg; runs/jumps: how often; dash: run speed; snag: busts you off in structure;
+  // nibble: s of taps before it takes; selfHook: chance it hooks itself if you miss the strike;
+  // thief: chance it steals the bait instead of taking; price: $ per kg at the counter.
+  // look: colours and shape for the drawn catch card and the fish in the 3D world.
+  fish: {
+    whiting: { name: 'Sand whiting', habitats: { surf: 1, creek: 0.5 }, baits: { prawn: 1, squid: 0.4, pilchard: 0.2, lure: 0.1 }, when: { dawn: 1, day: 1.2, dusk: 1, night: 0.4 },
+      range: [5, 35], len: [20, 42], legal: 25, bag: 20, wa: 9, fight: 1.3, runs: 0.4, jumps: 0, dash: 0.7, snag: 0, nibble: 2.4, selfHook: 0.1, price: 22, softMouth: 0.5,
+      note: 'Shallow gutters close in. Prawn, a light touch, patience.', look: { body: '#d9cfae', back: '#b3a275', belly: '#f4f0e3', fin: '#e3c77a', depth: 0.2, tail: 'fork', pattern: 'plain' } },
+    dart: { name: 'Swallowtail dart', habitats: { surf: 1 }, baits: { prawn: 0.8, pilchard: 0.7, lure: 0.5, squid: 0.4 }, when: { dawn: 1, day: 1.2, dusk: 1, night: 0.3 },
+      range: [5, 40], len: [25, 50], legal: 0, bag: 10, wa: 15, fight: 2, runs: 0.8, jumps: 0, dash: 1, snag: 0, nibble: 0.6, selfHook: 0.2, price: 8, softMouth: 0.2,
+      note: 'Feisty in the white water. Fun, not much on the plate.', look: { body: '#c9d3d6', back: '#8fa3ad', belly: '#f2f5f4', fin: '#2e2e2e', depth: 0.4, tail: 'swallow', pattern: 'spots' } },
+    tailor: { name: 'Tailor', habitats: { surf: 1, rocks: 1 }, baits: { pilchard: 1, lure: 0.9, squid: 0.4, prawn: 0.15 }, when: { dawn: 1.8, day: 0.35, dusk: 1.8, night: 0.8 },
+      range: [30, 100], len: [30, 75], legal: 30, bag: 8, wa: 11, fight: 1.6, runs: 1, jumps: 0.3, dash: 1.1, snag: 0, nibble: 0.2, selfHook: 0.3, price: 14, softMouth: 0.4,
+      note: 'Hunts the gutter at the change of light. Long cast, pilchard or lure.', look: { body: '#9fb6b0', back: '#4f7f86', belly: '#e9efe9', fin: '#c7b26a', depth: 0.25, tail: 'fork', pattern: 'plain' } },
+    mulloway: { name: 'Mulloway', habitats: { surf: 0.6, wreck: 1, creek: 0.15 }, baits: { squid: 1, pilchard: 0.8, lure: 0.5, prawn: 0.2 }, when: { dawn: 0.8, day: 0.2, dusk: 1.4, night: 1.8 },
+      range: [45, 130], len: [50, 140], legal: 50, bag: 2, wa: 10, fight: 1, runs: 0.7, jumps: 0, dash: 1, snag: 0.3, nibble: 1.2, selfHook: 0.15, price: 18, softMouth: 1, rarity: 0.45,
+      note: 'The ghost of the gutter. Deep water, after dark, fresh squid.', look: { body: '#bdb9ad', back: '#7f7a6a', belly: '#efece2', fin: '#8a7f70', depth: 0.26, tail: 'round', pattern: 'plain' } },
+    threadfin: { name: 'Threadfin salmon', habitats: { creek: 1, surf: 0.5 }, baits: { prawn: 1, lure: 0.9, pilchard: 0.5, squid: 0.4 }, when: { dawn: 1.3, day: 0.8, dusk: 1.3, night: 1 },
+      range: [10, 70], len: [40, 115], legal: 45, bag: 3, wa: 11, fight: 1.25, runs: 0.8, jumps: 0.2, dash: 1, snag: 0.2, nibble: 0.8, selfHook: 0.15, price: 20, softMouth: 0.7,
+      note: 'Muddy edges and the creek. Prawn on the bottom.', look: { body: '#d1cfbe', back: '#8c8a76', belly: '#f3f1e6', fin: '#e0c77a', depth: 0.25, tail: 'fork', pattern: 'threads' } },
+    barramundi: { name: 'Barramundi', habitats: { creek: 1, wreck: 0.15 }, baits: { lure: 1, prawn: 0.7, pilchard: 0.3, squid: 0.3 }, when: { dawn: 1.6, day: 0.5, dusk: 1.6, night: 1.2 },
+      range: [5, 40], len: [45, 120], legal: 55, bag: 2, wa: 13, fight: 1.35, runs: 0.9, jumps: 0.9, dash: 1.1, snag: 0.7, nibble: 0.1, selfHook: 0.2, price: 26, rarity: 0.6,
+      note: 'Sits on the snags. Lure kept moving at the change of light. Jumps: ease off.', look: { body: '#c3c6b8', back: '#5b6b58', belly: '#f1efe6', fin: '#7b7b62', depth: 0.3, tail: 'round', pattern: 'plain' } },
+    jack: { name: 'Mangrove jack', habitats: { creek: 0.7, wreck: 0.9, rocks: 0.3 }, baits: { lure: 1, squid: 0.8, pilchard: 0.6, prawn: 0.5 }, when: { dawn: 1.2, day: 0.7, dusk: 1.4, night: 1.3 },
+      range: [5, 40], len: [30, 65], legal: 35, bag: 5, wa: 19, fight: 2.6, runs: 1.3, jumps: 0, dash: 1.3, snag: 1, nibble: 0.1, selfHook: 0.3, price: 24,
+      note: 'Hits hard and runs for the timber. High drag or lose it.', look: { body: '#b9563a', back: '#7a2f1f', belly: '#d98f6b', fin: '#a04a32', depth: 0.36, tail: 'round', pattern: 'plain' } },
+    bream: { name: 'Pikey bream', habitats: { creek: 1, rocks: 0.3, wreck: 0.3 }, baits: { prawn: 1, squid: 0.5, pilchard: 0.4, lure: 0.4 }, when: { dawn: 1, day: 1, dusk: 1.1, night: 0.8 },
+      range: [3, 30], len: [20, 42], legal: 25, bag: 10, wa: 18, fight: 1.6, runs: 0.6, jumps: 0, dash: 0.8, snag: 0.5, nibble: 2, selfHook: 0.1, price: 18,
+      note: 'Picks at bait around snags and rock. Strike on the real take.', look: { body: '#a8a8a0', back: '#4f514c', belly: '#dcdcd4', fin: '#3f3f3a', depth: 0.42, tail: 'fork', pattern: 'plain' } },
+    trevally: { name: 'Golden trevally', habitats: { surf: 0.5, rocks: 0.7, wreck: 0.8 }, baits: { lure: 1, squid: 0.7, pilchard: 0.6, prawn: 0.3 }, when: { dawn: 1.2, day: 1, dusk: 1.2, night: 0.4 },
+      range: [20, 80], len: [40, 100], legal: 0, bag: 10, wa: 18, fight: 1.9, runs: 1.2, jumps: 0, dash: 1.2, snag: 0.2, nibble: 0.1, selfHook: 0.4, price: 12,
+      note: 'Gold flash and a long first run. Structure and lures.', look: { body: '#e3c35a', back: '#9d8a3e', belly: '#f3e7b0', fin: '#e8b52f', depth: 0.42, tail: 'fork', pattern: 'bars' } },
+    queenfish: { name: 'Queenfish', habitats: { rocks: 1, surf: 0.6 }, baits: { lure: 1, pilchard: 0.6, squid: 0.3 }, when: { dawn: 1.3, day: 1, dusk: 1.3, night: 0.2 },
+      range: [30, 100], len: [50, 115], legal: 0, bag: 4, wa: 8.2, fight: 1.4, runs: 1.1, jumps: 1, dash: 1.4, snag: 0, nibble: 0.1, selfHook: 0.3, price: 9, softMouth: 0.5,
+      note: 'Leaps clear of the water. Fast lures off the rocks.', look: { body: '#d6dde0', back: '#5b7f95', belly: '#f5f6f2', fin: '#d9c46a', depth: 0.3, tail: 'fork', pattern: 'spots' } },
+    flathead: { name: 'Bar-tailed flathead', habitats: { creek: 0.7, surf: 0.5 }, baits: { lure: 0.9, prawn: 0.8, pilchard: 0.6, squid: 0.5 }, when: { dawn: 0.9, day: 1.2, dusk: 0.9, night: 0.4 },
+      range: [3, 30], len: [30, 70], legal: 30, bag: 10, wa: 9, fight: 0.8, runs: 0.4, jumps: 0, dash: 0.6, snag: 0.1, nibble: 0.6, selfHook: 0.2, price: 20,
+      note: 'Lies in the sand close in. Bounce a lure along the bottom.', look: { body: '#a8916f', back: '#6d5b42', belly: '#efe6d2', fin: '#c27b3a', depth: 0.16, tail: 'round', pattern: 'bars' } },
+    mackerel: { name: 'Spanish mackerel', habitats: { rocks: 0.6 }, baits: { lure: 1, pilchard: 0.7 }, when: { dawn: 1.5, day: 0.8, dusk: 1.3, night: 0.1 },
+      range: [60, 130], len: [70, 150], legal: 90, bag: 2, wa: 8, fight: 1.55, runs: 1.4, jumps: 0.1, dash: 1.6, snag: 0, nibble: 0, selfHook: 0.5, price: 22, rarity: 0.25,
+      note: 'Rare off the rocks. The longest cast you have, a fast lure, first light.', look: { body: '#c7d0d6', back: '#3c5d78', belly: '#f2f4f2', fin: '#5a6c7a', depth: 0.18, tail: 'lunate', pattern: 'bars' } },
+    shark: { name: 'Bronze whaler', habitats: { surf: 0.5, wreck: 0.5 }, baits: { pilchard: 1, squid: 0.6 }, when: { dawn: 0.8, day: 0.4, dusk: 1.2, night: 1.8 },
+      range: [50, 130], len: [110, 240], legal: 0, wa: 8.5, fight: 0.9, runs: 1, jumps: 0, dash: 1.2, snag: 0, nibble: 0.4, selfHook: 0.5, price: 0, rarity: 0.18,
+      release: true, releaseWhy: 'A shark: photo, then back in the water.', note: 'Big, brown and not for the esky. Strong line and a light drag.',
+      look: { body: '#8f8f7a', back: '#6e6a54', belly: '#e8e6dc', fin: '#6e6a54', depth: 0.2, tail: 'shark', pattern: 'plain' } },
+    toadfish: { name: 'Toadfish', habitats: { surf: 0.5, creek: 0.8, rocks: 0.3, wreck: 0.3 }, baits: { prawn: 1, squid: 0.8, pilchard: 0.7, lure: 0.1 }, when: { dawn: 1, day: 1.1, dusk: 1, night: 1 },
+      range: [0, 999], len: [12, 24], legal: 0, wa: 31, fight: 0.5, runs: 0.2, jumps: 0, dash: 0.5, snag: 0, nibble: 1.5, selfHook: 0.3, price: 0, thief: 0.55,
+      release: true, releaseWhy: 'Toadfish are poisonous: back it goes.', note: 'Bait thief. Everyone catches one.',
+      look: { body: '#c9c08a', back: '#5a5a3a', belly: '#f2efe0', fin: '#9a9363', depth: 0.42, tail: 'round', pattern: 'spots' } },
+  },
+  // Bait and lures: what you put on the hook. pack: how many a purchase gives; price: a config key.
+  // lure: bites come while you wind it in, and it comes back unless a fish busts you off.
+  baits: {
+    pilchard: { name: 'Pilchards', short: 'Pilchard', pack: 6, price: 'price_pilchard', scent: 1.15 },
+    squid: { name: 'Squid', short: 'Squid', pack: 4, price: 'price_squid', scent: 1.05 },
+    prawn: { name: 'Prawns', short: 'Prawn', pack: 8, price: 'price_prawn', scent: 1 },
+    lure: { name: 'Soft plastic lures', short: 'Lure', pack: 1, price: 'price_lure', lure: true },
+  },
+  // Rods: lineKg is the breaking strain; castMax the longest cast in m; spool the line on the reel.
+  rods: {
+    starter: { name: 'Old surf rod', lineKg: 8, castMax: 75, spool: 170, reelMul: 1 },
+    heavy: { name: 'Long-cast surf rod', lineKg: 15, castMax: 110, spool: 280, reelMul: 1.25, price: 'price_heavyRod' },
   },
 
   // Surfaces: grip (mu), rolling resistance on hard tyres, and how each one behaves.

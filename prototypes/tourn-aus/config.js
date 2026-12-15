@@ -125,4 +125,59 @@ window.CONFIG = {
   stuckResist: { value: 4200, min: 1000, max: 40000, step: 500 },  // N of winch load before a bogged vehicle moves
   stuckFreeDist: { value: 4, min: 2, max: 40, step: 0.5 },       // m it must move to be free
   talkRange: { value: 8, min: 2, max: 20, step: 0.5 },            // m from the car to talk (on foot: a third of it)
+  // ---- Fishing (fishing.js). Simulated, game-scaled ------------------------------------------------
+  biteBase: { value: 0.025, min: 0.005, max: 0.5, step: 0.005 },      // bites per second per unit of species weight
+  biteCap: { value: 2.5, min: 0.5, max: 8, step: 0.1 },              // the most the spot's weights add up to
+  risingTideMul: { value: 1.35, min: 1, max: 3, step: 0.05 },         // bites on a rising tide
+  tidePeriod: { value: 12.42, min: 6, max: 26, step: 0.01 },          // hours between high tides
+  tidePhase: { value: 0.8, min: 0, max: 6.3, step: 0.1 },
+  tideRange: { value: 2.2, min: 0, max: 8, step: 0.1 },               // m, low to high (shown, simulated)
+  offRangeMul: { value: 0.3, min: 0, max: 1, step: 0.05 },            // a species outside its cast distance
+  lureMoveMul: { value: 1.5, min: 0, max: 4, step: 0.1 },             // lure bites while you work it
+  lureStillMul: { value: 0.15, min: 0, max: 1, step: 0.05 },          // lure bites while it sits
+  sizeSkew: { value: 1.8, min: 0.5, max: 4, step: 0.1 },              // higher: more small fish, rarer big ones
+  strikeWindow: { value: 0.9, min: 0.2, max: 3, step: 0.05 },         // s to strike once it takes
+  hookChance: { value: 0.82, min: 0.2, max: 1, step: 0.01 },          // a strike in the window hooks up
+  luckyRigBonus: { value: 0.08, min: 0, max: 0.3, step: 0.01 },       // Robbo's rig: better hook-ups
+  castCycle: { value: 1.5, min: 0.5, max: 4, step: 0.1 },             // s for the cast meter to rise and fall
+  castFlight: { value: 0.9, min: 0.2, max: 3, step: 0.1 },            // s the sinker is in the air
+  reelSpeed: { value: 2.6, min: 0.5, max: 8, step: 0.1 },             // m/s of line wound in on a beaten fish
+  retrieveSpeed: { value: 1.6, min: 0.3, max: 6, step: 0.1 },         // m/s winding in a bait or working a lure
+  reelLoad: { value: 0.15, min: 0, max: 0.6, step: 0.01 },            // winding adds this much of the line's strength
+  reelJolt: { value: 0.3, min: 0, max: 1, step: 0.01 },               // winding against a run or a jump: times the fish's pull
+  runSpeed: { value: 4.2, min: 0.5, max: 12, step: 0.1 },             // m/s a fresh fish runs, before its dash
+  runRate: { value: 0.6, min: 0, max: 3, step: 0.05 },                // runs per second, times the species' runs
+  jumpRate: { value: 0.5, min: 0, max: 3, step: 0.05 },               // jumps per second of run, times the species' jumps
+  staminaK: { value: 7, min: 1, max: 30, step: 0.5 },                 // higher: fish last longer
+  staminaBack: { value: 0.03, min: 0, max: 0.3, step: 0.01 },         // stamina a fish gets back on a light line
+  tiredAt: { value: 0.12, min: 0, max: 0.5, step: 0.01 },             // stamina below this and it's beaten
+  shoreRunDist: { value: 10, min: 0, max: 40, step: 1 },              // m: one last run at the shore if it has the energy
+  shoreRunAt: { value: 0.35, min: 0, max: 1, step: 0.05 },
+  dragMin: { value: 0.25, min: 0.05, max: 0.6, step: 0.05 },          // drag 1 as a fraction of breaking strain
+  dragMax: { value: 0.85, min: 0.5, max: 1.2, step: 0.05 },           // drag 5
+  snapTime: { value: 0.25, min: 0.05, max: 2, step: 0.05 },           // s over breaking strain before the line goes
+  slackTime: { value: 1.6, min: 0.3, max: 6, step: 0.1 },             // s of slack line before the hook falls out
+  slackKg: { value: 0.25, min: 0, max: 2, step: 0.05 },               // kg: below this the line counts as slack
+  tearFrom: { value: 0.6, min: 0.2, max: 1, step: 0.05 },            // tension (fraction of breaking strain) that starts tearing soft mouths
+  tearChance: { value: 1.6, min: 0, max: 10, step: 0.1 },             // per s, times the species' softMouth and how far past tearFrom
+  snagChance: { value: 0.12, min: 0, max: 1, step: 0.01 },            // per s on a run near structure, times the species' snag
+  landDist: { value: 2, min: 0.5, max: 8, step: 0.5 },                // m: it's in the shallows, landed
+  wadeDepth: { value: 0.3, min: 0, max: 1.2, step: 0.05 },            // m of water you can wade into on foot
+  fishReach: { value: 18, min: 4, max: 40, step: 1 },                 // m from the water's edge you can fish from
+  eskyKg: { value: 40, min: 5, max: 200, step: 5 },                   // kg the esky holds
+  staleMul: { value: 0.6, min: 0, max: 1, step: 0.05 },               // counter price for a day-old fish
+  spoilDays: { value: 2, min: 1, max: 7, step: 1 },                   // days until a kept fish is no good
+  repRelease: { value: 1, min: 0, max: 10, step: 1 },                 // reputation for releasing a legal fish over 1.5x legal
+  dinnerKg: { value: 1.5, min: 0.2, max: 10, step: 0.1 },             // kg of fish the camp eats for dinner
+  dinnerScore: { value: 60, min: 0, max: 1000, step: 10 },            // trip score per kg cooked at camp
+  price_pilchard: { value: 9, min: 0, max: 100, step: 1 },            // $ a pack
+  price_squid: { value: 11, min: 0, max: 100, step: 1 },
+  price_prawn: { value: 12, min: 0, max: 100, step: 1 },
+  price_lure: { value: 16, min: 0, max: 100, step: 1 },
+  price_heavyRod: { value: 220, min: 0, max: 3000, step: 10 },
+  reward_wetline: { value: 40, min: 0, max: 3000, step: 10 },
+  reward_tailor: { value: 120, min: 0, max: 3000, step: 10 },
+  reward_mulloway: { value: 350, min: 0, max: 3000, step: 10 },
+  reward_barra: { value: 260, min: 0, max: 3000, step: 10 },
+  reward_fryer: { value: 90, min: 0, max: 3000, step: 10 },
 };
