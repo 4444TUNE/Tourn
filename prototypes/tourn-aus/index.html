@@ -276,10 +276,10 @@ const store = {
 
 // ---- Graphics profiles --------------------------------------------------------------------
 const PROFILES = {
-  LOW: { view: 620, lod0: 180, lod1: 380, vegDist: 240, vegDensity: 0.32, shadows: false, shadowSize: 0, pr: 1, aa: false, dust: 250 },
-  MEDIUM: { view: 900, lod0: 260, lod1: 560, vegDist: 380, vegDensity: 0.55, shadows: true, shadowSize: 1024, pr: 1.5, aa: false, dust: 450 },
-  HIGH: { view: 1300, lod0: 340, lod1: 760, vegDist: 520, vegDensity: 0.8, shadows: true, shadowSize: 2048, pr: 2, aa: true, dust: 700 },
-  ULTRA: { view: 1800, lod0: 460, lod1: 1000, vegDist: 700, vegDensity: 1, shadows: true, shadowSize: 4096, pr: 3, aa: true, dust: 900 },
+  LOW: { seg0: 64, terrainLQ: true, view: 620, lod0: 180, lod1: 380, vegDist: 240, vegDensity: 0.32, shadows: false, shadowSize: 0, pr: 1, aa: false, dust: 250 },
+  MEDIUM: { seg0: 96, terrainLQ: false, view: 900, lod0: 260, lod1: 560, vegDist: 380, vegDensity: 0.55, shadows: true, shadowSize: 1024, pr: 1.5, aa: false, dust: 450 },
+  HIGH: { seg0: 128, terrainLQ: false, view: 1300, lod0: 340, lod1: 760, vegDist: 520, vegDensity: 0.8, shadows: true, shadowSize: 2048, pr: 2, aa: true, dust: 700 },
+  ULTRA: { seg0: 128, terrainLQ: false, view: 1800, lod0: 460, lod1: 1000, vegDist: 700, vegDensity: 1, shadows: true, shadowSize: 4096, pr: 3, aa: true, dust: 900 },
 };
 const PROFILE_ORDER = ['LOW', 'MEDIUM', 'HIGH', 'ULTRA'];
 const isTouch = params.get('touch') === '1' || (window.matchMedia && matchMedia('(pointer: coarse)').matches);
@@ -308,10 +308,29 @@ function fit() { // fills the window at any size and pixel ratio
 addEventListener('resize', () => fit());
 const sky = new THREE.Sky(); sky.scale.setScalar(4000); scene3.add(sky);
 const skyU = sky.material.uniforms;
-skyU.turbidity.value = 6; skyU.rayleigh.value = 1.6; skyU.mieCoefficient.value = 0.006; skyU.mieDirectionalG.value = 0.86;
+skyU.turbidity.value = 4.2; skyU.rayleigh.value = 2.1; skyU.mieCoefficient.value = 0.005; skyU.mieDirectionalG.value = 0.86;
+if (skyU.cloudCoverage) { skyU.cloudCoverage.value = 0.32; skyU.cloudDensity.value = 0.55; skyU.cloudElevation.value = 0.42; }
 const sun = new THREE.DirectionalLight('#ffe2b8', 3.2); scene3.add(sun); scene3.add(sun.target);
 const hemi = new THREE.HemisphereLight('#9cc3e6', '#7a4a30', 0.9); scene3.add(hemi);
 scene3.fog = new THREE.Fog('#d8c7ad', 300, 1200);
+// sky reflections: the same sky over an ochre ground, pre-filtered (PMREM) into scene.environment so
+// paint, glass, water and wet ground reflect the real sky; rebuilt every half game-hour, not each frame
+const env = { pm: null, scene: new THREE.Scene(), sky: new THREE.Sky(), rt: null, hour: -99 };
+env.sky.scale.setScalar(900); env.scene.add(env.sky);
+{ const g = new THREE.Mesh(new THREE.CircleGeometry(800, 24), new THREE.MeshBasicMaterial({ color: '#6b3a22' }));
+  g.rotation.x = -Math.PI / 2; g.position.y = -20; env.scene.add(g); }
+function updateEnv(hour) {
+  if (CHEAP || Math.abs(hour - env.hour) < 0.5) return;
+  env.hour = hour; if (!env.pm) env.pm = new THREE.PMREMGenerator(renderer);
+  const u = env.sky.material.uniforms;
+  for (const k of ['turbidity', 'rayleigh', 'mieCoefficient', 'mieDirectionalG']) u[k].value = skyU[k].value;
+  if (u.showSunDisc) u.showSunDisc.value = 0;   // the sun lamp already lights the scene; its disc would blow out the fill
+  u.sunPosition.value.copy(skyU.sunPosition.value);
+  const rt = env.pm.fromScene(env.scene, 0, 0.5, 2000);
+  if (env.rt) env.rt.dispose(); env.rt = rt; scene3.environment = rt.texture;
+  // water carries its own full-strength reflection; everything else gets the scene's low fill
+  sea.material.envMap = rt.texture; sea.material.needsUpdate = true; World.setWaterEnv(rt.texture);
+}
 function setShadows() {
   sun.castShadow = !CHEAP && profile.shadows;
   if (sun.castShadow) {
@@ -336,7 +355,8 @@ const seaTex = (() => {
   g.putImageData(img, 0, 0);
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(220, 220); t.colorSpace = THREE.NoColorSpace; return t;
 })();
-const sea = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000), new THREE.MeshStandardMaterial({ color: '#1f8ea0', roughness: 0.12, metalness: 0.15, transparent: true, opacity: 0.74, normalMap: seaTex, normalScale: new THREE.Vector2(0.35, 0.35) }));
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000), new THREE.MeshStandardMaterial({ color: '#1a7f92', roughness: 0.06, metalness: 0.0, transparent: true, opacity: 0.8, normalMap: seaTex, normalScale: new THREE.Vector2(0.3, 0.3), envMapIntensity: 0.9 }));
+const creekTex = seaTex.clone(); creekTex.repeat.set(1, 1); creekTex.needsUpdate = true;
 sea.rotation.x = -Math.PI / 2; sea.position.y = 0; sea.renderOrder = 3; scene3.add(sea);
 
 // ---- Assets: ForgeGUI GLBs from assets/packed.js (offline, file:// safe) --------------------------
@@ -362,7 +382,8 @@ function loadAssets() {
 }
 /** Background asset loading: once the ForgeGUI models are decoded they replace the code-drawn stand-ins in place. */
 function useModels() {
-  const vegs = [['coastal_gum', 'tree', 7.2], ['spinifex', 'spinifex', 0.75], ['boulder', 'boulder', 1.0]];
+  const vegs = [['coastal_gum', 'tree', 7.2], ['spinifex', 'spinifex', 0.75], ['boulder', 'boulder', 1.0],
+    ['wattle', 'shrub', 1.7], ['saltbush', 'saltbush', 1.0], ['redgum', 'gum', 12.5]];
   for (const [file, kind, h] of vegs) if (models[file]) { const v = vegFromModel(models[file], h); if (v) World.useModel(kind, v.geo, v.mat); }
   addStore();
   if (models.brumby_body || models.wheel_at) {
@@ -479,6 +500,7 @@ const P = World.PLACES;
 const START = { x: 929.5, z: 318, yaw: Math.PI };
 function initWorld() {
   World.init(scene3, profile);
+  World.setWaterNormals(creekTex); if (env.rt) World.setWaterEnv(env.rt.texture);
   car = Vehicle.create(Vehicle.newBuild(), START.x, START.z, START.yaw);
   rig = Vehicle.buildRig(car, {}, { cheap: CHEAP }); // code-drawn until the ForgeGUI models arrive
   scene3.add(rig.root); scene3.add(rig.line);
@@ -893,6 +915,9 @@ function setTimeOfDay(hour) {
   scene3.fog.color.setRGB(lerp(lerp(0.85, 0.93, low), 0.16, dark), lerp(lerp(0.8, 0.72, low), 0.14, dark), lerp(lerp(0.72, 0.55, low), 0.2, dark));
   scene3.fog.near = profile.view * 0.35; scene3.fog.far = profile.view * 0.98;
   renderer.toneMappingExposure = lerp(0.62, 0.5, dark);
+  scene3.environmentIntensity = CHEAP ? 0 : lerp(0.28, 0.04, dark);
+  if (!CHEAP) hemi.intensity *= 0.8;    // the sky map adds a little fill and the reflections
+  updateEnv(hour);
 }
 
 // ---- Camera ------------------------------------------------------------------------------------------------------
@@ -1470,7 +1495,9 @@ function drawWorld(titleCam) {
   drawPeople(ox, oz, px, pz);
   dust.draw(ox, oz);
   sea.position.set(camera.position.x, 0, camera.position.z);
+  if (skyU.time) skyU.time.value = state.t;
   seaTex.offset.x = (state.t * 0.004) % 1; seaTex.offset.y = (state.t * 0.003) % 1;
+  creekTex.offset.x = (state.t * 0.002) % 1; creekTex.offset.y = (-state.t * 0.035) % 1;  // the creek flows south
   // camera
   if (titleCam) {
     const a = state.t * 0.06 + 2.2, r = 11;

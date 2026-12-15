@@ -311,6 +311,46 @@ const World = (function () {
   }
   function mix(a, b, t) { t = clamp(t, 0, 1); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
 
+  // ---- Ground layers (the terrain shader's splat weights) -------------------------------------
+  // Eight photographed ground layers, blended per vertex here and sharpened by height in the shader
+  // (the Terrain3D way: a control map of weights, height blending, an auto-shader for steep rock).
+  const LAYERS = ['pindan', 'rock', 'sand', 'wetsand', 'grass', 'mud', 'gravel', 'creekbed'];
+  const LI = {}; LAYERS.forEach((n, i) => { LI[n] = i; });
+  /**
+   * Splat weights for the point sample() last ran on: out[0..7] in LAYERS order, summing to 1,
+   * and returns wetness 0..1 (wet sand, creek banks, mud).
+   */
+  function layerWeights(x, z, h, out) {
+    const s = S; out.fill(0);
+    const n1 = vnoise(x / 23, z / 23), n2 = vnoise(x / 9 + 40, z / 9 - 7), n3 = vnoise(x / 61 - 13, z / 61 + 5);
+    const dc = Math.abs(x - creekX(z));
+    let wet = 0;
+    if (s.water > h + 0.06) {
+      if (s.water === 0) { out[LI.sand] = 0.6; out[LI.wetsand] = 0.4; }
+      else { out[LI.creekbed] = 0.75; out[LI.mud] = 0.25; }
+      return 1;
+    }
+    switch (s.surf) {
+      case 'sand': out[LI.sand] = 1; if (s.s < 60 && s.dune < 0.25) out[LI.pindan] = smooth(30, 60, s.s) * 0.6; break;
+      case 'wetsand': out[LI.wetsand] = 1; out[LI.sand] = smooth(3, 9, s.s) * 0.7; wet = 0.6 * (1 - smooth(0, 9, s.s)); break;
+      case 'mud': out[LI.mud] = 0.65 + 0.3 * n2; out[LI.creekbed] = 0.35 - 0.3 * n2; wet = 0.45 + 0.25 * n1; break;
+      case 'gravel': case 'bitumen': out[LI.gravel] = 1; out[LI.pindan] = 0.25 + 0.2 * n2; break;
+      case 'rock': out[LI.rock] = 0.75 + 0.2 * n1; out[LI.pindan] = 0.25; out[LI.gravel] = 0.15 * (n2 + 1); break;
+      case 'grass': out[LI.grass] = 0.6 + 0.35 * n1; out[LI.pindan] = 0.45 - 0.3 * n1; out[LI.gravel] = Math.max(0, n2 - 0.55); break;
+      default: // red dirt: ironstone gravel patches, grass where the noise says so
+        out[LI.pindan] = 1;
+        out[LI.gravel] = Math.max(0, n2 - 0.3) * 1.6;
+        out[LI.grass] = Math.max(0, n1 + 0.15 * n3) * 1.3;
+    }
+    // creek banks: pebbles and damp ground in a band beside the water
+    if (dc < 34) { const b = 1 - smooth(16, 34, dc); out[LI.creekbed] += b * 0.7 * (0.6 + 0.4 * n2); wet = Math.max(wet, b * 0.35); }
+    // back-beach: sand drifts onto the dirt
+    if (s.s > 40 && s.s < 90 && s.surf !== 'sand') out[LI.sand] += (1 - smooth(40, 90, s.s)) * 0.8;
+    let sum = 0; for (let k = 0; k < 8; k++) sum += out[k];
+    for (let k = 0; k < 8; k++) out[k] /= sum;
+    return wet;
+  }
+
   // =================================================================================================
   // Part 2: streaming into three.js
   // =================================================================================================
@@ -340,6 +380,163 @@ const World = (function () {
     }
   }
 
+  // ---- Terrain material: a port of Terrain3D's shader ideas (MIT, Cory Petkovsek, Roope Palmroos
+  // and contributors; github.com/TokisanGames/Terrain3D) to a three.js standard material:
+  // texture-array layers, height blending, detiling at two rotated scales plus a far scale,
+  // an auto-shader that turns steep ground to rock, macro colour variation, and wetness.
+  // Layer roughness and size in metres per tile repeat, in LAYERS order (simulated look, tuned by eye).
+  const LAYER_ROUGH = [0.92, 0.8, 0.95, 0.5, 0.9, 0.42, 0.88, 0.72];
+  const LAYER_SIZE = [4.5, 7.5, 5.5, 6.5, 3.6, 4.2, 3.2, 3.4];
+  const TEX = { alb: null, nrm: null, ready: 0 };
+  const terrainUniforms = {
+    tAlb: { value: null }, tNrm: { value: null }, uReady: { value: 0 },
+    uRough: { value: LAYER_ROUGH }, uSize: { value: LAYER_SIZE },
+    uMacroA: { value: new THREE.Vector3(1.07, 1.0, 0.95) }, uMacroB: { value: new THREE.Vector3(0.84, 0.82, 0.86) },
+    uHB: { value: 0.65 }, uHBDepth: { value: 0.22 }, uNStr: { value: 1.6 },
+  };
+  function dummyArray() { // 1 x 1 per layer until the photographs are decoded
+    const d = new Uint8Array(4 * 8).fill(200), t = new THREE.DataArrayTexture(d, 1, 1, 8); t.needsUpdate = true; return t;
+  }
+  const TERRAIN_GLSL = /* glsl */`
+    uniform sampler2DArray tAlb; uniform sampler2DArray tNrm; uniform float uReady;
+    uniform float uRough[8]; uniform float uSize[8]; uniform vec3 uMacroA; uniform vec3 uMacroB;
+    uniform float uHB; uniform float uHBDepth; uniform float uNStr;
+    varying vec4 vW0; varying vec4 vW1; varying float vWet; varying vec3 vTPos; varying vec3 vTNrm;
+    float tHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float tNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(tHash(i), tHash(i + vec2(1, 0)), f.x), mix(tHash(i + vec2(0, 1)), tHash(i + vec2(1, 1)), f.x), f.y); }
+    // one layer at a point: albedo, and (normal x, normal y, height); detiled by blending a second,
+    // rotated and rescaled lookup, and faded toward a much larger scale with distance
+    void tLayer(int i, vec2 xz, float detil, float far, out vec3 alb, out vec3 nh) {
+      float sc = uSize[i], L = float(i), a = 1.7 + L * 0.9, c = cos(a), s = sin(a);
+      vec2 uvA = xz / sc, uvB = mat2(c, -s, s, c) * xz / (sc * 1.93) + vec2(0.37, 0.71);
+      alb = texture(tAlb, vec3(uvA, L)).rgb; nh = texture(tNrm, vec3(uvA, L)).rgb;
+      #ifndef TERRAIN_LQ
+        vec3 a2 = texture(tAlb, vec3(uvB, L)).rgb, n2 = texture(tNrm, vec3(uvB, L)).rgb;
+        vec2 d2 = mat2(c, s, -s, c) * (n2.xy * 2.0 - 1.0); n2.xy = d2 * 0.5 + 0.5; // rotate the normal back
+        alb = mix(alb, a2, detil); nh = mix(nh, n2, detil);
+        if (far > 0.001) alb = mix(alb, texture(tAlb, vec3(xz / (sc * 7.3), L)).rgb, far * 0.55);
+      #endif
+    }
+  `;
+  const TERRAIN_MAIN = /* glsl */`
+    vec3 tAlbedo = vec3(1.0); vec2 tNXY = vec2(0.0); float tRough = 1.0; float tUW = 0.0;
+    if (uReady > 0.5) {
+      float w[8]; w[0] = vW0.x; w[1] = vW0.y; w[2] = vW0.z; w[3] = vW0.w; w[4] = vW1.x; w[5] = vW1.y; w[6] = vW1.z; w[7] = vW1.w;
+      vec2 xz = vTPos.xz;
+      float slope = 1.0 - normalize(vTNrm).y;                                     // auto-shader: steep = rock
+      w[1] += smoothstep(0.2, 0.42, slope) * (1.0 - w[2] - w[3]) * 1.4;
+      float detil = smoothstep(0.25, 0.75, tNoise(xz / 19.0));
+      float far = smoothstep(35.0, 170.0, length(vViewPosition));
+      vec3 albs[8]; vec3 nhs[8]; float hw[8]; float hmax = 0.0;
+      for (int i = 0; i < 8; i++) {
+        hw[i] = -1.0;
+        if (w[i] > 0.02) { tLayer(i, xz, detil, far, albs[i], nhs[i]); hw[i] = w[i] + nhs[i].b * uHB; hmax = max(hmax, hw[i]); }
+      }
+      float sum = 0.0; vec3 alb = vec3(0.0); vec2 nxy = vec2(0.0); float rough = 0.0;
+      for (int i = 0; i < 8; i++) {                                                 // height blend
+        if (hw[i] < 0.0) continue;
+        float b = max(hw[i] - (hmax - uHBDepth), 0.0);
+        alb += albs[i] * b; nxy += (nhs[i].xy * 2.0 - 1.0) * b; rough += uRough[i] * (1.0 + (0.5 - nhs[i].b) * 0.25) * b; sum += b;
+      }
+      alb /= max(sum, 1e-4); nxy /= max(sum, 1e-4); rough /= max(sum, 1e-4);
+      if (vW0.z > 0.05) {                                                          // wind ripples on dry sand
+        vec2 wd = vec2(0.92, 0.38); float ph = dot(xz, wd) * 2.6 + tNoise(xz * 0.21) * 5.0 + tNoise(xz * 0.9) * 1.2;
+        nxy += wd * cos(ph) * 0.34 * vW0.z * (1.0 - far);
+      }
+      float mv = tNoise(xz / 97.0) * 0.6 + tNoise(xz / 29.0 + 7.0) * 0.4;            // macro variation
+      alb *= mix(uMacroA, uMacroB, mv);
+      float wet = clamp(vWet, 0.0, 1.0);                                            // wetness darkens and glosses
+      alb *= mix(1.0, 0.58, wet); rough = mix(rough, 0.18, wet * 0.8);
+      tAlbedo = alb; tNXY = nxy * (1.0 - far * 0.6); tRough = rough;
+      tUW = clamp(-vTPos.y * 0.7, 0.0, 0.9);                                        // under the sea: let the water colour show
+    }
+  `;
+  /** The terrain material: three.js's standard lighting with the layered ground shader injected. */
+  function makeTerrainMaterial() {
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, metalness: 0 });
+    m.defines = m.defines || {};
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, terrainUniforms);
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec4 aW0; attribute vec4 aW1; attribute float aWet;\nvarying vec4 vW0; varying vec4 vW1; varying float vWet; varying vec3 vTPos; varying vec3 vTNrm;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW0 = aW0; vW1 = aW1; vWet = aWet; vTPos = position; vTNrm = normal;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\n' + TERRAIN_GLSL)
+        .replace('#include <map_fragment>', TERRAIN_MAIN)
+        .replace('#include <color_fragment>', '#ifdef USE_COLOR\n diffuseColor.rgb *= mix(vColor.rgb, mix(tAlbedo, vColor.rgb, tUW), uReady);\n#endif')
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, tRough, uReady);')
+        .replace('#include <normal_fragment_maps>', '#ifndef TERRAIN_LQ\n if (uReady > 0.5) { vec3 tN = normalize(vTNrm); vec2 d = tNXY * uNStr;\n  normal = normalize((viewMatrix * vec4(normalize(vec3(tN.x + d.x, tN.y, tN.z + d.y)), 0.0)).xyz); }\n#endif');
+    };
+    return m;
+  }
+  /** Track and gravel-road ribbons: the same photographed layers, masked into wheel ruts or a road
+   *  bed by the ribbon's across-coordinate, so they sit in the ground rather than on it. */
+  function makeRibbonMaterial(kind, fallbackMap) {
+    const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, map: fallbackMap });
+    m.defines = { RIB_TRACK: kind === 'track' ? 1 : 0 };
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, terrainUniforms);
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec2 aMix; varying vec2 vMix; varying vec2 vRibUv; varying vec4 vW0; varying vec4 vW1; varying float vWet; varying vec3 vTPos; varying vec3 vTNrm;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMix = aMix; vRibUv = uv; vTPos = position; vTNrm = normal; vW0 = vec4(0.0); vW1 = vec4(0.0); vWet = 0.0;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vMix; varying vec2 vRibUv;\n' + TERRAIN_GLSL)
+        .replace('#include <map_fragment>', `#include <map_fragment>
+          vec2 rNXY = vec2(0.0); float rRough = 1.0;
+          if (uReady > 0.5) {
+            vec2 xz = vTPos.xz; float detil = smoothstep(0.25, 0.75, tNoise(xz / 19.0)); float far = smoothstep(35.0, 170.0, length(vViewPosition));
+            float x = vRibUv.x; vec3 a, n; vec3 alb; float alpha;
+            #if RIB_TRACK == 1
+              float rut = max(exp(-pow(x - 0.27, 2.0) / 0.0045), exp(-pow(x - 0.73, 2.0) / 0.0045));
+              tLayer(0, xz, detil, far, a, n); alb = a * vec3(0.66, 0.6, 0.58); rNXY = (n.xy * 2.0 - 1.0) * 0.4;
+              if (vMix.x > 0.01) { tLayer(2, xz, detil, far, a, n); alb = mix(alb, a * 0.78, vMix.x); }
+              if (vMix.y > 0.01) { tLayer(5, xz, detil, far, a, n); alb = mix(alb, a * 0.85, vMix.y); }
+              float edge = smoothstep(0.0, 0.12, x) * smoothstep(1.0, 0.88, x);
+              alpha = (rut * 0.85 + 0.18) * edge * (0.85 + 0.15 * tNoise(xz * 1.7)); rRough = 0.78;
+            #else
+              tLayer(6, xz, detil, far, a, n); alb = a; rNXY = n.xy * 2.0 - 1.0;
+              float band = max(exp(-pow(x - 0.3, 2.0) / 0.006), exp(-pow(x - 0.7, 2.0) / 0.006));
+              alb *= 1.0 - 0.16 * band; rNXY *= 1.0 - 0.6 * band;
+              alpha = smoothstep(0.0, 0.14, x) * smoothstep(1.0, 0.86, x) * (0.8 + 0.2 * tNoise(xz * 0.9)); rRough = 0.86;
+            #endif
+            diffuseColor = vec4(alb, alpha);
+          }`)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, rRough, uReady);')
+        .replace('#include <normal_fragment_maps>', 'if (uReady > 0.5) { vec3 tN = normalize(vTNrm); vec2 d = rNXY * uNStr;\n normal = normalize((viewMatrix * vec4(normalize(vec3(tN.x + d.x, tN.y, tN.z + d.y)), 0.0)).xyz); }');
+    };
+    return m;
+  }
+  /** Decodes the packed ground photographs into two texture arrays (albedo; normal and height). */
+  async function loadTerrainLayers() {
+    const data = (window.ASSET_DATA && window.ASSET_DATA.terrain) || {};
+    if (!LAYERS.every(n => data[n + '_a'] && data[n + '_n'])) return false;
+    const decode = async (b64) => {
+      const bin = atob(b64), u = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
+      return createImageBitmap(new Blob([u], { type: 'image/webp' }), { colorSpaceConversion: 'none' });
+    };
+    const imgs = await Promise.all(LAYERS.flatMap(n => [decode(data[n + '_a']), decode(data[n + '_n'])]));
+    const S0 = imgs[0].width, c = document.createElement('canvas'); c.width = c.height = S0;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    const A = new Uint8Array(S0 * S0 * 4 * 8), N = new Uint8Array(S0 * S0 * 4 * 8);
+    imgs.forEach((im, k) => { g.clearRect(0, 0, S0, S0); g.drawImage(im, 0, 0, S0, S0); (k % 2 ? N : A).set(g.getImageData(0, 0, S0, S0).data, (k >> 1) * S0 * S0 * 4); im.close && im.close(); });
+    const mk = (arr, srgb) => {
+      const t = new THREE.DataArrayTexture(arr, S0, S0, 8);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+      t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
+    };
+    TEX.alb = mk(A, true); TEX.nrm = mk(N, false); TEX.ready = 1;
+    terrainUniforms.tAlb.value = TEX.alb; terrainUniforms.tNrm.value = TEX.nrm; terrainUniforms.uReady.value = 1;
+    return true;
+  }
+  function setTerrainQuality(q) {
+    for (const m of [terrainMat, roadMats && roadMats.track, roadMats && roadMats.gravel]) {
+      if (!m) continue; m.defines = m.defines || {};
+      if (q.terrainLQ) m.defines.TERRAIN_LQ = ''; else delete m.defines.TERRAIN_LQ;
+      m.needsUpdate = true;
+    }
+  }
+
   // A ForgeGUI model for a vegetation kind: geometry already scaled to metres, base at y = 0.
   const pendingModels = {};
   /** Use a ForgeGUI model for a vegetation kind; meshes already built swap to it in place (no rebuild, no hitch). */
@@ -352,14 +549,9 @@ const World = (function () {
   function init(_scene, _quality) {
     scene = _scene; quality = _quality;
     root = new THREE.Group(); root.name = 'worldRoot'; scene.add(root);
-    // terrain detail texture: a soft grain multiplied over vertex colours
-    const detail = canvasTex(256, 256, (g, w, h) => {
-      g.fillStyle = '#d8d8d8'; g.fillRect(0, 0, w, h);
-      speckle(g, w, h, 2600, ['#c4c4c4', '#e6e6e6', '#b8b8b8', '#f0f0f0'], 0.6, 2.2, 11);
-      speckle(g, w, h, 120, ['#a9a9a9', '#bdbdbd'], 2, 5, 23);
-    }, true);
-    detail.colorSpace = THREE.NoColorSpace;
-    terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, metalness: 0, map: detail });
+    terrainMat = makeTerrainMaterial();
+    terrainUniforms.tAlb.value = dummyArray(); terrainUniforms.tNrm.value = dummyArray();
+    loadTerrainLayers().then(ok => { stats.layers = ok ? 'photographed ground layers' : 'vertex colours (no layer images packed)'; }).catch(e => { stats.layers = 'layer decode failed: ' + e.message; });
     roadMats = {
       highway: new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
         map: canvasTex(128, 512, (g, w, h) => {
@@ -369,8 +561,7 @@ const World = (function () {
           g.fillStyle = '#d9d6cc'; for (let y = 0; y < h; y += 128) g.fillRect(w / 2 - 2, y, 4, 64);
           g.fillStyle = 'rgba(160,70,40,0.25)'; g.fillRect(0, 0, 5, h); g.fillRect(w - 5, 0, 5, h);
         }, true) }),
-      gravel: new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-        map: canvasTex(128, 256, (g, w, h) => {
+      gravel: makeRibbonMaterial('gravel', canvasTex(128, 256, (g, w, h) => {
           const gr = g.createLinearGradient(0, 0, w, 0);
           gr.addColorStop(0, 'rgba(168,145,111,0)'); gr.addColorStop(0.12, 'rgba(168,145,111,1)');
           gr.addColorStop(0.88, 'rgba(168,145,111,1)'); gr.addColorStop(1, 'rgba(168,145,111,0)');
@@ -378,9 +569,8 @@ const World = (function () {
           g.globalCompositeOperation = 'source-atop';
           speckle(g, w, h, 1600, ['#8f7a5c', '#bfa985', '#7a654a', '#c9b694', '#9c4a2c'], 0.6, 1.8, 7);
           g.fillStyle = 'rgba(120,95,65,0.35)'; g.fillRect(w * 0.22, 0, w * 0.12, h); g.fillRect(w * 0.66, 0, w * 0.12, h);
-        }, true) }),
-      track: new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-        map: canvasTex(128, 256, (g, w, h) => {
+        }, true)),
+      track: makeRibbonMaterial('track', canvasTex(128, 256, (g, w, h) => {
           g.clearRect(0, 0, w, h);
           const rut = (cx) => {
             const gr = g.createLinearGradient(cx - 18, 0, cx + 18, 0);
@@ -390,9 +580,10 @@ const World = (function () {
           rut(w * 0.27); rut(w * 0.73);
           g.globalCompositeOperation = 'source-atop';
           speckle(g, w, h, 500, ['#5e2414', '#8a3a20', '#a24a2a'], 0.6, 1.6, 3);
-        }, true) }),
+        }, true)),
     };
     roadMats.highway.map.anisotropy = 8;
+    setTerrainQuality(quality);
     buildVegetation();
     for (const k in pendingModels) { vegGeo[k] = pendingModels[k].geo; vegMats[k] = pendingModels[k].mat; }
     buildCreekWater();
@@ -465,6 +656,7 @@ const World = (function () {
         parts.push(piece(new THREE.CylinderGeometry(0.02, 0.035, 0.8, 4), '#5a4632', Math.cos(a) * r * 0.5, 0.35, Math.sin(a) * r * 0.5, 0, 0, (hash2(i, 4) - 0.5) * 0.6));
       }
       vegGeo.shrub = merge(parts);
+      vegGeo.saltbush = vegGeo.shrub;   // stand-in until the ForgeGUI saltbush is decoded
     }
     // Coastal gum: pale leaning trunk, sparse olive crown clumps.
     {
@@ -506,18 +698,28 @@ const World = (function () {
 
   function buildCreekWater() {
     const segs = 512, half = 22;
-    const pos = new Float32Array((segs + 1) * 2 * 3), idx = [];
+    const pos = new Float32Array((segs + 1) * 2 * 3), uv = new Float32Array((segs + 1) * 2 * 2), idx = [];
     for (let i = 0; i <= segs; i++) {
       const z = -HALF + (i / segs) * HALF * 2, cx = creekX(z);
       pos.set([cx - half, CREEK_WATER, z, cx + half, CREEK_WATER, z], i * 6);
+      uv.set([0, z / 9, half * 2 / 9, z / 9], i * 4);     // ripple normals at about 9 m a repeat
       if (i < segs) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
     }
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-    const m = new THREE.MeshStandardMaterial({ color: '#566b4f', roughness: 0.08, metalness: 0.0, transparent: true, opacity: 0.82 });
-    const mesh = new THREE.Mesh(g, m); mesh.name = 'creek'; mesh.renderOrder = 2;
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    g.setIndex(idx); g.computeVertexNormals();
+    // tannin-stained creek water: dark tea-green body, glossy, the sky map gives it its reflections
+    waterMat = new THREE.MeshStandardMaterial({ color: '#2a3322', roughness: 0.14, metalness: 0.0, transparent: true, opacity: 0.86, envMapIntensity: 0.42 });
+    const mesh = new THREE.Mesh(g, waterMat); mesh.name = 'creek'; mesh.renderOrder = 2;
     root.add(mesh);
   }
+  let waterMat = null;
+  /** Gives the creek a scrolling ripple normal map (the game owns the clock that scrolls it). */
+  function setWaterNormals(tex) {
+    if (!waterMat || !tex) return;
+    waterMat.normalMap = tex; waterMat.normalScale = new THREE.Vector2(0.45, 0.45); waterMat.needsUpdate = true;
+  }
+  function setWaterEnv(tex) { if (waterMat) { waterMat.envMap = tex; waterMat.needsUpdate = true; } }
 
   // ---- Hand-placed landmarks: roadhouse, workshop bay, sign, camp, discoveries ---------------
   const landmarks = {};
@@ -734,11 +936,11 @@ const World = (function () {
   }
 
   function* buildCell(job) {
-    const { i, j, lod } = job, N = LOD_SEG[lod], step = CELL / N;
+    const { i, j, lod } = job, N = lod === 0 ? (quality.seg0 || LOD_SEG[0]) : LOD_SEG[lod], step = CELL / N;
     const x0 = -HALF + i * CELL, z0 = -HALF + j * CELL;
     const W = N + 3; // grid with a one-sample margin for normals
     const hs = new Float32Array(W * W), cols = new Float32Array((N + 1) * (N + 1) * 3);
-    const tmp = [0, 0, 0];
+    const tmp = [0, 0, 0], lw = new Float32Array(8), wts = new Float32Array((N + 1) * (N + 1) * 8), wets = new Float32Array((N + 1) * (N + 1));
     for (let b = 0; b < W; b++) {
       for (let a = 0; a < W; a++) {
         const x = x0 + (a - 1) * step, z = z0 + (b - 1) * step;
@@ -747,11 +949,14 @@ const World = (function () {
           const k = ((b - 1) * (N + 1) + (a - 1)) * 3;
           cols[k] = s.surf.charCodeAt(0); cols[k + 1] = s.water; cols[k + 2] = s.dune; // stash, coloured below
           colorAt(x, z, s.h, 0, tmp); cols[k] = tmp[0]; cols[k + 1] = tmp[1]; cols[k + 2] = tmp[2];
+          const vi = k / 3; wets[vi] = layerWeights(x, z, s.h, lw); wts.set(lw, vi * 8);
         }
       }
       if (b % 12 === 11) yield;
     }
     const nv = (N + 1) * (N + 1), skirt = 4 * N;
+    const w0 = new Float32Array((nv + skirt * 2) * 4), w1 = new Float32Array((nv + skirt * 2) * 4), wet = new Float32Array(nv + skirt * 2);
+    for (let v = 0; v < nv; v++) { w0.set(wts.subarray(v * 8, v * 8 + 4), v * 4); w1.set(wts.subarray(v * 8 + 4, v * 8 + 8), v * 4); wet[v] = wets[v]; }
     const pos = new Float32Array((nv + skirt * 2) * 3), nor = new Float32Array((nv + skirt * 2) * 3), col = new Float32Array((nv + skirt * 2) * 3), uv = new Float32Array((nv + skirt * 2) * 2);
     for (let b = 0; b <= N; b++) for (let a = 0; a <= N; a++) {
       const v = b * (N + 1) + a, x = x0 + a * step, z = z0 + b * step, h = hs[(b + 1) * W + (a + 1)];
@@ -779,6 +984,7 @@ const World = (function () {
       for (const src of [v]) {
         pos[o * 3] = pos[src * 3]; pos[o * 3 + 1] = pos[src * 3 + 1] - 4; pos[o * 3 + 2] = pos[src * 3 + 2];
         nor.set(nor.subarray(src * 3, src * 3 + 3), o * 3); col.set(col.subarray(src * 3, src * 3 + 3), o * 3);
+        w0.set(w0.subarray(src * 4, src * 4 + 4), o * 4); w1.set(w1.subarray(src * 4, src * 4 + 4), o * 4); wet[o] = wet[src];
         uv[o * 2] = uv[src * 2]; uv[o * 2 + 1] = uv[src * 2 + 1];
       }
       const lo = o, nlo = nv + ((k + 1) % edge.length);
@@ -790,6 +996,9 @@ const World = (function () {
     g.setAttribute('normal', new THREE.BufferAttribute(nor.subarray(0, o * 3), 3));
     g.setAttribute('color', new THREE.BufferAttribute(col.subarray(0, o * 3), 3));
     g.setAttribute('uv', new THREE.BufferAttribute(uv.subarray(0, o * 2), 2));
+    g.setAttribute('aW0', new THREE.BufferAttribute(w0.subarray(0, o * 4), 4));
+    g.setAttribute('aW1', new THREE.BufferAttribute(w1.subarray(0, o * 4), 4));
+    g.setAttribute('aWet', new THREE.BufferAttribute(wet.subarray(0, o), 1));
     g.setIndex(idx); g.computeBoundingSphere(); g.computeBoundingBox();
     yield;
     const group = new THREE.Group(); group.name = `cell ${i},${j} lod${lod}`;
@@ -810,7 +1019,7 @@ const World = (function () {
   function roadRibbon(road, x0, z0, lod) {
     const xs = road.x, zs = road.z, n = xs.length, hw = road.id === 'highway' ? road.width / 2 + 0.2 : road.width / 2 + 0.6;
     const lift = lod === 0 ? 0.05 : lod === 1 ? 0.18 : 0.4;
-    const pos = [], uv = [], idx = [];
+    const pos = [], uv = [], idx = [], mixA = [];
     let started = false, base = 0;
     for (let k = 0; k < n; k++) {
       const inCell = xs[k] >= x0 - 6 && xs[k] < x0 + CELL + 6 && zs[k] >= z0 - 6 && zs[k] < z0 + CELL + 6;
@@ -819,7 +1028,9 @@ const World = (function () {
       let dx = xs[kn] - xs[kp], dz = zs[kn] - zs[kp]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
       const lx = xs[k] - dz * hw, lz = zs[k] + dx * hw, rx = xs[k] + dz * hw, rz = zs[k] - dx * hw;
       const v = pos.length / 3;
-      pos.push(lx, sample(lx, lz).h + lift, lz, rx, sample(rx, rz).h + lift, rz);
+      const sl = sample(lx, lz), hl = sl.h, ml = [sl.surf === 'sand' || sl.surf === 'wetsand' ? 1 : 0, sl.surf === 'mud' ? 1 : 0];
+      const sr = sample(rx, rz), hr = sr.h, mr = [sr.surf === 'sand' || sr.surf === 'wetsand' ? 1 : 0, sr.surf === 'mud' ? 1 : 0];
+      pos.push(lx, hl + lift, lz, rx, hr + lift, rz); mixA.push(ml[0], ml[1], mr[0], mr[1]);
       const along = road.along[k] / (road.id === 'highway' ? 16 : 8);
       uv.push(0, along, 1, along);
       if (started) idx.push(v - 2, v, v - 1, v - 1, v, v + 1);
@@ -829,6 +1040,7 @@ const World = (function () {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute('aMix', new THREE.Float32BufferAttribute(mixA, 2));
     g.setIndex(idx); g.computeVertexNormals();
     const m = new THREE.Mesh(g, roadMats[road.id]); m.receiveShadow = true; m.renderOrder = 1;
     return m;
@@ -836,7 +1048,7 @@ const World = (function () {
 
   function* plantCell(cell, x0, z0) {
     const d = quality.vegDensity;
-    const kinds = { spinifex: [], shrub: [], tree: [], gum: [], boulder: [], duneGrass: [] };
+    const kinds = { spinifex: [], shrub: [], saltbush: [], tree: [], gum: [], boulder: [], duneGrass: [] };
     const tries = Math.round(1400 * d);
     for (let k = 0; k < tries; k++) {
       const x = x0 + hash2(cell.i * 7919 + k, cell.j * 104729) * CELL, z = z0 + hash2(cell.j * 3571 + k, cell.i * 7727 + 3) * CELL;
@@ -846,10 +1058,10 @@ const World = (function () {
       if ((x - pr.x) ** 2 + (z - pr.z) ** 2 < 60 * 60 || (x - cp.x) ** 2 + (z - cp.z) ** 2 < 26 * 26) continue;
       const dc = Math.abs(x - creekX(z));
       let kind = null;
-      if (s.surf === 'grass') kind = r < 0.86 ? 'spinifex' : r < 0.95 ? 'shrub' : r < 0.975 ? 'boulder' : 'tree';
-      else if (s.surf === 'dirt') kind = r < 0.25 ? 'spinifex' : r < 0.31 ? 'shrub' : r < 0.335 ? 'boulder' : r < 0.345 ? 'tree' : null;
-      else if (s.surf === 'sand' && s.dune > 0.25) kind = r < 0.16 ? 'duneGrass' : r < 0.2 ? 'shrub' : null;
-      else if (s.surf === 'mud' || (dc > 18 && dc < 40)) kind = r < 0.12 ? 'gum' : r < 0.4 ? 'shrub' : null;
+      if (s.surf === 'grass') kind = r < 0.8 ? 'spinifex' : r < 0.88 ? 'saltbush' : r < 0.95 ? 'shrub' : r < 0.975 ? 'boulder' : 'tree';
+      else if (s.surf === 'dirt') kind = r < 0.25 ? 'spinifex' : r < 0.3 ? 'saltbush' : r < 0.33 ? 'shrub' : r < 0.355 ? 'boulder' : r < 0.365 ? 'tree' : null;
+      else if (s.surf === 'sand' && s.dune > 0.25) kind = r < 0.16 ? 'duneGrass' : r < 0.21 ? 'saltbush' : null;
+      else if (s.surf === 'mud' || (dc > 18 && dc < 40)) kind = r < 0.12 ? 'gum' : r < 0.3 ? 'shrub' : r < 0.4 ? 'saltbush' : null;
       else if (s.surf === 'rock') kind = r < 0.1 ? 'boulder' : null;
       if (!kind) continue;
       kinds[kind].push([x, s.h, z, hash2(k, cell.i + cell.j * 16)]);
@@ -865,7 +1077,7 @@ const World = (function () {
         if (kind === 'tree' || kind === 'gum') cell.colliders.push({ x: p[0], z: p[2], r: 0.35 * sc, kind: 'tree' });
         if (kind === 'boulder' && sc > 1.1) cell.colliders.push({ x: p[0], z: p[2], r: 0.85 * sc, kind: 'rock' });
       });
-      im.castShadow = quality.shadows && (kind === 'tree' || kind === 'gum' || kind === 'boulder');
+      im.castShadow = quality.shadows && kind !== 'duneGrass' && kind !== 'spinifex';
       im.receiveShadow = false;
       im.computeBoundingSphere();
       cell.group.add(im);
@@ -914,10 +1126,10 @@ const World = (function () {
 
   return {
     HALF, CELL, PLACES, DISCOVERIES, POCKETS, ROADS, ROAD, FORD_X, FORD_Z, CREEK_WATER, FP,
-    sample, height, normalAt, waterAt, coastX, creekX, rawH, nearRoads,
+    sample, height, normalAt, waterAt, coastX, creekX, rawH, nearRoads, LAYERS, layerWeights, setWaterNormals, setWaterEnv,
     init, useModel, update, collidersNear, setOrigin, origin, stats, landmarks, anchors: () => anchors,
     mapStep, get mapCanvas() { return mapCanvas; }, get root() { return root; }, get vegGeo() { return vegGeo; },
-    get vegMat() { return vegMat; }, get vegMats() { return vegMats; }, indexAtAlong, setQuality(q) { quality = q; },
+    get vegMat() { return vegMat; }, get vegMats() { return vegMats; }, indexAtAlong, setQuality(q) { quality = q; setTerrainQuality(q); },
     rebuildAll() { for (const [, c] of cells) disposeCell(c); cells.clear(); queue.length = 0; },
   };
 })();

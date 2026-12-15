@@ -129,3 +129,119 @@
   source: {vendor: ForgeGUI, product: "ForgeGUI generation 227e2e90-8b05-44db-b9c0-7ef2a6716ba3", url: https://forgegui.com}
   date: 2026-12-15
   ships: false
+# Credit: world.js's terrain shader ports ideas from Terrain3D (MIT, Cory Petkovsek, Roope Palmroos and
+# contributors, github.com/TokisanGames/Terrain3D): texture-array layers, height blending, detiling, auto-shader.
+- path: assets/terrain/pindan_a.webp
+  origin: ai
+  tool: "ForgeGUI generation_image, job a5f23b2f-128b-4f88-895f-0e7ea985c18f: top-down photograph of red pindan dirt; made seamless, levelled and packed as albedo by tools/make-terrain-textures.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation a5f23b2f-128b-4f88-895f-0e7ea985c18f", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/terrain/pindan_n.webp
+  origin: ai
+  tool: "ForgeGUI generation_image, job a5f23b2f-128b-4f88-895f-0e7ea985c18f: top-down photograph of red pindan dirt; made seamless, levelled and packed as normal x, normal y and height by tools/make-terrain-textures.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation a5f23b2f-128b-4f88-895f-0e7ea985c18f", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/terrain/rock_a.webp
+  origin: ai
+  tool: "ForgeGUI generation_image, job d0bb9750-8b1f-4f4f-8e2d-1ed4b5dc934a: top-down photograph of weathered red rock; made seamless, levelled and packed as albedo by tools/make-terrain-textures.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation d0bb9750-8b1f-4f4f-8e2d-1ed4b5dc934a", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/terrain/rock_n.webp
+  origin: ai
+  tool: "ForgeGUI generation_image, job d0bb9750-8b1f-4f4f-8e2d-1ed4b5dc934a: top-down photograph of weathered red rock; made seamless, levelled and packed as normal x, normal y and height by tools/make-terrain-textures.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation d0bb9750-8b1f-4f4f-8e2d-1ed4b5dc934a", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/terrain/sand_a.webp
+  origin: ai
+  tool: "ForgeGUI generation_image, job e5144d5a-f852-4425-883e-bf1d80041e61: top-down photograph of dry coastal sand; made seamless, levelled and packed as albedo by tools/make-terrain-textures.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation e5144d5a-f852-4425-883e-bf1d80041e61", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/terrain/sand_n.webp
+  origin: ai
+  tool: "ForgeGUI generation_image, job e5144d5a-f852-4425-883e-bf1d80041e61: top-down photograph of dry coastal sand; made seamless, levelled and packed as normal x, normal y and height by tools/make-terrain-textures.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation e5144d5a-f852-4425-883e-bf1d80041e61", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/terrain/wetsand_a.webp
+  origin: ai
+  tool: "ForgeGUI generation_image, job bf44dcd7-1ba9-40b0-9431-5a7c8ab7bed0: top-down photograph of wet beach sand; made seamless, levelled and packed as albedo by tools/make-terrain-textures.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation bf44dcd7-1ba9-40b0-9431-5a7c8ab7bed0", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/terrain/wetsand_n.webp
+  origin: ai
+  tool: "ForgeGUI generation_image, job bf44dcd7-1ba9-40b0-9431-5a7c8ab7bed0: top-down photograph of wet beach sand; made seamless, levelled and packed as normal x, normal y and height by tools/make-terrain-textures.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation bf44dcd7-1ba9-40b0-9431-5a7c8ab7bed0", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/terrain/grass_a.webp
+  origin: ai
+  tool: "ForgeGUI generation_image, job d3efcca5-6d43-4013-a2df-5f7242c42ff8: top-down photograph of dry grass and spinifex litter; made seamless, levelled and packed as albedo by tools/make-terrain-textures.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation d3efcca5-6d43-4013-a2df-5f7242c42ff8", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/terrain/grass_n.webp
+  origin: ai
+  tool: "ForgeGUI generation_image, job d3efcca5-6d43-4013-a2df-5f7242c42ff8: top-down photograph of dry grass and spinifex litter; made seamless, levelled and packed as normal x, normal y and height by tools/make-terrain-textures.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation d3efcca5-6d43-4013-a2df-5f7242c42ff8", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/terrain/mud_a.webp
+  origin: ai
+  tool: "ForgeGUI generation_image, job f32f4d21-7703-4500-88cc-191c0e033b54: top-down photograph of wet clay mud; made seamless, levelled and packed as albedo by tools/make-terrain-textures.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation f32f4d21-7703-4500-88cc-191c0e033b54", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/terrain/mud_n.webp
+  origin: ai
+  tool: "ForgeGUI generation_image, job f32f4d21-7703-4500-88cc-191c0e033b54: top-down photograph of wet clay mud; made seamless, levelled and packed as normal x, normal y and height by tools/make-terrain-textures.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation f32f4d21-7703-4500-88cc-191c0e033b54", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/terrain/gravel_a.webp
+  origin: ai
+  tool: "ForgeGUI generation_image, job fc4c8dab-e7e1-4210-b8a3-323da7e6f1ac: top-down photograph of red laterite gravel; made seamless, levelled and packed as albedo by tools/make-terrain-textures.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation fc4c8dab-e7e1-4210-b8a3-323da7e6f1ac", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/terrain/gravel_n.webp
+  origin: ai
+  tool: "ForgeGUI generation_image, job fc4c8dab-e7e1-4210-b8a3-323da7e6f1ac: top-down photograph of red laterite gravel; made seamless, levelled and packed as normal x, normal y and height by tools/make-terrain-textures.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation fc4c8dab-e7e1-4210-b8a3-323da7e6f1ac", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/terrain/creekbed_a.webp
+  origin: ai
+  tool: "ForgeGUI generation_image, job 5d906a78-ce41-4244-b589-0a6801fc2a1d: top-down photograph of creek-bed pebbles and silt; made seamless, levelled and packed as albedo by tools/make-terrain-textures.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation 5d906a78-ce41-4244-b589-0a6801fc2a1d", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/terrain/creekbed_n.webp
+  origin: ai
+  tool: "ForgeGUI generation_image, job 5d906a78-ce41-4244-b589-0a6801fc2a1d: top-down photograph of creek-bed pebbles and silt; made seamless, levelled and packed as normal x, normal y and height by tools/make-terrain-textures.py"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation 5d906a78-ce41-4244-b589-0a6801fc2a1d", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/models/wattle.glb
+  origin: ai
+  tool: "ForgeGUI generation_model_3d, job 80b5c369-374c-4474-8209-0ff4cc0ecd74: 3D model (Meshy via ForgeGUI): wattle (acacia) shrub; decimated 8.4k to 2.6k triangles, 512 WebP, with tools/blender-lod.py (Blender 4.0)"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation 80b5c369-374c-4474-8209-0ff4cc0ecd74", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/models/redgum.glb
+  origin: ai
+  tool: "ForgeGUI generation_model_3d, job a4046621-b50b-43ed-be9a-eb3c6d84dddb: 3D model (Meshy via ForgeGUI): river red gum; decimated 8.4k to 3.2k triangles, 512 WebP, with tools/blender-lod.py (Blender 4.0)"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation a4046621-b50b-43ed-be9a-eb3c6d84dddb", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
+- path: assets/models/saltbush.glb
+  origin: ai
+  tool: "ForgeGUI generation_model_3d, job 3e78cf69-5759-4a17-99c9-279860df9996: 3D model (Meshy via ForgeGUI): old man saltbush; decimated 13.9k to 2.2k triangles, 512 WebP, with tools/blender-lod.py (Blender 4.0)"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation 3e78cf69-5759-4a17-99c9-279860df9996", url: https://forgegui.com}
+  date: 2026-12-15
+  ships: false
