@@ -13,6 +13,10 @@ window.CONFIG = {
   dayStartHour: { value: 7, min: 5, max: 10, step: 0.25 },     // hour the day (and each lost day) starts
   duskHour: { value: 18.5, min: 16, max: 20, step: 0.25 },     // sun on the horizon, headlights on
   darkHour: { value: 19.25, min: 17, max: 21, step: 0.25 },    // full dark: not at camp = a lost day
+  titleHour: { value: 17.4, min: 6, max: 19, step: 0.1 },      // the light on the title screen (golden hour)
+  // ---- Interface ---------------------------------------------------------------------------
+  keysHintSec: { value: 75, min: 0, max: 600, step: 5 },       // seconds the key strip shows after a trip starts
+  maxMsgs: { value: 2, min: 1, max: 5, step: 1 },              // road messages on screen at once
 
   // ---- Money (AUD, game values) -------------------------------------------------------------
   startCash: { value: 4200, min: 500, max: 20000, step: 50 },  // $ at the start of a run

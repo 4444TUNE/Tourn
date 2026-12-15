@@ -1136,6 +1136,7 @@ Hardcore. Soft sand about 2–3 minutes in, then a creek. Bogging, stalling in d
 - [x] Keep touring after camp: the next morning the trip and its jobs go on, saved in this browser (thin stand-in)
 - [x] Beach and creek fishing: four habitats (surf gutter, lookout rocks, wreck gutter, ford creek), 14 fictionalised species with habitat, bait, time-of-day and tide preferences, cast with power, bites that nibble before they take, a fight with drag, line tension, runs, jumps, snags and soft mouths, size and bag limits, an esky that spoils, Shaz's counter for bait, a heavier rod and selling fish, dinner from the esky at camp, a catch log, Robbo the surf fisher and five fishing jobs (all figures simulated)
 - [x] Ground that looks real: eight photographed ground layers (ForgeGUI) blended per pixel the way Terrain3D does it (height blending, detiling, steep ground turns to rock, macro variation, wet ground darkens and shines), wind ripples on dry sand, wheel ruts in the tracks, a gravel road bed, sky reflections on paint and water, tannin creek water and a sea that move, a clouded sky, and ForgeGUI wattle, saltbush and river red gums cut down with Blender for the browser
+- [x] A compact title: a small glass card (continue, new trip, controls, graphics) over a golden-hour shot of the wagon parked on the red dirt, controls in their own panel, one line of fine print; on the road at most two messages and a key strip that fades after the first minute
 
 ## Your systems
 - vehicle physics and suspension · in the slice

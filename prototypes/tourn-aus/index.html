@@ -54,14 +54,28 @@
   /* full screens */
   .screen { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: auto; }
   .screen.dim { background: radial-gradient(ellipse at center, rgba(0,0,0,0.35), rgba(0,0,0,0.75)); }
-  #title { justify-content: flex-start; padding-left: 6vw; background: linear-gradient(90deg, rgba(8,9,11,0.88) 0%, rgba(8,9,11,0.55) 42%, rgba(8,9,11,0) 70%); }
-  #title .brand { font-size: clamp(44px, 7vw, 92px); font-weight: 800; letter-spacing: 0.02em; line-height: 0.95; }
+  #title { justify-content: flex-start; align-items: flex-end; padding: 0 0 max(4vh, 22px) max(4vw, 22px); background: radial-gradient(ellipse 60% 70% at 0% 100%, rgba(8,9,11,0.5), rgba(8,9,11,0) 70%); }
+  #title .tcard { box-sizing: border-box; width: min(350px, calc(100vw - 44px)); padding: 20px 20px 14px; }
+  #title .brand { font-size: 36px; font-weight: 800; letter-spacing: 0.03em; line-height: 1; }
   #title .brand span { color: var(--ochre); }
-  #title .tag2 { margin-top: 10px; font-size: 16px; letter-spacing: 0.28em; color: var(--dim); }
-  #title .menu { margin-top: 30px; display: flex; flex-direction: column; gap: 10px; width: min(380px, 80vw); }
-  #title .menu button { font-size: 17px; padding: 12px 16px; }
-  #title .controls { margin-top: 26px; font-size: 14px; line-height: 24px; color: var(--dim); max-width: 520px; }
-  #title .fine { margin-top: 18px; font-size: 14px; color: #9c958a; max-width: 520px; line-height: 1.45; }
+  #title .tag2 { margin-top: 7px; font-size: 10px; letter-spacing: 0.16em; white-space: nowrap; color: var(--dim); }
+  #title .where { margin-top: 14px; font-size: 13px; color: var(--dim); display: flex; align-items: center; gap: 8px; }
+  #title .where i { width: 7px; height: 7px; border-radius: 50%; background: var(--ochre2); box-shadow: 0 0 8px var(--ochre2); }
+  #title .menu { margin-top: 14px; display: flex; flex-direction: column; gap: 7px; }
+  #title .menu button { font-size: 15px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  #title .menu button .k { margin: 0; font-size: 12px; opacity: 0.85; }
+  #title .menu button .v { color: var(--ochre2); }
+  #title .fine { margin-top: 12px; font-size: 12px; color: #8e877c; line-height: 1.4; }
+  #loading { margin-top: 4px; font-size: 12px; color: var(--dim); min-height: 1.4em; }
+  #ctrls { box-sizing: border-box; position: absolute; left: calc(max(4vw, 22px) + min(350px, calc(100vw - 44px)) + 14px); bottom: max(4vh, 22px); width: min(640px, calc(100vw - max(4vw, 22px) - 400px)); max-height: calc(100vh - 2 * max(4vh, 22px)); overflow: auto; padding: 16px 18px; }
+  #ctrls .chead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 17px; }
+  #ctrls .chead button { font-size: 13px; padding: 5px 10px; }
+  #ctrls .kgrid { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 5px 12px; font-size: 13.5px; align-items: center; }
+  #ctrls .kgrid .k { justify-self: end; margin: 0; }
+  #ctrls .kgrid .h { grid-column: 1 / -1; margin-top: 8px; font-size: 12px; letter-spacing: 0.18em; color: var(--ochre2); }
+  #ctrls .about { margin-top: 12px; font-size: 12.5px; color: #9c958a; line-height: 1.45; }
+  @media (max-width: 980px) { #ctrls { left: max(4vw, 22px); right: max(4vw, 22px); width: auto; bottom: auto; top: 22px; max-height: calc(100vh - 44px); z-index: 2; } }
+  @media (max-width: 620px) { #ctrls .kgrid { grid-template-columns: auto 1fr; } }
   .card { padding: 26px 30px; width: min(620px, 90vw); }
   .card h1 { margin: 0 0 6px; font-size: 32px; }
   .card h2 { margin: 0 0 14px; font-size: 17px; color: var(--dim); font-weight: 500; }
@@ -107,7 +121,6 @@
   #touch .btns { position: absolute; right: 2vw; top: 250px; display: grid; grid-template-columns: repeat(2, auto); gap: 8px; }
   #touch .btns button { pointer-events: auto; min-width: 74px; text-align: center; padding: 10px 8px; font-size: 15px; background: rgba(20,20,22,0.75); }
   #rotate { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 18px; padding: 30px; background: rgba(8,9,11,0.92); pointer-events: auto; }
-  #loading { position: absolute; left: 6vw; bottom: 6vh; font-size: 15px; color: var(--dim); }
   /* jobs, talk, journal: a diamond marks a job everywhere (drawn, never a font symbol) */
   #notes .job { font-size: 15px; margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--line); color: var(--dim); }
   #notes .job b { color: var(--ochre2); font-weight: 600; }
@@ -193,14 +206,19 @@
     <div id="perf" class="panel hide"></div>
   </div>
   <div id="title" class="screen hide">
-    <div>
+    <div class="tcard panel">
       <div class="brand">TOUR'N <span>AUS</span></div>
       <div class="tag2">YOUR COUNTRY. YOUR ADVENTURE. YOUR WORLD.</div>
+      <div class="where"><i></i>Pindan Coast, Western Australia</div>
       <div class="menu" id="titlemenu"></div>
-      <div class="controls" id="titlekeys"></div>
-      <div class="fine">Vertical slice: the Pindan coast, WA. Every vehicle, engine and brand here is fictional and every figure is simulated, not a factory specification. Progress saves in this browser. The shared world needs a server and is not built yet; Dazza is a bot.</div>
+      <div class="fine">Fictional vehicles and brands; every figure simulated. Saves in this browser.</div>
+      <div id="loading"></div>
     </div>
-    <div id="loading"></div>
+    <div id="ctrls" class="panel hide">
+      <div class="chead"><b>Controls</b><button id="ctrlsx"><span class="k">Esc</span> Close</button></div>
+      <div class="kgrid" id="titlekeys"></div>
+      <div class="about">A vertical slice of the Pindan coast. Every vehicle, engine and brand is fictional and every figure is simulated, not a factory specification. The shared world needs a server and is not built yet: Dazza is a bot.</div>
+    </div>
   </div>
   <div id="pause" class="screen dim hide"><div class="card panel"><h1>Paused</h1><h2 id="pauseinfo"></h2><div id="pausekeys" style="font-size:15px;line-height:25px"></div><div class="row" id="pausemenu"></div></div></div>
   <div id="towed" class="screen dim hide"><div class="card panel"><h1 id="towt">Towed</h1><h2 id="towh"></h2><div class="grid" id="towg"></div><div class="row"><button class="primary" id="towgo">Next morning at the roadhouse (Enter)</button></div></div></div>
@@ -848,9 +866,10 @@ const msgs = [];
 function msg(text, kind = '', secs = 5) {
   if (events.length > 400) events.splice(0, events.length - 200);
   if (msgs.length && msgs[msgs.length - 1].text === text) { msgs[msgs.length - 1].t = secs; return; }
-  msgs.push({ text, kind, t: secs }); if (msgs.length > 4) msgs.shift(); msgsDirty = true; events.push({ msg: text });
+  msgs.push({ text, kind, t: secs }); while (msgs.length > tune.maxMsgs) msgs.shift(); msgsDirty = true; events.push({ msg: text });
 }
-let msgsDirty = true;
+let msgsDirty = true, hintT = 0;   // hintT: seconds since the trip started, for the key strip
+const hero = { on: false, f: 0.5, yaw: 0, camA: -Math.PI / 2 + 0.55 };   // the title screen's parked wagon (placeHero)
 
 // ---- Game state -----------------------------------------------------------------------------------------
 let scene, state;
@@ -860,6 +879,7 @@ function reset() {
   state = { t: 0, score: 0, gained: '', day: 1, hour: tune.dayStartHour, cash: tune.startCash, tows: 0, lostDays: 0, km: 0,
     fuel: tune.startFuel, fuelUsed: 0, speed: 0, rpm: 0, temp: 0, gear: 1, psi: tune.roadPsi, boost: 0, camp: 0, found: 0,
     onFoot: 0, routeS: 0, onRoute: 0, cam: 0, swapStep: -1, failure: '', bogged: 0, profile: profileName, rep: 0, jobs: 0, carry: '', caught: 0, eskyKg: 0, dinner: '' };
+  hero.on = false; hintT = 0;
   disc = {}; towConfirm = 0; msgs.length = 0; msgsDirty = true; flags = {}; Quests.reset(); kit = newKit(); fish.on = false;
   if (worldReady) {
     car.build = Vehicle.newBuild(); Vehicle.rebuild(car);
@@ -1259,8 +1279,10 @@ const scenes = {
     update(dt) {
       state.t += dt;
       if (!worldReady) { if (pressed('Enter') || pressed('Space')) pendingStart = true; return; }
-      if (pressed('Enter') || pressed('Space') || pendingStart) { pendingStart = false; startTrip(false); }
-      if (pressed('KeyC') && loadSave()) startTrip(true);
+      if (pressed('KeyI')) showControls($('ctrls').classList.contains('hide'));
+      if (pressed('Escape')) showControls(false);
+      if (pressed('Enter') || pressed('Space') || pendingStart) { pendingStart = false; showControls(false); startTrip(false); }
+      if (pressed('KeyC') && loadSave()) { showControls(false); startTrip(true); }
       if (pressed('KeyG')) cycleProfile();
     },
     draw() { drawWorld(true); },
@@ -1331,6 +1353,7 @@ const scenes = {
       Object.assign(state, { fuel: car.fuel, fuelUsed: car.fuelUsed, speed: car.kmh, rpm: car.rpm, temp: car.temp, gear: car.gear, psi: car.psi, boost: car.boost, bogged: car.bogged ? 1 : 0 });
       for (const m of msgs) m.t -= dt;
       if (msgs.length && msgs[0].t <= 0) { msgs.shift(); msgsDirty = true; }
+      hintT += dt;
     },
     draw() { drawWorld(false); },
   },
@@ -1429,7 +1452,7 @@ const scenes = {
 const warned = {};
 function startTrip(cont) {
   if (cont) continueSave(); else reset();
-  scene = 'play'; cam.init = false;
+  scene = 'play'; cam.init = false; hintT = 0;
   World.update(car.pos.x, car.pos.z, 1200);
   if (!cont || (!Quests.activeIds().length && !Quests.doneIds().length)) { Quests.start('morning'); Quests.start('convoy'); Quests.track('morning'); }
   msg(cont ? 'Day ' + state.day + '. Trip notes are top left; jobs on J.' : 'Morning at Pindan Roadhouse. The old Brumby idles by the bowser with ' + Math.round(car.fuel) + ' L in it.', '', 7);
@@ -1442,7 +1465,7 @@ function applyProfile(name, manual) {
   profileName = name; profile = PROFILES[name]; state.profile = name;
   if (manual) { store.set('tournaus.gfx', name); autoGfx = false; }
   World.setQuality(profile); World.rebuildAll(); setShadows(); fit();
-  msg('Graphics: ' + name + (manual ? '' : ' (lowered automatically to hold the frame rate)'), '', 3);
+  msg(manual ? 'Graphics: ' + name : 'Graphics lowered to ' + name + ' to hold the frame rate', '', 3);
 }
 function airTyres() {
   if (car.speed > 0.5) { msg('Stop first to change tyre pressures.', 'warn', 3); return; }
@@ -1477,6 +1500,13 @@ function drawPerson(ox, oz) {
 
 // ---- Drawing the world -------------------------------------------------------------------------------------------
 let frameT = 0, lastDraw = 0, fpsS = 60, slowT = 0, hudT = 0;
+// the title screen's hero shot: the wagon parked on the coast track at golden hour
+function placeHero() {
+  const r = World.ROAD.track, k = Math.floor(hero.f * (r.x.length - 2));
+  hero.yaw = hero.camA + 0.95;   // parked three-quarters on to a camera that has the evening sun behind it
+  Vehicle.place(car, r.x[k], r.z[k], hero.yaw); car.vel.set(0, 0, 0);
+  World.update(r.x[k], r.z[k], 1200); hero.on = true; cam.init = false;
+}
 function drawWorld(titleCam) {
   if (!worldReady) { renderer.render(scene3, camera); drawHud(); return; }
   const now = clock.now(), dt = Math.min(0.1, Math.max(0.001, now - (lastDraw || now))); lastDraw = now;
@@ -1487,7 +1517,8 @@ function drawWorld(titleCam) {
   const ox = World.origin.x, oz = World.origin.z;
   World.update(px, pz, 4);
   if (World.mapCanvas === null || !mapDone) mapDone = World.mapStep(2);
-  setTimeOfDay(state.hour);
+  if (titleCam && !hero.on) placeHero();
+  setTimeOfDay(titleCam ? tune.titleHour : state.hour);
   Vehicle.syncRig(rig, World.origin, scene === 'play' ? ALPHA : 1);
   if (scene === 'workshop') rig.root.position.y += 0.9;  // up on the hoist
   drawBot(ox, oz); if (state.onFoot) drawPerson(ox, oz);
@@ -1500,9 +1531,12 @@ function drawWorld(titleCam) {
   creekTex.offset.x = (state.t * 0.002) % 1; creekTex.offset.y = (-state.t * 0.035) % 1;  // the creek flows south
   // camera
   if (titleCam) {
-    const a = state.t * 0.06 + 2.2, r = 11;
-    camera.position.set(car.pos.x - ox + Math.sin(a) * r, car.pos.y + 2.4, car.pos.z - oz + Math.cos(a) * r);
-    camera.lookAt(car.pos.x - ox + 3.5, car.pos.y + 0.8, car.pos.z - oz);
+    // a slow drift around the wagon parked out on the coast track; the car sits right of centre
+    const a = hero.camA + Math.sin(state.t * 0.04) * 0.3, r = 9.5 + Math.sin(state.t * 0.023) * 1.2;
+    const asp = innerWidth / innerHeight, k = asp > 1 ? Math.min(2.6, asp * 1.5) : 0;   // portrait: centred, raised above the card
+    const cx = car.pos.x - ox, cz = car.pos.z - oz, rr = asp > 1 ? r : r * 1.35;
+    camera.position.set(cx + Math.sin(a) * rr, car.pos.y + 1.5 + Math.sin(state.t * 0.031) * 0.3, cz + Math.cos(a) * rr);
+    camera.lookAt(cx - Math.cos(a) * k, car.pos.y + (asp > 1 ? 1.15 : -2.2), cz + Math.sin(a) * k);
   } else if (scene === 'workshop') {
     const a = 2.3 + orbit.yaw, r = 7.5;
     camera.position.set(car.pos.x - ox + Math.sin(a) * r, car.pos.y + 2.2 + orbit.pitch * 4, car.pos.z - oz + Math.cos(a) * r);
@@ -2046,7 +2080,8 @@ function drawHud() {
   $('rows').innerHTML = rows.map(r => '<div><span>' + r[0] + '</span><span' + ((r[0] === 'Engine' && car.temp > tune.warnTemp) || (r[0] === 'Fuel' && car.fuel < 6) ? ' style="color:var(--bad)"' : '') + '>' + r[1] + '</span></div>').join('');
   if (msgsDirty) { $('msgs').innerHTML = msgs.map(m => '<div class="m ' + m.kind + '">' + m.text + '</div>').join(''); msgsDirty = false; }
   $('gpslbl').textContent = tt ? fmtDist(Math.hypot(tt.x - me.x, tt.z - me.z)) + ' to ' + (tt.name || 'the job') : Math.round(Math.hypot(car.pos.x - P.camp.x, car.pos.z - P.camp.z) / 10) / 100 + ' km to camp';
-  $('keys').innerHTML = keyStrip();
+  const showKeys = hintT < tune.keysHintSec || state.onFoot;
+  $('keys').classList.toggle('hide', !showKeys); if (showKeys) $('keys').innerHTML = keyStrip();
   if (!$('perf').classList.contains('hide')) {
     const info = renderer.info.render;
     $('perf').innerHTML = 'FPS ' + Math.round(fpsS) + ' . frame ' + frameT.toFixed(1) + ' ms<br>draws ' + info.calls + ' . tris ' + Math.round(info.triangles / 1000) + 'k<br>cells ' + World.stats.cells + ' . queued ' + World.stats.building + '<br>' + profileName + (autoGfx ? ' (auto)' : '') + ' . px ' + renderer.getPixelRatio().toFixed(2);
@@ -2127,17 +2162,31 @@ function drawMap() {
 function drawTitle() {
   const has = !!loadSave();
   const m = $('titlemenu');
-  if (!m.dataset.ready || m.dataset.has !== String(has) || m.dataset.ok !== String(worldReady)) {
-    m.dataset.ready = 1; m.dataset.has = String(has); m.dataset.ok = String(worldReady);
+  if (!m.dataset.ready || m.dataset.has !== String(has) || m.dataset.ok !== String(worldReady) || m.dataset.touch !== String(touch.on)) {
+    m.dataset.ready = 1; m.dataset.has = String(has); m.dataset.ok = String(worldReady); m.dataset.touch = String(touch.on);
     m.innerHTML = '';
-    const b = (label, fn, cls) => { const el = document.createElement('button'); el.innerHTML = label; if (cls) el.className = cls; el.disabled = !worldReady; el.addEventListener('click', () => { startAudio(); fn(); }); m.appendChild(el); };
-    b('<span class="k">Enter</span> Start the trip', () => startTrip(false), 'primary');
-    if (has) b('<span class="k">C</span> Continue your saved trip', () => startTrip(true));
-    b('<span class="k">G</span> Graphics: <span id="gfxname"></span>', cycleProfile);
+    const b = (label, key, fn, cls, live) => {
+      const el = document.createElement('button'); el.innerHTML = '<span>' + label + '</span>' + (touch.on ? '' : '<span class="k">' + key + '</span>');
+      if (cls) el.className = cls; el.disabled = live ? false : !worldReady;
+      el.addEventListener('click', () => { startAudio(); fn(); }); m.appendChild(el);
+    };
+    if (has) b('Continue your trip', 'C', () => startTrip(true), 'primary');
+    b(has ? 'Start a new trip' : 'Start the trip', 'Enter', () => startTrip(false), has ? '' : 'primary');
+    b('Controls', 'I', () => showControls(true), '', true);
+    b('Graphics <span class="v" id="gfxname"></span>', 'G', cycleProfile, '', true);
   }
-  const gn = $('gfxname'); if (gn) gn.textContent = profileName + (autoGfx ? ' (auto)' : '');
-  $('titlekeys').innerHTML = CONTROLS.map(c => '<span class="k">' + c[0] + '</span>' + c[1]).join(' . ') + (touch.on ? '<br>Touch: wheel bottom left, pedals bottom right, buttons on the right.' : '') + '<br>Gamepad: triggers drive, left stick steers, A use, X winch, Y camera, bumpers shift.';
-  $('loading').textContent = !worldReady ? 'Building the coast...' : assetsReady ? assetNote + '. Drive the coast.' : assetNote + ' (the coast is ready to drive)...';
+  const gn = $('gfxname'); if (gn) gn.textContent = profileName + (autoGfx ? ' auto' : '');
+  $('loading').textContent = !worldReady ? 'Building the coast...' : assetsReady ? '' : assetNote + '...';
+}
+/** The controls panel beside the title card: keys grouped by what you are doing. */
+function showControls(on) {
+  $('ctrls').classList.toggle('hide', !on);
+  if (!on) return;
+  const row = c => '<span class="k">' + c[0] + '</span><span>' + c[1] + '</span>';
+  $('titlekeys').innerHTML = '<div class="h">KEYBOARD</div>' + CONTROLS.map(row).join('') +
+    '<div class="h">GAMEPAD</div>' + [['Triggers', 'throttle and brake'], ['Left stick', 'steer'], ['A', 'use'], ['X', 'winch'], ['Y', 'camera'], ['Bumpers', 'shift']].map(row).join('') +
+    '<div class="h">TOUCH</div>' + [['Left', 'steering wheel'], ['Right', 'pedals'], ['Buttons', 'everything else, on the right']].map(row).join('');
+  $('ctrlsx').onclick = () => showControls(false);
 }
 function drawPause() {
   $('pauseinfo').textContent = 'Day ' + state.day + ', ' + fmtHour(state.hour) + '. $' + state.cash + '. ' + CATALOGUE.engines[car.build.engine].name + '.';

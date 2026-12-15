@@ -441,8 +441,9 @@ const World = (function () {
       }
       alb /= max(sum, 1e-4); nxy /= max(sum, 1e-4); rough /= max(sum, 1e-4);
       if (vW0.z > 0.05) {                                                          // wind ripples on dry sand
-        vec2 wd = vec2(0.92, 0.38); float ph = dot(xz, wd) * 2.6 + tNoise(xz * 0.21) * 5.0 + tNoise(xz * 0.9) * 1.2;
-        nxy += wd * cos(ph) * 0.34 * vW0.z * (1.0 - far);
+        vec2 wd = vec2(0.92, 0.38); float ph = dot(xz, wd) * 7.5 + tNoise(xz * 0.35) * 6.0 + tNoise(xz * 1.3) * 1.5;
+        float near = 1.0 - smoothstep(6.0, 28.0, length(vViewPosition));             // fine ripples fade before they alias
+        nxy += wd * cos(ph) * 0.12 * vW0.z * near;
       }
       float mv = tNoise(xz / 97.0) * 0.6 + tNoise(xz / 29.0 + 7.0) * 0.4;            // macro variation
       alb *= mix(uMacroA, uMacroB, mv);
