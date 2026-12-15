@@ -249,6 +249,8 @@
 <script src="data.js"></script>
 <script src="assets/packed.js"></script>
 <script src="world.js"></script>
+<script src="vendor/jolt.js"></script>
+<script src="phys.js"></script>
 <script src="vehicle.js"></script>
 <script src="audio.js"></script>
 <script src="quests.js"></script>
@@ -1242,9 +1244,15 @@ function context() {
 // ---- Collisions with trees, rocks, buildings --------------------------------------------------------------------
 const near = [], extraColliders = [];
 function collide() {
-  World.collidersNear(car.pos.x, car.pos.z, near); for (const c of extraColliders) near.push(c);
+  World.collidersNear(car.pos.x, car.pos.z, near);
+  if (car.jb) { // Jolt keeps the wagon out of rocks, trees and buildings; people and stuck vehicles are pushed here
+    for (const c of extraColliders) if (c.kind === 'building') near.push(c);
+    Phys.syncStatics(near); near.length = 0;
+    for (const c of extraColliders) if (c.kind !== 'building') near.push(c);
+  } else for (const c of extraColliders) near.push(c);
   _v.set(0, 0, 1).applyQuaternion(car.quat);
   for (const c of near) {
+    if (c.kind === 'stone') continue; // small boulders: only Jolt makes them solid
     for (const oz of [-1.55, 0, 1.55]) {
       const cx = car.pos.x + _v.x * oz, cz = car.pos.z + _v.z * oz, rr = 0.92 + c.r;
       const dx = cx - c.x, dz = cz - c.z, d = Math.hypot(dx, dz);
@@ -1259,6 +1267,18 @@ function collide() {
       }
     }
   }
+}
+
+/** The wagon's body hit something solid (Jolt reports the speed into it): a clang, a word, and past a limit, wear. */
+let impactT = 0;
+function impactHit(v, kind) {
+  if (impactT > 0) return;
+  impactT = 1.2; Sound.clang();
+  const what = { rock: 'a rock', tree: 'a tree', building: 'a wall', ground: 'the ground' }[kind] || 'something';
+  if (v > tune.impactDamageSpeed) {
+    car.engineWear = Math.min(1, car.engineWear + (v - tune.impactDamageSpeed) * tune.impactWear);
+    msg('Hit ' + what + ' at ' + Math.round(v * 3.6) + ' km/h. Something bent: engine wear ' + Math.round(car.engineWear * 100) + '%.', 'warn', 5);
+  } else msg(kind === 'ground' ? 'Bottomed out on the ground.' : 'Hit ' + what + '.', 'warn', 2);
 }
 
 // ---- Scenes ---------------------------------------------------------------------------------------------------------
@@ -1327,6 +1347,8 @@ const scenes = {
       if (state.onFoot) Vehicle.control(car, { up: 0, down: 0, steer: 0, hand: true }, dt);
       if (car.winch && car.winch.target) stepStuck(0); // the line's anchor follows the bogged vehicle
       Vehicle.step(car, dt);
+      if (car.impact > tune.impactMsgSpeed) impactHit(car.impact, car.impactKind);
+      impactT = Math.max(0, impactT - dt);
       collide(); stepStuck(dt);
       for (const ev of car.events) {
         if (ev.startsWith('fail:')) { startTow(ev.slice(5)); car.events.length = 0; return; }
@@ -2084,7 +2106,7 @@ function drawHud() {
   $('keys').classList.toggle('hide', !showKeys); if (showKeys) $('keys').innerHTML = keyStrip();
   if (!$('perf').classList.contains('hide')) {
     const info = renderer.info.render;
-    $('perf').innerHTML = 'FPS ' + Math.round(fpsS) + ' . frame ' + frameT.toFixed(1) + ' ms<br>draws ' + info.calls + ' . tris ' + Math.round(info.triangles / 1000) + 'k<br>cells ' + World.stats.cells + ' . queued ' + World.stats.building + '<br>' + profileName + (autoGfx ? ' (auto)' : '') + ' . px ' + renderer.getPixelRatio().toFixed(2);
+    $('perf').innerHTML = 'FPS ' + Math.round(fpsS) + ' . frame ' + frameT.toFixed(1) + ' ms<br>draws ' + info.calls + ' . tris ' + Math.round(info.triangles / 1000) + 'k<br>cells ' + World.stats.cells + ' . queued ' + World.stats.building + '<br>' + profileName + (autoGfx ? ' (auto)' : '') + ' . px ' + renderer.getPixelRatio().toFixed(2) + '<br>physics ' + (car.jb ? 'Jolt . ' + Phys.stats.stepMs.toFixed(2) + ' ms/sub . ground ' + Phys.stats.lastPatchMs.toFixed(1) + ' ms . solids ' + Phys.stats.statics : Phys.stats.error ? 'classic (' + Phys.stats.error + ')' : 'classic');
   }
 }
 function fmtDist(m) { return m < 950 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km'; }
@@ -2298,6 +2320,7 @@ scene = params.get('scene') || 'title';
 fit(); setTimeOfDay(state.hour);
 last = clock.now();
 const assetsLoaded = loadAssets(); // decoding starts now, in the background
+Phys.init(); // Jolt compiles in the background; the wagon moves onto it at its next step (classic sim until then, or if it fails)
 setTimeout(() => { // after the first frame shows the title: build the world, then swap the models in when they land
   initWorld(); reset();
   World.update(START.x, START.z, 1200);

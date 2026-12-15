@@ -1076,7 +1076,8 @@ const World = (function () {
         _e.set(0, p[3] * 6.28, 0); _q.setFromEuler(_e); _m.compose(_v.set(p[0], p[1] - 0.05, p[2]), _q, _s.set(sc, sc, sc));
         im.setMatrixAt(n, _m);
         if (kind === 'tree' || kind === 'gum') cell.colliders.push({ x: p[0], z: p[2], r: 0.35 * sc, kind: 'tree' });
-        if (kind === 'boulder' && sc > 1.1) cell.colliders.push({ x: p[0], z: p[2], r: 0.85 * sc, kind: 'rock' });
+        // big boulders block the classic sim; with Jolt every boulder is a solid you can put a tyre on
+        if (kind === 'boulder') cell.colliders.push({ x: p[0], z: p[2], r: 0.85 * sc, kind: sc > 1.1 ? 'rock' : 'stone', y: p[1] - 0.05, sc, yaw: p[3] * 6.28 });
       });
       im.castShadow = quality.shadows && kind !== 'duneGrass' && kind !== 'spinifex';
       im.receiveShadow = false;

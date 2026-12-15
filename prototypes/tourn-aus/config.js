@@ -52,6 +52,14 @@ window.CONFIG = {
 
   // ---- Vehicle physics ----------------------------------------------------------------------
   substeps: { value: 4, min: 1, max: 12, step: 1 },            // physics substeps per 1/60 s
+  joltPhysics: { value: 1, min: 0, max: 1, step: 1 },          // 1: Jolt owns the body (rocks, trees, body contact); 0: the classic sim
+  joltPatchSamples: { value: 96, min: 32, max: 160, step: 8 },  // ground heightfield samples per side under the wagon
+  joltPatchSpacing: { value: 1, min: 0.5, max: 2, step: 0.25 }, // m between ground samples
+  joltPatchRowsPerFrame: { value: 8, min: 1, max: 96, step: 1 },// ground rows built per frame ahead of the wagon
+  joltEdgeMinCos: { value: 0.35, min: 0.1, max: 1, step: 0.05 },// steepest rock edge a tyre pushes against (cos of the angle)
+  impactMsgSpeed: { value: 3, min: 0.5, max: 15, step: 0.5 },   // m/s into a solid that rattles you
+  impactDamageSpeed: { value: 8, min: 2, max: 30, step: 0.5 },  // m/s into a solid that bends something
+  impactWear: { value: 0.012, min: 0, max: 0.2, step: 0.002 },  // engine wear per m/s over that (radiator, mounts)
   springScale: { value: 1, min: 0.4, max: 2, step: 0.05 },
   damperScale: { value: 1, min: 0.3, max: 2.5, step: 0.05 },
   gripScale: { value: 1, min: 0.4, max: 1.6, step: 0.02 },

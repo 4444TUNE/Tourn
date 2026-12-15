@@ -11,9 +11,6 @@ const THREE_VERSION = '0.186.1';
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(path.join(out, 'assets'), { recursive: true });
-for (const f of ['config.js', 'data.js', 'world.js', 'vehicle.js', 'audio.js', 'quests.js', 'fishing.js']) fs.copyFileSync(path.join(dist, f), path.join(out, f));
-fs.copyFileSync(path.join(dist, 'assets', 'packed.js'), path.join(out, 'assets', 'packed.js'));
-
 let html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 // the inline game script becomes game.js
 const inline = html.match(/<script>\n([\s\S]*)<\/script>\s*<\/body>/);
@@ -21,6 +18,9 @@ if (!inline) throw new Error('inline game script not found');
 fs.writeFileSync(path.join(out, 'game.js'), '// PROTOTYPE - NOT FOR PRODUCTION\n' + inline[1]);
 // the page's own scripts, in order, without the bundled three.js
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>\n?/g)].map(m => m[1]).filter(s => s !== 'vendor/three.js');
+// copy each of them (vendor/jolt.js, the game's modules, assets/packed.js) beside the page
+for (const f of scripts) { fs.mkdirSync(path.dirname(path.join(out, f)), { recursive: true }); fs.copyFileSync(path.join(dist, f), path.join(out, f)); }
+if (fs.existsSync(path.join(dist, 'vendor', 'jolt-LICENSE.txt'))) fs.copyFileSync(path.join(dist, 'vendor', 'jolt-LICENSE.txt'), path.join(out, 'vendor', 'jolt-LICENSE.txt'));
 scripts.push('game.js');
 const cdn = `https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}`;
 const loader = `<script type="importmap">{"imports":{"three":"${cdn}/build/three.module.js","three/addons/":"${cdn}/examples/jsm/"}}</script>

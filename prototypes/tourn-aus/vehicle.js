@@ -76,7 +76,11 @@ const Vehicle = (() => {
   const _up = new THREE.Vector3(), _fw = new THREE.Vector3(), _lf = new THREE.Vector3(), _F = new THREE.Vector3(), _T = new THREE.Vector3();
   const _mw = new THREE.Vector3(), _ap = new THREE.Vector3(), _cp = new THREE.Vector3(), _vc = new THREE.Vector3(), _r = new THREE.Vector3();
   const _wf = new THREE.Vector3(), _ws = new THREE.Vector3(), _f = new THREE.Vector3(), _q = new THREE.Quaternion(), _qi = new THREE.Quaternion();
-  const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+  const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _qs = new THREE.Quaternion(), _qc = new THREE.Quaternion();
+  // Jolt (phys.js): the tyre is swept down its strut from CAST_UP above the mount against rocks and logs
+  const CAST_UP = 0.3, HIT = { f: 0, pen: 0, px: 0, py: 0, pz: 0, nx: 0, ny: 1, nz: 0 };
+  const Q_AXLE = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -Math.PI / 2); // cylinder axis onto the axle
+  const joltOn = () => tune.joltPhysics > 0.5 && typeof Phys !== 'undefined' && Phys.ready;
 
   /** A new wagon at (x, z) facing yaw (0 faces +z). */
   function create(build, x, z, yaw) {
@@ -84,7 +88,7 @@ const Vehicle = (() => {
     const car = {
       build, d, pos: new THREE.Vector3(), vel: new THREE.Vector3(), quat: new THREE.Quaternion(), angVel: new THREE.Vector3(),
       prevPos: new THREE.Vector3(), prevQuat: new THREE.Quaternion(),
-      wheels: d.wheels.map(() => ({ comp: 0, w: 0, steer: 0, sink: 0, Fz: 0, surf: 'dirt', ground: false, slip: 0, lat: 0, n: new THREE.Vector3(0, 1, 0), spin: 0, L: 0, sliding: false, gh: 0 })),
+      wheels: d.wheels.map(() => ({ comp: 0, w: 0, steer: 0, sink: 0, Fz: 0, surf: 'dirt', ground: false, slip: 0, lat: 0, n: new THREE.Vector3(0, 1, 0), gn: new THREE.Vector3(0, 1, 0), rock: false, spin: 0, L: 0, sliding: false, gh: 0 })),
       cgh: d.contacts.map(() => -1e9), diffGh: [-1e9, -1e9],
       gear: 1, auto: tune.autoShift > 0.5, shiftT: 0, revT: 0, drive4: false, low: false,
       rpm: d.e.idle, boost: 0, temp: 84, engineWear: 0, gearboxWear: 0, running: true, failure: '',
@@ -92,6 +96,7 @@ const Vehicle = (() => {
       steer: 0, throttle: 0, brake: 0, handbrake: 0, winch: null, dust: 0, sideT: 0, odo: 0, kW: 0, inputTorque: 0,
       speed: 0, fwdSpeed: 0, kmh: 0, surface: 'bitumen', waterDepth: 0, bogT: 0, bogged: false, slipping: false,
       lights: false, events: [], sumFz: d.mass * G, _drv: { T: [0, 0, 0, 0], reflI: 0, locked: false, kW: 0, Te: 0 },
+      jb: null, impact: 0, impactKind: '', scrape: 0,
     };
     place(car, x, z, yaw);
     return car;
@@ -109,7 +114,7 @@ const Vehicle = (() => {
   }
 
   /** Re-derive after the workshop changes the build; keeps fuel, cash-side state and position. */
-  function rebuild(car) { car.d = derive(car.build); car.rpm = car.d.e.idle; car.boost = 0; }
+  function rebuild(car) { car.d = derive(car.build); car.rpm = car.d.e.idle; car.boost = 0; if (car.jb) Phys.addCar(car); }
 
   function yawOf(car) { _fw.set(0, 0, 1).applyQuaternion(car.quat); return Math.atan2(_fw.x, _fw.z); }
 
@@ -194,7 +199,7 @@ const Vehicle = (() => {
 
   // ---- One substep of the rigid body ---------------------------------------------------------
   function substep(car, h) {
-    const d = car.d, v = d.v, q = car.quat;
+    const d = car.d, v = d.v, q = car.quat, jb = car.jb;
     _up.set(0, 1, 0).applyQuaternion(q); _fw.set(0, 0, 1).applyQuaternion(q); _lf.set(1, 0, 0).applyQuaternion(q);
     _F.set(0, -G * d.mass, 0); _T.set(0, 0, 0);
     const drv = drivetrain(car, h);
@@ -211,6 +216,16 @@ const Vehicle = (() => {
       w.gh = s.h - w.sink;
       let comp = -1;
       if (_up.y > 0.2) { const dist = (_mw.y - w.gh) / _up.y; comp = v.susRest - (dist - r); }
+      w.n.copy(w.gn); w.rock = false;
+      if (jb) {   // the tyre swept down its strut: it meets a rock's edge before its centre is over it, and climbs
+        _b.copy(_mw).addScaledVector(_up, CAST_UP); _a.copy(_up).negate();
+        _qc.copy(q).multiply(_qs.setFromAxisAngle(_ws.set(0, 1, 0), w.steer)).multiply(Q_AXLE);
+        if (Phys.cast(car, r, d.t.width / 2, _qc, _b, _a, v.susRest + CAST_UP, HIT) && HIT.ny > tune.joltEdgeMinCos) {
+          const L = HIT.f > 0 ? HIT.f * (v.susRest + CAST_UP) - CAST_UP : -CAST_UP - HIT.pen;
+          const cr = v.susRest - L;
+          if (cr > comp) { comp = cr; w.rock = true; w.surf = 'rock'; w.gh = HIT.py; w.n.set(HIT.nx, HIT.ny, HIT.nz); }
+        }
+      }
       comps[i] = comp;
     }
     let sumFz = 0;
@@ -233,7 +248,11 @@ const Vehicle = (() => {
       let Fs = dw.k * comp + dw.c * cv + (dw.front ? tune.antiRollFront : tune.antiRollRear) * (comp - other);
       if (comp > v.susTravel) Fs += tune.bumpStopK * (comp - v.susTravel) + dw.c * 2 * Math.max(0, cv);
       const Fz = Math.max(0, Fs); w.Fz = Fz; sumFz += Fz;
-      _f.copy(_up).multiplyScalar(Fz); _F.add(_f); _T.add(_a.copy(_r).cross(_f));
+      // on rock the ground pushes along the face's normal: the spring carries its upward part, the arms the rest,
+      // so a tyre against a ledge is pushed back until the drive torque walks it up the face
+      const Fn = w.rock ? Fz / Math.max(tune.joltEdgeMinCos, w.n.dot(_up)) : Fz;
+      if (w.rock) _f.copy(w.n).multiplyScalar(Fn); else _f.copy(_up).multiplyScalar(Fz);
+      _F.add(_f); _T.add(_a.copy(_r).cross(_f));
       // tyre contact
       const n = w.n;
       _cp.copy(_mw).addScaledVector(_up, -w.L).addScaledVector(n, -r);
@@ -264,7 +283,7 @@ const Vehicle = (() => {
       const ms = d.mass * Fz / Math.max(1, car.sumFz);
       const fxNeed = slipV * I / (r * r * h);
       const fyNeed = -vLat * ms / h * tune.lateralGrip;
-      const fmax = mu * Fz, tot = Math.hypot(fxNeed, fyNeed);
+      const fmax = mu * Fn, tot = Math.hypot(fxNeed, fyNeed);
       let fx = fxNeed, fy = fyNeed;
       w.sliding = tot > fmax;
       if (w.sliding) { const k = fmax * tune.slideFactor / tot; fx *= k; fy *= k; }
@@ -288,11 +307,16 @@ const Vehicle = (() => {
       for (let i = first; i < 4; i++) car.wheels[i].w += (avg - car.wheels[i].w) * tune.diffCoupling * 0.5;
     }
     // body, bumper and roof contact with the ground (heights cached per frame), and the diffs
-    for (let k = 0; k < d.contacts.length; k++) contact(car, _a.copy(d.contacts[k]).applyQuaternion(q).add(car.pos), car.cgh[k], h, 0.55);
+    // (with Jolt the body is a solid there, so only the diffs, which ride on the axles, are done here)
+    if (!jb) for (let k = 0; k < d.contacts.length; k++) contact(car, _a.copy(d.contacts[k]).applyQuaternion(q).add(car.pos), car.cgh[k], h, 0.55);
     for (let ax = 0; ax < 2; ax++) {
       const wl = car.wheels[ax * 2], wr = car.wheels[ax * 2 + 1], ml = d.wheels[ax * 2].mount, mr = d.wheels[ax * 2 + 1].mount;
       _b.set(0, (ml.y - wl.L + mr.y - wr.L) / 2 - d.diffDrop, ml.z).applyQuaternion(q).add(car.pos);
       contact(car, _b, car.diffGh[ax], h, 0.7);
+      if (jb) {   // a diff hung up on a rock: the classic way to get stuck on a rocky track
+        _cp.copy(_b).addScaledVector(_up, 0.13 + 0.45); _a.copy(_up).negate();
+        if (Phys.cast(car, 0.13, 0, null, _cp, _a, 0.45, HIT)) push(car, _b, HIT.f > 0 ? 0.45 * (1 - HIT.f) : 0.45 + HIT.pen, HIT.nx, HIT.ny, HIT.nz, h, 0.6);
+      }
     }
     // aero and water
     const sp = car.vel.length();
@@ -313,7 +337,8 @@ const Vehicle = (() => {
         wv.load = f;
       } else wv.load = 0;
     }
-    // integrate
+    // integrate: Jolt moves the body and keeps it out of the ground, rocks and trees; or the classic way
+    if (jb) { Phys.stepCar(car, _F, _T, h); return; }
     car.vel.addScaledVector(_F, h / d.mass);
     _qi.copy(q).invert();
     _a.copy(_T).applyQuaternion(_qi); _a.x /= d.inertia.x; _a.y /= d.inertia.y; _a.z /= d.inertia.z; _a.applyQuaternion(q);
@@ -325,13 +350,15 @@ const Vehicle = (() => {
   }
 
   /** Penalty contact between a body point and the ground below it, with friction. */
-  function contact(car, p, gh, h, mu) {
-    const pen = gh - p.y; if (pen <= 0) return;
+  function contact(car, p, gh, h, mu) { const pen = gh - p.y; if (pen > 0) push(car, p, pen, 0, 1, 0, h, mu); }
+  /** Penalty contact at body point p pressed pen metres into a surface with unit normal n, with friction. */
+  function push(car, p, pen, nx, ny, nz, h, mu) {
     _vc.copy(car.angVel).cross(_r.copy(p).sub(car.pos)).add(car.vel);
-    const fn = Math.max(0, tune.bodyContactK * Math.min(pen, 0.4) - 9000 * _vc.y);
-    const vt = Math.hypot(_vc.x, _vc.z), ms = car.d.mass / 4;
+    const vn = _vc.x * nx + _vc.y * ny + _vc.z * nz;
+    const fn = Math.max(0, tune.bodyContactK * Math.min(pen, 0.4) - 9000 * vn);
+    const tx = _vc.x - nx * vn, ty = _vc.y - ny * vn, tz = _vc.z - nz * vn, vt = Math.hypot(tx, ty, tz), ms = car.d.mass / 4;
     const ft = vt > 1e-4 ? Math.min(mu * fn, vt * ms / h) / vt : 0;
-    _f.set(-_vc.x * ft, fn, -_vc.z * ft);
+    _f.set(nx * fn - tx * ft, ny * fn - ty * ft, nz * fn - tz * ft);
     _F.add(_f); _T.add(_r.cross(_f));
     car.scrape = Math.max(car.scrape || 0, Math.min(1, pen * 8));
   }
@@ -339,14 +366,18 @@ const Vehicle = (() => {
   // ---- One fixed step: substeps, then everything slower --------------------------------------
   function step(car, dt) {
     const d = car.d, q = car.quat;
+    // Jolt on or off (it loads a moment after the page, and the tweak panel can switch it)
+    const want = joltOn();
+    if (want && !car.jb) Phys.addCar(car); else if (!want && car.jb) Phys.removeCar(car);
+    if (car.jb) Phys.syncIn(car);                 // a tow, a placement or a push moved it: tell Jolt
     car.prevPos.copy(car.pos); car.prevQuat.copy(car.quat);
     car.scrape = 0;
     // per-frame ground normals and contact heights
     for (let i = 0; i < 4; i++) {
       _mw.copy(d.wheels[i].mount).applyQuaternion(q).add(car.pos);
-      World.normalAt(_mw.x, _mw.z, car.wheels[i].n);
+      World.normalAt(_mw.x, _mw.z, car.wheels[i].gn);
     }
-    for (let k = 0; k < d.contacts.length; k++) { _a.copy(d.contacts[k]).applyQuaternion(q).add(car.pos); car.cgh[k] = World.height(_a.x, _a.z); }
+    if (!car.jb) for (let k = 0; k < d.contacts.length; k++) { _a.copy(d.contacts[k]).applyQuaternion(q).add(car.pos); car.cgh[k] = World.height(_a.x, _a.z); }
     for (let ax = 0; ax < 2; ax++) { _a.set(0, 0, d.wheels[ax * 2].mount.z).applyQuaternion(q).add(car.pos); car.diffGh[ax] = World.height(_a.x, _a.z) - (car.wheels[ax * 2].sink + car.wheels[ax * 2 + 1].sink) * 0.5; }
     // steering with Ackermann
     const st = car.steer, wb = d.v.wheelbase, tr = d.v.track;
@@ -363,6 +394,13 @@ const Vehicle = (() => {
     const n = Math.max(1, Math.round(tune.substeps)), h = dt / n;
     for (let s = 0; s < n; s++) { substep(car, h); kW += car._drv.kW / n; }
     car.kW = kW;
+    // what the body touched this step (Jolt): dragging a bumper or sill scrapes; a hit is reported once
+    car.impact = 0; car.impactKind = '';
+    if (car.jb) {
+      const a = car.jb.acc, sp = car.vel.length();
+      if (a.touch && sp > 0.4) car.scrape = Math.max(car.scrape, Math.min(1, 0.3 + a.pen * 12));
+      car.impact = a.impact; car.impactKind = a.kind;
+    }
     // auto gearbox
     const e = d.e;
     if (car.auto && car.running && car.shiftT <= 0 && car.gear > 0 && car._drv.locked) {

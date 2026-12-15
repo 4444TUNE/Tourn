@@ -16,6 +16,19 @@
   tool: "esbuild 0.28.2, one plain script for play from a file"
   date: 2026-12-14
   ships: true
+- path: vendor/jolt.js
+  origin: licensed
+  source: {vendor: "Jorrit Rouwe", product: "JoltPhysics.js (npm jolt-physics), wasm-compat build", version: "1.1.2", url: https://github.com/jrouwe/JoltPhysics.js}
+  licence: {id: MIT}
+  tool: "tools/vendor-jolt.js: the ES module made a classic script (import.meta.url and the export swapped), so it plays from a file"
+  date: 2026-12-15
+  ships: true
+- path: vendor/jolt-LICENSE.txt
+  origin: licensed
+  source: {vendor: "Jorrit Rouwe", product: "JoltPhysics.js licence text", version: "1.1.2", url: https://github.com/jrouwe/JoltPhysics.js}
+  licence: {id: MIT}
+  date: 2026-12-15
+  ships: true
 - path: assets/models/brumby_body.glb
   origin: ai
   tool: "ForgeGUI generation_model_3d, job cdf11ec1-fe06-4d91-99ed-16ec3581ee81: 3D model (Meshy via ForgeGUI): fictional 1990s 4WD wagon body, no wheels; textures cut 2048 to 1024 WebP with glTF-Transform 4"

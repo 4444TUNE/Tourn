@@ -1,0 +1,30 @@
+# iteration 5: Jolt physics probes (headless Chromium, manual stepping at 1/60 s, file://). Run from the scratchpad probe run.js.
+## basic: rest and a 10 s drive, Jolt vs classic
+ready true
+err ""
+scene "play"
+jb true
+restJolt {"y": 0.86, "comps": [0.131, 0.131, 0.11, 0.11], "v": 0}
+c0 [0.131, 0.131, 0.11, 0.11]
+drive {"ms": 0.26, "dist": 103.8, "maxKmh": 69, "nan": false, "surf": "dirt", "gear": 3, "scene": "play", "stats": {"ready": true, "error": "", "patches": 5, "lastPatchMs": 5.8999999994412065, "statics": 3, "casts": 17304, "stepMs": 0.03272400933519052}}
+restClassic {"y": 0.86, "comps": [0.131, 0.131, 0.11, 0.11], "v": 0}
+jbOff true
+classic {"ms": 0.06, "dist": 103.8, "maxKmh": 69, "surf": "dirt"}
+msgs []
+## obstacles: a big boulder, a tree and a 1 m boulder, driven into from 9 m
+found {"rock": {"x": 883.5, "z": 285.9, "r": 1.06, "sc": 1.24}, "stone": {"x": 852.6, "z": 385.8, "r": 0.83, "sc": 0.98}, "tree": {"x": 873.5, "z": 245, "r": 0.42}}
+rockHit {"endDx": -3.13, "endDz": 0.02, "kmh": 0, "maxComp": 0.138, "rockWheelFrames": 0, "maxPitch": 1, "maxRoll": 1, "maxImpact": 4.83, "kinds": ["rock"], "nan": false, "msgs": [], "scrape": 0}
+treeHit {"endDx": -2.6, "endDz": -0.01, "kmh": 0, "maxComp": 0.137, "rockWheelFrames": 0, "maxPitch": 1, "maxRoll": 1, "maxImpact": 5.19, "kinds": ["tree"], "nan": false, "msgs": [], "scrape": 0}
+stoneLeftWheelLow {"endDx": -2.68, "endDz": -1.4, "kmh": 0, "maxComp": 0.152, "rockWheelFrames": 0, "maxPitch": 2, "maxRoll": 2, "maxImpact": 5.62, "kinds": ["rock"], "nan": false, "msgs": [], "scrape": 0}
+stoneCentreLow {"endDx": -2.99, "endDz": -0.04, "kmh": 0, "maxComp": 0.141, "rockWheelFrames": 0, "maxPitch": 2, "maxRoll": 2, "maxImpact": 5.63, "kinds": ["rock"], "nan": false, "msgs": [], "scrape": 0}
+stats {"statics": 4, "casts": 46128}
+## ledges and rocks under the wheels (Phys.addFeature), low range 4WD unless named
+spot {"x": 912.9, "z": 354.4}
+noFeature {"endDx": 63.16, "kmh": 63, "maxComp": [0.147, 0.144, 0.163, 0.163], "rockFrames": [0, 0, 0, 0], "maxPitch": 2, "maxRoll": 2, "maxRise": 0.33, "maxImpact": 0, "kinds": [], "nan": false, "msgs": [], "gear": 4, "low": true}
+ledge30Low {"endDx": 70.72, "kmh": 59, "maxComp": [0.329, 0.333, 0.307, 0.314], "rockFrames": [29, 29, 29, 29], "maxPitch": 15, "maxRoll": 15, "maxRise": 0.54, "maxImpact": 1.29, "kinds": ["rock"], "nan": false, "msgs": [], "gear": 4, "low": true}
+ledge30High2wd {"endDx": 17.91, "kmh": 18, "maxComp": [0.314, 0.318, 0.227, 0.232], "rockFrames": [113, 112, 118, 118], "maxPitch": 11, "maxRoll": 11, "maxRise": 0.33, "maxImpact": 0, "kinds": [], "nan": false, "msgs": [], "gear": 4, "low": false}
+ledge55Low {"endDx": 3.58, "kmh": 0, "maxComp": [0.282, 0.286, 0.143, 0.143], "rockFrames": [405, 405, 0, 0], "maxPitch": 16, "maxRoll": 16, "maxRise": 0.37, "maxImpact": 3.78, "kinds": ["rock"], "nan": false, "msgs": ["Hit a rock."], "gear": 4, "low": true}
+rockLeftLow {"endDx": 84.62, "kmh": 66, "maxComp": [0.216, 0.313, 0.202, 0.277], "rockFrames": [0, 12, 0, 12], "maxPitch": 4, "maxRoll": 9, "maxRise": 0.64, "maxImpact": 0, "kinds": [], "nan": false, "msgs": [], "gear": 4, "low": true}
+## step cost over 15 s of driving (ms per 1/60 s step)
+jolt {"median": 0.2, "p99": 1, "max": 1.9, "patches": 11}
+classic {"median": 0, "p99": 0.2, "max": 1.5, "patches": 13}
