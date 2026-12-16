@@ -1,0 +1,40 @@
+Iteration 8: the world is no longer flat (2026-12-16)
+
+What changed (world.js; two config keys, three lines of index.html)
+- The plain tilts up from the coast (inland rise 4 -> 20 m) and rolls (about +-6 m, peaks to 15 m).
+- Rocky ridges in some country; washouts (about 3.4 m deep, 20 m wide) cut across it.
+- 13 breakaways: 8 mesas (22-34 m, ragged outlines, flat stony tops, a sheer cap rock, a talus apron
+  with fallen boulders) and 5 buttes; the Breakaway mesa sits at (300, 560) for the 4x4 track to come.
+- A scarp east of the highway (about 20 m, gullies cut back into it), with ranges rising behind
+  to about 110 m off the east edge and across the north and south.
+- Relief eases off along the creek valley, the highway corridor and the roadhouse flat; the hut
+  sits on a levelled pad.
+- Roads: a design profile (Gaussian smoothing over 150 / 70 / 8 m), a grade limit (6 / 10 / 32%)
+  relaxed so cuts and fills balance, eased into the road it leaves, and cut and fill batters
+  (0.9-0.95 and 0.5-0.55) beside the highway and gravel road.
+- Rock surface (grip and look) on cap rock, talus and ridge crests; no trees on cliff faces.
+- A far mesh (163 x 163 vertices, 32 m over the map, growing to about 9 km) draws the country
+  wherever no streamed cell is loaded, masked per cell in the shader so they never overlap; it
+  also fills gaps while cells stream in.
+- Haze: ground, roads and creek water keep some colour at the fog's far edge (config hazeCap 0.72)
+  and thicken slowly out to hazeFar (9000 m), so ridgelines show on the horizon. Camera far plane
+  3000 -> 9000 m; the sea plane 5 -> 20 km.
+
+Verified (headless Chromium, SwiftShader)
+- Relief map before and after: iteration-8-relief-before.png, iteration-8-relief-after.png
+  (heights -16..24 m before, -16..111 m after).
+- Views: roadhouse looking east to the scarp (MEDIUM and LOW), the gravel road with the Breakaway
+  ahead, the Breakaway up close, an aerial overview, the scarp and highway from the air, the hut.
+  No console errors.
+- Drive, roadhouse -> gravel road -> track to just short of the ford, pure pursuit at up to 75 km/h:
+  68 s, condition 100, no damage (only soft bumps in the first sand pocket).
+- Dunes to the camp at 40 km/h in 4WD at 18 psi: reached the camp, condition 100, no damage.
+  (At 60 km/h the run ran out of fuel at 1531 m: that probe starts with the tank the 40 km/h leg left.)
+- Road profiles: highway 16.2-24.4 m, steepest 3.4%; gravel road 17.0-25.4 m, steepest 3.9%;
+  track steepest 32% (the dunes before the camp, unchanged from before).
+- Ground sampling costs about 20% more (29.7 vs 24.7 us a point in the node harness).
+- Unit tests: damage 78, quests 40, fishing 38, all pass. One-shot check: exit 0.
+
+Probe fix: the drive probes steered with the gamepad input, which the game clears every step when
+no pad is connected; they now steer with the touch input. The iteration-7 route result was taken
+with that probe and did not follow the route; this one does.

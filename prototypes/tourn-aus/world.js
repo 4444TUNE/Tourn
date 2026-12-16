@@ -35,7 +35,7 @@ const World = (function () {
   // ---- Big shapes ---------------------------------------------------------------------------
   function coastX(z) { return -1210 + 55 * vnoise(z / 420, 7.7) + 20 * vnoise(z / 120, 2.3); }
   function creekX(z) { return -120 + 32 * Math.sin(z / 140) + 12 * Math.sin(z / 47 + 1); }
-  const inlandRise = x => 4 + 9 * smooth(-1300, 700, x);
+  const inlandRise = x => 4 + 16 * smooth(-1300, 1300, x);   // the plain tilts up from the coast
   const FP = inlandRise(-120) - 1.2;           // creek floodplain height
   const CREEK_WATER = FP - 0.9, CREEK_BED = FP - 1.6;
   const FORD_Z = 0, FORD_X = creekX(0);
@@ -61,12 +61,109 @@ const World = (function () {
     { x: -28, z: 24, r: 26, rise: 1.6 },
   ];
 
+  // The highway's line, for the corridor it runs along (the road itself is built from the same points below).
+  const HWY_PTS = [[905, -2100], [902, -1300], [884, -500], [896, 120], [906, 360], [930, 950], [918, 1600], [902, 2100]];
+  function highwayX(z) {
+    const P = HWY_PTS;
+    if (z <= P[0][1]) return P[0][0];
+    for (let i = 1; i < P.length; i++) if (z <= P[i][1]) return lerp(P[i - 1][0], P[i][0], (z - P[i - 1][1]) / (P[i][1] - P[i - 1][1]));
+    return P[P.length - 1][0];
+  }
+  // Pads: ground levelled for a building or a camp (height taken before the pad is cut).
+  const PADS = [
+    { key: 'roadhouse', x: PLACES.roadhouse.x, z: PLACES.roadhouse.z, r: PLACES.roadhouse.r, drop: 0 },
+    { key: 'camp', x: PLACES.camp.x, z: PLACES.camp.z, r: PLACES.camp.r, drop: 0.8 },
+    { key: 'hut', x: 430, z: -640, r: 17, drop: 0 },
+  ];
+
+  // ---- Relief: rolling country, rocky ridges, washouts, breakaways and the ranges -------------
+  // Breakaways (mesas): a flat top, a sheer cap rock, then a talus apron down to the plain.
+  // r is the cap's radius in metres, h its height above the country around it.
+  const MESAS = [
+    { id: 'breakaway', x: 300, z: 560, r: 130, h: 26, asp: 0.7, rot: 0.5 },
+    { x: 1470, z: 640, r: 230, h: 30, asp: 0.6, rot: -0.3 },
+    { x: 1560, z: -720, r: 170, h: 34, asp: 0.8, rot: 0.9 },
+    { x: 640, z: -820, r: 105, h: 22, asp: 0.55, rot: 1.2 },
+    { x: 230, z: 1060, r: 125, h: 24, asp: 0.75, rot: -0.8 },
+    { x: 240, z: -1190, r: 170, h: 30, asp: 0.6, rot: 0.2 },
+    { x: 560, z: 1540, r: 150, h: 30, asp: 0.7, rot: 1.6 },
+    { x: 520, z: -1660, r: 150, h: 28, asp: 0.65, rot: -1.1 },
+    { x: 430, z: 690, r: 34, h: 22, asp: 1, rot: 0 },        // buttes: pieces the breakaway has lost
+    { x: 150, z: 470, r: 26, h: 17, asp: 1, rot: 0 },
+    { x: 790, z: -720, r: 30, h: 19, asp: 1, rot: 0 },
+    { x: 380, z: -1040, r: 40, h: 25, asp: 1, rot: 0 },
+    { x: 690, z: 1420, r: 28, h: 21, asp: 1, rot: 0 },
+  ];
+  MESAS.forEach(m => { m.c = Math.cos(m.rot); m.s = Math.sin(m.rot); });
+  const RH = { rock: 0 };   // rawH's side output: how rocky the last point was (cap rock, talus, ridge crest)
+  function ridged(x, z, oct) {
+    let s = 0, a = 1, f = 1, n = 0;
+    for (let k = 0; k < oct; k++) { const v = 1 - Math.abs(vnoise(x * f + k * 31.7, z * f - k * 12.9)); s += a * v * v; n += a; a *= 0.5; f *= 2.1; }
+    return s / n;
+  }
+  /** A breakaway's cross-section: e is distance from the middle in cap radii (1 = the cliff's foot).
+   *  Returns the height as a share of the cap's, and puts how rocky it is in RH.rock. */
+  function capProfile(e) {
+    if (e < 0.88) { RH.rock = Math.max(RH.rock, 0.2); return 1; }                       // the top: stony, nearly flat
+    if (e < 0.94) { RH.rock = 1; return 1 - 0.38 * smooth(0.88, 0.94, e); }             // cap rock: a sheer face
+    const u = Math.min(1, (e - 0.94) / 0.46);                                             // talus apron
+    RH.rock = Math.max(RH.rock, 0.85 * (1 - u));
+    return 0.62 * (1 - u) * (1 - u);
+  }
+  /** Height the breakaways add at (x, z): mesas and buttes with ragged outlines, and the long scarp
+   *  east of the highway where the plain steps up to the tableland under the ranges. */
+  function mesaH(x, z) {
+    let best = 0;
+    for (let i = 0; i < MESAS.length; i++) {
+      const m = MESAS[i], dx = x - m.x, dz = z - m.z, R = m.r * 1.75;
+      if (dx * dx + dz * dz > R * R) continue;
+      const u = (dx * m.c + dz * m.s) / m.r, v = (-dx * m.s + dz * m.c) / (m.r * m.asp);
+      const e = Math.sqrt(u * u + v * v) + 0.3 * fbm(x / 70 + i * 13.1, z / 70 - i * 7.7, 3) + 0.22 * vnoise(x / 190 - i * 5.3, z / 190 + i * 3.9);
+      if (e >= 1.4) continue;
+      const rk = RH.rock, ph = capProfile(e) * m.h;
+      if (ph > best) best = ph; else RH.rock = rk;
+    }
+    // the eastern scarp: a cliff line running north-south, notched by gullies
+    const xe = 1240 + 70 * fbm(z / 330 + 4.4, 1.3, 3) + 22 * vnoise(z / 61, 8.8);
+    const dxe = xe - x;                                                                   // > 0: below the scarp, to the west
+    if (dxe < 60) {
+      const gn = Math.abs(vnoise(z / 95 + 2.2, 5.1 + x / 400));                                    // gullies cut back into it
+      const notch = 1 - 0.7 * (1 - smooth(0.03, 0.1, gn)) * (1 - smooth(-20, 110, -dxe));
+      const e = dxe <= 0 ? 0 : 0.88 + dxe / 60 * 0.52;
+      const rk = RH.rock, sh = capProfile(e) * 20 * notch;
+      if (sh > best) best = sh; else RH.rock = rk;
+    }
+    return best;
+  }
+  /** Rolling country, ridges, washouts and the ranges, eased off along the creek valley, the
+   *  highway's corridor and the roadhouse flat. Before the coast blends it out. */
+  function reliefH(x, z) {
+    const dc = Math.abs(x - creekX(z)), dh = Math.abs(x - highwayX(z));
+    const rx = x - PLACES.roadhouse.x, rz = z - PLACES.roadhouse.z, dr = Math.sqrt(rx * rx + rz * rz);
+    const valley = smooth(40, 430, dc), corridor = 0.28 + 0.72 * smooth(45, 340, dh), flat = 0.12 + 0.88 * smooth(110, 400, dr);
+    const m = valley * corridor * flat;
+    let h = 26 * fbm(x / 820 + 3.1, z / 820 - 1.7, 4) * m;                               // rolling country
+    const where = smooth(-0.3, 0.2, vnoise(x / 1100 - 4, z / 1100 + 9));               // where the ridges run
+    if (where > 0) {
+      const r = ridged(x / 400 + 7, z / 400 - 3, 3), r3 = r * r * r;
+      h += 26 * r3 * where * m;
+      if (r3 * where > 0.5) RH.rock = Math.max(RH.rock, smooth(0.5, 0.75, r3 * where));
+    }
+    const cut = smooth(-0.1, 0.3, vnoise(x / 900 + 21, z / 900 - 8)) * valley * flat;  // washouts, in some country
+    if (cut > 0) {
+      const g = Math.abs(vnoise(x / 300 + 0.7 * vnoise(z / 170, x / 170 + 3), z / 300 - 5.3));
+      if (g < 0.075) { const q = 1 - g / 0.075; h -= 3.4 * q * q * cut; }
+    }
+    const east = smooth(1300, 2500, x), ns = smooth(1450, 2500, Math.abs(z)), rng = Math.max(east, ns);
+    if (rng > 0) { const r = ridged(x / 560 - 11, z / 560 + 4, 4); h += rng * (24 + 90 * r * r) * (0.2 + 0.8 * smooth(60, 600, dh)); }
+    return h;
+  }
   function baseH(x, z) {
     const t = smooth(-1300, 700, x);
     let h = inlandRise(x);
     h += 4.5 * fbm(x / 420, z / 420, 3) * (0.4 + 0.6 * t);
     h += 1.2 * fbm(x / 90, z / 90, 2);
-    return h;
+    return h + reliefH(x, z) + mesaH(x, z);
   }
   function duneH(x, z) {
     const u = (x * 0.8 + z * 0.6) / 46 + 0.9 * vnoise(x / 180, z / 180);
@@ -78,6 +175,7 @@ const World = (function () {
   // Height before roads. places: false while computing a place's own pad height.
   function rawH(x, z, places = true) {
     const xc = coastX(z), s = x - xc;
+    RH.rock = 0;
     let h = baseH(x, z);
     if (s < 950) {
       const w = 1 - smooth(520, 950, s);
@@ -93,6 +191,7 @@ const World = (function () {
         coastal = -Math.min(16, d * 0.035 + d * d * 0.00004);
       }
       h = lerp(h, coastal, w);
+      RH.rock *= 1 - w;
     }
     // the lookout: a red rock bluff on the coast
     const ldx = x - LOOKOUT.x, ldz = z - LOOKOUT.z, ld2 = ldx * ldx + ldz * ldz;
@@ -115,29 +214,63 @@ const World = (function () {
       if (d2 < p.r * p.r) { const q = 1 - d2 / (p.r * p.r); h += p.rise * q * q; }
     }
     if (places) {
-      for (const key of ['roadhouse', 'camp']) {
-        const p = PLACES[key], dx = x - p.x, dz = z - p.z, d = Math.sqrt(dx * dx + dz * dz);
-        if (d < p.r) h = lerp(h, padH[key], 1 - smooth(p.r * 0.6, p.r, d));
+      for (let i = 0; i < PADS.length; i++) {
+        const p = PADS[i], dx = x - p.x, dz = z - p.z, d2 = dx * dx + dz * dz;
+        if (d2 < p.r * p.r) { const k = 1 - smooth(p.r * 0.6, p.r, Math.sqrt(d2)); h = lerp(h, padH[p.key], k); RH.rock *= 1 - k; }
       }
     }
     return h;
   }
   const padH = {};
-  padH.roadhouse = rawH(PLACES.roadhouse.x, PLACES.roadhouse.z, false);
-  padH.camp = rawH(PLACES.camp.x, PLACES.camp.z, false) - 0.8;
+  for (const p of PADS) padH[p.key] = rawH(p.x, p.z, false) - p.drop;
 
   // ---- Roads: Catmull-Rom centrelines, densified, with a lookup grid -------------------------
+  // smoothM: the design profile averages the ground this far either way (metres); grade: steepest
+  // allowed (rise over run); cut and fill: batter slopes beside the road; reach: how far out they go.
   const ROADS = [
-    { id: 'highway', surface: 'bitumen', width: 7.6, shoulder: 1.4, blend: 10, flatten: 1, smoothN: 4,
-      pts: [[905, -2100], [902, -1300], [884, -500], [896, 120], [906, 360], [930, 950], [918, 1600], [902, 2100]] },
-    { id: 'gravel', surface: 'gravel', width: 6.2, shoulder: 0, blend: 8, flatten: 0.95, smoothN: 3,
+    { id: 'highway', surface: 'bitumen', width: 7.6, shoulder: 1.4, blend: 10, flatten: 1, smoothM: 150, grade: 0.06, cut: 0.9, fill: 0.5, reach: 22,
+      pts: HWY_PTS },
+    { id: 'gravel', surface: 'gravel', width: 6.2, shoulder: 0, blend: 8, flatten: 0.95, smoothM: 70, grade: 0.1, cut: 0.95, fill: 0.55, reach: 22, join: 'highway',
       pts: [[897, 198], [800, 196], [700, 186], [590, 170], [470, 150], [352, 119]] },
-    { id: 'track', surface: 'dirt', width: 3.4, shoulder: 0, blend: 4, flatten: 0.55, smoothN: 1,
+    { id: 'track', surface: 'dirt', width: 3.4, shoulder: 0, blend: 4, flatten: 0.55, smoothM: 8, grade: 0.32, cut: 0, fill: 0, reach: 4, join: 'gravel',
       pts: [[352, 119], [300, 108], [240, 92], [170, 96], [100, 78], [40, 40], [-28, 24], [-70, 10],
         [FORD_X, FORD_Z], [-150, -8], [-210, -30], [-290, -52], [-380, -80], [-470, -110], [-560, -150],
         [-660, -170], [-760, -160], [-850, -200], [-930, -236], [-990, -252], [-1035, -262]] },
   ];
-  const GRID = 64, grid = new Map();
+  const GRID = 64, grid = new Map(), ROAD_PAD = 30;
+  /**
+   * A road's design profile, road.hc: the ground along it averaged with Gaussian weights over
+   * smoothM either way, eased into the road it leaves (join), then relaxed until no step is
+   * steeper than its grade (cuts the crests, fills the dips, keeps the average).
+   */
+  function roadProfile(road) {
+    const n = road.x.length, raw = road.raw, hc = road.hc, sig = road.smoothM / 2;
+    for (let i = 0; i < n; i++) {
+      let s = 0, w = 0;
+      for (let j = i; j >= 0 && road.along[i] - road.along[j] <= road.smoothM; j--) { const d = road.along[i] - road.along[j], k = Math.exp(-d * d / (2 * sig * sig)); s += raw[j] * k; w += k; }
+      for (let j = i + 1; j < n && road.along[j] - road.along[i] <= road.smoothM; j++) { const d = road.along[j] - road.along[i], k = Math.exp(-d * d / (2 * sig * sig)); s += raw[j] * k; w += k; }
+      hc[i] = s / w;
+    }
+    if (road.join) {
+      const host = ROADS.find(r => r.id === road.join);
+      let best = 0, bd = Infinity;
+      for (let j = 0; j < host.x.length; j++) { const d = Math.hypot(host.x[j] - road.x[0], host.z[j] - road.z[0]); if (d < bd) { bd = d; best = j; } }
+      const jh = host.hc[best], ease = Math.max(40, road.smoothM);
+      for (let i = 0; i < n && road.along[i] < ease; i++) hc[i] = lerp(jh, hc[i], smooth(0, ease, road.along[i]));
+    }
+    for (let it = 0; it < 400; it++) {
+      let worst = 0;
+      for (let i = 1; i < n; i++) {
+        const ds = road.along[i] - road.along[i - 1], lim = road.grade * ds, dh = hc[i] - hc[i - 1];
+        if (Math.abs(dh) > lim) {
+          const ex = (Math.abs(dh) - lim) * Math.sign(dh);
+          if (i === 1 && road.join) hc[i] -= ex; else { hc[i] -= ex * 0.5; hc[i - 1] += ex * 0.5; }
+          worst = Math.max(worst, Math.abs(ex));
+        }
+      }
+      if (worst < 0.002) break;
+    }
+  }
   function catmull(pts, spacing) {
     const out = [];
     for (let i = 0; i < pts.length - 1; i++) {
@@ -166,14 +299,12 @@ const World = (function () {
     road.length = acc;
     const raw = new Float64Array(p.length);
     for (let i = 0; i < p.length; i++) raw[i] = rawH(road.x[i], road.z[i]);
-    for (let i = 0; i < p.length; i++) {
-      let s = 0, n = 0;
-      for (let k = -road.smoothN; k <= road.smoothN; k++) { const j = i + k; if (j >= 0 && j < p.length) { s += raw[j]; n++; } }
-      road.hc[i] = s / n;
-    }
+    road.raw = raw;
+    roadProfile(road);
+    const pad = ROAD_PAD;
     for (let i = 0; i < p.length - 1; i++) {
-      const minx = Math.min(road.x[i], road.x[i + 1]) - 20, maxx = Math.max(road.x[i], road.x[i + 1]) + 20;
-      const minz = Math.min(road.z[i], road.z[i + 1]) - 20, maxz = Math.max(road.z[i], road.z[i + 1]) + 20;
+      const minx = Math.min(road.x[i], road.x[i + 1]) - pad, maxx = Math.max(road.x[i], road.x[i + 1]) + pad;
+      const minz = Math.min(road.z[i], road.z[i + 1]) - pad, maxz = Math.max(road.z[i], road.z[i + 1]) + pad;
       for (let gx = Math.floor(minx / GRID); gx <= Math.floor(maxx / GRID); gx++)
         for (let gz = Math.floor(minz / GRID); gz <= Math.floor(maxz / GRID); gz++) {
           const key = gx * 100000 + gz;
@@ -203,15 +334,16 @@ const World = (function () {
   }
 
   // ---- The sampler: height and surface in one pass ------------------------------------------
-  const S = { h: 0, surf: 'dirt', water: -Infinity, road: '', roadD: Infinity, dune: 0, s: 0 };
+  const S = { h: 0, surf: 'dirt', water: -Infinity, road: '', roadD: Infinity, dune: 0, s: 0, rock: 0 };
   function sample(x, z) {
     let h = rawH(x, z);
+    const rock = RH.rock; S.rock = rock;
     const rs = nearRoads(x, z);
     S.road = ''; S.roadD = Infinity;
     for (let r = 0; r < ROADS.length; r++) {
       const q = rs[r]; if (q.d === Infinity) continue;
-      const road = ROADS[r], hw = road.width / 2;
-      if (q.d > hw + road.shoulder + road.blend) continue;
+      const road = ROADS[r], hw = road.width / 2, e = hw + road.shoulder;
+      if (q.d > e + Math.max(road.blend, road.reach)) continue;
       let target = lerp(road.hc[q.i], road.hc[q.i + 1], q.t);
       const along = lerp(road.along[q.i], road.along[q.i + 1], q.t);
       if (road.id === 'gravel') target += 0.012 * Math.sin(along * 7.85);              // corrugations
@@ -220,8 +352,13 @@ const World = (function () {
         target -= 0.07 * Math.exp(-((off - 0.8) * (off - 0.8)) / 0.05);
         target += 0.018 * Math.sin(along * 6.3);
       }
-      const m = 1 - smooth(hw + road.shoulder, hw + road.shoulder + road.blend, q.d);
+      const m = 1 - smooth(e, e + road.blend, q.d);
       h = lerp(h, target, m * road.flatten);
+      if (road.cut) {                       // cuttings and embankments: batters at a set slope
+        const run = Math.max(0, q.d - e);
+        if (h > target + run * road.cut) h = target + run * road.cut;
+        else if (h < target - run * road.fill) h = target - run * road.fill;
+      }
       if (q.d < hw + road.shoulder && q.d < S.roadD) { S.roadD = q.d; S.road = road.id; }
     }
     S.h = h;
@@ -246,7 +383,7 @@ const World = (function () {
     else if (inPocket(x, z)) surf = 'sand';
     else {
       const ldx = x - LOOKOUT.x, ldz = z - LOOKOUT.z;
-      if (ldx * ldx + ldz * ldz < 70 * 70) surf = 'rock';
+      if (ldx * ldx + ldz * ldz < 70 * 70 || rock > 0.5) surf = 'rock';
       else surf = fbm(x / 40, z / 40, 2) > 0.18 ? 'grass' : 'dirt';
     }
     const pr = PLACES.roadhouse, dpx = x - pr.x, dpz = z - pr.z;
@@ -472,6 +609,7 @@ const World = (function () {
         .replace('#include <color_fragment>', '#ifdef USE_COLOR\n diffuseColor.rgb *= mix(vColor.rgb, mix(tAlbedo, vColor.rgb, tUW), uReady);\n#endif')
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, tRough, uReady);')
         .replace('#include <normal_fragment_maps>', '#ifndef TERRAIN_LQ\n if (uReady > 0.5) { vec3 tN = normalize(vTNrm); vec2 d = tNXY * uNStr;\n  normal = normalize((viewMatrix * vec4(normalize(vec3(tN.x + d.x, tN.y, tN.z + d.y)), 0.0)).xyz); }\n#endif');
+      hazeFog(sh);
     };
     return m;
   }
@@ -509,6 +647,7 @@ const World = (function () {
           }`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, rRough, uReady);')
         .replace('#include <normal_fragment_maps>', 'if (uReady > 0.5) { vec3 tN = normalize(vTNrm); vec2 d = rNXY * uNStr;\n normal = normalize((viewMatrix * vec4(normalize(vec3(tN.x + d.x, tN.y, tN.z + d.y)), 0.0)).xyz); }');
+      hazeFog(sh);
     };
     return m;
   }
@@ -588,11 +727,15 @@ const World = (function () {
         }, true)),
     };
     roadMats.highway.map.anisotropy = 8;
+    roadMats.highway.onBeforeCompile = hazeFog;
     setTerrainQuality(quality);
     buildVegetation();
     for (const k in pendingModels) { vegGeo[k] = pendingModels[k].geo; vegMats[k] = pendingModels[k].mat; }
     buildCreekWater();
     buildLandmarks();
+    const mt = new THREE.DataTexture(farMaskData, NCELL, NCELL, THREE.RedFormat, THREE.UnsignedByteType);
+    mt.magFilter = mt.minFilter = THREE.NearestFilter; mt.generateMipmaps = false; mt.needsUpdate = true; farU.tLoaded.value = mt;
+    farJob = buildFar();
   }
 
   // ---- Small geometry kit: merge coloured pieces into one mesh ------------------------------
@@ -715,6 +858,7 @@ const World = (function () {
     g.setIndex(idx); g.computeVertexNormals();
     // tannin-stained creek water: dark tea-green body, glossy, the sky map gives it its reflections
     waterMat = new THREE.MeshStandardMaterial({ color: '#2a3322', roughness: 0.14, metalness: 0.0, transparent: true, opacity: 0.86, envMapIntensity: 0.42 });
+    waterMat.onBeforeCompile = hazeFog;
     const mesh = new THREE.Mesh(g, waterMat); mesh.name = 'creek'; mesh.renderOrder = 2;
     root.add(mesh);
   }
@@ -904,6 +1048,86 @@ const World = (function () {
     return lo;
   }
 
+  // ---- Haze: distant ground keeps some of its colour, so ridgelines stand against the sky --------
+  // three.js fog washes everything to the fog colour by fogFar. Ground, roads and water cap it at
+  // uHazeCap there, then thicken slowly out to uHazeFar (aerial perspective), so the far country and
+  // the ranges show as pale shapes on the horizon instead of a wall of fog.
+  const hazeU = { uHazeCap: { value: 0.72 }, uHazeFar: { value: 9000 } };
+  const HAZE_FOG = `#ifdef USE_FOG
+      float fogFactor = min(smoothstep(fogNear, fogFar, vFogDepth), uHazeCap) + (1.0 - uHazeCap) * 0.8 * smoothstep(fogFar, uHazeFar, vFogDepth);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
+    #endif`;
+  function hazeFog(sh) {
+    Object.assign(sh.uniforms, hazeU);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uHazeCap; uniform float uHazeFar;')
+      .replace('#include <fog_fragment>', HAZE_FOG);
+  }
+  /** Haze settings: cap (0..1) is how washed out ground is at the fog's far distance. */
+  function setHaze(cap, far) { hazeU.uHazeCap.value = cap; if (far) hazeU.uHazeFar.value = far; }
+
+  // ---- The far country: one coarse mesh out to the horizon -----------------------------------------
+  // 32 m squares over the map, then squares that grow 1.25x a step out to about 9 km. A 16 x 16 mask
+  // of loaded cells (one texel a cell) discards it wherever a streamed cell is drawn, so the two never
+  // fight; while a cell is still being built the far mesh stands in for it, so there are no holes.
+  let farMesh = null, farJob = null, maskKey = '';
+  const farMaskData = new Uint8Array(NCELL * NCELL);
+  const farU = { tLoaded: { value: null }, uFarTint: { value: new THREE.Vector3(0.36, 0.33, 0.32) }, uHalf: { value: HALF } };
+  function farCoords() {
+    const inner = [], outer = [];
+    for (let k = 0; k <= 128; k++) inner.push(-HALF + k * (2 * HALF / 128));
+    for (let x = HALF, st = 40; x < 8500; st *= 1.25) { x += st; outer.push(x); }
+    return [...outer.map(v => -v).reverse(), ...inner, ...outer];
+  }
+  function makeFarMaterial() {
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, farU);
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vFarXZ;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFarXZ = position.xz;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vFarXZ; uniform sampler2D tLoaded; uniform vec3 uFarTint; uniform float uHalf;')
+        .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+          vec2 cuv = (vFarXZ + uHalf) / (2.0 * uHalf);
+          if (cuv.x > 0.0 && cuv.y > 0.0 && cuv.x < 1.0 && cuv.y < 1.0 && texture2D(tLoaded, cuv).r > 0.5) discard;`)
+        .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= uFarTint;');
+      hazeFog(sh);
+    };
+    return m;
+  }
+  function* buildFar() {
+    const xs = farCoords(), n = xs.length, pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), tmp = [0, 0, 0];
+    for (let j = 0; j < n; j++) {
+      for (let i = 0; i < n; i++) {
+        const x = xs[i], z = xs[j], sm = sample(x, z), k = (j * n + i) * 3;
+        const wet = sm.water > sm.h + 0.06;
+        pos[k] = x; pos[k + 1] = wet ? Math.min(sm.h, sm.water - 0.8) : sm.h; pos[k + 2] = z;
+        colorAt(x, z, sm.h, 0, tmp); col[k] = tmp[0]; col[k + 1] = tmp[1]; col[k + 2] = tmp[2];
+      }
+      if (j % 6 === 5) yield;
+    }
+    const idx = new Uint32Array((n - 1) * (n - 1) * 6);
+    let o = 0;
+    for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) {
+      const v = j * n + i; idx[o++] = v; idx[o++] = v + n; idx[o++] = v + 1; idx[o++] = v + 1; idx[o++] = v + n; idx[o++] = v + n + 1;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals(); g.computeBoundingSphere();
+    farMesh = new THREE.Mesh(g, makeFarMaterial()); farMesh.name = 'farCountry'; farMesh.frustumCulled = false; farMesh.renderOrder = -1;
+    root.add(farMesh); stats.far = n * n;
+  }
+  /** Marks which cells are drawn, for the far mesh's mask. */
+  function updateFarMask() {
+    let key = '';
+    for (const [k] of cells) key += k + ',';
+    if (key === maskKey) return;
+    maskKey = key; farMaskData.fill(0);
+    for (const [, c] of cells) farMaskData[c.j * NCELL + c.i] = 255;
+    farU.tLoaded.value.needsUpdate = true;
+  }
+
   // ---- Streaming -----------------------------------------------------------------------------
   const LOD_SEG = [64, 32, 16];
   function cellKey(i, j) { return i * 100 + j; }
@@ -937,6 +1161,11 @@ const World = (function () {
       const r = job.gen.next();
       if (r.done) queue.shift();
     }
+    if (farJob && performance.now() - t0 < budgetMs) {
+      const t1 = performance.now();
+      while (farJob && performance.now() - t1 < Math.max(2, budgetMs - (t1 - t0))) if (farJob.next().done) farJob = null;
+    }
+    updateFarMask();
     stats.cells = cells.size; stats.building = queue.length;
   }
 
@@ -987,7 +1216,7 @@ const World = (function () {
     for (let k = 0; k < edge.length; k++) {
       const v = edge[k], w = edge[(k + 1) % edge.length];
       for (const src of [v]) {
-        pos[o * 3] = pos[src * 3]; pos[o * 3 + 1] = pos[src * 3 + 1] - 4; pos[o * 3 + 2] = pos[src * 3 + 2];
+        pos[o * 3] = pos[src * 3]; pos[o * 3 + 1] = pos[src * 3 + 1] - 14; pos[o * 3 + 2] = pos[src * 3 + 2];
         nor.set(nor.subarray(src * 3, src * 3 + 3), o * 3); col.set(col.subarray(src * 3, src * 3 + 3), o * 3);
         w0.set(w0.subarray(src * 4, src * 4 + 4), o * 4); w1.set(w1.subarray(src * 4, src * 4 + 4), o * 4); wet[o] = wet[src];
         uv[o * 2] = uv[src * 2]; uv[o * 2 + 1] = uv[src * 2 + 1];
@@ -1051,6 +1280,7 @@ const World = (function () {
     return m;
   }
 
+  const _nv = { x: 0, y: 1, z: 0 };
   function* plantCell(cell, x0, z0) {
     const d = quality.vegDensity;
     const kinds = { spinifex: [], shrub: [], saltbush: [], tree: [], gum: [], boulder: [], duneGrass: [] };
@@ -1067,9 +1297,13 @@ const World = (function () {
       else if (s.surf === 'dirt') kind = r < 0.25 ? 'spinifex' : r < 0.3 ? 'saltbush' : r < 0.33 ? 'shrub' : r < 0.355 ? 'boulder' : r < 0.365 ? 'tree' : null;
       else if (s.surf === 'sand' && s.dune > 0.25) kind = r < 0.16 ? 'duneGrass' : r < 0.21 ? 'saltbush' : null;
       else if (s.surf === 'mud' || (dc > 18 && dc < 40)) kind = r < 0.12 ? 'gum' : r < 0.3 ? 'shrub' : r < 0.4 ? 'saltbush' : null;
-      else if (s.surf === 'rock') kind = r < 0.1 ? 'boulder' : null;
+      else if (s.surf === 'rock') kind = r < 0.2 ? 'boulder' : r < 0.32 ? 'spinifex' : null;   // talus and ridge crests
       if (!kind) continue;
-      kinds[kind].push([x, s.h, z, hash2(k, cell.i + cell.j * 16)]);
+      const sh = s.h;
+      normalAt(x, z, _nv);
+      if (_nv.y < 0.8 && kind !== 'boulder') continue;      // nothing grows on a cliff face
+      if (_nv.y < 0.55) continue;
+      kinds[kind].push([x, sh, z, hash2(k, cell.i + cell.j * 16)]);
       if (k % 200 === 199) yield;
     }
     for (const kind in kinds) {
@@ -1132,10 +1366,11 @@ const World = (function () {
 
   return {
     HALF, CELL, PLACES, DISCOVERIES, POCKETS, ROADS, ROAD, FORD_X, FORD_Z, CREEK_WATER, FP,
-    sample, height, floorAt, normalAt, waterAt, coastX, creekX, rawH, nearRoads, LAYERS, layerWeights, setWaterNormals, setWaterEnv,
+    sample, height, floorAt, normalAt, waterAt, coastX, creekX, rawH, nearRoads, LAYERS, layerWeights, setWaterNormals, setWaterEnv, setHaze, MESAS, highwayX,
     init, useModel, update, collidersNear, setOrigin, origin, stats, landmarks, anchors: () => anchors,
     mapStep, get mapCanvas() { return mapCanvas; }, get root() { return root; }, get vegGeo() { return vegGeo; },
     get vegMat() { return vegMat; }, get vegMats() { return vegMats; }, indexAtAlong, setQuality(q) { quality = q; setTerrainQuality(q); },
     rebuildAll() { for (const [, c] of cells) disposeCell(c); cells.clear(); queue.length = 0; },
+    get farMesh() { return farMesh; }, farU,
   };
 })();

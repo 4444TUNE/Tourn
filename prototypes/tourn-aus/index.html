@@ -322,7 +322,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: !CHEAP && profile.
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.62;
 renderer.shadowMap.enabled = !CHEAP; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene3 = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(62, 16 / 9, 0.2, 3000);
+const camera = new THREE.PerspectiveCamera(62, 16 / 9, 0.2, 9000);   // far enough for the ranges on the horizon
 function fit() { // fills the window at any size and pixel ratio
   const pr = CHEAP ? 0.5 : Math.min(devicePixelRatio || 1, profile.pr);
   renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false);
@@ -377,9 +377,9 @@ const seaTex = (() => {
     img.data[i * 4] = 128 + dx * 900; img.data[i * 4 + 1] = 128 + dy * 900; img.data[i * 4 + 2] = 255; img.data[i * 4 + 3] = 255;
   }
   g.putImageData(img, 0, 0);
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(220, 220); t.colorSpace = THREE.NoColorSpace; return t;
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(880, 880); t.colorSpace = THREE.NoColorSpace; return t;
 })();
-const sea = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000), new THREE.MeshStandardMaterial({ color: '#1a7f92', roughness: 0.06, metalness: 0.0, transparent: true, opacity: 0.8, normalMap: seaTex, normalScale: new THREE.Vector2(0.3, 0.3), envMapIntensity: 0.9 }));
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(20000, 20000), new THREE.MeshStandardMaterial({ color: '#1a7f92', roughness: 0.06, metalness: 0.0, transparent: true, opacity: 0.8, normalMap: seaTex, normalScale: new THREE.Vector2(0.3, 0.3), envMapIntensity: 0.9 }));
 const creekTex = seaTex.clone(); creekTex.repeat.set(1, 1); creekTex.needsUpdate = true;
 sea.rotation.x = -Math.PI / 2; sea.position.y = 0; sea.renderOrder = 3; scene3.add(sea);
 
@@ -991,6 +991,7 @@ function setTimeOfDay(hour) {
   hemi.color.setRGB(lerp(0.62, 0.5, dark), lerp(0.76, 0.5, dark), lerp(0.9, 0.75, dark));
   scene3.fog.color.setRGB(lerp(lerp(0.85, 0.93, low), 0.16, dark), lerp(lerp(0.8, 0.72, low), 0.14, dark), lerp(lerp(0.72, 0.55, low), 0.2, dark));
   scene3.fog.near = profile.view * 0.35; scene3.fog.far = profile.view * 0.98;
+  World.setHaze(tune.hazeCap, tune.hazeFar);
   renderer.toneMappingExposure = lerp(0.62, 0.5, dark);
   scene3.environmentIntensity = CHEAP ? 0 : lerp(0.28, 0.04, dark);
   if (!CHEAP) hemi.intensity *= 0.8;    // the sky map adds a little fill and the reflections
