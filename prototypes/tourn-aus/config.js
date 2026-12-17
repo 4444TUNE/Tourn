@@ -15,6 +15,8 @@ window.CONFIG = {
   darkHour: { value: 19.25, min: 17, max: 21, step: 0.25 },    // full dark: not at camp = a lost day
   hazeCap: { value: 0.72, min: 0.3, max: 1, step: 0.02 },      // distant ground: how washed out it is where the fog would hide it
   hazeFar: { value: 9000, min: 2000, max: 20000, step: 500 },   // metres: the haze over the far ranges thickens out to here
+  skyTurbidity: { value: 2.6, min: 1, max: 10, step: 0.1 },   // lower = deeper blue sky, higher = hazier
+  skyRayleigh: { value: 1.5, min: 0.3, max: 4, step: 0.1 },
   titleHour: { value: 17.4, min: 6, max: 19, step: 0.1 },      // the light on the title screen (golden hour)
   // ---- Interface ---------------------------------------------------------------------------
   keysHintSec: { value: 75, min: 0, max: 600, step: 5 },       // seconds the key strip shows after a trip starts

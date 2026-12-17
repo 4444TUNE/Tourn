@@ -95,7 +95,7 @@ const World = (function () {
     { x: 690, z: 1420, r: 28, h: 21, asp: 1, rot: 0 },
   ];
   MESAS.forEach(m => { m.c = Math.cos(m.rot); m.s = Math.sin(m.rot); });
-  const RH = { rock: 0 };   // rawH's side output: how rocky the last point was (cap rock, talus, ridge crest)
+  const RH = { rock: 0, micro: 0 };   // rawH's side outputs: how rocky the last point was (cap rock, talus, ridge crest), and its small humps
   function ridged(x, z, oct) {
     let s = 0, a = 1, f = 1, n = 0;
     for (let k = 0; k < oct; k++) { const v = 1 - Math.abs(vnoise(x * f + k * 31.7, z * f - k * 12.9)); s += a * v * v; n += a; a *= 0.5; f *= 2.1; }
@@ -163,6 +163,8 @@ const World = (function () {
     let h = inlandRise(x);
     h += 4.5 * fbm(x / 420, z / 420, 3) * (0.4 + 0.6 * t);
     h += 1.2 * fbm(x / 90, z / 90, 2);
+    RH.micro = 0.7 * fbm(x / 11 + 5.5, z / 11 - 2.2, 2);           // small humps and hollows: the sampler takes them off the roads
+    h += RH.micro;
     return h + reliefH(x, z) + mesaH(x, z);
   }
   function duneH(x, z) {
@@ -191,7 +193,7 @@ const World = (function () {
         coastal = -Math.min(16, d * 0.035 + d * d * 0.00004);
       }
       h = lerp(h, coastal, w);
-      RH.rock *= 1 - w;
+      RH.rock *= 1 - w; RH.micro *= 1 - w;
     }
     // the lookout: a red rock bluff on the coast
     const ldx = x - LOOKOUT.x, ldz = z - LOOKOUT.z, ld2 = ldx * ldx + ldz * ldz;
@@ -200,7 +202,7 @@ const World = (function () {
     const dc = Math.abs(x - creekX(z));
     if (dc < 150) {
       const f = 1 - smooth(30, 150, dc);
-      h = lerp(h, FP + 0.35 * vnoise(x / 30, z / 30), f);
+      h = lerp(h, FP + 0.35 * vnoise(x / 30, z / 30), f); RH.micro *= 1 - f;
       if (dc < 18) {
         const t = dc / 18;
         let bed = CREEK_BED + (FP + 0.3 - CREEK_BED) * t * t;
@@ -216,7 +218,7 @@ const World = (function () {
     if (places) {
       for (let i = 0; i < PADS.length; i++) {
         const p = PADS[i], dx = x - p.x, dz = z - p.z, d2 = dx * dx + dz * dz;
-        if (d2 < p.r * p.r) { const k = 1 - smooth(p.r * 0.6, p.r, Math.sqrt(d2)); h = lerp(h, padH[p.key], k); RH.rock *= 1 - k; }
+        if (d2 < p.r * p.r) { const k = 1 - smooth(p.r * 0.6, p.r, Math.sqrt(d2)); h = lerp(h, padH[p.key], k); RH.rock *= 1 - k; RH.micro *= 1 - k; }
       }
     }
     return h;
@@ -334,12 +336,21 @@ const World = (function () {
   }
 
   // ---- The sampler: height and surface in one pass ------------------------------------------
-  const S = { h: 0, surf: 'dirt', water: -Infinity, road: '', roadD: Infinity, dune: 0, s: 0, rock: 0 };
+  const S = { h: 0, surf: 'dirt', water: -Infinity, road: '', roadD: Infinity, dune: 0, s: 0, rock: 0, gc: 0 };
+  /** Straw cover 0..1 from the cover noise: soft-edged, so ground layers and colours blend rather than switch. */
+  const cover = (g) => smooth(0.02, 0.34, g);
   function sample(x, z) {
     let h = rawH(x, z);
-    const rock = RH.rock; S.rock = rock;
+    const rock = RH.rock; S.rock = rock; S.gc = fbm(x / 40, z / 40, 2);
     const rs = nearRoads(x, z);
     S.road = ''; S.roadD = Infinity;
+    let onRoad = 0;   // the small humps fade out across a road's verge, so roads and tracks stay as they were laid
+    for (let r = 0; r < ROADS.length; r++) {
+      const d = rs[r].d; if (d === Infinity) continue;
+      const road = ROADS[r], e = road.width / 2 + road.shoulder;
+      onRoad = Math.max(onRoad, 1 - smooth(e, e + road.blend + 3, d));
+    }
+    h -= RH.micro * onRoad;
     for (let r = 0; r < ROADS.length; r++) {
       const q = rs[r]; if (q.d === Infinity) continue;
       const road = ROADS[r], hw = road.width / 2, e = hw + road.shoulder;
@@ -384,7 +395,7 @@ const World = (function () {
     else {
       const ldx = x - LOOKOUT.x, ldz = z - LOOKOUT.z;
       if (ldx * ldx + ldz * ldz < 70 * 70 || rock > 0.5) surf = 'rock';
-      else surf = fbm(x / 40, z / 40, 2) > 0.18 ? 'grass' : 'dirt';
+      else surf = S.gc > 0.18 ? 'grass' : 'dirt';
     }
     const pr = PLACES.roadhouse, dpx = x - pr.x, dpz = z - pr.z;
     if (dpx * dpx + dpz * dpz < (pr.r - 8) * (pr.r - 8) && surf !== 'bitumen') surf = 'gravel';
@@ -436,14 +447,16 @@ const World = (function () {
       } else c = COL.creekBed;
     } else {
       switch (s.surf) {
-        case 'sand': c = s.dune > 0.25 ? COL.duneSand : COL.sand; break;
+        case 'sand': c = s.dune > 0.25 ? COL.duneSand : s.s > 300 ? mix(COL.sand, COL.dirt, 0.8) : COL.sand; break;   // inland pockets: pindan sand
         case 'wetsand': c = COL.wetsand; break;
         case 'mud': c = COL.mud; break;
         case 'gravel': c = COL.gravel; break;
         case 'bitumen': c = COL.bitumen; break;
         case 'rock': c = mix(COL.rock, COL.rockDark, clamp(slope * 1.5, 0, 1)); break;
-        case 'grass': c = mix(COL.dirt, COL.grass, 0.55 + 0.3 * n); break;
-        default: c = mix(COL.dirt, COL.dirtDark, clamp(0.35 - n * 0.5 + slope, 0, 1));
+        default: {                                   // red dirt with straw cover blended in, never a hard edge
+          const d = mix(COL.dirt, COL.dirtDark, clamp(0.35 - n * 0.5 + slope, 0, 1));
+          c = mix(d, mix(COL.dirt, COL.grass, 0.55 + 0.3 * n), cover(s.gc) * 0.85);
+        }
       }
     }
     const k = 0.92 + 0.12 * n;
@@ -472,16 +485,17 @@ const World = (function () {
       return 1;
     }
     switch (s.surf) {
-      case 'sand': out[LI.sand] = 1; if (s.s < 60 && s.dune < 0.25) out[LI.pindan] = smooth(30, 60, s.s) * 0.6; break;
+      case 'sand': out[LI.sand] = 1; if (s.s < 60 && s.dune < 0.25) out[LI.pindan] = smooth(30, 60, s.s) * 0.6; if (s.s > 300) { out[LI.sand] = 0.25 + 0.15 * n2; out[LI.pindan] = 0.9 + 0.2 * n1; } break;
       case 'wetsand': out[LI.wetsand] = 1; out[LI.sand] = smooth(3, 9, s.s) * 0.7; wet = 0.6 * (1 - smooth(0, 9, s.s)); break;
       case 'mud': out[LI.mud] = 0.65 + 0.3 * n2; out[LI.creekbed] = 0.35 - 0.3 * n2; wet = 0.45 + 0.25 * n1; break;
       case 'gravel': case 'bitumen': out[LI.gravel] = 1; out[LI.pindan] = 0.25 + 0.2 * n2; break;
       case 'rock': out[LI.rock] = 0.75 + 0.2 * n1; out[LI.pindan] = 0.25; out[LI.gravel] = 0.15 * (n2 + 1); break;
-      case 'grass': out[LI.grass] = 0.6 + 0.35 * n1; out[LI.pindan] = 0.45 - 0.3 * n1; out[LI.gravel] = Math.max(0, n2 - 0.55); break;
-      default: // red dirt: ironstone gravel patches, grass where the noise says so
-        out[LI.pindan] = 1;
-        out[LI.gravel] = Math.max(0, n2 - 0.3) * 1.6;
-        out[LI.grass] = Math.max(0, n1 + 0.15 * n3) * 1.3;
+      default: { // red dirt: ironstone gravel patches, straw cover blended by the same soft noise as the colours
+        const g = cover(s.gc);
+        out[LI.pindan] = 1 - 0.55 * g;
+        out[LI.gravel] = Math.max(0, n2 - 0.3) * 1.6 * (1 - g);
+        out[LI.grass] = g * (0.75 + 0.25 * n1) + Math.max(0, n1 + 0.15 * n3) * 0.35 * (1 - g);
+      }
     }
     // creek banks: pebbles and damp ground in a band beside the water
     if (dc < 34) { const b = 1 - smooth(16, 34, dc); out[LI.creekbed] += b * 0.7 * (0.6 + 0.4 * n2); wet = Math.max(wet, b * 0.35); }
@@ -533,7 +547,7 @@ const World = (function () {
     tAlb: { value: null }, tNrm: { value: null }, uReady: { value: 0 },
     uRough: { value: LAYER_ROUGH }, uSize: { value: LAYER_SIZE },
     uMacroA: { value: new THREE.Vector3(1.07, 1.0, 0.95) }, uMacroB: { value: new THREE.Vector3(0.84, 0.82, 0.86) },
-    uHB: { value: 0.65 }, uHBDepth: { value: 0.22 }, uNStr: { value: 1.6 },
+    uHB: { value: 0.65 }, uHBDepth: { value: 0.22 }, uNStr: { value: 1.6 }, uDetail: { value: 0.72 },
   };
   function dummyArray() { // 1 x 1 per layer until the photographs are decoded
     const d = new Uint8Array(4 * 8).fill(200), t = new THREE.DataArrayTexture(d, 1, 1, 8); t.needsUpdate = true; return t;
@@ -541,8 +555,8 @@ const World = (function () {
   const TERRAIN_GLSL = /* glsl */`
     uniform sampler2DArray tAlb; uniform sampler2DArray tNrm; uniform float uReady;
     uniform float uRough[8]; uniform float uSize[8]; uniform vec3 uMacroA; uniform vec3 uMacroB;
-    uniform float uHB; uniform float uHBDepth; uniform float uNStr;
-    varying vec4 vW0; varying vec4 vW1; varying float vWet; varying vec3 vTPos; varying vec3 vTNrm;
+    uniform float uHB; uniform float uHBDepth; uniform float uNStr; uniform float uDetail;
+    varying vec4 vW0; varying vec4 vW1; varying float vWet; varying vec3 vTPos; varying vec3 vTNrm; varying float vRock;
     float tHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float tNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       return mix(mix(tHash(i), tHash(i + vec2(1, 0)), f.x), mix(tHash(i + vec2(0, 1)), tHash(i + vec2(1, 1)), f.x), f.y); }
@@ -558,6 +572,7 @@ const World = (function () {
         alb = mix(alb, a2, detil); nh = mix(nh, n2, detil);
         if (far > 0.001) alb = mix(alb, texture(tAlb, vec3(xz / (sc * 7.3), L)).rgb, far * 0.55);
       #endif
+      alb = mix(textureLod(tAlb, vec3(uvA, L), 8.0).rgb, alb, uDetail);   // softer repeat: keep the colour, ease the pattern
     }
   `;
   const TERRAIN_MAIN = /* glsl */`
@@ -586,6 +601,19 @@ const World = (function () {
         float near = 1.0 - smoothstep(6.0, 28.0, length(vViewPosition));             // fine ripples fade before they alias
         nxy += wd * cos(ph) * 0.12 * vW0.z * near;
       }
+      float steep = smoothstep(0.22, 0.5, slope);
+      if (steep > 0.01) {                       // cliffs: the rock seen side-on (no stretching), in strata
+        vec3 an = abs(normalize(vTNrm)); vec3 a1, n1, a2, n2;
+        tLayer(1, vec2(vTPos.z, vTPos.y * 1.15), detil, far, a1, n1);
+        tLayer(1, vec2(vTPos.x, vTPos.y * 1.15), detil, far, a2, n2);
+        vec3 side = (a1 * an.x + a2 * an.z) / max(an.x + an.z, 1e-3);
+        float band = vTPos.y + 1.4 * tNoise(xz / 31.0) + 0.5 * tNoise(xz / 6.0);
+        float s1 = 0.5 + 0.5 * sin(band * 2.3), s2 = 0.5 + 0.5 * sin(band * 0.83 + 1.7);
+        vec3 strata = mix(vec3(1.2, 0.95, 0.78), vec3(0.66, 0.38, 0.3), s1 * 0.65 + s2 * 0.35);
+        float cap = smoothstep(0.88, 1.0, vRock);                                   // the cap rock: paler, harder
+        strata = mix(strata, vec3(1.3, 1.16, 1.02), cap * (0.55 + 0.45 * s2));
+        alb = mix(alb, side * strata, steep); nxy *= 1.0 - steep * 0.65; rough = mix(rough, 0.86, steep);
+      }
       float mv = tNoise(xz / 97.0) * 0.6 + tNoise(xz / 29.0 + 7.0) * 0.4;            // macro variation
       alb *= mix(uMacroA, uMacroB, mv);
       float wet = clamp(vWet, 0.0, 1.0);                                            // wetness darkens and glosses
@@ -601,8 +629,8 @@ const World = (function () {
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, terrainUniforms);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec4 aW0; attribute vec4 aW1; attribute float aWet;\nvarying vec4 vW0; varying vec4 vW1; varying float vWet; varying vec3 vTPos; varying vec3 vTNrm;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW0 = aW0; vW1 = aW1; vWet = aWet; vTPos = position; vTNrm = normal;');
+        .replace('#include <common>', '#include <common>\nattribute vec4 aW0; attribute vec4 aW1; attribute float aWet; attribute float aRock;\nvarying vec4 vW0; varying vec4 vW1; varying float vWet; varying vec3 vTPos; varying vec3 vTNrm; varying float vRock;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW0 = aW0; vW1 = aW1; vWet = aWet; vTPos = position; vTNrm = normal; vRock = aRock;');
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\n' + TERRAIN_GLSL)
         .replace('#include <map_fragment>', TERRAIN_MAIN)
@@ -621,8 +649,8 @@ const World = (function () {
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, terrainUniforms);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec2 aMix; varying vec2 vMix; varying vec2 vRibUv; varying vec4 vW0; varying vec4 vW1; varying float vWet; varying vec3 vTPos; varying vec3 vTNrm;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMix = aMix; vRibUv = uv; vTPos = position; vTNrm = normal; vW0 = vec4(0.0); vW1 = vec4(0.0); vWet = 0.0;');
+        .replace('#include <common>', '#include <common>\nattribute vec2 aMix; varying vec2 vMix; varying vec2 vRibUv; varying vec4 vW0; varying vec4 vW1; varying float vWet; varying vec3 vTPos; varying vec3 vTNrm; varying float vRock;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMix = aMix; vRibUv = uv; vTPos = position; vTNrm = normal; vW0 = vec4(0.0); vW1 = vec4(0.0); vWet = 0.0; vRock = 0.0;');
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nvarying vec2 vMix; varying vec2 vRibUv;\n' + TERRAIN_GLSL)
         .replace('#include <map_fragment>', `#include <map_fragment>
@@ -729,7 +757,7 @@ const World = (function () {
     roadMats.highway.map.anisotropy = 8;
     roadMats.highway.onBeforeCompile = hazeFog;
     setTerrainQuality(quality);
-    buildVegetation();
+    buildVegetation(); rockMat = makeRockMaterial();
     for (const k in pendingModels) { vegGeo[k] = pendingModels[k].geo; vegMats[k] = pendingModels[k].mat; }
     buildCreekWater();
     buildLandmarks();
@@ -777,6 +805,66 @@ const World = (function () {
   }
 
   // ---- Vegetation and rocks: built once, instanced per cell ---------------------------------
+  const ROCK_N = 6;
+  // Each shape: a lumpy ball cut by a few random planes (flat fracture faces), squashed into a boulder,
+  // a slab or a block, flat-shaded, a fifth of it buried. Desert varnish darkens faces that see the sky.
+  const ROCK_SHAPE = [[1.15, 0.72, 0.95], [1.35, 0.42, 1.05], [0.85, 1.0, 0.8], [1.1, 0.8, 0.9], [1.4, 0.55, 0.8], [0.95, 0.85, 1.05]];
+  const ROCK_TINT = ['#c98a62', '#b97a58', '#d29a70', '#ad6e50', '#c4906c', '#b8805e'];
+  function makeRock(v) {
+    const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position, h = (k) => hash2(v * 7919 + k, 4111);
+    const cuts = [];
+    for (let k = 0; k < 4 + (v % 3); k++) {
+      const th = h(k * 3) * Math.PI * 2, ph = Math.acos(1 - 2 * h(k * 3 + 1));
+      cuts.push([Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th), 0.55 + 0.3 * h(k * 3 + 2)]);
+    }
+    const sh = ROCK_SHAPE[v % ROCK_SHAPE.length], q = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      q.set(p.getX(i), p.getY(i), p.getZ(i));
+      q.multiplyScalar(1 + 0.16 * vnoise(q.x * 1.9 + v * 3.1, q.z * 1.9 + q.y * 1.3) + 0.06 * vnoise(q.x * 4.7 - v, q.y * 4.7 + q.z));
+      for (const c of cuts) { const d = q.x * c[0] + q.y * c[1] + q.z * c[2] - c[3]; if (d > 0) { q.x -= d * c[0]; q.y -= d * c[1]; q.z -= d * c[2]; } }
+      p.setXYZ(i, q.x * sh[0], q.y * sh[1], q.z * sh[2]);
+    }
+    g.computeBoundingBox();
+    const bb = g.boundingBox; g.translate(0, -bb.min.y - (bb.max.y - bb.min.y) * 0.2, 0);
+    g.computeVertexNormals();                      // not indexed: every face flat
+    const n = g.attributes.normal, col = new Float32Array(p.count * 3), base = new THREE.Color(ROCK_TINT[v % ROCK_TINT.length]);
+    for (let i = 0; i < p.count; i++) {
+      const varnish = smooth(0.25, 0.95, n.getY(i)) * 0.32, dust = 1 - smooth(-0.1, 0.3, p.getY(i));
+      const k = 1 - varnish;
+      col[i * 3] = base.r * k * (1 - dust * 0.15) + dust * 0.08; col[i * 3 + 1] = base.g * k * (1 - dust * 0.25); col[i * 3 + 2] = base.b * k * (1 - dust * 0.3);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.computeBoundingSphere(); g.userData.radius = Math.max(sh[0], sh[2]);
+    return g;
+  }
+  /** Rock material: the photographed rock layer projected three ways in map space (no stretching on any face). */
+  const rockU = { uOrigin: { value: new THREE.Vector3() } };
+  function makeRockMaterial() {
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0 });
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, terrainUniforms, rockU);
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nuniform vec3 uOrigin; varying vec3 vRW; varying vec3 vRN;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          #ifdef USE_INSTANCING
+            mat4 rM = modelMatrix * instanceMatrix;
+          #else
+            mat4 rM = modelMatrix;
+          #endif
+          vRW = (rM * vec4(transformed, 1.0)).xyz + uOrigin; vRN = normalize(mat3(rM) * objectNormal);`);
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform sampler2DArray tAlb; uniform float uReady; varying vec3 vRW; varying vec3 vRN;')
+        .replace('#include <map_fragment>', `#include <map_fragment>
+          if (uReady > 0.5) {
+            vec3 bw = pow(abs(normalize(vRN)), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
+            vec3 tx = texture(tAlb, vec3(vRW.zy / 2.4, 1.0)).rgb, ty = texture(tAlb, vec3(vRW.xz / 2.4, 1.0)).rgb, tz = texture(tAlb, vec3(vRW.xy / 2.4, 1.0)).rgb;
+            diffuseColor.rgb *= (tx * bw.x + ty * bw.y + tz * bw.z) * 2.4;
+          }`);
+      hazeFog(sh);
+    };
+    return m;
+  }
+  let rockMat = null;
   function buildVegetation() {
     vegMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, flatShading: false });
     vegGeo = {};
@@ -831,8 +919,20 @@ const World = (function () {
       clumps.forEach((c, i) => parts.push(piece(jitter(new THREE.IcosahedronGeometry(c[3], 1), 0.4, i + 60), i % 2 ? '#4b5a33' : '#5d6b3c', c[0], c[1], c[2], 0, 0, 0, 1.25, 0.7, 1.25)));
       vegGeo.gum = merge(parts);
     }
-    // Pindan boulder and dune grass.
-    vegGeo.boulder = merge([piece(jitter(new THREE.IcosahedronGeometry(0.8, 1), 0.45, 99), '#8f3d22', 0, 0.35, 0, 0, 0, 0, 1.2, 0.7, 1)]);
+    // Rocks: fractured sandstone, made here so no two look alike (ROCK_N shapes, each tinted, tilted and
+    // sized per instance). Dune grass below.
+    vegGeo.rocks = []; for (let v = 0; v < ROCK_N; v++) vegGeo.rocks.push(makeRock(v));
+    vegGeo.boulder = vegGeo.rocks[0];
+    // Ground-cover tuft: a fan of thin blades, cheap enough to scatter thickly near the camera.
+    {
+      const parts = [];
+      for (let i = 0; i < 10; i++) {
+        const a = i * 0.68 + 0.3, t = 0.2 + hash2(i, 41) * 0.55;
+        const blade = new THREE.ConeGeometry(0.05, 0.42 + hash2(i, 43) * 0.3, 3, 1, true); blade.translate(0, 0.22, 0);
+        parts.push(piece(blade, i % 3 ? '#b59a55' : '#8c8a4c', Math.cos(a) * 0.06, 0, Math.sin(a) * 0.06, Math.sin(a) * t, 0, -Math.cos(a) * t));
+      }
+      vegGeo.tuft = merge(parts);
+    }
     {
       const parts = [];
       for (let i = 0; i < 12; i++) {
@@ -1174,7 +1274,7 @@ const World = (function () {
     const x0 = -HALF + i * CELL, z0 = -HALF + j * CELL;
     const W = N + 3; // grid with a one-sample margin for normals
     const hs = new Float32Array(W * W), cols = new Float32Array((N + 1) * (N + 1) * 3);
-    const tmp = [0, 0, 0], lw = new Float32Array(8), wts = new Float32Array((N + 1) * (N + 1) * 8), wets = new Float32Array((N + 1) * (N + 1));
+    const tmp = [0, 0, 0], lw = new Float32Array(8), wts = new Float32Array((N + 1) * (N + 1) * 8), wets = new Float32Array((N + 1) * (N + 1)), rocks = new Float32Array((N + 1) * (N + 1));
     for (let b = 0; b < W; b++) {
       for (let a = 0; a < W; a++) {
         const x = x0 + (a - 1) * step, z = z0 + (b - 1) * step;
@@ -1183,14 +1283,14 @@ const World = (function () {
           const k = ((b - 1) * (N + 1) + (a - 1)) * 3;
           cols[k] = s.surf.charCodeAt(0); cols[k + 1] = s.water; cols[k + 2] = s.dune; // stash, coloured below
           colorAt(x, z, s.h, 0, tmp); cols[k] = tmp[0]; cols[k + 1] = tmp[1]; cols[k + 2] = tmp[2];
-          const vi = k / 3; wets[vi] = layerWeights(x, z, s.h, lw); wts.set(lw, vi * 8);
+          const vi = k / 3; rocks[vi] = s.rock; wets[vi] = layerWeights(x, z, s.h, lw); wts.set(lw, vi * 8);
         }
       }
       if (b % 12 === 11) yield;
     }
     const nv = (N + 1) * (N + 1), skirt = 4 * N;
-    const w0 = new Float32Array((nv + skirt * 2) * 4), w1 = new Float32Array((nv + skirt * 2) * 4), wet = new Float32Array(nv + skirt * 2);
-    for (let v = 0; v < nv; v++) { w0.set(wts.subarray(v * 8, v * 8 + 4), v * 4); w1.set(wts.subarray(v * 8 + 4, v * 8 + 8), v * 4); wet[v] = wets[v]; }
+    const w0 = new Float32Array((nv + skirt * 2) * 4), w1 = new Float32Array((nv + skirt * 2) * 4), wet = new Float32Array(nv + skirt * 2), rk = new Float32Array(nv + skirt * 2);
+    for (let v = 0; v < nv; v++) { w0.set(wts.subarray(v * 8, v * 8 + 4), v * 4); w1.set(wts.subarray(v * 8 + 4, v * 8 + 8), v * 4); wet[v] = wets[v]; rk[v] = rocks[v]; }
     const pos = new Float32Array((nv + skirt * 2) * 3), nor = new Float32Array((nv + skirt * 2) * 3), col = new Float32Array((nv + skirt * 2) * 3), uv = new Float32Array((nv + skirt * 2) * 2);
     for (let b = 0; b <= N; b++) for (let a = 0; a <= N; a++) {
       const v = b * (N + 1) + a, x = x0 + a * step, z = z0 + b * step, h = hs[(b + 1) * W + (a + 1)];
@@ -1218,7 +1318,7 @@ const World = (function () {
       for (const src of [v]) {
         pos[o * 3] = pos[src * 3]; pos[o * 3 + 1] = pos[src * 3 + 1] - 14; pos[o * 3 + 2] = pos[src * 3 + 2];
         nor.set(nor.subarray(src * 3, src * 3 + 3), o * 3); col.set(col.subarray(src * 3, src * 3 + 3), o * 3);
-        w0.set(w0.subarray(src * 4, src * 4 + 4), o * 4); w1.set(w1.subarray(src * 4, src * 4 + 4), o * 4); wet[o] = wet[src];
+        w0.set(w0.subarray(src * 4, src * 4 + 4), o * 4); w1.set(w1.subarray(src * 4, src * 4 + 4), o * 4); wet[o] = wet[src]; rk[o] = rk[src];
         uv[o * 2] = uv[src * 2]; uv[o * 2 + 1] = uv[src * 2 + 1];
       }
       const lo = o, nlo = nv + ((k + 1) % edge.length);
@@ -1233,6 +1333,7 @@ const World = (function () {
     g.setAttribute('aW0', new THREE.BufferAttribute(w0.subarray(0, o * 4), 4));
     g.setAttribute('aW1', new THREE.BufferAttribute(w1.subarray(0, o * 4), 4));
     g.setAttribute('aWet', new THREE.BufferAttribute(wet.subarray(0, o), 1));
+    g.setAttribute('aRock', new THREE.BufferAttribute(rk.subarray(0, o), 1));
     g.setIndex(idx); g.computeBoundingSphere(); g.computeBoundingBox();
     yield;
     const group = new THREE.Group(); group.name = `cell ${i},${j} lod${lod}`;
@@ -1283,7 +1384,7 @@ const World = (function () {
   const _nv = { x: 0, y: 1, z: 0 };
   function* plantCell(cell, x0, z0) {
     const d = quality.vegDensity;
-    const kinds = { spinifex: [], shrub: [], saltbush: [], tree: [], gum: [], boulder: [], duneGrass: [] };
+    const kinds = { spinifex: [], shrub: [], saltbush: [], tree: [], gum: [], duneGrass: [] }, rocks = [], tufts = [];
     const tries = Math.round(1400 * d);
     for (let k = 0; k < tries; k++) {
       const x = x0 + hash2(cell.i * 7919 + k, cell.j * 104729) * CELL, z = z0 + hash2(cell.j * 3571 + k, cell.i * 7727 + 3) * CELL;
@@ -1299,23 +1400,70 @@ const World = (function () {
       else if (s.surf === 'mud' || (dc > 18 && dc < 40)) kind = r < 0.12 ? 'gum' : r < 0.3 ? 'shrub' : r < 0.4 ? 'saltbush' : null;
       else if (s.surf === 'rock') kind = r < 0.2 ? 'boulder' : r < 0.32 ? 'spinifex' : null;   // talus and ridge crests
       if (!kind) continue;
-      const sh = s.h;
+      const sh = s.h, srock = s.rock;
       normalAt(x, z, _nv);
       if (_nv.y < 0.8 && kind !== 'boulder') continue;      // nothing grows on a cliff face
       if (_nv.y < 0.55) continue;
-      kinds[kind].push([x, sh, z, hash2(k, cell.i + cell.j * 16)]);
+      if (kind === 'boulder') {                               // rocks lie in groups: a big one and what broke off it
+        const n = srock > 0.3 ? 2 + Math.floor(hash2(k, 71) * 5) : 1 + Math.floor(hash2(k, 73) * 2.2);
+        for (let q = 0; q < n; q++) {
+          const a = hash2(k * 13 + q, 77) * 6.283, dd = q ? 1 + hash2(k * 17 + q, 5) * 3.4 : 0;
+          const rx = x + Math.cos(a) * dd, rz = z + Math.sin(a) * dd, u = hash2(k * 29 + q, cell.i + 3);
+          const sc = q ? 0.25 + u * 0.75 : 0.55 + u * 1.35;
+          rocks.push([rx, q ? height(rx, rz) : sh, rz, sc, Math.floor(hash2(k + q * 7, 91) * ROCK_N), hash2(k, q + 1) * 6.283, (hash2(q, k + 5) - 0.5) * 0.6, (hash2(k + 9, q) - 0.5) * 0.6]);
+        }
+      } else kinds[kind].push([x, sh, z, hash2(k, cell.i + cell.j * 16)]);
       if (k % 200 === 199) yield;
+    }
+    // loose stones and ground cover close in: cheap, many, no colliders
+    if (cell.lod === 0) {
+      const nt = Math.round(5200 * d);
+      for (let k = 0; k < nt; k++) {
+        const x = x0 + hash2(cell.i * 131 + k, cell.j * 977 + 1) * CELL, z = z0 + hash2(cell.j * 613 + k, cell.i * 389 + 2) * CELL;
+        const s = sample(x, z), r = hash2(k * 7 + cell.j, k * 3 + cell.i);
+        if (s.roadD < 4 || s.water > s.h - 0.1 || (s.surf !== 'dirt' && s.surf !== 'grass' && s.surf !== 'rock')) continue;
+        if (r < 0.12) rocks.push([x, s.h, z, 0.1 + r * 1.6, k % ROCK_N, r * 52, (r - 0.06) * 6, 0.2]);
+        else if (r < 0.2 + 0.7 * cover(s.gc)) tufts.push([x, s.h, z, r]);
+        if (k % 400 === 399) yield;
+      }
+    }
+    if (rocks.length) {
+      const byV = []; for (let v = 0; v < ROCK_N; v++) byV.push([]);
+      for (const p of rocks) byV[p[4]].push(p);
+      const tint = new THREE.Color();
+      byV.forEach((list, v) => {
+        if (!list.length) return;
+        const im = new THREE.InstancedMesh(vegGeo.rocks[v], rockMat, list.length); im.userData.kind = 'rock';
+        const rad = vegGeo.rocks[v].userData.radius;
+        list.forEach((p, n) => {
+          const sc = p[3];
+          _e.set(p[6], p[5], p[7], 'YXZ'); _q.setFromEuler(_e); _m.compose(_v.set(p[0], p[1], p[2]), _q, _s.set(sc, sc, sc));
+          im.setMatrixAt(n, _m);
+          const t = hash2(n * 3 + v, p[0] | 0); tint.setRGB(0.85 + t * 0.3, 0.82 + t * 0.26, 0.8 + t * 0.22); im.setColorAt(n, tint);
+          // big rocks block the classic sim; with Jolt every rock you could feel is a solid you can put a tyre on
+          if (sc >= 0.45) cell.colliders.push({ x: p[0], z: p[2], r: 0.8 * sc * rad, kind: sc * rad > 1.25 ? 'rock' : 'stone', y: p[1], sc, v, q: [_q.x, _q.y, _q.z, _q.w], yaw: p[5] });
+        });
+        im.castShadow = quality.shadows; im.receiveShadow = true; im.computeBoundingSphere(); cell.group.add(im);
+      });
+    }
+    if (tufts.length) {
+      const im = new THREE.InstancedMesh(vegGeo.tuft, vegMat, tufts.length); im.userData.kind = 'tuft';
+      const tint = new THREE.Color();
+      tufts.forEach((p, n) => {
+        const sc = 0.7 + p[3] * 0.9;
+        _e.set(0, p[3] * 40, 0); _q.setFromEuler(_e); _m.compose(_v.set(p[0], p[1] - 0.03, p[2]), _q, _s.set(sc, sc * (0.8 + p[3] * 0.5), sc));
+        im.setMatrixAt(n, _m); tint.setRGB(0.8 + p[3] * 0.4, 0.8 + p[3] * 0.3, 0.75 + p[3] * 0.2); im.setColorAt(n, tint);
+      });
+      im.castShadow = false; im.receiveShadow = false; im.computeBoundingSphere(); cell.group.add(im);
     }
     for (const kind in kinds) {
       const list = kinds[kind]; if (!list.length) continue;
       const im = new THREE.InstancedMesh(vegGeo[kind], vegMats[kind] || vegMat, list.length); im.userData.kind = kind;
       list.forEach((p, n) => {
-        const sc = kind === 'boulder' ? 0.6 + p[3] * 1.4 : kind === 'tree' || kind === 'gum' ? 0.85 + p[3] * 0.5 : 0.7 + p[3] * 0.7;
+        const sc = kind === 'tree' || kind === 'gum' ? 0.85 + p[3] * 0.5 : 0.7 + p[3] * 0.7;
         _e.set(0, p[3] * 6.28, 0); _q.setFromEuler(_e); _m.compose(_v.set(p[0], p[1] - 0.05, p[2]), _q, _s.set(sc, sc, sc));
         im.setMatrixAt(n, _m);
         if (kind === 'tree' || kind === 'gum') cell.colliders.push({ x: p[0], z: p[2], r: 0.35 * sc, kind: 'tree' });
-        // big boulders block the classic sim; with Jolt every boulder is a solid you can put a tyre on
-        if (kind === 'boulder') cell.colliders.push({ x: p[0], z: p[2], r: 0.85 * sc, kind: sc > 1.1 ? 'rock' : 'stone', y: p[1] - 0.05, sc, yaw: p[3] * 6.28 });
       });
       im.castShadow = quality.shadows && kind !== 'duneGrass' && kind !== 'spinifex';
       im.receiveShadow = false;
@@ -1326,7 +1474,7 @@ const World = (function () {
 
   function disposeCell(c) {
     root.remove(c.group);
-    c.group.traverse(o => { if (o.geometry && !Object.values(vegGeo).includes(o.geometry)) o.geometry.dispose(); });
+    c.group.traverse(o => { if (o.geometry && !Object.values(vegGeo).includes(o.geometry) && !vegGeo.rocks.includes(o.geometry)) o.geometry.dispose(); });
     c.group.traverse(o => { if (o.isInstancedMesh) o.dispose(); });
   }
 
@@ -1342,7 +1490,7 @@ const World = (function () {
     return out;
   }
 
-  function setOrigin(x, z) { origin.x = x; origin.z = z; if (root) root.position.set(-x, 0, -z); }
+  function setOrigin(x, z) { origin.x = x; origin.z = z; rockU.uOrigin.value.set(x, 0, z); if (root) root.position.set(-x, 0, -z); }
 
   // Coarse map image for the GPS and the full map (built in slices, never all at once).
   const MAP_N = 256;

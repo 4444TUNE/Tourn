@@ -18,7 +18,6 @@ const Phys = (() => {
   const statics = new Map();   // collider object -> BodyID
   const patch = { id: null, cx: 1e9, cz: 1e9, N: 0, sp: 0, next: null };
   const hits = new Map();      // body index -> accumulator of this step's contacts on the wagon
-  let rockHull = null, rockGeo = null;
   // Jolt hands back a BodyID by value in one shared scratch slot, so keep a copy of each, and free it.
   const keep = id => new J.BodyID(id.GetIndexAndSequenceNumber());
   const drop = id => { bi.RemoveBody(id); bi.DestroyBody(id); J.destroy(id); };
@@ -131,19 +130,19 @@ const Phys = (() => {
 
   // ---- Boulders, trees and buildings near the wagon as static bodies -----------------------------------
   /** The boulder's convex hull, from whatever geometry the world is drawing boulders with. */
-  function boulderHull() {
-    const g = World.vegGeo && World.vegGeo.boulder;
+  const hulls = new Map();   // rock geometry -> its convex hull (one per rock shape, shared by every rock of it)
+  function hullOf(g) {
     if (!g) return null;
-    if (g === rockGeo && rockHull) return rockHull;
+    if (hulls.has(g)) return hulls.get(g);
     const pos = g.attributes.position, hs = new J.ConvexHullShapeSettings(), stride = Math.max(1, Math.floor(pos.count / 600));
     for (let i = 0; i < pos.count; i += stride) { tmp.v.Set(pos.getX(i), pos.getY(i), pos.getZ(i)); hs.mPoints.push_back(tmp.v); }
     hs.mMaxConvexRadius = 0.03;
     const res = hs.Create();
-    if (res.HasError()) { J.destroy(hs); return null; }
-    if (rockHull) rockHull.Release();
-    rockHull = res.Get(); rockHull.AddRef(); rockGeo = g; J.destroy(hs);
-    return rockHull;
+    if (res.HasError()) { J.destroy(hs); hulls.set(g, null); return null; }
+    const h = res.Get(); h.AddRef(); J.destroy(hs); hulls.set(g, h);
+    return h;
   }
+  function boulderHull() { return hullOf(World.vegGeo && World.vegGeo.boulder); }
   const _seen = new Set();
   let lastHull = null;
   /** Keeps a static body for each solid thing in `list` ({x, z, r, kind, y?, sc?, yaw?}); drops the rest. */
@@ -161,10 +160,12 @@ const Phys = (() => {
       if (statics.has(c)) continue;
       const h = c.y !== undefined ? c.y : World.height(c.x, c.z);
       let shape, y = h, settings = null;
-      if (rocky && hull && c.sc) {
+      const rh = rocky && c.sc ? (c.v !== undefined && World.vegGeo.rocks ? hullOf(World.vegGeo.rocks[c.v]) : hull) : null;
+      if (rh) {
         tmp.v.Set(c.sc, c.sc, c.sc);
-        shape = new J.ScaledShape(hull, tmp.v);
-        const yaw = c.yaw || 0; tmp.q.Set(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2));
+        shape = new J.ScaledShape(rh, tmp.v);
+        if (c.q) tmp.q.Set(c.q[0], c.q[1], c.q[2], c.q[3]);
+        else { const yaw = c.yaw || 0; tmp.q.Set(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)); }
       } else if (rocky) { const R = c.r * 1.02; settings = new J.SphereShapeSettings(R); y = h + c.r * 1.06 - R; }
       else { const hh = c.kind === 'tree' ? 3 : 2.5; settings = new J.CylinderShapeSettings(hh, c.r, 0.05); y = h + hh - 0.4; }
       if (settings) shape = settings.Create().Get();

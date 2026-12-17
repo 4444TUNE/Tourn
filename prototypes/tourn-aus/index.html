@@ -332,7 +332,7 @@ function fit() { // fills the window at any size and pixel ratio
 addEventListener('resize', () => fit());
 const sky = new THREE.Sky(); sky.scale.setScalar(4000); scene3.add(sky);
 const skyU = sky.material.uniforms;
-skyU.turbidity.value = 4.2; skyU.rayleigh.value = 2.1; skyU.mieCoefficient.value = 0.005; skyU.mieDirectionalG.value = 0.86;
+skyU.turbidity.value = tune.skyTurbidity; skyU.rayleigh.value = tune.skyRayleigh; skyU.mieCoefficient.value = 0.0035; skyU.mieDirectionalG.value = 0.84;
 if (skyU.cloudCoverage) { skyU.cloudCoverage.value = 0.32; skyU.cloudDensity.value = 0.55; skyU.cloudElevation.value = 0.42; }
 const sun = new THREE.DirectionalLight('#ffe2b8', 3.2); scene3.add(sun); scene3.add(sun.target);
 const hemi = new THREE.HemisphereLight('#9cc3e6', '#7a4a30', 0.9); scene3.add(hemi);
@@ -440,7 +440,7 @@ function usePeople() {
 }
 /** Background asset loading: once the ForgeGUI models are decoded they replace the code-drawn stand-ins in place. */
 function useModels() {
-  const vegs = [['coastal_gum', 'tree', 7.2], ['spinifex', 'spinifex', 0.75], ['boulder', 'boulder', 1.0],
+  const vegs = [['coastal_gum', 'tree', 7.2], ['spinifex', 'spinifex', 0.75],   // rocks are made in world.js now (varied, fractured)
     ['wattle', 'shrub', 1.7], ['saltbush', 'saltbush', 1.0], ['redgum', 'gum', 12.5]];
   for (const [file, kind, h] of vegs) if (models[file]) { const v = vegFromModel(models[file], h); if (v) World.useModel(kind, v.geo, v.mat); }
   addStore();
@@ -989,7 +989,9 @@ function setTimeOfDay(hour) {
   sun.intensity = lerp(3.4, 1.6, low) * (1 - dark * 0.92);
   hemi.intensity = lerp(1.0, 0.55, low) * (1 - dark * 0.7);
   hemi.color.setRGB(lerp(0.62, 0.5, dark), lerp(0.76, 0.5, dark), lerp(0.9, 0.75, dark));
-  scene3.fog.color.setRGB(lerp(lerp(0.85, 0.93, low), 0.16, dark), lerp(lerp(0.8, 0.72, low), 0.14, dark), lerp(lerp(0.72, 0.55, low), 0.2, dark));
+  // the horizon colour: a dusty blue-grey by day, warm when the sun is low, so far ground melts into the sky
+  scene3.fog.color.setRGB(lerp(lerp(0.72, 0.93, low), 0.16, dark), lerp(lerp(0.76, 0.72, low), 0.14, dark), lerp(lerp(0.8, 0.55, low), 0.2, dark));
+  skyU.turbidity.value = tune.skyTurbidity; skyU.rayleigh.value = tune.skyRayleigh;
   scene3.fog.near = profile.view * 0.35; scene3.fog.far = profile.view * 0.98;
   World.setHaze(tune.hazeCap, tune.hazeFar);
   renderer.toneMappingExposure = lerp(0.62, 0.5, dark);
