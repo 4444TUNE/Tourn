@@ -17,6 +17,18 @@ window.CONFIG = {
   hazeFar: { value: 9000, min: 2000, max: 20000, step: 500 },   // metres: the haze over the far ranges thickens out to here
   skyTurbidity: { value: 2.6, min: 1, max: 10, step: 0.1 },   // lower = deeper blue sky, higher = hazier
   skyRayleigh: { value: 1.5, min: 0.3, max: 4, step: 0.1 },
+  // weather (weather.js): game hours between turns, how fast the sky moves to the new kind, the ground
+  weatherHours: { value: 3, min: 0.5, max: 12, step: 0.5 },        // game h between rolls of the weather
+  weatherBlendHours: { value: 0.6, min: 0.05, max: 3, step: 0.05 }, // game h for the sky to settle on a new kind
+  wetHours: { value: 1.2, min: 0.1, max: 6, step: 0.1 },           // game h of full rain to soak the ground
+  dryHours: { value: 3.5, min: 0.5, max: 24, step: 0.5 },          // game h of sun to dry it
+  wetGrip: { value: 1, min: 0, max: 2, step: 0.05 },               // scale on each surface's wet grip loss
+  rainDrops: { value: 2400, min: 0, max: 6000, step: 100 },        // streaks around the camera in heavy rain (LOW draws a third)
+  dustMotes: { value: 1400, min: 0, max: 5000, step: 100 },        // drifting dust in a dusty wind (LOW draws a third)
+  lightningPerHour: { value: 18, min: 0, max: 120, step: 1 },      // strikes a game hour at full storm
+  rainFog: { value: 0.45, min: 0.1, max: 1, step: 0.05 },          // the view in heavy rain, as a share of the clear view
+  dustFog: { value: 0.35, min: 0.1, max: 1, step: 0.05 },          // the view in a full dust wind
+  bwWetWarn: { value: 0.4, min: 0, max: 1, step: 0.05 },          // ground this wet: the Breakaway trailhead warns it is greasy
   titleHour: { value: 17.4, min: 6, max: 19, step: 0.1 },      // the light on the title screen (golden hour)
   // ---- Interface ---------------------------------------------------------------------------
   keysHintSec: { value: 75, min: 0, max: 600, step: 5 },       // seconds the key strip shows after a trip starts

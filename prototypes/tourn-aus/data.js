@@ -500,17 +500,40 @@ window.CATALOGUE = {
     heavy: { name: 'Long-cast surf rod', lineKg: 15, castMax: 110, spool: 280, reelMul: 1.25, price: 'price_heavyRod' },
   },
 
+  // Weather: what each kind drifts the sky towards (cloud 0..1, mean wind m/s, dust 0..1, rain 0..1),
+  // and the chance of each kind coming next when the weather turns (weather.js). Rain only follows cloud.
+  weather: {
+    start: 'clear',
+    kinds: {
+      clear: { name: 'Clear', short: 'Clear', cloud: 0.1, wind: 3.5, dust: 0, rain: 0 },
+      breezy: { name: 'Fresh sea breeze', short: 'Breezy', cloud: 0.3, wind: 8.5, dust: 0.1, rain: 0 },
+      dusty: { name: 'Dusty easterly', short: 'Dust', cloud: 0.25, wind: 12, dust: 0.85, rain: 0 },
+      overcast: { name: 'Overcast', short: 'Cloud', cloud: 0.8, wind: 6, dust: 0, rain: 0 },
+      showers: { name: 'Showers', short: 'Showers', cloud: 0.9, wind: 7.5, dust: 0, rain: 0.45 },
+      storm: { name: 'Thunderstorm', short: 'Storm', cloud: 1, wind: 14, dust: 0, rain: 1, lightning: true },
+    },
+    next: {
+      clear: { clear: 0.5, breezy: 0.3, dusty: 0.08, overcast: 0.12 },
+      breezy: { clear: 0.35, breezy: 0.3, dusty: 0.15, overcast: 0.2 },
+      dusty: { breezy: 0.4, dusty: 0.3, clear: 0.15, overcast: 0.15 },
+      overcast: { overcast: 0.3, showers: 0.35, storm: 0.1, breezy: 0.15, clear: 0.1 },
+      showers: { showers: 0.3, overcast: 0.35, storm: 0.1, clear: 0.15, breezy: 0.1 },
+      storm: { showers: 0.45, overcast: 0.35, storm: 0.2 },
+    },
+  },
+
   // Surfaces: grip (mu), rolling resistance on hard tyres, and how each one behaves.
+  // wet: the share of grip a fully soaked surface loses (simulated); below zero, rain packs it firmer.
   surfaces: {
-    bitumen: { name: 'Bitumen', mu: 1.0, rr: 0.013, soft: false, dust: 0, hard: true, color: '#3a3a3e' },
-    gravel: { name: 'Gravel', mu: 0.66, rr: 0.03, soft: false, dust: 1.0, hard: true, color: '#a08a6c' },
-    dirt: { name: 'Red dirt', mu: 0.72, rr: 0.035, soft: false, dust: 1.2, hard: true, color: '#9a3f24' },
+    bitumen: { name: 'Bitumen', mu: 1.0, rr: 0.013, soft: false, dust: 0, hard: true, wet: 0.25, color: '#3a3a3e' },
+    gravel: { name: 'Gravel', mu: 0.66, rr: 0.03, soft: false, dust: 1.0, hard: true, wet: 0.12, color: '#a08a6c' },
+    dirt: { name: 'Red dirt', mu: 0.72, rr: 0.035, soft: false, dust: 1.2, hard: true, wet: 0.45, color: '#9a3f24' },
     // cushion: how much of a body hit the ground passes on (damage.js); soft sand and water give, rock does not
-    sand: { name: 'Soft sand', mu: 0.55, rr: 0.27, soft: true, dust: 0.7, hard: false, color: '#e6d6b4', cushion: 0.45 },
-    wetsand: { name: 'Wet sand', mu: 0.62, rr: 0.04, soft: false, dust: 0, hard: true, color: '#b9a37c', cushion: 0.8 },
-    mud: { name: 'Mud', mu: 0.34, rr: 0.11, soft: true, dust: 0, hard: false, color: '#5a4630', cushion: 0.5 },
-    grass: { name: 'Spinifex', mu: 0.6, rr: 0.05, soft: false, dust: 0.5, hard: false, color: '#8c8a48', cushion: 0.9 },
-    water: { name: 'Water', mu: 0.45, rr: 0.07, soft: false, dust: 0, hard: false, color: '#5b6b52', cushion: 0.35 },
-    rock: { name: 'Rock', mu: 0.8, rr: 0.02, soft: false, dust: 0.2, hard: true, color: '#7d3a22' },
+    sand: { name: 'Soft sand', mu: 0.55, rr: 0.27, soft: true, dust: 0.7, hard: false, wet: -0.15, color: '#e6d6b4', cushion: 0.45 },
+    wetsand: { name: 'Wet sand', mu: 0.62, rr: 0.04, soft: false, dust: 0, hard: true, wet: 0, color: '#b9a37c', cushion: 0.8 },
+    mud: { name: 'Mud', mu: 0.34, rr: 0.11, soft: true, dust: 0, hard: false, wet: 0.1, color: '#5a4630', cushion: 0.5 },
+    grass: { name: 'Spinifex', mu: 0.6, rr: 0.05, soft: false, dust: 0.5, hard: false, wet: 0.22, color: '#8c8a48', cushion: 0.9 },
+    water: { name: 'Water', mu: 0.45, rr: 0.07, soft: false, dust: 0, hard: false, wet: 0, color: '#5b6b52', cushion: 0.35 },
+    rock: { name: 'Rock', mu: 0.8, rr: 0.02, soft: false, dust: 0.2, hard: true, wet: 0.3, color: '#7d3a22' },
   },
 };

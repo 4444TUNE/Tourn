@@ -75,6 +75,8 @@ const Sound = (() => {
     // the coast and the rod: ForgeGUI surf and drag loops; the reel's click is filtered noise
     eng.surf = loop('surf_loop'); eng.drag = loop('reel_drag');
     eng.reel = noiseLoop('bandpass', 3400, 9);
+    // rain: a hiss of drops near you and a low drum on the roof and the ground
+    eng.rain = noiseLoop('highpass', 2400, 0.5); eng.rainLow = noiseLoop('lowpass', 700, 0.6);
     eng.lastBoost = 0; eng.lastGear = 1;
   }
 
@@ -123,6 +125,19 @@ const Sound = (() => {
     set(eng.drag.g.gain, extra.drag ? 0.18 + 0.25 * Math.min(1, extra.drag) : 0, 0.04);
     if (eng.drag.src) set(eng.drag.src.playbackRate, 0.8 + 0.5 * Math.min(1, extra.drag || 0), 0.05);
     set(eng.reel.g.gain, extra.reel ? 0.05 * (0.6 + 0.4 * Math.sin(ac.currentTime * 70)) : 0, 0.02);
+    const rn = extra.rain || 0, inCab = car && !extra.onFoot ? 1 : 0;
+    set(eng.rain.g.gain, rn * (inCab ? 0.07 : 0.16), 0.5); set(eng.rainLow.g.gain, rn * (inCab ? 0.22 : 0.1), 0.5);
+  }
+  /** A thunderclap `delay` seconds away (sound travels about 340 m/s): close ones crack, far ones rumble. */
+  function thunder(delay, vol) {
+    if (!ac) return;
+    const t = ac.currentTime + delay, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = noiseBuf; s.loop = true; f.type = 'lowpass'; f.Q.value = 0.7;
+    f.frequency.setValueAtTime(delay < 1.5 ? 1600 : 380, t); f.frequency.exponentialRampToValueAtTime(70, t + 3.2);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.06 + delay * 0.03);
+    g.gain.exponentialRampToValueAtTime(vol * 0.35, t + 0.9); g.gain.exponentialRampToValueAtTime(vol * 0.55, t + 1.5);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 4.8);
+    s.connect(f).connect(g).connect(out); s.start(t); s.stop(t + 5);
   }
 
   function oneShot(name, vol) {
@@ -146,5 +161,5 @@ const Sound = (() => {
   function plop() { burst(600, 0.8, 0.35, 0.3); }
   function fail() { burst(120, 1, 0.9, 0.5); }
 
-  return { init, update, click, weld, clang, splash, fail, thunk, cast, tap, plop, get ready() { return ready; } };
+  return { init, update, click, weld, clang, splash, fail, thunk, cast, tap, plop, thunder, get ready() { return ready; } };
 })();

@@ -573,6 +573,7 @@ const World = (function () {
     uRough: { value: LAYER_ROUGH }, uSize: { value: LAYER_SIZE },
     uMacroA: { value: new THREE.Vector3(1.07, 1.0, 0.95) }, uMacroB: { value: new THREE.Vector3(0.84, 0.82, 0.86) },
     uHB: { value: 0.65 }, uHBDepth: { value: 0.22 }, uNStr: { value: 1.6 }, uDetail: { value: 0.72 },
+    uWetAll: { value: 0 },   // rain on everything (0..1), set by the weather; vWet is the creek's own wet ground
   };
   function dummyArray() { // 1 x 1 per layer until the photographs are decoded
     const d = new Uint8Array(4 * 8).fill(200), t = new THREE.DataArrayTexture(d, 1, 1, 8); t.needsUpdate = true; return t;
@@ -580,7 +581,7 @@ const World = (function () {
   const TERRAIN_GLSL = /* glsl */`
     uniform sampler2DArray tAlb; uniform sampler2DArray tNrm; uniform float uReady;
     uniform float uRough[8]; uniform float uSize[8]; uniform vec3 uMacroA; uniform vec3 uMacroB;
-    uniform float uHB; uniform float uHBDepth; uniform float uNStr; uniform float uDetail;
+    uniform float uHB; uniform float uHBDepth; uniform float uNStr; uniform float uDetail; uniform float uWetAll;
     varying vec4 vW0; varying vec4 vW1; varying float vWet; varying vec3 vTPos; varying vec3 vTNrm; varying float vRock;
     float tHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float tNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -641,8 +642,13 @@ const World = (function () {
       }
       float mv = tNoise(xz / 97.0) * 0.6 + tNoise(xz / 29.0 + 7.0) * 0.4;            // macro variation
       alb *= mix(uMacroA, uMacroB, mv);
-      float wet = clamp(vWet, 0.0, 1.0);                                            // wetness darkens and glosses
-      alb *= mix(1.0, 0.58, wet); rough = mix(rough, 0.18, wet * 0.8);
+      // wetness darkens and glosses: the creek's banks always, everything after rain; steep rock sheds
+      // water fastest, and hollows (a noise field) hold puddles that read as mirrors in the low light
+      float rainWet = uWetAll * (1.0 - steep * 0.45);
+      float wet = clamp(max(vWet, rainWet), 0.0, 1.0);
+      alb = mix(alb, alb * alb * 1.3, wet * 0.55) * mix(1.0, 0.7, wet); rough = mix(rough, 0.18, wet * 0.8);   // wet pindan: deeper, redder
+      float pud = smoothstep(0.66, 0.8, tNoise(xz / 3.1) * 0.7 + tNoise(xz / 0.9) * 0.3) * smoothstep(0.55, 0.95, uWetAll) * smoothstep(0.07, 0.02, slope) * (1.0 - vW0.z);
+      alb *= 1.0 - pud * 0.35; rough = mix(rough, 0.04, pud); nxy *= 1.0 - pud;
       tAlbedo = alb; tNXY = nxy * (1.0 - far * 0.6); tRough = rough;
       tUW = clamp(-vTPos.y * 0.7, 0.0, 0.9);                                        // under the sea: let the water colour show
     }
@@ -690,12 +696,15 @@ const World = (function () {
               if (vMix.y > 0.01) { tLayer(5, xz, detil, far, a, n); alb = mix(alb, a * 0.85, vMix.y); }
               float edge = smoothstep(0.0, 0.12, x) * smoothstep(1.0, 0.88, x);
               alpha = (rut * 0.85 + 0.18) * edge * (0.85 + 0.15 * tNoise(xz * 1.7)); rRough = 0.78;
+              float pud = rut * smoothstep(0.45, 0.7, tNoise(xz * 0.45)) * smoothstep(0.5, 0.9, uWetAll);   // water lying in the wheel ruts
+              alb *= 1.0 - pud * 0.4; rRough = mix(rRough, 0.03, pud); rNXY *= 1.0 - pud; alpha = max(alpha, pud * 0.9);
             #else
               tLayer(6, xz, detil, far, a, n); alb = a; rNXY = n.xy * 2.0 - 1.0;
               float band = max(exp(-pow(x - 0.3, 2.0) / 0.006), exp(-pow(x - 0.7, 2.0) / 0.006));
               alb *= 1.0 - 0.16 * band; rNXY *= 1.0 - 0.6 * band;
               alpha = smoothstep(0.0, 0.14, x) * smoothstep(1.0, 0.86, x) * (0.8 + 0.2 * tNoise(xz * 0.9)); rRough = 0.86;
             #endif
+            alb *= mix(1.0, 0.62, uWetAll); rRough = mix(rRough, 0.22, uWetAll * 0.8);
             diffuseColor = vec4(alb, alpha);
           }`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, rRough, uReady);')
@@ -879,13 +888,15 @@ const World = (function () {
           #endif
           vRW = (rM * vec4(transformed, 1.0)).xyz + uOrigin; vRN = normalize(mat3(rM) * objectNormal);`);
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform sampler2DArray tAlb; uniform float uReady; varying vec3 vRW; varying vec3 vRN;')
+        .replace('#include <common>', '#include <common>\nuniform sampler2DArray tAlb; uniform float uReady; uniform float uWetAll; varying vec3 vRW; varying vec3 vRN;')
         .replace('#include <map_fragment>', `#include <map_fragment>
           if (uReady > 0.5) {
             vec3 bw = pow(abs(normalize(vRN)), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
             vec3 tx = texture(tAlb, vec3(vRW.zy / 2.4, 1.0)).rgb, ty = texture(tAlb, vec3(vRW.xz / 2.4, 1.0)).rgb, tz = texture(tAlb, vec3(vRW.xy / 2.4, 1.0)).rgb;
             diffuseColor.rgb *= (tx * bw.x + ty * bw.y + tz * bw.z) * 2.4;
-          }`);
+          }
+          diffuseColor.rgb *= 1.0 - 0.38 * uWetAll;   // rain-dark rock`)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, 0.3, uWetAll * 0.85);');
       hazeFog(sh);
     };
     return m;
@@ -1245,6 +1256,13 @@ const World = (function () {
       .replace('#include <common>', '#include <common>\nuniform float uHazeCap; uniform float uHazeFar;')
       .replace('#include <fog_fragment>', HAZE_FOG);
   }
+  /** Rain on the ground (0 dry .. 1 soaked): darkens and glosses the terrain, the tracks and the bitumen. */
+  function setWet(w) {
+    w = Math.max(0, Math.min(1, w));
+    if (Math.abs(terrainUniforms.uWetAll.value - w) < 0.002) return;
+    terrainUniforms.uWetAll.value = w;
+    if (roadMats) { roadMats.highway.roughness = 0.9 - 0.72 * w; roadMats.highway.color.setScalar(1 - 0.35 * w); }
+  }
   /** Haze settings: cap (0..1) is how washed out ground is at the fog's far distance. */
   function setHaze(cap, far) { hazeU.uHazeCap.value = cap; if (far) hazeU.uHazeFar.value = far; }
 
@@ -1598,7 +1616,7 @@ const World = (function () {
 
   return {
     HALF, CELL, PLACES, DISCOVERIES, POCKETS, ROADS, ROAD, FORD_X, FORD_Z, CREEK_WATER, FP,
-    sample, height, floorAt, normalAt, waterAt, coastX, creekX, rawH, nearRoads, LAYERS, layerWeights, setWaterNormals, setWaterEnv, setHaze, MESAS, highwayX,
+    sample, height, floorAt, normalAt, waterAt, coastX, creekX, rawH, nearRoads, LAYERS, layerWeights, setWaterNormals, setWaterEnv, setHaze, setWet, MESAS, highwayX,
     init, useModel, update, collidersNear, setOrigin, origin, stats, landmarks, anchors: () => anchors,
     mapStep, get mapCanvas() { return mapCanvas; }, get root() { return root; }, get vegGeo() { return vegGeo; },
     get vegMat() { return vegMat; }, get vegMats() { return vegMats; }, indexAtAlong, setQuality(q) { quality = q; setTerrainQuality(q); },

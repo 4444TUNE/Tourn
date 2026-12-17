@@ -29,6 +29,7 @@
   #notes { position: absolute; left: 18px; top: 16px; padding: 12px 16px; max-width: min(430px, 44vw); }
   #notes .day { font-size: 15px; color: var(--dim); letter-spacing: 0.04em; }
   #notes .day b { color: var(--txt); }
+  #notes .day .wx { color: #b9c6cf; }
   #notes .goal { font-size: 17px; margin-top: 6px; line-height: 1.35; }
   #notes .goal::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--ochre); margin-right: 8px; vertical-align: middle; }
   #gps { position: absolute; right: 18px; top: 16px; width: 200px; height: 200px; padding: 6px; }
@@ -40,7 +41,7 @@
   #cluster .spd { position: absolute; left: 0; top: 54px; width: 176px; text-align: center; font-size: 44px; font-weight: 700; }
   #cluster .unit { position: absolute; left: 0; top: 104px; width: 176px; text-align: center; font-size: 14px; color: var(--dim); }
   #cluster .gear { position: absolute; left: 0; top: 130px; width: 176px; text-align: center; font-size: 20px; font-weight: 700; color: var(--ochre2); }
-  #cluster .rows { position: absolute; left: 190px; top: 14px; right: 14px; font-size: 14px; line-height: 21px; }
+  #cluster .rows { position: absolute; left: 190px; top: 12px; right: 14px; font-size: 14px; line-height: 18px; }
   #cluster .rows div { display: flex; justify-content: space-between; }
   #cluster .rows span:first-child { color: var(--dim); }
   #msgs { position: absolute; left: max(500px, 39vw); right: 240px; top: 16px; display: flex; flex-direction: column; gap: 6px; align-items: center; } /* between the trip notes and the GPS */
@@ -258,6 +259,7 @@
 <script src="audio.js"></script>
 <script src="quests.js"></script>
 <script src="fishing.js"></script>
+<script src="weather.js"></script>
 <script src="chars.js"></script>
 <script>
 'use strict';
@@ -339,15 +341,49 @@ const hemi = new THREE.HemisphereLight('#9cc3e6', '#7a4a30', 0.9); scene3.add(he
 scene3.fog = new THREE.Fog('#d8c7ad', 300, 1200);
 // sky reflections: the same sky over an ochre ground, pre-filtered (PMREM) into scene.environment so
 // paint, glass, water and wet ground reflect the real sky; rebuilt every half game-hour, not each frame
-const env = { pm: null, scene: new THREE.Scene(), sky: new THREE.Sky(), rt: null, hour: -99 };
+const env = { pm: null, scene: new THREE.Scene(), sky: new THREE.Sky(), rt: null, hour: -99, cloud: -1 };
 env.sky.scale.setScalar(900); env.scene.add(env.sky);
 { const g = new THREE.Mesh(new THREE.CircleGeometry(800, 24), new THREE.MeshBasicMaterial({ color: '#6b3a22' }));
   g.rotation.x = -Math.PI / 2; g.position.y = -20; env.scene.add(g); }
+// the cloud deck: a mottled grey (or, in a dust wind, ochre) ceiling over the open sky in bad weather. It is
+// drawn at the far plane like the sky, so only open sky shows it, and its horizon is the fog colour, so the
+// far country fades into it. A copy sits in the reflection scene, so wet ground mirrors a grey sky.
+const deckU = { uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uAlpha: { value: 0 }, uBreak: { value: 0 }, uT: { value: 0 }, uWind: { value: new THREE.Vector2() } };
+const deckMat = new THREE.ShaderMaterial({ uniforms: deckU, side: THREE.BackSide, depthWrite: false, transparent: true,
+  vertexShader: 'varying vec3 vDir; void main() { vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }',
+  fragmentShader: `uniform vec3 uTop; uniform vec3 uHor; uniform float uAlpha; uniform float uBreak; uniform float uT; uniform vec2 uWind; varying vec3 vDir;
+    float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+    void main() {
+      vec3 d = normalize(vDir); float up = max(d.y, 0.0);
+      vec2 uv = d.xz / (up + 0.15) * 1.1 + uWind * uT;
+      float f = n2(uv) * 0.5 + n2(uv * 2.13 + 3.7) * 0.3 + n2(uv * 4.37 - 1.3) * 0.2;      // a mottled cloud base
+      vec3 c = mix(uHor, uTop, smoothstep(0.0, 0.5, up)) * mix(1.0, 0.78 + 0.4 * f, smoothstep(0.0, 0.12, up));
+      float a = uAlpha * mix(1.0, smoothstep(0.35, 0.62, f), uBreak * smoothstep(0.02, 0.2, up));   // broken cloud shows sky in patches
+      gl_FragColor = vec4(c, a);
+    }` });
+const deck = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), deckMat); deck.renderOrder = -1; deck.frustumCulled = false; scene3.add(deck);
+const envDeckMat = deckMat.clone();   // the reflection's copy works in linear light, so it takes linear colours
+{ const d2 = new THREE.Mesh(deck.geometry, envDeckMat); d2.frustumCulled = false; env.scene.add(d2); }
+/** Sets the deck from the weather: cloud and rain grey it over, blowing dust turns it ochre. */
+function setDeck(W, dark) {
+  const a = Math.max(W.gloom * 0.97, W.rn * 0.95, W.du * 0.8);
+  deckU.uAlpha.value = a; deck.visible = a > 0.01;
+  deckU.uBreak.value = clamp(1 - W.gloom * 1.4 - W.rn * 2, 0, 1) * (1 - W.du);
+  // three.js hands fog its colour in the output (sRGB) space, so the deck converts the same way to match it
+  deckU.uHor.value.copy(scene3.fog.color).convertLinearToSRGB();
+  deckU.uTop.value.copy(scene3.fog.color).multiplyScalar(W.du > W.gloom ? 0.9 : lerp(0.85, 0.45, Math.max(W.rn, W.gloom * 0.7)) * lerp(1, 0.7, dark)).convertLinearToSRGB();
+  const eu = envDeckMat.uniforms;
+  eu.uHor.value.copy(deckU.uHor.value).convertSRGBToLinear(); eu.uTop.value.copy(deckU.uTop.value).convertSRGBToLinear();
+  eu.uAlpha.value = a; eu.uBreak.value = deckU.uBreak.value;
+  const fl = rain.flash || 0; if (fl) { deckU.uTop.value.multiplyScalar(1 + fl * 1.6); deckU.uHor.value.multiplyScalar(1 + fl * 0.5); }   // the cloud lights up
+}
 function updateEnv(hour) {
-  if (CHEAP || Math.abs(hour - env.hour) < 0.5) return;
-  env.hour = hour; if (!env.pm) env.pm = new THREE.PMREMGenerator(renderer);
+  const cl = skyU.cloudCoverage ? skyU.cloudCoverage.value : 0;
+  if (CHEAP || (Math.abs(hour - env.hour) < 0.5 && Math.abs(cl - env.cloud) < 0.1)) return;
+  env.hour = hour; env.cloud = cl; if (!env.pm) env.pm = new THREE.PMREMGenerator(renderer);
   const u = env.sky.material.uniforms;
-  for (const k of ['turbidity', 'rayleigh', 'mieCoefficient', 'mieDirectionalG']) u[k].value = skyU[k].value;
+  for (const k of ['turbidity', 'rayleigh', 'mieCoefficient', 'mieDirectionalG', 'cloudCoverage', 'cloudDensity']) if (u[k] && skyU[k]) u[k].value = skyU[k].value;
   if (u.showSunDisc) u.showSunDisc.value = 0;   // the sun lamp already lights the scene; its disc would blow out the fill
   u.sunPosition.value.copy(skyU.sunPosition.value);
   const rt = env.pm.fromScene(env.scene, 0, 0.5, 2000);
@@ -832,6 +868,7 @@ function emitWheelDust(dt) {
     const w = car.wheels[i]; if (!w.ground) continue;
     const sf = CATALOGUE.surfaces[w.surf] || {};
     let rate = (sf.dust || 0) * tune.dustRate * Math.min(1, car.speed / 14) * (i >= 2 ? 22 : 10) + (Math.abs(w.slip) > 1 ? 18 : 0) * (sf.soft || w.surf === 'sand' ? 1 : 0.3);
+    rate *= 1 - 0.85 * (wx ? wx.wet : 0);   // wet ground throws spray and clods, not a dust plume
     if (w.surf === 'water' || car.waterDepth > 0.1) rate = car.speed > 1 ? 30 * Math.min(1, car.speed / 4) : 0;
     let n = rate * dt; while (n > 0) {
       if (n < 1 && rng() > n) break; n -= 1;
@@ -934,7 +971,8 @@ function reset() {
   // state: plain finite numbers and strings only, for the checks; heavy objects live outside it
   state = { t: 0, score: 0, gained: '', day: 1, hour: tune.dayStartHour, cash: tune.startCash, tows: 0, lostDays: 0, km: 0,
     fuel: tune.startFuel, fuelUsed: 0, speed: 0, rpm: 0, temp: 0, gear: 1, psi: tune.roadPsi, boost: 0, camp: 0, found: 0,
-    onFoot: 0, routeS: 0, onRoute: 0, cam: 0, swapStep: -1, failure: '', bogged: 0, profile: profileName, rep: 0, jobs: 0, carry: '', caught: 0, eskyKg: 0, dinner: '', condition: 100 };
+    onFoot: 0, routeS: 0, onRoute: 0, cam: 0, swapStep: -1, failure: '', bogged: 0, profile: profileName, rep: 0, jobs: 0, carry: '', caught: 0, eskyKg: 0, dinner: '', condition: 100, weather: '', wet: 0 };
+  newWeather();
   hero.on = false; hintT = 0;
   disc = {}; towConfirm = 0; msgs.length = 0; msgsDirty = true; flags = {}; Quests.reset(); kit = newKit(); fish.on = false;
   if (worldReady) {
@@ -957,7 +995,7 @@ function save() {
   const sv = k => (stuckV[k] ? { x: stuckV[k].x, z: stuckV[k].z, yaw: stuckV[k].yaw, moved: stuckV[k].moved, freed: stuckV[k].freed } : null);
   try {
     store.set(SAVE_KEY, JSON.stringify({ v: 2, day: state.day, cash: state.cash, build: car.build, fuel: car.fuel, psi: car.psi, tows: state.tows, lost: state.lostDays, disc, used: car.fuelUsed, km: state.km,
-      q: Quests.save(), flags, carry: state.carry, pos: [car.pos.x, car.pos.z, Vehicle.yawOf(car)], van: sv('van'), ute: sv('ute'), kit, dmg: Damage.save(car.dmg), oil: car.oilLost }));
+      q: Quests.save(), flags, carry: state.carry, pos: [car.pos.x, car.pos.z, Vehicle.yawOf(car)], van: sv('van'), ute: sv('ute'), kit, dmg: Damage.save(car.dmg), oil: car.oilLost, wx }));
   } catch (e) { /* storage may be off */ }
 }
 function loadSave() { try { return JSON.parse(store.get(SAVE_KEY) || 'null'); } catch (e) { return null; } }
@@ -973,11 +1011,141 @@ function continueSave() {
   if (!s.ute && Quests.isActive('recovery')) HOOKS.spawnUte();
   if (s.kit) { kit = Object.assign(newKit(), s.kit); kit.bait = Object.assign(newKit().bait, s.kit.bait); }
   state.caught = kit.caught; state.eskyKg = eskyKg();
+  if (s.wx && CATALOGUE.weather.kinds[s.wx.kind] && ['cloud', 'wind', 'dust', 'rain', 'wet', 't', 'r'].every(k => Number.isFinite(s.wx[k]))) wx = Object.assign(wx, s.wx);
+  wxAt = -1; state.weather = wx.kind; state.wet = wx.wet; car.wet = wx.wet;
   return true;
+}
+
+// ---- Weather: weather.js steps it on the game clock; here it reaches the sky, the ground, the car and the ears --
+let wx = null, wxAt = -1;   // the weather (saved with the game), and the absolute game hour it was stepped to
+// drops, dust motes and lightning are looks, not gameplay: they draw from their own seeded stream, never rng()
+const wxRand = (() => { let a = 0x2545F491; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
+const wxCfg = (sun) => ({ kinds: CATALOGUE.weather.kinds, next: CATALOGUE.weather.next, hours: tune.weatherHours, blendHours: tune.weatherBlendHours, wetHours: tune.wetHours, dryHours: tune.dryHours, sun });
+/** How much sun there is at an hour (0 at night, 1 through the middle of the day), for drying. */
+function sunAt(hour) { const h = ((hour % 24) + 24) % 24; return clamp(Math.sin(Math.PI * (h - 6.2) / 12.4) * 1.6, 0, 1); }
+function newWeather() { wx = Weather.create(seed ^ 0x77, CATALOGUE.weather.start, CATALOGUE.weather.kinds); wxAt = -1; }
+/** Steps the weather up to the game clock in quarter hours, so a night at camp still rains and dries in order. */
+function stepWeather() {
+  const now = (state.day - 1) * 24 + state.hour;
+  if (car) car.wet = wx.wet;
+  if (wxAt < 0 || now < wxAt) { wxAt = now; return; }
+  let left = Math.min(now - wxAt, 48); if (left <= 0) return;
+  wxAt = now; const was = wx.kind;
+  while (left > 1e-9) { const h = Math.min(0.25, left); Weather.step(wx, h, wxCfg(sunAt(now - left + h / 2))); left -= h; }
+  state.weather = wx.kind; state.wet = Math.round(wx.wet * 100) / 100;
+  if (wx.kind !== was) weatherTurned(was);
+}
+/** A word when the weather turns: what it means on the road. */
+function weatherTurned(was) {
+  events.push({ weather: wx.kind });
+  if (scene !== 'play') return;
+  const k = wx.kind, wetNote = wx.wet > 0.3 ? ' The ground stays wet a while: bitumen and red dirt are slick.' : '';
+  const say = {
+    showers: 'Cloud has built up off the coast: showers about. Wet pindan turns greasy, but soft sand packs firmer.',
+    storm: 'Thunder out west. A storm is rolling in: slow down and lock in 4WD, wet bitumen and red dirt go slick.',
+    dusty: 'A hot easterly is up off the plain: dust blowing, the view closing in.',
+    overcast: was === 'showers' || was === 'storm' ? 'The rain has eased to grey cloud.' + wetNote : 'The sky has clouded over.',
+    clear: was === 'dusty' ? 'The dust has settled. Clear skies.' : was === 'breezy' ? '' : 'The cloud is breaking up.' + wetNote,
+    breezy: was === 'dusty' ? 'The dust has dropped; a sea breeze is in.' : was === 'clear' ? 'A sea breeze has come in.' : 'Fresh breeze, the cloud is clearing.' + wetNote,
+  }[k];
+  if (say) msg(say, k === 'storm' || k === 'dusty' ? 'warn' : '', 7);
+}
+/** The weather as the eye sees it: cloud, rain and dust, with the gloom of heavy cloud. */
+function wxLook() {
+  const w = wx || { cloud: 0.1, rain: 0, dust: 0, wet: 0, wind: 3, kind: 'clear' };
+  return { c: w.cloud, rn: w.rain, du: w.dust, gloom: clamp((w.cloud - 0.35) / 0.65, 0, 1) };
+}
+// rain: streaks in a box that travels with the camera; dust: big faint motes drifting on the wind; lightning
+const rain = { n: 0, lines: null, pos: null, p: null, motes: null, mpos: null, m: null, bolt: null, boltT: 9, flash: 0, nextFlash: 0 };
+function initWeatherFx() {
+  rain.n = CONFIG.rainDrops.max; rain.p = new Float32Array(rain.n * 3); rain.pos = new Float32Array(rain.n * 6);
+  for (let i = 0; i < rain.n * 3; i += 3) { rain.p[i] = (wxRand() - 0.5) * 44; rain.p[i + 1] = wxRand() * 22 - 6; rain.p[i + 2] = (wxRand() - 0.5) * 44; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(rain.pos, 3)); g.setDrawRange(0, 0);
+  rain.lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#b9c3cc', transparent: true, opacity: 0.38, depthWrite: false }));
+  rain.lines.frustumCulled = false; scene3.add(rain.lines);
+  const nm = CONFIG.dustMotes.max; rain.m = new Float32Array(nm * 3); rain.mpos = new Float32Array(nm * 3);
+  for (let i = 0; i < nm * 3; i += 3) { rain.m[i] = (wxRand() - 0.5) * 140; rain.m[i + 1] = wxRand() * 16 - 3; rain.m[i + 2] = (wxRand() - 0.5) * 140; }
+  const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(rain.mpos, 3)); mg.setDrawRange(0, 0);
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,0.5)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.15)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+  rain.motes = new THREE.Points(mg, new THREE.PointsMaterial({ size: 10, map: new THREE.CanvasTexture(c), color: '#c98e5c', transparent: true, opacity: 0, depthWrite: false, sizeAttenuation: true }));
+  rain.motes.frustumCulled = false; scene3.add(rain.motes);
+  // the bolt: a jagged ribbon a few metres wide, turned to face the camera, drawn bright through the rain haze
+  const bg = new THREE.BufferGeometry(), idx = [];
+  bg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(34 * 2 * 3), 3));
+  for (let i = 0; i < 33; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+  bg.setIndex(idx);
+  rain.bolt = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: '#f4f2ff', fog: false, transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+  rain.bolt.frustumCulled = false; rain.bolt.visible = false; scene3.add(rain.bolt);
+}
+const wrapC = (v, h) => v - Math.floor((v + h) / (2 * h)) * 2 * h;   // into -h..h
+/** Draws the rain, the dust and the lightning around the camera; dt is the frame's real seconds. */
+function drawWeather(dt, ox, oz, titleCam) {
+  if (!rain.lines) initWeatherFx();
+  const w = wx, L = wxLook(), lowK = profileName === 'LOW' ? 0.34 : profileName === 'MEDIUM' ? 0.6 : 1;
+  const gust = Weather.windAt(w, state.t), wxv = Math.cos(w.dir) * gust, wzv = Math.sin(w.dir) * gust;
+  const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
+  // rain: fall at about 9 m/s, lean with the wind; a streak is the drop's path over a 25th of a second
+  const nr = Math.min(rain.n, Math.round(tune.rainDrops * lowK * clamp(L.rn * 1.3, 0, 1)));
+  if (nr > 0) {
+    const fall = 9, sx = wxv * 0.6, sz = wzv * 0.6, P = rain.p, A = rain.pos;
+    for (let i = 0; i < nr; i++) {
+      const j = i * 3; P[j] += sx * dt; P[j + 1] -= fall * dt; P[j + 2] += sz * dt;
+      if (P[j + 1] < -6) P[j + 1] += 22;
+      const x = cx + wrapC(P[j] - cx + 1e5, 22) , z = cz + wrapC(P[j + 2] - cz + 1e5, 22), y = cy + P[j + 1];
+      const near = Math.hypot(x - cx, z - cz) < 1.4 ? 0 : 1, k = 0.045 * near;
+      A[i * 6] = x; A[i * 6 + 1] = y; A[i * 6 + 2] = z; A[i * 6 + 3] = x - sx * k; A[i * 6 + 4] = y + fall * k; A[i * 6 + 5] = z - sz * k;
+    }
+    rain.lines.geometry.attributes.position.needsUpdate = true;
+    rain.lines.material.color.copy(scene3.fog.color).lerp(_wxWhite, 0.3);
+    rain.lines.material.opacity = 0.22 + 0.25 * L.rn;
+  }
+  rain.lines.geometry.setDrawRange(0, nr * 2); rain.lines.visible = nr > 0;
+  // dust: faint ochre motes, carried by the wind, that thicken the air near the ground
+  const nm = Math.round(tune.dustMotes * lowK * L.du);
+  if (nm > 0) {
+    const P = rain.m, A = rain.mpos, t = state.t;
+    for (let i = 0; i < nm; i++) {
+      const j = i * 3; P[j] += wxv * dt; P[j + 2] += wzv * dt; P[j + 1] += Math.sin(t * 0.7 + i) * 0.3 * dt;
+      A[j] = cx + wrapC(P[j] - cx + 1e5, 70); A[j + 2] = cz + wrapC(P[j + 2] - cz + 1e5, 70);
+      A[j + 1] = World.height(A[j] + ox, A[j + 2] + oz) + 0.4 + (((P[j + 1] % 16) + 16) % 16) * 0.45;
+    }
+    rain.motes.geometry.attributes.position.needsUpdate = true;
+    rain.motes.material.color.copy(scene3.fog.color).multiply(_wxDust).multiplyScalar(1.25);
+  }
+  rain.motes.geometry.setDrawRange(0, nm); rain.motes.visible = nm > 0; rain.motes.material.opacity = 0.28 * L.du;
+  // lightning: a strike somewhere in the storm, a double flicker, and the thunder after it at the speed of sound
+  const storming = CATALOGUE.weather.kinds[w.kind].lightning && L.rn > 0.5 && !titleCam;
+  if (storming && (scene === 'play' || scene === 'camp' || scene === 'talk') && wxRand() < tune.lightningPerHour * L.rn * dt * tune.timeScale / 3600) strike(ox, oz);
+  rain.boltT += dt;
+  const t = rain.boltT;
+  rain.flash = t < 0.06 ? 1 : t < 0.11 ? 0.15 : t < 0.2 ? 0.75 : Math.max(0, 0.75 - (t - 0.2) * 4);
+  rain.flash *= rain.flashK || 0;
+  rain.bolt.visible = t < 0.24 && rain.boltT < 9;
+}
+const _wxWhite = new THREE.Color(1, 1, 1), _wxDust = new THREE.Color(1.08, 0.86, 0.66);
+/** A lightning strike 0.4 to 3 km away, in a random direction; the thunder follows distance / 340 s later. */
+function strike(ox, oz, dir) {
+  const d = 400 + wxRand() * 2600, a = Number.isFinite(dir) ? dir : wxRand() * Math.PI * 2;
+  const px = camera.position.x + Math.cos(a) * d, pz = camera.position.z + Math.sin(a) * d;
+  const gy = World.height(px + ox, pz + oz), arr = rain.bolt.geometry.attributes.position.array;
+  let x = px + (wxRand() - 0.5) * 120, z = pz + (wxRand() - 0.5) * 120;
+  const half = 1.5 + d / 900, sx = -Math.sin(a) * half, sz = Math.cos(a) * half;   // wider when further, so it stays a few pixels
+  for (let i = 0; i < 34; i++) {
+    const f = i / 33, y = lerp(gy + 700, gy, f), k = i * 6;
+    if (i === 33) { x = px; z = pz; }
+    arr[k] = x - sx; arr[k + 1] = y; arr[k + 2] = z - sz; arr[k + 3] = x + sx; arr[k + 4] = y; arr[k + 5] = z + sz;
+    x += (wxRand() - 0.5) * 28 + (px - x) * 0.12; z += (wxRand() - 0.5) * 28 + (pz - z) * 0.12;
+  }
+  rain.bolt.geometry.attributes.position.needsUpdate = true; rain.boltT = 0; rain.flashK = clamp(1.3 - d / 3000, 0.3, 1);
+  if (audio) Sound.thunder(d / 340, clamp(0.75 - d / 4500, 0.15, 0.7));
+  events.push({ lightning: Math.round(d) });
 }
 
 // ---- Time of day: sun, sky, light, fog ------------------------------------------------------------------------
 const sunDir = new THREE.Vector3();
+const _wxGrey = new THREE.Color(0.62, 0.64, 0.66), _wxC = new THREE.Color(), _wxFlash = new THREE.Color(0.85, 0.85, 1);
 function setTimeOfDay(hour) {
   const rise = 6.2, set = 18.6;
   const k = clamp((hour - rise) / (set - rise), -0.08, 1.08);
@@ -986,16 +1154,25 @@ function setTimeOfDay(hour) {
   skyU.sunPosition.value.copy(sunDir);
   const low = 1 - clamp(el / 0.6, 0, 1);
   const dark = clamp((hour - tune.duskHour) / (tune.darkHour - tune.duskHour), 0, 1);
+  const W = wxLook(), fl = rain.flash || 0;   // heavy cloud dims the sun and greys the light; rain and dust close the view
   sun.color.setRGB(1, lerp(0.93, 0.72, low), lerp(0.84, 0.5, low));
-  sun.intensity = lerp(3.4, 1.6, low) * (1 - dark * 0.92);
-  hemi.intensity = lerp(1.0, 0.55, low) * (1 - dark * 0.7);
-  hemi.color.setRGB(lerp(0.62, 0.5, dark), lerp(0.76, 0.5, dark), lerp(0.9, 0.75, dark));
-  // the horizon colour: a dusty blue-grey by day, warm when the sun is low, so far ground melts into the sky
+  sun.intensity = lerp(3.4, 1.6, low) * (1 - dark * 0.92) * (1 - 0.8 * W.gloom);
+  hemi.intensity = lerp(1.0, 0.55, low) * (1 - dark * 0.7) * lerp(1, 0.8, W.rn) + fl * 2.5;
+  hemi.color.setRGB(lerp(0.62, 0.5, dark), lerp(0.76, 0.5, dark), lerp(0.9, 0.75, dark)).lerp(_wxGrey, W.gloom * 0.55);
+  // the horizon colour: a dusty blue-grey by day, warm when the sun is low, so far ground melts into the sky;
+  // grey under rain cloud, ochre in blowing dust
   scene3.fog.color.setRGB(lerp(lerp(0.72, 0.93, low), 0.16, dark), lerp(lerp(0.76, 0.72, low), 0.14, dark), lerp(lerp(0.8, 0.55, low), 0.2, dark));
-  skyU.turbidity.value = tune.skyTurbidity; skyU.rayleigh.value = tune.skyRayleigh;
-  scene3.fog.near = profile.view * 0.35; scene3.fog.far = profile.view * 0.98;
-  World.setHaze(tune.hazeCap, tune.hazeFar);
-  renderer.toneMappingExposure = lerp(0.62, 0.5, dark);
+  _wxC.setRGB(0.5, 0.53, 0.56).multiplyScalar(lerp(1, 0.3, dark) * lerp(1, 0.5, W.rn)); scene3.fog.color.lerp(_wxC, clamp(W.gloom * 0.55 + W.rn * 0.4, 0, 0.9));
+  _wxC.setRGB(0.8, 0.54, 0.36).multiplyScalar(lerp(1, 0.25, dark)); scene3.fog.color.lerp(_wxC, W.du * 0.8);
+  if (fl) scene3.fog.color.lerp(_wxFlash, fl * 0.35);
+  setDeck(W, dark);
+  skyU.turbidity.value = tune.skyTurbidity + 7 * W.gloom + 3 * W.du; skyU.rayleigh.value = tune.skyRayleigh * (1 - 0.55 * W.gloom);
+  if (skyU.cloudCoverage) { skyU.cloudCoverage.value = 0.2 + 0.75 * W.c; skyU.cloudDensity.value = 0.45 + 0.5 * W.c; }
+  const view = lerp(1, tune.rainFog, W.rn) * lerp(1, tune.dustFog, W.du);
+  scene3.fog.near = profile.view * 0.35 * view * view; scene3.fog.far = profile.view * 0.98 * view;
+  World.setHaze(tune.hazeCap + (1 - tune.hazeCap) * 0.9 * Math.max(W.rn, W.du, W.gloom * 0.5), tune.hazeFar * lerp(1, 0.35, Math.max(W.rn, W.du)));
+  World.setWet(wx ? wx.wet : 0);
+  renderer.toneMappingExposure = lerp(0.62, 0.5, dark) * lerp(1, 0.84, W.gloom);
   scene3.environmentIntensity = CHEAP ? 0 : lerp(0.28, 0.04, dark);
   if (!CHEAP) hemi.intensity *= 0.8;    // the sky map adds a little fill and the reflections
   updateEnv(hour);
@@ -1262,6 +1439,10 @@ function checkPlaces() {
     if (!disc[dsc.id] && Math.hypot(x - dsc.x, z - dsc.z) < dsc.r) { disc[dsc.id] = 1; msg('Discovered: ' + dsc.name + '. ' + dsc.note, '', 7); events.push({ found: dsc.id }); Sound.click(); }
   }
   state.found = Object.keys(disc).length;
+  // the Breakaway's clay and slab rock in the wet: a word at the trailhead, once each wet spell
+  if (wx.wet > tune.bwWetWarn && Math.hypot(x - P.bwSign.x, z - P.bwSign.z) < 40) {
+    if (!flags.bwWet) { flags.bwWet = 1; msg('Wet clay and slab rock: the Breakaway turns to grease after rain. Locals give it a few dry hours first.', 'warn', 8); events.push({ warn: 'bwWet' }); }
+  } else if (wx.wet < 0.05) flags.bwWet = 0;
 }
 function setUpCamp() {
   const hour = state.hour;
@@ -1688,6 +1869,9 @@ function drawWorld(titleCam) {
     camera.position.set(cp.x - ox + Math.sin(a) * 14, World.height(cp.x, cp.z) + 4, cp.z - oz + Math.cos(a) * 14);
     camera.lookAt(cp.x - ox, World.height(cp.x, cp.z) + 0.6, cp.z - oz);
   } else updateCamera(dt, ox, oz);
+  drawWeather(dt, ox, oz, titleCam);
+  deck.position.copy(camera.position); deckU.uT.value = state.t * 0.004;
+  if (wx) deckU.uWind.value.set(Math.cos(wx.dir), Math.sin(wx.dir)).multiplyScalar(wx.wind);
   // the sun's shadow box follows the camera's subject
   _v.set(car.pos.x - ox, car.pos.y, car.pos.z - oz);
   sun.position.copy(_v).addScaledVector(sunDir, 200); sun.target.position.copy(_v);
@@ -1701,7 +1885,8 @@ function drawWorld(titleCam) {
   if (audio) {
     const heard = scene === 'play' || scene === 'title' || scene === 'workshop' || scene === 'talk' ? car : null;
     const sx = px - World.coastX(pz), f = fish.on ? fish.fight : null;
-    Sound.update(heard, { wind: scene === 'play' && !state.onFoot ? car.speed : 1.5, fire: !!state.camp, surf: sx > -40 ? clamp(1 - (sx - 15) / 220, 0, 1) : 0,
+    const gust = Weather.windAt(wx, state.t) * (scene === 'workshop' ? 0.2 : 1);
+    Sound.update(heard, { wind: Math.hypot(scene === 'play' && !state.onFoot ? car.speed : 1.5, gust * 0.8), rain: scene === 'workshop' ? wx.rain * 0.5 : wx.rain, onFoot: !!state.onFoot, fire: !!state.camp, surf: sx > -40 ? clamp(1 - (sx - 15) / 220, 0, 1) : 0,
       drag: f && f.slipping ? 0.4 + f.tension / RODS[kit.rod].lineKg : 0, reel: fish.on && held('Space') && !fish.lock && (fish.phase === 'fight' || fish.phase === 'wait') });
   }
   hudT -= dt; if (hudT <= 0) { hudT = 1 / 15; drawHud(); }
@@ -1763,7 +1948,7 @@ function renderJournal() {
   $('jrep').innerHTML = 'Reputation <b>' + rep + '</b> . ' + Quests.title() + (nt ? ' . ' + (nt.at - rep) + ' more to ' + nt.name : '') + ' . ' +
     (rep >= tune.repDiscountAt ? "<b>Locals' discount: " + Math.round(tune.repDiscount * 100) + "% off at Kev's</b>" : "Locals' discount at Kev's from " + tune.repDiscountAt);
   $('jbar').style.width = Math.round(clamp(rep / (nt ? nt.at : rep || 1), 0, 1) * 100) + '%';
-  let h = '<h3>ACTIVE JOBS</h3>';
+  let h = '<div class="rep">' + Weather.describe(wx, CATALOGUE.weather.kinds) + '. ' + Weather.outlook(wx, wxCfg(sunAt(state.hour))) + '</div><h3>ACTIVE JOBS</h3>';
   const act = Quests.activeIds();
   if (!act.length) h += '<div class="doneq">No jobs on. People with a diamond over their head have work going.</div>';
   act.forEach((id, i) => {
@@ -2205,7 +2390,8 @@ function drawHud() {
   if (scene === 'workshop') $('shopclock').textContent = 'Day ' + state.day + ', ' + fmtHour(state.hour) + ' . $' + state.cash;
   if (!playing) return;
   state.filled = state.filled || car.fuel > 40;
-  $('dayline').innerHTML = 'Day <b>' + state.day + '</b> . <b>' + fmtHour(state.hour) + '</b> . $<b>' + state.cash + '</b>' + (state.hour > tune.duskHour ? ' . <span class="ochre">dusk</span>' : '');
+  $('dayline').innerHTML = 'Day <b>' + state.day + '</b> . <b>' + fmtHour(state.hour) + '</b> . $<b>' + state.cash + '</b>' + (state.hour > tune.duskHour ? ' . <span class="ochre">dusk</span>' : '') +
+    ' . <span class="wx">' + Weather.describe(wx, CATALOGUE.weather.kinds, true) + '</span>';
   $('goal').textContent = goalText();
   const tq = Quests.tracked, tt = tq ? Quests.target(tq) : null, me = questEnv.pos();
   $('job').classList.toggle('hide', !tq);
@@ -2219,9 +2405,9 @@ function drawHud() {
     ['Fuel', car.fuel.toFixed(1) + ' L, range ' + Math.round(rangeKm()) + ' km'],
     ['Engine', Math.round(car.temp) + ' C' + (car.temp > tune.warnTemp ? ' HOT' : '')],
     ['Clutch', car.clutchHeat > 1 ? 'SMOKING' : car.clutchHeat > 0.6 ? 'hot' : 'ok'],
-    ['Boost', e.boost ? car.boost.toFixed(2) + ' bar' : 'none (petrol)'],
+    ...(e.boost ? [['Boost', car.boost.toFixed(2) + ' bar']] : []),   // only a turbo engine has a boost gauge
     ['Tyres', car.psi + ' psi' + (car.flat >= 0 ? ', FLAT' : '') + (car.tyreHeat > 0.3 ? ', hot' : '') + ', spare ' + car.spares],
-    ['Ground', (CATALOGUE.surfaces[car.surface] || {}).name || car.surface],
+    ['Ground', ((CATALOGUE.surfaces[car.surface] || {}).name || car.surface) + (wx.wet > 0.5 ? ', wet' : wx.wet > 0.15 ? ', damp' : '')],
     ['Gearbox', car.gearboxWear > 0.01 ? 'wear ' + Math.round(car.gearboxWear * 100) + '%' : 'ok'],
     ['Damage', hudDamage()],
   ];
@@ -2445,6 +2631,7 @@ let animT = 0, animLast = 0, animDt = 0; // the people's clock: game steps in an
 function step() {
   animT += STEP; pollPad(); common();
   if (worldReady || scene === 'title' || scene === 'figures') scenes[scene].update(STEP);
+  if (scene !== 'title') stepWeather();
   hit.clear();
 }
 let last, acc = 0, ALPHA = 1; // ALPHA: how far the frame is between the last two steps
@@ -2468,6 +2655,14 @@ window.game = {
   press(code) { hit.add(code); },
   hold(code, on) { on ? down.add(code) : down.delete(code); },
   get events() { return events; }, // the loop steps; a check empties it
+  get weather() { return wx; },
+  /** A check sets the weather at once: the kind, settled (no blend), and how wet the ground is. */
+  setWeather(kind, wet) {
+    const k = CATALOGUE.weather.kinds[kind]; if (!k) return false;
+    Weather.force(wx, kind); Object.assign(wx, { cloud: k.cloud, wind: k.wind, dust: k.dust, rain: k.rain });
+    if (Number.isFinite(wet)) wx.wet = clamp(wet, 0, 1);
+    state.weather = kind; state.wet = wx.wet; if (car) car.wet = wx.wet; return true;
+  },
   step(n = 1, draw = true, alpha = 1) {
     for (let i = 0; i < n; i++) step();
     if (draw) { ALPHA = alpha; drawFrame(); }

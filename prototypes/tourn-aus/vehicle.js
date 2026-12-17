@@ -215,6 +215,7 @@ const Vehicle = (() => {
     const drv = drivetrain(car, h);
     const S = CATALOGUE.surfaces;
     const lowFrac = clamp((tune.roadPsi - car.psi) / (tune.roadPsi - 18), 0, 1.25);
+    const wetK = clamp((car.wet || 0) * tune.wetGrip, 0, 1.5);   // how soaked the ground is, set by the weather each frame
     const comps = [0, 0, 0, 0];
     // pass 1: suspension compression per wheel
     for (let i = 0; i < 4; i++) {
@@ -286,10 +287,11 @@ const Vehicle = (() => {
       const sf = S[w.surf] || S.dirt;
       const sandy = w.surf === 'sand' || w.surf === 'wetsand';
       let mu = sf.mu * tune.gripScale * (1 - Math.min(0.55, w.sink * 1.6));
+      mu *= 1 - (sf.wet || 0) * wetK;                      // rain: slick bitumen and greasy red dirt, firmer sand
       if (sf.soft || sandy) mu *= d.t.sandGrip * (1 + tune.sandGripLowPsi * lowFrac);
       if (car.flat === i) mu *= 0.6;
       let rr;
-      if (w.surf === 'sand') rr = Math.max(0.06, lerp(tune.sandRR36, tune.sandRR18, lowFrac)) * (d.t.sandGrip > 1 ? 0.85 : 1);
+      if (w.surf === 'sand') rr = Math.max(0.06, lerp(tune.sandRR36, tune.sandRR18, lowFrac)) * (d.t.sandGrip > 1 ? 0.85 : 1) * (1 - 0.35 * wetK);
       else if (w.surf === 'mud') rr = sf.rr * (1 - 0.3 * Math.min(1, lowFrac));
       else rr = sf.rr * (1 + 0.6 * lowFrac);
       rr += w.sink * 2.2 + (car.flat === i ? 0.08 : 0);
@@ -315,7 +317,7 @@ const Vehicle = (() => {
       _F.add(_f); _T.add(_a.copy(_ap).sub(car.pos).cross(_f));
       // sinkage: wheelspin digs into soft ground, low pressure floats, rolling climbs out
       if (sf.soft || w.surf === 'sand') {
-        const dig = Math.max(0, Math.abs(slipV) - 0.35) * tune.sinkRate * (0.35 + 0.65 * car.psi / tune.roadPsi) * (Fz / 5500);
+        const dig = Math.max(0, Math.abs(slipV) - 0.35) * tune.sinkRate * (0.35 + 0.65 * car.psi / tune.roadPsi) * (Fz / 5500) * (1 - 0.4 * wetK);
         w.sink = clamp(w.sink + h * (dig - tune.sinkRecover * Math.min(Math.abs(vLong), 3) * 0.35), 0, tune.sinkMax);
       } else w.sink = Math.max(0, w.sink - h * 0.5);
     }

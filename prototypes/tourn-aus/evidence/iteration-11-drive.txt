@@ -1,0 +1,29 @@
+Iteration 11: weather. Drive and in-game checks (headless Chromium, Jolt physics, fixed seed).
+Drivers are the scratch probes used since iteration 8: pure pursuit on the main route, and the Breakaway climber.
+
+Main route, leg 1 (roadhouse to the creek), 2H, road pressure:
+  dry, cap 75 km/h          69 s, condition 100     (same as iteration 10: the dry path is unchanged)
+  storm (wet 1), cap 75     stuck at 800 m: slid wide on greasy pindan at 56 km/h into the soft sand
+                            pocket beside the track and bogged in 2H at 36 psi (the intended consequence)
+  storm (wet 1), cap 50     96 s, condition 100     (slowing down in the wet gets you through)
+
+Main route, dunes (aired down 18 psi, 4H), cap 40 km/h:
+  dry                       90 s, condition 100     (same as iteration 10)
+  storm (wet 1)             85 s, condition 93      (rain packs the sand firm: quicker, and harder landings bent a rear shock 0.11)
+
+The Breakaway climb, 4L, steady throttle 0.45, cap 4 km/h:
+  dry                       top in 228 s, condition 100   (same as iteration 10)
+  damp (wet 0.3)            top in 228 s, condition 100
+  wet (wet 0.7, showers)    spins out on a slab at 348 m; no damage
+  So the trailhead warns from wet 0.4 (bwWetWarn): "the Breakaway turns to grease after rain".
+  The feathering driver stalls at 354 m even in the dry, so its wet results say nothing about weather.
+
+In-game checks:
+  save then continue        the weather restores exactly (kind, blend, wet ground, its own dice)
+  four game days running    25 turns of weather, every kind seen (clear 102, dusty 83, overcast 81,
+                            breezy 67, showers 39, storm 12 quarter-hours), no value ever non-finite
+  messages                  "The cloud is breaking up. The ground stays wet a while...", "A hot easterly is up..."
+  LOW profile storm         renders, 816 rain streaks (a third of HIGH)
+
+Known, not caused by weather: 4H at about 70 km/h understeers off the gravel turn-off into a tree in the dry
+too (leg 1 with 4H from the start, dry and wet alike). 2H drives it fine. Left for a handling pass.
