@@ -125,6 +125,8 @@ window.CONFIG = {
   damageTemp: { value: 112, min: 95, max: 140, step: 1 },
   seizeTemp: { value: 124, min: 100, max: 160, step: 1 },
   gearboxStress: { value: 0.018, min: 0, max: 0.2, step: 0.001 }, // damage per second per 100% over the torque rating
+  clutchHeatCap: { value: 600, min: 100, max: 3000, step: 50 },    // kJ of slip the clutch soaks up before it smokes and fades
+  clutchCoolSec: { value: 60, min: 10, max: 300, step: 5 },        // s for a hot clutch to shed most of its heat
 
   // ---- Water --------------------------------------------------------------------------------
   intakeStock: { value: 0.74, min: 0.3, max: 1.5, step: 0.01 },// m above ground at stock height
@@ -160,6 +162,7 @@ window.CONFIG = {
   dustCake: { value: 0.004, min: 0, max: 0.05, step: 0.001 },         // how fast red dust cakes the lower panels
   // ---- Jobs and reputation ------------------------------------------------------------------
   reward_convoy: { value: 300, min: 0, max: 3000, step: 10 },     // $ for finishing the convoy run
+  reward_breakaway: { value: 400, min: 0, max: 3000, step: 10 },  // $ for climbing the Breakaway and signing the logbook
   reward_bogged: { value: 150, min: 0, max: 3000, step: 10 },     // $ from the backpackers
   reward_diesel: { value: 200, min: 0, max: 3000, step: 10 },     // $ from Kev for the diesel run-in
   reward_explorer: { value: 250, min: 0, max: 3000, step: 10 },   // $ from Shaz for the three places

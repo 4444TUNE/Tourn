@@ -82,6 +82,25 @@ function fixture() {
   Q.note({ ev: 'catch', what: 'mulloway', where: 'surf' }); eq('catch with no length does not count', Q.isActive('f'), true);
   Q.note({ ev: 'catch', what: 'mulloway', where: 'surf', len: 92 }); eq('catch that matches finishes the job', Q.isDone('f'), true);
 }
+{ // the real Breakaway job from data.js: trailhead, low range, summit, logbook, back to Kev
+  require('../data.js');
+  const defs = window.CATALOGUE.quests, me = { x: 0, z: 0 }, car = { drive4: false, low: false }, paid = [];
+  const places = { bwSign: { x: 400, z: 405 }, bwTop: { x: 263, z: 621, r: 16 }, 'pickup:logbook': { x: 263, z: 621, r: 4 }, 'npc:kev': { x: 974, z: 352, r: 6 } };
+  Q.init(defs, { place: k => places[k] || null, pos: () => me, hour: () => 8, tests: { lowRange: () => car.drive4 && car.low },
+    pay: (rw, id) => { paid.push(id + ':' + rw.cash + ':' + rw.rep); return ''; }, hook: () => {}, say: () => {}, log: () => {} });
+  eq('breakaway needs the morning job first', Q.available('breakaway'), false);
+  Q.state.done.morning = 1; eq('then Kev offers it', Q.available('breakaway'), true);
+  Q.start('breakaway'); Q.tick(); eq('nothing happens far from the trailhead', Q.state.active.breakaway.step, 0);
+  me.x = 395; me.z = 410; Q.tick(); eq('reaching the sign advances', Q.state.active.breakaway.step, 1);
+  car.drive4 = true; Q.tick(); eq('4H is not enough', Q.state.active.breakaway.step, 1);
+  car.low = true; Q.tick(); eq('4L advances', Q.state.active.breakaway.step, 2);
+  me.x = 240; me.z = 560; Q.tick(); eq('not yet at the summit', Q.state.active.breakaway.step, 2);
+  me.x = 260; me.z = 612; Q.tick(); eq('at the summit', Q.state.active.breakaway.step, 3);
+  Q.note({ ev: 'pickup', item: 'adapter' }); eq('the wrong pickup does nothing', Q.state.active.breakaway.step, 3);
+  Q.note({ ev: 'pickup', item: 'logbook' }); eq('signing the logbook advances', Q.state.active.breakaway.step, 4);
+  Q.note({ ev: 'talk', npc: 'kev' }); eq('telling Kev finishes it', Q.isDone('breakaway'), true);
+  eq('paid from config', paid, ['breakaway:reward_breakaway:15']);
+}
 { // titles
   fixture(); eq('title at 0', Q.title(0), 'Blow-in'); eq('title at 45', Q.title(45), 'Local'); eq('next after 50', Q.nextTitle(50).name, 'Pindan legend');
 }

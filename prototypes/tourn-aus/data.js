@@ -222,7 +222,10 @@ window.CATALOGUE = {
 
   // Things to pick up for a job: shown only while a job's current step wants them.
   pickups: {
-    crate: { x: 435.8, z: -637.6, item: 'adapter', name: 'rusty crate in the lean-to', text: 'take the adapter plate from the crate' },
+    crate: { x: 435.8, z: -637.6, item: 'adapter', name: 'rusty crate in the lean-to', text: 'take the adapter plate from the crate', got: 'Got it: a heavy cast plate wrapped in an oily hessian sack.' },
+    // carry: false, nothing to take away; the cairn stands at World.PLACES.bwTop
+    logbook: { x: 263, z: 621, item: 'logbook', carry: false, name: 'the logbook tin on the summit cairn', text: 'sign the logbook in the tin',
+      got: 'You sign the logbook under forty years of names, dates and "she made it!". The whole coast is laid out below you.' },
   },
 
   // Bogged vehicles that a winch can pull out. The van is there from the first morning; a recovery
@@ -396,6 +399,23 @@ window.CATALOGUE = {
           line: "A barra! Out of my creek! I'm both proud and annoyed. Here's your cash, and don't tell anyone which snag." },
       ],
       reward: { cash: 'reward_barra', rep: 12 },
+    },
+    breakaway: {
+      name: 'Up the Breakaway', giver: 'kev', requires: ['morning'],
+      brief: "The flat-topped mesa north of the beach track has a 4WD track up its south face, and a logbook on the cairn up top.",
+      offer: [
+        "See that flat-top north of the beach track sign? That's the Breakaway. There's a track up the south face: a lean across the scree, then the Steps, rock ledges straight up through the cap.",
+        "Low range, first gear, and let her idle up. Pick your line so a wheel climbs the slabs and the diff doesn't. There's a logbook in a tin on the cairn. Sign it and I'll pay you for the bragging.",
+      ],
+      steps: [
+        { text: 'Drive to the Breakaway trailhead: west on the gravel, then north on the marked track to the brown sign.', reach: 'bwSign', r: 22 },
+        { text: 'Lock it in: stop, press F for 4WD, then L for low range.', test: 'lowRange', at: 'bwSign' },
+        { text: 'Climb the Breakaway: across the scree, up the Steps through the cap rock, then over the top to the cairn.', reach: 'bwTop', r: 18 },
+        { text: 'Sign the logbook: walk up to the cairn and press Enter.', ev: 'pickup', item: 'logbook', at: 'pickup:logbook' },
+        { text: 'Tell Kev you made it.', ev: 'talk', npc: 'kev', at: 'npc:kev',
+          line: "Signed the book, eh? Bet you found my name from ninety-four. Here, you've earned it. Coming down, stay in low first and let the engine hold her: ride the brakes on the Steps and you'll be going down on your roof." },
+      ],
+      reward: { cash: 'reward_breakaway', rep: 15 },
     },
     fryer: {
       name: 'Fish for the fryer', giver: 'shaz', requires: ['wetLine'], repeatable: true, limitHours: 30,

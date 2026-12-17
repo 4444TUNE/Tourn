@@ -93,7 +93,7 @@ const Vehicle = (() => {
       prevPos: new THREE.Vector3(), prevQuat: new THREE.Quaternion(),
       wheels: d.wheels.map(() => ({ comp: 0, w: 0, steer: 0, sink: 0, Fz: 0, surf: 'dirt', ground: false, slip: 0, lat: 0, n: new THREE.Vector3(0, 1, 0), gn: new THREE.Vector3(0, 1, 0), rock: false, spin: 0, L: 0, sliding: false, gh: 0, wasRock: false, stop: false, bottom: 0, strike: 0 })),
       cgh: d.contacts.map(() => -1e9), diffGh: [-1e9, -1e9],
-      gear: 1, auto: tune.autoShift > 0.5, shiftT: 0, revT: 0, drive4: false, low: false,
+      gear: 1, auto: tune.autoShift > 0.5, shiftT: 0, revT: 0, drive4: false, low: false, clutchHeat: 0,
       rpm: d.e.idle, boost: 0, temp: 84, engineWear: 0, gearboxWear: 0, running: true, failure: '',
       fuel: tune.startFuel, fuelUsed: 0, psi: tune.roadPsi, tyreHeat: 0, flat: -1, spares: 1,
       steer: 0, throttle: 0, brake: 0, handbrake: 0, winch: null, dust: 0, sideT: 0, odo: 0, kW: 0, inputTorque: 0,
@@ -169,6 +169,7 @@ const Vehicle = (() => {
     const n = car.drive4 ? 4 : 2, first = car.drive4 ? 0 : 2;
     let wAvg = 0; for (let i = first; i < 4; i++) wAvg += car.wheels[i].w; wAvg /= n;
     const wheelRpm = wAvg * Gr * RPM;                         // positive when rolling the way the gear drives
+    car.clutchHeat = Math.max(0, car.clutchHeat - car.clutchHeat * h / tune.clutchCoolSec);
     const thr = car.throttle;
     if (e.boost) {
       const target = e.boost.maxBar * smooth(e.boost.startRpm, e.boost.fullRpm, car.rpm) * (0.12 + 0.88 * thr);
@@ -186,6 +187,10 @@ const Vehicle = (() => {
       const target = lerp(e.idle, e.launch * 1.15, thr);
       car.rpm += (target - car.rpm) * Math.min(1, h * 6);
       Te = thr > 0.02 ? curve(e.torque, car.rpm) * thr * boostMult : 0;
+      // the slip turns into heat in the clutch: crawling a climb in high range cooks it, low range barely warms it
+      const slipW = Math.max(0, Te) * Math.max(0, car.rpm - Math.max(0, wheelRpm)) / RPM;
+      car.clutchHeat += slipW * h / (tune.clutchHeatCap * 1000);
+      if (car.clutchHeat > 1) Te *= clamp(1 - (car.clutchHeat - 1) * 1.5, 0.3, 1);   // a hot clutch fades and slips more
     } else {                                                   // clutch locked: engine speed follows the wheels
       out.locked = true;
       car.rpm = wheelRpm;
@@ -429,9 +434,14 @@ const Vehicle = (() => {
     if (car.dmg) damageStep(car);
     // auto gearbox
     const e = d.e;
-    if (car.auto && car.running && car.shiftT <= 0 && car.gear > 0 && car._drv.locked) {
-      if (car.rpm > e.shiftUp && car.gear < 5 && car.throttle > 0.15) { car.gear++; car.shiftT = tune.shiftTime; }
-      else if (car.rpm < e.shiftDown && car.gear > 1) { car.gear--; car.shiftT = tune.shiftTime * 0.7; }
+    if (car.auto && car.running && car.shiftT <= 0 && car.gear > 0) {
+      if (car._drv.locked) {
+        // in low range, up only when the wagon's own speed (not a spinning wheel) would still hold the next gear off the clutch
+        const gb = d.gb, Gn = car.gear < 5 ? gb.ratios[car.gear] * (car.low ? gb.transferLow : gb.transferHigh) * gb.finalDrive : 0;
+        const rpmNext = Math.max(0, car.fwdSpeed) / d.t.radius * Gn * RPM;
+        if (car.rpm > e.shiftUp && car.gear < 5 && car.throttle > 0.15 && (!car.low || rpmNext > e.launch * 1.1)) { car.gear++; car.shiftT = tune.shiftTime; }
+        else if (car.rpm < e.shiftDown && car.gear > 1) { car.gear--; car.shiftT = tune.shiftTime * 0.7; }
+      } else if (car.gear > 1 && car.speed < 1.2) { car.gear--; car.shiftT = tune.shiftTime * 0.7; }   // stopped or stalled on a climb, clutch slipping: drop back towards first
     }
     // speeds and what is under the wheels
     _fw.set(0, 0, 1).applyQuaternion(q); _up.set(0, 1, 0).applyQuaternion(q);

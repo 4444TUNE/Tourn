@@ -47,6 +47,8 @@ const World = (function () {
     start: { x: 906, z: 318, yaw: Math.PI },
     bay: { x: 974, z: 352, r: 5.5 },          // workshop bay: stop here to open the workshop
     bowser: { x: 934, z: 318, r: 6 },         // fuel and free air
+    bwSign: { x: 400, z: 405 },               // the Breakaway 4WD track's trailhead sign
+    bwTop: { x: 263, z: 621, r: 16, name: 'Breakaway summit' },   // the cairn and logbook on top
   };
   const LOOKOUT = { x: coastX(560) + 75, z: 560 };
   const DISCOVERIES = [
@@ -238,6 +240,14 @@ const World = (function () {
       pts: [[352, 119], [300, 108], [240, 92], [170, 96], [100, 78], [40, 40], [-28, 24], [-70, 10],
         [FORD_X, FORD_Z], [-150, -8], [-210, -30], [-290, -52], [-380, -80], [-470, -110], [-560, -150],
         [-660, -170], [-760, -160], [-850, -200], [-930, -236], [-990, -252], [-1035, -262]] },
+    // The Breakaway: off the gravel, across the plain, an off-camber traverse along the talus, then
+    // the Steps, a ramp cut up through the cap rock in rock ledges, and over the top to the cairn.
+    // camber: the traverse's cross-fall (rise over run); stepH and stepLen: the ledges on the Steps.
+    { id: 'breakaway', surface: 'dirt', width: 3.2, shoulder: 0, blend: 3, flatten: 0.92, smoothM: 6, grade: 0.36, cut: 1.6, fill: 1.0, reach: 9, join: 'gravel',
+      camber: 0.26, stepH: 0.2, stepLen: 4,
+      sections: { traverse: [[378, 438], [250, 472]], steps: [[236, 477], [214, 506]] },
+      pts: [[470, 150], [458, 215], [432, 290], [410, 360], [393, 415], [378, 438], [352, 450], [322, 458], [292, 464], [264, 469], [244, 474], [230, 481],
+        [220, 492], [215, 506], [219, 528], [238, 565], [255, 598], [263, 617]] },
   ];
   const GRID = 64, grid = new Map(), ROAD_PAD = 30;
   /**
@@ -303,6 +313,11 @@ const World = (function () {
     for (let i = 0; i < p.length; i++) raw[i] = rawH(road.x[i], road.z[i]);
     road.raw = raw;
     roadProfile(road);
+    if (road.sections) {      // where each named stretch starts and ends, in metres along the road
+      road.sec = {};
+      const at = (pt) => { let best = 0, bd = Infinity; for (let i = 0; i < p.length; i++) { const d = Math.hypot(p[i][0] - pt[0], p[i][1] - pt[1]); if (d < bd) { bd = d; best = i; } } return road.along[best]; };
+      for (const [k, [a, b]] of Object.entries(road.sections)) road.sec[k] = [at(a), at(b)];
+    }
     const pad = ROAD_PAD;
     for (let i = 0; i < p.length - 1; i++) {
       const minx = Math.min(road.x[i], road.x[i + 1]) - pad, maxx = Math.max(road.x[i], road.x[i + 1]) + pad;
@@ -362,6 +377,15 @@ const World = (function () {
         const off = q.d; // two wheel ruts at about 0.8 m either side of the centre
         target -= 0.07 * Math.exp(-((off - 0.8) * (off - 0.8)) / 0.05);
         target += 0.018 * Math.sin(along * 6.3);
+      } else if (road.id === 'breakaway') {
+        const off = q.d, tv = road.sec.traverse, st = road.sec.steps;
+        target -= 0.05 * Math.exp(-((off - 0.8) * (off - 0.8)) / 0.05);
+        // the traverse leans the road out over the drop: the uphill side stands higher
+        const kt = smooth(tv[0], tv[0] + 12, along) * (1 - smooth(tv[1] - 12, tv[1], along));
+        if (kt > 0) target += road.camber * kt * Math.min(off, road.width / 2) * clamp((h - target) / 0.6, -1, 1);
+        // the Steps: treads and rock ledges climbing through the cap rock
+        const ks = smooth(st[0], st[0] + 5, along) * (1 - smooth(st[1] - 5, st[1], along));
+        if (ks > 0) { const u = (along - st[0]) / road.stepLen; target += road.stepH * ks * (0.5 - (u - Math.floor(u))); }
       }
       const m = 1 - smooth(e, e + road.blend, q.d);
       h = lerp(h, target, m * road.flatten);
@@ -387,6 +411,7 @@ const World = (function () {
     if (water > h + 0.06) surf = 'water';
     else if (S.road === 'highway') surf = S.roadD < ROAD.highway.width / 2 ? 'bitumen' : 'gravel';
     else if (S.road === 'gravel') surf = 'gravel';
+    else if (S.road === 'breakaway') surf = rock > 0.35 ? 'rock' : 'dirt';
     else if (S.road === 'track') surf = md > 0.25 || inPocket(x, z) ? 'sand' : (dc < 22 ? 'mud' : 'dirt');
     else if (s < 9) surf = 'wetsand';
     else if (s < 45 || md > 0.25) surf = 'sand';
@@ -754,6 +779,7 @@ const World = (function () {
           speckle(g, w, h, 500, ['#5e2414', '#8a3a20', '#a24a2a'], 0.6, 1.6, 3);
         }, true)),
     };
+    roadMats.breakaway = roadMats.track;
     roadMats.highway.map.anisotropy = 8;
     roadMats.highway.onBeforeCompile = hazeFog;
     setTerrainQuality(quality);
@@ -1076,6 +1102,34 @@ const World = (function () {
       board.position.y = 1.9; board.rotation.y = Math.PI / 2 + 0.6; board.castShadow = true; g.add(board);
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.6, 6), steel); post.position.y = 0.8; g.add(post);
     }
+    // The Breakaway: trailhead sign, marker posts up the climb, the summit cairn with its logbook tin
+    {
+      const bw = ROAD.breakaway, s = PLACES.bwSign, y = sample(s.x, s.z).h;
+      const g = new THREE.Group(); g.position.set(s.x, y, s.z); g.rotation.y = 0.5; root.add(g);
+      const board = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.6, 0.07), [dark, dark, dark, dark,
+        new THREE.MeshStandardMaterial({ map: signTex([['THE BREAKAWAY', 66, 62], ['4WD TRACK  .  DIFFICULT', 40, 124], ['LOW RANGE ONLY', 44, 178], ['NO TRAILERS  .  NO CARAVANS', 32, 230]], '#5b3a22', '#f1e3c2'), roughness: 0.75 }), dark]);
+      board.position.y = 1.95; board.rotation.y = Math.PI / 2 + 0.35; board.castShadow = true; g.add(board);
+      for (const px of [-1.1, 1.1]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.4, 6), timber); post.position.set(0, 0.7, px * 0.35); g.add(post); }
+      addCollider(s.x, s.z, 0.5, 'post');
+      // marker posts on the outside of the climb, so you can see the line from below
+      const a0 = bw.sec.traverse[0] - 10, a1 = bw.sec.steps[1] + 20, pts = [];
+      for (let a = a0; a < a1; a += 16) pts.push(roadPoint(bw, a, 2.9));   // + is left: the drop side on the traverse
+      const postM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.045, 0.05, 1.1, 6).translate(0, 0.55, 0), steel, pts.length);
+      const capM = new THREE.InstancedMesh(new THREE.BoxGeometry(0.11, 0.18, 0.11).translate(0, 1.12, 0), new THREE.MeshStandardMaterial({ color: '#f2c230', roughness: 0.5, emissive: '#3a2a00' }), pts.length);
+      pts.forEach((p, k) => { _m.makeTranslation(p[0], sample(p[0], p[1]).h - 0.05, p[1]); postM.setMatrixAt(k, _m); capM.setMatrixAt(k, _m); });
+      for (const im of [postM, capM]) { im.castShadow = true; im.computeBoundingSphere(); root.add(im); }
+      // the summit cairn, a tin with the logbook on top
+      const t = PLACES.bwTop, ty = sample(t.x, t.z).h;
+      const cairn = new THREE.Group(); cairn.position.set(t.x, ty, t.z); root.add(cairn); landmarks.bwCairn = cairn;
+      const cstone = new THREE.MeshStandardMaterial({ color: '#8e4329', roughness: 1, flatShading: true });
+      for (let k = 0; k < 11; k++) {
+        const r = 0.55 - k * 0.04, st = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), cstone);
+        st.position.set(Math.sin(k * 2.4) * 0.12, 0.25 + k * 0.17, Math.cos(k * 2.4) * 0.12); st.scale.y = 0.62; st.rotation.y = k; st.castShadow = true; cairn.add(st);
+      }
+      const tin = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.2, 0.16), new THREE.MeshStandardMaterial({ color: '#4c5a2c', roughness: 0.6, metalness: 0.5 }));
+      tin.position.set(0, 2.2, 0); tin.castShadow = true; cairn.add(tin);
+      addCollider(t.x, t.z, 0.9, 'rock');
+    }
     // Camp: fire ring now, swag and chairs when the camp is set up
     {
       const c = PLACES.camp, y = sample(c.x, c.z).h;
@@ -1128,6 +1182,10 @@ const World = (function () {
     const tr = ROAD.track;
     const anchorPts = [];
     for (const p of POCKETS) anchorPts.push([p.x + 6, p.z + 19], [p.x - 18, p.z - 16]);
+    { // on the Breakaway: above the traverse and at the head of the Steps, where a winch can reach
+      const bw = ROAD.breakaway, tv = bw.sec.traverse, st = bw.sec.steps;
+      anchorPts.push(roadPoint(bw, (tv[0] + tv[1]) / 2 + 22, -7), roadPoint(bw, tv[1] - 6, -7.5), roadPoint(bw, st[1] + 14, 5), roadPoint(bw, st[1] + 16, -5.5));
+    }
     for (let a = 1000; a < tr.length; a += 70) {
       const i = Math.min(tr.x.length - 2, Math.floor(indexAtAlong(tr, a)));
       const dx = tr.x[i + 1] - tr.x[i], dz = tr.z[i + 1] - tr.z[i], l = Math.hypot(dx, dz) || 1;
@@ -1146,6 +1204,30 @@ const World = (function () {
     let lo = 0, hi = road.along.length - 1;
     while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (road.along[mid] < a) lo = mid; else hi = mid; }
     return lo;
+  }
+  /** True when (x, z) is within margin metres of any road's running surface. */
+  function onRoadway(x, z, margin) {
+    const rs = nearRoads(x, z);
+    for (let r = 0; r < ROADS.length; r++) if (rs[r].d < ROADS[r].width / 2 + ROADS[r].shoulder + margin) return true;
+    return false;
+  }
+  /** A point beside a road: along metres in, off metres to the left (+) or right (-) of the centreline. */
+  function roadPoint(road, along, off) {
+    const i = Math.min(road.x.length - 2, indexAtAlong(road, along));
+    const t = clamp((along - road.along[i]) / Math.max(1e-6, road.along[i + 1] - road.along[i]), 0, 1);
+    const dx = road.x[i + 1] - road.x[i], dz = road.z[i + 1] - road.z[i], l = Math.hypot(dx, dz) || 1;
+    return [lerp(road.x[i], road.x[i + 1], t) - dz / l * off, lerp(road.z[i], road.z[i + 1], t) + dx / l * off];
+  }
+  // The Breakaway's rocks: flat slabs bedded in the wheel tracks on the traverse and the Steps, so
+  // you pick a line and crawl a wheel up over them ([x, y, z, scale, shape, yaw, tilt x, tilt z]).
+  const BW_ROCKS = [];
+  {
+    const bw = ROAD.breakaway, a0 = bw.sec.traverse[0] + 14, a1 = bw.sec.steps[1] - 4;
+    for (let a = a0, k = 0; a < a1; a += 6.5 + 3 * hash2(k, 401), k++) {
+      const side = hash2(k, 403) < 0.5 ? 1 : -1, off = side * (0.7 + 0.5 * hash2(k, 405));
+      const [x, z] = roadPoint(bw, a, off);
+      BW_ROCKS.push([x, 0, z, 0.36 + 0.14 * hash2(k, 407), hash2(k, 409) < 0.5 ? 1 : 4, hash2(k, 411) * 6.283, (hash2(k, 413) - 0.5) * 0.25, (hash2(k, 415) - 0.5) * 0.25]);
+    }
   }
 
   // ---- Haze: distant ground keeps some of its colour, so ridgelines stand against the sky --------
@@ -1358,7 +1440,7 @@ const World = (function () {
     let started = false, base = 0;
     for (let k = 0; k < n; k++) {
       const inCell = xs[k] >= x0 - 6 && xs[k] < x0 + CELL + 6 && zs[k] >= z0 - 6 && zs[k] < z0 + CELL + 6;
-      if (!inCell) { started = false; continue; }
+      if (!inCell || (road.sec && road.along[k] > road.sec.traverse[0] + 6)) { started = false; continue; }
       const kp = Math.max(0, k - 1), kn = Math.min(n - 1, k + 1);
       let dx = xs[kn] - xs[kp], dz = zs[kn] - zs[kp]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
       const lx = xs[k] - dz * hw, lz = zs[k] + dx * hw, rx = xs[k] + dz * hw, rz = zs[k] - dx * hw;
@@ -1409,12 +1491,14 @@ const World = (function () {
         for (let q = 0; q < n; q++) {
           const a = hash2(k * 13 + q, 77) * 6.283, dd = q ? 1 + hash2(k * 17 + q, 5) * 3.4 : 0;
           const rx = x + Math.cos(a) * dd, rz = z + Math.sin(a) * dd, u = hash2(k * 29 + q, cell.i + 3);
+          if (onRoadway(rx, rz, 1.6)) continue;
           const sc = q ? 0.25 + u * 0.75 : 0.55 + u * 1.35;
           rocks.push([rx, q ? height(rx, rz) : sh, rz, sc, Math.floor(hash2(k + q * 7, 91) * ROCK_N), hash2(k, q + 1) * 6.283, (hash2(q, k + 5) - 0.5) * 0.6, (hash2(k + 9, q) - 0.5) * 0.6]);
         }
       } else kinds[kind].push([x, sh, z, hash2(k, cell.i + cell.j * 16)]);
       if (k % 200 === 199) yield;
     }
+    for (const r of BW_ROCKS) if (r[0] >= x0 && r[0] < x0 + CELL && r[2] >= z0 && r[2] < z0 + CELL) rocks.push([r[0], height(r[0], r[2]), r[2], r[3], r[4], r[5], r[6], r[7]]);
     // loose stones and ground cover close in: cheap, many, no colliders
     if (cell.lod === 0) {
       const nt = Math.round(5200 * d);

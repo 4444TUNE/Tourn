@@ -1,0 +1,34 @@
+Iteration 10: the Breakaway, a hard 4x4 track. Drive tests run in the game (headless Chromium, Jolt physics),
+with an automatic driver following the track centreline 4 m ahead. Stock wagon, stock tyres at road pressure.
+The track: 611 m from the gravel road; traverse at 304-439 m along, the Steps at 455-490 m. Steepest design
+grade 36% before the ledges (0.2 m rock ledges every 4 m on the Steps), cut walls up to 3.3 m.
+
+Climb, trailhead to the top (264 m before the traverse to 40 m past the Steps):
+  4L, steady part throttle (0.45), up to 4 km/h ......... top in 228 s, condition 100, max pitch 36 deg, max lean 16 deg, clutch heat 0.16
+  4L, on/off throttle (like a keyboard), up to 3 km/h ... top in 277 s, condition 99 (1 dent)
+  4L, on/off throttle, up to 5 km/h ...................... top in 173 s, condition 97 (1 dent)
+  4H, on/off throttle, up to 5 km/h ...................... stalled at the foot of the Steps (460 m), clutch heat 1.72 (smoking, fading)
+  4L, part throttle 0.55 ................................. hung up at 348 m: the driver put the middle of the car over a slab.
+                                                            A player backs off and picks another line; the automatic driver does not.
+Descent, top to the traverse start:
+  4L, up to 4 km/h ....................................... 121 s, condition 100, top speed 7.7 km/h
+  4H, up to 6 km/h ....................................... 90 s, condition 100, top speed 10.7 km/h
+
+Before the fixes below, the automatic box stayed in 4th with the clutch slipping when the wagon stopped on a
+climb (it only shifted down with the clutch locked), and then hunted between 1st and 2nd on wheelspin.
+Fixed: it drops back towards 1st when stopped with the clutch slipping, and in low range only shifts up when
+the wagon's own speed would hold the next gear. New: a slipping clutch heats up (clutchHeatCap, clutchCoolSec
+in config.js) and fades past its limit, with a warning; the status panel shows Clutch ok / hot / SMOKING.
+
+Main route regression (same probes as iteration 8 and 9):
+  Roadhouse to ford, up to 75 km/h ........ 69 s, condition 100
+  Ford to camp, up to 40 km/h .............. 90 s, condition 100
+  Ford to camp, up to 60 km/h .............. ran out of fuel at 1751 m (the probe starts with the tank the
+                                             previous leg left, as in iteration 8); a 2.6 landing in the dunes
+                                             at 60 km/h bent the rear-left shock (condition 85)
+  An intermediate version of the gearbox fix made the 40 km/h dunes leg bog; narrowed before this result.
+
+The job, in the game: Kev offers "Up the Breakaway" after the morning job; reaching the sign, 4L, the summit,
+signing the logbook at the cairn on foot and telling Kev each advance it; pays $400 (reward_breakaway) and
+15 reputation. Unit tests: damage 78, quests 52 (12 new, on the real job from data.js), fishing 38, all pass.
+Terrain sampling 24.2 us a point in the node harness. LOW profile renders the climb with no errors.

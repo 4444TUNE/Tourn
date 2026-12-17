@@ -751,6 +751,7 @@ const questEnv = {
     kmSinceStep: (s, id) => { const d = Quests.data(id); if (d.km0 === undefined) d.km0 = state.km; return state.km - d.km0 >= s.value; },
     foundAll: () => Object.keys(disc).length >= World.DISCOVERIES.length,
     eskyKgAtLeast: s => eskyKg() >= s.value,
+    lowRange: () => car.drive4 && car.low,
   },
   pay(rw) {
     const out = [];
@@ -1301,8 +1302,8 @@ function nearNpc(x, z, range) {
   return best;
 }
 function pickupAct(id) {
-  const p = PICK[id]; state.carry = p.item; Sound.click(); events.push({ pickup: p.item });
-  msg('Got it: a heavy cast plate wrapped in an oily hessian sack.', '', 5); Quests.note({ ev: 'pickup', item: p.item });
+  const p = PICK[id]; if (p.carry !== false) state.carry = p.item; Sound.click(); events.push({ pickup: p.item });
+  msg(p.got || 'Got it.', '', 6); Quests.note({ ev: 'pickup', item: p.item });
 }
 function context() {
   const me = state.onFoot ? person : car.pos;
@@ -1466,6 +1467,8 @@ const scenes = {
       // warnings that teach
       if (car.temp > tune.warnTemp && !warned.temp) { warned.temp = 1; msg('Engine hot: ' + Math.round(car.temp) + ' C. Ease off and let air through the radiator.', 'warn', 6); }
       if (car.temp < tune.warnTemp - 6) warned.temp = 0;
+      if (car.clutchHeat > 1 && !warned.clutch) { warned.clutch = 1; events.push({ clutch: 'hot' }); msg('You can smell the clutch: crawling a climb in high range cooks it. Stop, let it cool, and use 4WD low (F, then L).', 'warn', 9); }
+      if (car.clutchHeat < 0.6) warned.clutch = 0;
       if (car.bogged && !warned.bog) { warned.bog = 1; events.push({ bogged: 1 }); msg('Bogged. Ease off, reverse out, air down (T), 4WD low (F, L), winch to a tree (G), or tow (K).', 'warn', 9); }
       if (!car.bogged && car.speed > 2) warned.bog = 0;
       if (car.oilLost > 0.5 && !warned.oil) { warned.oil = 1; msg('Oil pressure light flickering: the sump is bleeding oil. Get to Kev before it seizes, or call a tow (K).', 'warn', 8); }
@@ -2215,6 +2218,7 @@ function drawHud() {
   const e = car.d.e, rows = [
     ['Fuel', car.fuel.toFixed(1) + ' L, range ' + Math.round(rangeKm()) + ' km'],
     ['Engine', Math.round(car.temp) + ' C' + (car.temp > tune.warnTemp ? ' HOT' : '')],
+    ['Clutch', car.clutchHeat > 1 ? 'SMOKING' : car.clutchHeat > 0.6 ? 'hot' : 'ok'],
     ['Boost', e.boost ? car.boost.toFixed(2) + ' bar' : 'none (petrol)'],
     ['Tyres', car.psi + ' psi' + (car.flat >= 0 ? ', FLAT' : '') + (car.tyreHeat > 0.3 ? ', hot' : '') + ', spare ' + car.spares],
     ['Ground', (CATALOGUE.surfaces[car.surface] || {}).name || car.surface],
@@ -2224,7 +2228,7 @@ function drawHud() {
   const ws = car.dmg.windscreen, crack = scene === 'play' && cam.bonnet && !state.onFoot && ws > 0.05;
   $('crack').classList.toggle('hide', !crack);
   if (crack && crackG !== Damage.grade(ws)) { crackG = Damage.grade(ws); $('crack').innerHTML = crackSvg(ws); $('crack').style.opacity = Math.min(1, 0.45 + ws); }
-  $('rows').innerHTML = rows.map(r => '<div><span>' + r[0] + '</span><span' + ((r[0] === 'Engine' && car.temp > tune.warnTemp) || (r[0] === 'Fuel' && car.fuel < 6) || (r[0] === 'Damage' && state.condition < 60) ? ' style="color:var(--bad)"' : r[0] === 'Damage' && state.condition < 90 ? ' style="color:var(--ochre2)"' : '') + '>' + r[1] + '</span></div>').join('');
+  $('rows').innerHTML = rows.map(r => '<div><span>' + r[0] + '</span><span' + ((r[0] === 'Engine' && car.temp > tune.warnTemp) || (r[0] === 'Clutch' && car.clutchHeat > 1) || (r[0] === 'Fuel' && car.fuel < 6) || (r[0] === 'Damage' && state.condition < 60) ? ' style="color:var(--bad)"' : r[0] === 'Damage' && state.condition < 90 ? ' style="color:var(--ochre2)"' : '') + '>' + r[1] + '</span></div>').join('');
   if (msgsDirty) { $('msgs').innerHTML = msgs.map(m => '<div class="m ' + m.kind + '">' + m.text + '</div>').join(''); msgsDirty = false; }
   $('gpslbl').textContent = tt ? fmtDist(Math.hypot(tt.x - me.x, tt.z - me.z)) + ' to ' + (tt.name || 'the job') : Math.round(Math.hypot(car.pos.x - P.camp.x, car.pos.z - P.camp.z) / 10) / 100 + ' km to camp';
   const showKeys = hintT < tune.keysHintSec || state.onFoot;
@@ -2296,7 +2300,7 @@ function drawGps() {
   g.imageSmoothingEnabled = true;
   const k = 256 / 4096; g.drawImage(mc, 0, 0, 256, 256, -(car.pos.x + 2048), -(car.pos.z + 2048), 4096, 4096);
   g.strokeStyle = 'rgba(255,214,140,0.85)'; g.lineWidth = 3 / scale * 0.9;
-  for (const id of ['gravel', 'track']) { const r = World.ROAD[id]; g.beginPath(); for (let i = 0; i < r.x.length; i += 2) { const x = r.x[i] - car.pos.x, z = r.z[i] - car.pos.z; i ? g.lineTo(x, z) : g.moveTo(x, z); } g.stroke(); }
+  for (const id of ['gravel', 'track', 'breakaway']) { const r = World.ROAD[id]; g.beginPath(); for (let i = 0; i < r.x.length; i += 2) { const x = r.x[i] - car.pos.x, z = r.z[i] - car.pos.z; i ? g.lineTo(x, z) : g.moveTo(x, z); } g.stroke(); }
   g.strokeStyle = 'rgba(230,230,230,0.9)'; g.lineWidth = 5; const hw = World.ROAD.highway; g.beginPath(); for (let i = 0; i < hw.x.length; i += 3) { const x = hw.x[i] - car.pos.x, z = hw.z[i] - car.pos.z; i ? g.lineTo(x, z) : g.moveTo(x, z); } g.stroke();
   const flag = (x, z, col) => { g.fillStyle = col; g.beginPath(); g.arc(x - car.pos.x, z - car.pos.z, 9, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 2; g.stroke(); };
   flag(P.camp.x, P.camp.z, '#ff5a3c'); flag(P.roadhouse.x, P.roadhouse.z, '#f0b25a'); flag(bot.x, bot.z, '#6fb3c7');
@@ -2321,10 +2325,11 @@ function drawMap() {
   g.imageSmoothingEnabled = true; g.drawImage(mc, 0, 0, 1024, 1024);
   const m = v => (v + 2048) / 4096 * 1024;
   g.lineWidth = 3; g.strokeStyle = 'rgba(255,214,140,0.9)';
-  for (const id of ['gravel', 'track']) { const r = World.ROAD[id]; g.beginPath(); for (let i = 0; i < r.x.length; i++) { i ? g.lineTo(m(r.x[i]), m(r.z[i])) : g.moveTo(m(r.x[i]), m(r.z[i])); } g.stroke(); }
+  for (const id of ['gravel', 'track', 'breakaway']) { const r = World.ROAD[id]; g.beginPath(); for (let i = 0; i < r.x.length; i++) { i ? g.lineTo(m(r.x[i]), m(r.z[i])) : g.moveTo(m(r.x[i]), m(r.z[i])); } g.stroke(); }
   g.strokeStyle = '#e8e8e8'; g.lineWidth = 4; { const r = World.ROAD.highway; g.beginPath(); for (let i = 0; i < r.x.length; i++) { i ? g.lineTo(m(r.x[i]), m(r.z[i])) : g.moveTo(m(r.x[i]), m(r.z[i])); } g.stroke(); }
   const dot = (x, z, col, r = 9) => { g.fillStyle = col; g.beginPath(); g.arc(m(x), m(z), r, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#000'; g.lineWidth = 2; g.stroke(); };
   dot(P.roadhouse.x, P.roadhouse.z, '#f0b25a'); dot(P.camp.x, P.camp.z, '#ff5a3c');
+  dot(P.bwTop.x, P.bwTop.z, '#c96b3c', 7);   // the Breakaway summit
   for (const d of World.DISCOVERIES) if (disc[d.id]) dot(d.x, d.z, '#8fd18a', 7);
   dot(bot.x, bot.z, '#6fb3c7', 7);
   const dia = (x, z, col, r, hollow) => { g.beginPath(); g.moveTo(m(x), m(z) - r * 1.35); g.lineTo(m(x) + r, m(z)); g.lineTo(m(x), m(z) + r * 1.35); g.lineTo(m(x) - r, m(z)); g.closePath(); if (hollow) { g.strokeStyle = col; g.lineWidth = 3; g.stroke(); } else { g.fillStyle = col; g.fill(); g.strokeStyle = '#000'; g.lineWidth = 2; g.stroke(); } };
