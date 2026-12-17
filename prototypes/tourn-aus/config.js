@@ -115,12 +115,16 @@ window.CONFIG = {
   aeroCdA: { value: 1.7, min: 0.5, max: 3, step: 0.05 },       // m^2, a boxy wagon with a roof rack
   hillHold: { value: 1, min: 0, max: 1, step: 1 },             // 1: brakes hold when stopped with no input (assist)
   autoShift: { value: 1, min: 0, max: 1, step: 1 },            // 1: automatic shifting until Q/E is pressed
+  autoHoldAcc: { value: 0.3, min: -2, max: 2, step: 0.1 },      // the automatic holds its gear flat out unless gaining this much speed (m/s/s)
+  autoKickFrac: { value: 0.45, min: 0, max: 1, step: 0.05 },   // flat out on a climb the automatic kicks down below this far from shiftDown to shiftUp
 
   // ---- Tyres and sand -----------------------------------------------------------------------
   roadPsi: { value: 36, min: 20, max: 45, step: 1 },           // highway pressure (start)
   sandRR36: { value: 0.27, min: 0.05, max: 0.6, step: 0.01 },  // soft-sand rolling resistance at 36 psi
   sandRR18: { value: 0.085, min: 0.02, max: 0.4, step: 0.005 },// soft-sand rolling resistance at 18 psi
   sandGripLowPsi: { value: 0.35, min: 0, max: 1, step: 0.05 }, // extra sand grip at the lowest pressure
+  chopGrip: { value: 0.05, min: 0, max: 0.8, step: 0.01 },     // churned sand (Beer Hill's face): grip lost where it is fully churned
+  chopRR: { value: 1.5, min: 0, max: 4, step: 0.1 },           // churned sand: extra rolling resistance (x the sand's own); saps a run's momentum
   sinkRate: { value: 0.11, min: 0, max: 1, step: 0.01 },       // m of sinkage per second of wheelspin (per m/s slip)
   sinkRecover: { value: 0.05, min: 0, max: 1, step: 0.01 },    // m per second recovered while rolling
   sinkMax: { value: 0.24, min: 0.05, max: 0.5, step: 0.01 },   // m
@@ -245,4 +249,14 @@ window.CONFIG = {
   reward_mulloway: { value: 350, min: 0, max: 3000, step: 10 },
   reward_barra: { value: 260, min: 0, max: 3000, step: 10 },
   reward_fryer: { value: 90, min: 0, max: 3000, step: 10 },
+  // Competitions (comps.js): the rules every timed run goes by
+  compStageKmh: { value: 3, min: 0.5, max: 10, step: 0.5 },         // stopped enough to stage in a start box
+  compBoxLen: { value: 8, min: 2, max: 30, step: 1 },               // m of start box either side of the box mark
+  compStallKmh: { value: 2, min: 0.5, max: 10, step: 0.5 },         // slower than this...
+  compStallSec: { value: 2.5, min: 0.5, max: 10, step: 0.5 },       // ...for this long and the run is over
+  compRollBack: { value: 4, min: 0.5, max: 20, step: 0.5 },         // m slid back from the best point ends a run
+  compMaxSec: { value: 60, min: 10, max: 300, step: 5 },            // a run's time limit
+  compCoolSec: { value: 6, min: 0, max: 30, step: 1 },              // s the result stays up before you can stage again
+  reward_beerHillTop: { value: 500, min: 0, max: 3000, step: 10 },  // $ the first time over Beer Hill's lip, from the locals' tin
+  repBeerHillRecord: { value: 15, min: 0, max: 100, step: 1 },      // reputation for first taking the top of the Beer Hill board
 };

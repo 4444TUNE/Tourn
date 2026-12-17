@@ -417,6 +417,22 @@ window.CATALOGUE = {
       ],
       reward: { cash: 'reward_breakaway', rep: 15 },
     },
+    beerHill: {
+      name: 'Have a crack at Beer Hill', giver: 'kev', requires: ['morning'],
+      brief: 'The big sandhill off the beach track, past the creek. The locals keep everyone\'s times on a board by the pits.',
+      offer: [
+        "Heard of Beer Hill? Big sandhill north of the beach track, past the creek. First one over the lip on a Saturday gets shouted the esky, so the locals keep times on a board.",
+        "Air right down, lock in four-wheel drive and use every metre of the run-up. Lift off on the face and you're done. Have a crack, then tell me how you went.",
+      ],
+      steps: [
+        { text: 'Drive to Beer Hill: out the beach track past the creek ford, then north at the BEER HILL sign.', reach: 'bhStart', r: 16 },
+        { text: 'Have a run: stop in the start box, then give it everything up the lane.', ev: 'comp', id: 'beerHill', what: 'run', at: 'bhStart' },
+        { text: 'Get over the lip. Not there? 15 psi, 4WD high and the whole run-up, then more grunt from the workshop.', ev: 'comp', id: 'beerHill', what: 'finish', at: 'bhTop' },
+        { text: 'Tell Kev your time.', ev: 'talk', npc: 'kev', at: 'npc:kev',
+          line: "Over the top, eh? Now you'll want to go quicker. They always do. That's how I sold Dazza his diesel." },
+      ],
+      reward: { rep: 10 },
+    },
     fryer: {
       name: 'Fish for the fryer', giver: 'shaz', requires: ['wetLine'], repeatable: true, limitHours: 30,
       brief: 'Fish and chips on the menu if somebody brings in fresh fish. Shaz pays above the counter price.',
@@ -498,6 +514,30 @@ window.CATALOGUE = {
   rods: {
     starter: { name: 'Old surf rod', lineKg: 8, castMax: 75, spool: 170, reelMul: 1 },
     heavy: { name: 'Long-cast surf rod', lineKg: 15, castMax: 110, spool: 280, reelMul: 1.25, price: 'price_heavyRod' },
+  },
+
+  // ---- Competitions (comps.js) ------------------------------------------------------------------
+  // A comp is a course laid out in the world (World.COURSES[course]) and the rules and board here.
+  // kind 'climb' ranks a run that fails by how high up the course it got; 'sprint' by how far along.
+  // first: paid the first time you finish (cash names a config key); record: the first time you top
+  // the board. The locals are fictional and every time and rig on their board is SIMULATED.
+  comps: {
+    beerHill: {
+      name: 'Beer Hill', kind: 'climb', course: 'beerHill', sign: 'BEER HILL',
+      blurb: 'The big sandhill off the beach track. Stop in the start box at the bottom of the run-up, then give it everything: the clock runs from the start line to the flags on the lip.',
+      rules: 'One at a time. Stay between the pegs. Stall, slide back or leave the lane and the run is over, but your best height still goes on the board.',
+      first: { cash: 'reward_beerHillTop', rep: 10 },
+      record: { rep: 'repBeerHillRecord', title: 'King of Beer Hill' },
+      locals: [
+        { name: 'Smithy', rig: 'tube buggy, big V8', time: 7.6 },
+        { name: 'Dazza', rig: 'diesel-swapped wagon on 33s', time: 8.4 },
+        { name: 'Kev', rig: 'long-travel tray-back', time: 9.7 },
+        { name: 'Jacko', rig: 'turbo ute on 35s', time: 11.2 },
+        { name: 'Shaz', rig: 'roadhouse ute, stock', time: 13.4 },
+        { name: 'Macca', rig: 'stock wagon, 26 psi', frac: 0.57 },
+        { name: 'Finn', rig: 'hired campervan', frac: 0.21 },
+      ],
+    },
   },
 
   // Weather: what each kind drifts the sky towards (cloud 0..1, mean wind m/s, dust 0..1, rain 0..1),

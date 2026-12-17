@@ -48,6 +48,12 @@
   #msgs .m { padding: 8px 14px; font-size: 16px; border-radius: 10px; background: var(--glass); border: 1px solid var(--line); transition: opacity 0.4s; }
   #msgs .m.warn { border-color: var(--bad); color: #ffd2c6; }
   #msgs .m.radio { border-color: #6fb3c7; }
+  #comp { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); min-width: 230px; padding: 8px 18px 10px; text-align: center; }
+  #comp .ct { font-size: 12px; letter-spacing: 0.18em; color: var(--ochre2); font-weight: 700; }
+  #comp .cc { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  #comp .cc.go { color: #9fe39a; } #comp .cc.bad { color: #ffb4a0; }
+  #comp .cl { font-size: 14px; color: var(--dim); white-space: nowrap; }
+  #hud.comp #msgs { top: 118px; }
   #prompt { position: absolute; left: 50%; bottom: 210px; transform: translateX(-50%); padding: 10px 18px; font-size: 18px; white-space: nowrap; }
   #keys { position: absolute; right: 18px; bottom: 16px; padding: 10px 14px; font-size: 14px; line-height: 23px; max-width: 360px; }
   #perf { position: absolute; left: 18px; top: 140px; padding: 8px 12px; font-size: 14px; line-height: 20px; font-family: ui-monospace, Menlo, Consolas, monospace; }
@@ -185,6 +191,7 @@
     #cluster { transform: scale(0.72); transform-origin: left bottom; }
     #keys { display: none; } #prompt { bottom: 40vh; font-size: 16px; }
     #msgs { left: 50%; right: auto; top: 31vh; transform: translateX(-50%); width: min(520px, 70vw); } #msgs .m { font-size: 15px; }
+    #comp { top: auto; bottom: 3vh; min-width: 0; padding: 6px 14px 8px; } #comp .cc { font-size: 26px; } #comp .cl { font-size: 13px; } #hud.comp #msgs { top: 31vh; }
     #talk .say { font-size: 16px; } #talk .who { font-size: 20px; }
     #touch .btns { top: 160px; }
     #shop .side { width: 100%; }
@@ -202,6 +209,7 @@
     <div id="gps" class="panel"><canvas id="gpsc" width="400" height="400"></canvas><div class="n">N</div><div class="lbl" id="gpslbl"></div></div>
     <div id="msgs"></div>
     <div id="prompt" class="panel hide"></div>
+    <div id="comp" class="panel hide"><div class="ct" id="cname"></div><div class="cc" id="cclock"></div><div class="cl" id="cline"></div></div>
     <div id="cluster" class="panel"><canvas id="clc" width="860" height="352"></canvas>
       <div class="spd" id="spd">0</div><div class="unit">km/h</div><div class="gear" id="gear">1 . 2H</div>
       <div class="rows" id="rows"></div></div>
@@ -228,7 +236,7 @@
   <div id="over" class="screen dim hide"><div class="card panel"><h1>Stranded</h1><h2 id="overh"></h2><div class="grid" id="overg"></div><div class="row"><button class="primary" id="overgo">Start a new trip (R)</button></div></div></div>
   <div id="results" class="screen dim hide"><div class="card panel"><h1>Camp made</h1><h2 id="resh"></h2><div class="grid" id="resg"></div><div class="row"><button class="primary" id="resgo"><span class="k">Enter</span> Sleep in the swag and keep touring</button><button id="resnew"><span class="k">R</span> Start a new trip</button></div></div></div>
   <div id="talk" class="screen hide"><div class="card panel"><div class="who" id="talkwho"></div><div class="job" id="talkjob"></div><div class="say" id="talksay"></div><div class="reward" id="talkrw"></div><div class="row" id="talkbtns"></div></div></div>
-  <div id="journal" class="screen dim hide"><div class="card panel"><div class="jhead"><div class="jtabs"><button id="jtjobs" class="on">Jobs</button><button id="jtfish">Catch log <span class="k">L</span></button></div><button class="primary" id="jclose"><span class="k">J</span> Back to the road</button></div><div class="rep" id="jrep"></div><div class="bar"><i id="jbar"></i></div><div id="jbody"></div></div></div>
+  <div id="journal" class="screen dim hide"><div class="card panel"><div class="jhead"><div class="jtabs"><button id="jtjobs" class="on">Jobs</button><button id="jtfish">Catch log <span class="k">L</span></button><button id="jtcomps">Comps <span class="k">B</span></button></div><button class="primary" id="jclose"><span class="k">J</span> Back to the road</button></div><div class="rep" id="jrep"></div><div class="bar"><i id="jbar"></i></div><div id="jbody"></div></div></div>
   <div id="fish" class="panel hide"><div class="fhead"><b id="fspot"></b><span id="fcond"></span></div><div id="fstate"></div><div class="fmeter" id="fmeter"><span id="fml">Cast</span><div class="fbar"><i id="fbar"></i><b id="fmark"></b></div></div><div id="fcatch" class="hide"><canvas id="fcan" width="720" height="260"></canvas></div><div class="row" id="fbtns"></div></div>
   <div id="map" class="screen dim hide"><div class="mapbox panel"><canvas id="mapc" width="1024" height="1024"></canvas><div class="legend" id="maplegend"></div></div></div>
   <div id="shop" class="screen hide">
@@ -260,6 +268,7 @@
 <script src="quests.js"></script>
 <script src="fishing.js"></script>
 <script src="weather.js"></script>
+<script src="comps.js"></script>
 <script src="chars.js"></script>
 <script>
 'use strict';
@@ -486,6 +495,7 @@ function useModels() {
     scene3.add(rig.root); scene3.add(rig.line);
     Vehicle.applyBuild(rig); rig.engineOut = old.engineOut; Vehicle.setCutaway(rig, old.cut);
   }
+  if (models.brumby_body || models.wheel_at) makeParked();
   if (models.wheel_at && bot) { // Dazza's ute gets the ForgeGUI wheels too
     scene3.remove(bot.root); bot.root = Vehicle.buildUte({ wheel: models.wheel_at }); scene3.add(bot.root);
     bot.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
@@ -599,7 +609,7 @@ function initWorld() {
   scene3.add(rig.root); scene3.add(rig.line);
   bot = makeBot(); person = makePerson(); scene3.add(person.root); person.root.visible = false; attachRod();
   makeNpcs(); crate = makeCrate(); marker = makeMarker();
-  dust.init();
+  dust.init(); initComps(); makeParked();
   worldReady = true;
 }
 function addStore() {
@@ -649,6 +659,29 @@ function vanModel() { // the ForgeGUI campervan, or a code-drawn box van until i
     g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   }
   return g;
+}
+/** Rigs parked at Beer Hill's pits for company: one of the wagons in another paint, and a ute. Looks and colliders only. */
+let parked = [];
+function makeParked() {
+  for (const p of parked) { scene3.remove(p.root); for (const c of p.cols) { const i = extraColliders.indexOf(c); if (i >= 0) extraColliders.splice(i, 1); } }
+  parked = [];
+  const B = World.BEER_HILL;
+  for (const sp of [{ u: -31, v: 41, yaw: 2.5, kind: 'wagon', paint: '#e4e1d8' }, { u: -13, v: 45, yaw: -2.3, kind: 'ute', paint: '#2f5b7c' }]) {
+    const x = B.x + sp.u * B.ux + sp.v * B.vx, z = B.z + sp.u * B.uz + sp.v * B.vz, yaw = B.yaw + sp.yaw;
+    const root = new THREE.Group();
+    if (sp.kind === 'ute') root.add(Vehicle.buildUte({ wheel: models.wheel_at }, sp.paint));
+    else {
+      const c = Vehicle.create(Vehicle.newBuild(), 0, 0, 0), r = Vehicle.buildRig(c, { body: models.brumby_body, wheel: models.wheel_at }, { cheap: true });
+      c.pos.set(0, 0, 0); c.prevPos.set(0, 0, 0); Vehicle.syncRig(r, { x: 0, z: 0 }, 1); r.root.position.set(0, c.d.cgH, 0);
+      for (const m of r.bodyMats) if (m.color && !m.map) m.color.set(sp.paint); else if (m.color) m.color.lerp(new THREE.Color(sp.paint), 0.55);
+      root.add(r.root);
+    }
+    const lights = []; root.traverse(o => { if (o.isMesh) o.castShadow = true; if (o.isLight) lights.push(o); });
+    for (const l of lights) l.parent.remove(l); // parked: no headlight beams, so the scene's light count stays the same
+    root.position.set(x, World.height(x, z), z); root.rotation.y = yaw; scene3.add(root);
+    const fx = Math.sin(yaw), fz = Math.cos(yaw), cols = [{ x: x + fx * 1.2, z: z + fz * 1.2, r: 1.3, kind: 'parked' }, { x: x - fx * 1.2, z: z - fz * 1.2, r: 1.3, kind: 'parked' }];
+    extraColliders.push(...cols); parked.push({ root, cols });
+  }
 }
 function makeStuck(kind, x, z, yaw) {
   removeStuck(kind);
@@ -975,6 +1008,7 @@ function reset() {
   newWeather();
   hero.on = false; hintT = 0;
   disc = {}; towConfirm = 0; msgs.length = 0; msgsDirty = true; flags = {}; Quests.reset(); kit = newKit(); fish.on = false;
+  boards = {}; if (worldReady) initComps();
   if (worldReady) {
     car.build = Vehicle.newBuild(); Vehicle.rebuild(car);
     Object.assign(car, { fuel: tune.startFuel, fuelUsed: 0, psi: tune.roadPsi, failure: '', running: true, temp: 84, engineWear: 0, gearboxWear: 0, flat: -1, spares: 1, tyreHeat: 0, dust: 0, gear: 1, drive4: false, low: false, auto: tune.autoShift > 0.5, lights: false, events: [],
@@ -995,7 +1029,7 @@ function save() {
   const sv = k => (stuckV[k] ? { x: stuckV[k].x, z: stuckV[k].z, yaw: stuckV[k].yaw, moved: stuckV[k].moved, freed: stuckV[k].freed } : null);
   try {
     store.set(SAVE_KEY, JSON.stringify({ v: 2, day: state.day, cash: state.cash, build: car.build, fuel: car.fuel, psi: car.psi, tows: state.tows, lost: state.lostDays, disc, used: car.fuelUsed, km: state.km,
-      q: Quests.save(), flags, carry: state.carry, pos: [car.pos.x, car.pos.z, Vehicle.yawOf(car)], van: sv('van'), ute: sv('ute'), kit, dmg: Damage.save(car.dmg), oil: car.oilLost, wx }));
+      q: Quests.save(), flags, carry: state.carry, pos: [car.pos.x, car.pos.z, Vehicle.yawOf(car)], van: sv('van'), ute: sv('ute'), kit, dmg: Damage.save(car.dmg), oil: car.oilLost, wx, boards }));
   } catch (e) { /* storage may be off */ }
 }
 function loadSave() { try { return JSON.parse(store.get(SAVE_KEY) || 'null'); } catch (e) { return null; } }
@@ -1013,6 +1047,10 @@ function continueSave() {
   state.caught = kit.caught; state.eskyKg = eskyKg();
   if (s.wx && CATALOGUE.weather.kinds[s.wx.kind] && ['cloud', 'wind', 'dust', 'rain', 'wet', 't', 'r'].every(k => Number.isFinite(s.wx[k]))) wx = Object.assign(wx, s.wx);
   wxAt = -1; state.weather = wx.kind; state.wet = wx.wet; car.wet = wx.wet;
+  // boards: keep only entries that read as a result (a time, or a fraction of the way)
+  const okEntry = e => e && typeof e.rig === 'string' && (Number.isFinite(e.time) ? e.time > 0 : Number.isFinite(e.frac) && e.frac >= 0 && e.frac < 1);
+  if (s.boards) for (const id of Object.keys(CATALOGUE.comps)) if (s.boards[id] && okEntry(s.boards[id].mine)) boards[id] = { mine: s.boards[id].mine };
+  initComps();
   return true;
 }
 
@@ -1432,6 +1470,108 @@ function leaveShop() {
   if (state.hour >= tune.darkHour) lostDay();
 }
 
+// ---- Competitions: comps.js runs the clock and keeps the board; here it reads the car, pays out and talks ------
+const COURSES = {};                         // comp id -> its course in comps.js's frame (from World.COURSES), with the line's ground height
+let comp = { run: null, id: '' }, boards = {};   // the run going now (never saved) and your best on each board (saved)
+const compRules = () => ({ stageKmh: tune.compStageKmh, boxLen: tune.compBoxLen, stallKmh: tune.compStallKmh, stallSec: tune.compStallSec,
+  rollBack: tune.compRollBack, maxSec: tune.compMaxSec, coolSec: tune.compCoolSec });
+function initComps() {
+  for (const [id, cp] of Object.entries(CATALOGUE.comps)) {
+    const def = World.COURSES[cp.course]; if (!def) continue;
+    COURSES[id] = Object.assign(Comps.course(def), { lineH: World.height(def.x, def.z) });
+    if (!boards[id]) boards[id] = { mine: null };
+  }
+  comp.run = Comps.create(); comp.id = '';
+  for (const id of Object.keys(COURSES)) World.drawCompBoard(id, boardRows(id));
+}
+/** The rig in a few words, for the board: engine, tyres and pressure. */
+function rigText() {
+  const e = CATALOGUE.engines[car.build.engine], t = CATALOGUE.tyres[car.build.tyres];
+  return e.name.split(' ').slice(0, 2).join(' ') + ', ' + t.name.split(' ')[0] + (car.build.lift ? ' lifted' : '') + ', ' + car.psi + ' psi';
+}
+/** Comp id's board as rows for the sign and the journal: rank, name, rig, score in words, and which is you. */
+function boardRows(id) {
+  const cp = CATALOGUE.comps[id];
+  return Comps.board(cp.locals, boards[id] ? boards[id].mine : null).map((e, i) => ({ rank: i + 1, name: e.name, rig: e.rig, score: Comps.score(e, cp.kind), me: !!e.me }));
+}
+const ordinal = n => n + (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th');
+function addRep(n) { if (!n) return; Quests.rep += n; state.rep = Quests.rep; }
+/** Steps the run at the course you are at: the nearest within reach, held while a run is on. */
+function stepComps(dt) {
+  if (!comp.run) return;
+  if (comp.run.phase === 'idle') {
+    let best = '', bd = 260;
+    for (const [id, c] of Object.entries(COURSES)) { const d = Math.hypot(car.pos.x - c.x, car.pos.z - c.z); if (d < bd) { bd = d; best = id; } }
+    comp.id = best;
+  } else if (Math.hypot(car.pos.x - COURSES[comp.id].x, car.pos.z - COURSES[comp.id].z) > 400) { comp.run = Comps.create(); comp.id = ''; return; }   // towed away mid-run
+  if (!comp.id) return;
+  const c = COURSES[comp.id], cp = CATALOGUE.comps[comp.id];
+  const away = !!(state.onFoot || car.failure);
+  const ev = Comps.step(comp.run, c, { x: car.pos.x, z: car.pos.z, kmh: car.kmh, h: World.height(car.pos.x, car.pos.z) - c.lineH, dt, away }, compRules());
+  if (!ev) return;
+  events.push({ comp: ev, id: comp.id, t: Math.round(comp.run.t * 100) / 100 });
+  if (ev === 'staged') { msg('Staged at ' + cp.name + '. The clock starts at the line under the banner: give it everything, and stay between the pegs.', '', 6); Sound.click(); }
+  else if (ev === 'go') { Sound.tap(); Sound.tap(); }
+  else if (ev === 'finish' || ev === 'fail') compResult(comp.id, comp.run.result);
+}
+/** A run is over: post it, pay out, say how it went (and what the pits would tell you), note it for the jobs. */
+function compResult(id, r) {
+  const cp = CATALOGUE.comps[id], b = boards[id], p = Comps.post(b, r, rigText(), cp.locals);
+  let text = r.ok ? 'Over the lip in ' + r.time.toFixed(2) + ' s!' : Comps.WHY[r.why] + ' at ' + Math.round(r.frac * 100) + '%, ' + r.rise.toFixed(1) + ' m up.';
+  text += p.improved ? ' ' + ordinal(p.rank) + ' on the board.' : ' Your best is still ' + Comps.score(b.mine, cp.kind) + '.';
+  if (p.firstFinish && cp.first) {
+    const cash = cp.first.cash ? tune[cp.first.cash] : 0; state.cash += cash; addRep(cp.first.rep);
+    text += ' First time over the top: $' + cash + " from the locals' tin" + (cp.first.rep ? ', +' + cp.first.rep + ' reputation.' : '.');
+  }
+  if (p.record && cp.record && !flags['record_' + id]) { flags['record_' + id] = 1; addRep(tune[cp.record.rep]); text += ' Fastest on the board: ' + cp.record.title + '! +' + tune[cp.record.rep] + ' reputation.'; }
+  msg(text, r.ok ? '' : 'warn', 9);
+  if (!r.ok) msg(pitsAdvice(r), 'radio', 9);
+  if (r.ok) Sound.clang(); else Sound.fail();
+  events.push({ compResult: id, ok: r.ok ? 1 : 0, time: r.ok ? Math.round(r.time * 100) / 100 : 0, frac: Math.round(r.frac * 1000) / 1000, why: r.why || '', rank: p.rank, improved: p.improved ? 1 : 0 });
+  Quests.note({ ev: 'comp', id, what: 'run' }); if (r.ok) Quests.note({ ev: 'comp', id, what: 'finish' });
+  World.drawCompBoard(id, boardRows(id)); save();
+}
+/** What someone in the pits shouts after a run that did not make it: the first thing worth fixing. */
+function pitsAdvice(r) {
+  if (r.why === 'lane') return "From the pits: \"Keep it straight, mate! Between the pegs or it doesn't count.\"";
+  if (car.psi > 15) return 'From the pits: "Let more air out! Fifteen psi floats you over the chop." (T, stopped)';
+  if (!car.drive4) return 'From the pits: "Four-wheel drive, ya galah!" (F)';
+  if (car.low) return 'From the pits: "High range! You want speed at the bottom, not a crawl." (L)';
+  if (r.frac > 0.7) return 'From the pits: "So close! Use the whole run-up and keep it pinned over the lip."';
+  return 'From the pits: "Needs more grunt, or bigger boots. Kev\'s the man for that."';
+}
+/** The comp panel on the HUD: shown at a course's start box, and through a run and its result. */
+function drawCompHud() {
+  let on = false;
+  if (comp.run && comp.id && scene === 'play' && !state.onFoot) {
+    const c = COURSES[comp.id], cp = CATALOGUE.comps[comp.id], run = comp.run, f = Comps.frame(c, car.pos.x, car.pos.z);
+    const nearBox = Math.abs(f.v) < c.lane + 10 && f.u > -c.box - 30 && f.u < 0;
+    on = run.phase !== 'idle' || nearBox;
+    if (on) {
+      const best = boards[comp.id].mine, bestTxt = best ? 'Best ' + Comps.score(best, cp.kind) : 'No run yet';
+      let clock = '', cls = '', line = '';
+      if (run.phase === 'idle') { clock = 'STAGE'; line = 'Stop in the start box . ' + bestTxt; }
+      else if (run.phase === 'staged') { clock = 'READY'; cls = 'go'; line = 'Clock starts at the line . ' + bestTxt; }
+      else if (run.phase === 'running') { clock = run.t.toFixed(2); line = Math.round(Math.max(0, run.best) / c.len * 100) + '% up . ' + run.rise.toFixed(1) + ' m'; }
+      else { const r = run.result; clock = r.ok ? r.time.toFixed(2) + ' s' : Math.round(r.frac * 100) + '%'; cls = r.ok ? 'go' : 'bad'; line = (r.ok ? 'Over the top' : Comps.WHY[r.why]) + ' . ' + bestTxt; }
+      $('cname').textContent = cp.name.toUpperCase(); $('cclock').textContent = clock; $('cclock').className = 'cc ' + cls; $('cline').textContent = line;
+    }
+  }
+  $('comp').classList.toggle('hide', !on); $('hud').classList.toggle('comp', on);
+}
+/** The journal's comps page: each comp's rules, your best and its board. */
+function compsHtml() {
+  let h = '';
+  for (const [id, cp] of Object.entries(CATALOGUE.comps)) {
+    const mine = boards[id] && boards[id].mine;
+    h += '<h3>' + cp.name.toUpperCase() + '</h3><div class="doneq">' + cp.blurb + ' ' + cp.rules + '</div>';
+    h += '<div class="doneq">Your best: <b>' + (mine ? Comps.score(mine, cp.kind) + '</b> (' + mine.rig + ')' : 'no run yet</b>') + (flags['record_' + id] ? ' . <b>' + cp.record.title + '</b>' : '') + '</div>';
+    h += '<div class="esky">' + boardRows(id).map(r => '<b' + (r.me ? ' style="color:var(--ochre2)"' : '') + '>' + r.rank + '. ' + r.name + '</b><span>' + r.rig + '</span><span></span><span' + (r.me ? ' style="color:var(--ochre2)"' : '') + '>' + r.score + '</span>').join('') + '</div>';
+  }
+  h += "<div class=\"doneq\" style=\"margin-top:12px\">The locals' times and rigs are simulated. Stop in a start box to stage; the clock runs from the start line to the finish. <span class=\"k\">B</span>jobs</div>";
+  return h;
+}
+
 // ---- Discoveries and the camp ------------------------------------------------------------------------------------
 function checkPlaces() {
   const x = state.onFoot ? person.x : car.pos.x, z = state.onFoot ? person.z : car.pos.z;
@@ -1514,6 +1654,7 @@ function context() {
   if (at(P.bay, P.bay.r + 1.5)) return { text: 'into the workshop', act: enterShop };
   if (talkCtx) return talkCtx;
   if (at(P.camp, P.camp.r) && !state.camp) return { text: 'set up camp here', act: setUpCamp };
+  if (comp.run && comp.run.phase === 'staged') { const cp = CATALOGUE.comps[comp.id]; return { text: cp.name + ': the rules', act: () => msg(cp.rules, '', 8) }; }
   return { text: 'get out and walk', act: () => {
     state.onFoot = 1; _v.set(1.6, 0, 0.4).applyQuaternion(car.quat); person.x = car.pos.x + _v.x; person.z = car.pos.z + _v.z; person.camYaw = Vehicle.yawOf(car); person.yaw = person.camYaw; person.root.visible = true;
     car.throttle = 0; cam.init = false;
@@ -1662,7 +1803,7 @@ const scenes = {
       if (car.waterDepth < 0.1) warned.water = 0;
       // the route, the bot, places, particles
       const rp = routeProject(car.pos.x, car.pos.z); state.onRoute = rp.d < 40 ? 1 : 0; if (state.onRoute) state.routeS = rp.s;
-      stepBot(dt); checkPlaces(); emitWheelDust(dt); dust.step(dt);
+      stepBot(dt); checkPlaces(); stepComps(dt); emitWheelDust(dt); dust.step(dt);
       Quests.tick(); state.rep = Quests.rep; fishDay(); state.caught = kit.caught; state.eskyKg = eskyKg();
       if (World.landmarks.campSetup.visible && !state.camp && Math.hypot(car.pos.x - P.camp.x, car.pos.z - P.camp.z) > 150) World.landmarks.campSetup.visible = false; // packed up behind you
       state.km = car.odo / 1000;
@@ -1717,6 +1858,7 @@ const scenes = {
     update() {
       if (pressed('KeyJ') || pressed('Escape') || pressed('Enter')) { scene = 'play'; return; }
       if (pressed('KeyL')) { jtab = jtab === 'jobs' ? 'fish' : 'jobs'; renderJournal(); }
+      if (pressed('KeyB')) { jtab = jtab === 'comps' ? 'jobs' : 'comps'; renderJournal(); }
       if (jtab === 'jobs') for (let i = 1; i <= 9; i++) if (pressed('Digit' + i)) { const id = Quests.activeIds()[i - 1]; if (id) { Quests.track(id); renderJournal(); } }
       if (pressed('Tab')) { Quests.cycleTracked(); renderJournal(); }
     },
@@ -1940,7 +2082,7 @@ function renderTalk() {
   const m = $('talkbtns'); m.innerHTML = '';
   talk.actions.forEach((a, i) => { const b = document.createElement('button'); if (i === 0) b.className = 'primary'; b.innerHTML = '<span class="k">' + (touch.on ? i + 1 : a[0]) + '</span> ' + a[1]; b.addEventListener('click', () => a[2]()); m.appendChild(b); });
 }
-let jtab = 'jobs'; // the journal's open tab: 'jobs' or 'fish' (the catch log)
+let jtab = 'jobs'; // the journal's open tab: 'jobs', 'fish' (the catch log) or 'comps' (the boards)
 /** Opens the journal, on the given tab or the one it was last on. */
 function openJournal(tab) { if (tab) jtab = tab; scene = 'journal'; renderJournal(); events.push({ journal: 1, tab: jtab }); }
 function renderJournal() {
@@ -1963,13 +2105,15 @@ function renderJournal() {
   if (done.length) h += '<h3>DONE</h3><div class="doneq">' + done.map(id => '<i class="dia g"></i>' + defs[id].name + (Quests.state.done[id] > 1 ? ' (x' + Quests.state.done[id] + ')' : '')).join('<br>') + '</div>';
   h += '<div class="doneq" style="margin-top:12px">Click a job, or press its number, to track it on the GPS, the map and the road. <span class="k">Tab</span>next job <span class="k">L</span>catch log</div>';
   if (jtab === 'fish') h = catchLogHtml();
-  $('jtjobs').classList.toggle('on', jtab === 'jobs'); $('jtfish').classList.toggle('on', jtab === 'fish');
+  if (jtab === 'comps') h = compsHtml();
+  $('jtjobs').classList.toggle('on', jtab === 'jobs'); $('jtfish').classList.toggle('on', jtab === 'fish'); $('jtcomps').classList.toggle('on', jtab === 'comps');
   $('jbody').innerHTML = h;
   $('jbody').querySelectorAll('button.q').forEach(el => el.addEventListener('click', () => { Quests.track(el.dataset.id); renderJournal(); }));
 }
 $('jclose').addEventListener('click', () => { scene = 'play'; });
 $('jtjobs').addEventListener('click', () => { jtab = 'jobs'; renderJournal(); });
 $('jtfish').addEventListener('click', () => { jtab = 'fish'; renderJournal(); });
+$('jtcomps').addEventListener('click', () => { jtab = 'comps'; renderJournal(); });
 /** The journal's catch log: what is in the esky now, and every species with your best or a hint where to find it. */
 function catchLogHtml() {
   let h = '';
@@ -2396,6 +2540,7 @@ function drawHud() {
   const tq = Quests.tracked, tt = tq ? Quests.target(tq) : null, me = questEnv.pos();
   $('job').classList.toggle('hide', !tq);
   if (tq) $('job').innerHTML = '<i class="dia"></i><b>' + Quests.defs[tq].name + '</b>' + (tt ? ' . ' + fmtDist(Math.hypot(tt.x - me.x, tt.z - me.z)) : '') + (Quests.activeIds().length > 1 ? ' . ' + Quests.activeIds().length + ' jobs on (J)' : '') + (Quests.rep ? ' . rep ' + Quests.rep : '');
+  drawCompHud();
   const ctx = scene === 'play' ? context() : null;
   $('prompt').classList.toggle('hide', !ctx);
   if (ctx) $('prompt').innerHTML = '<span class="k">' + (touch.on ? 'Use' : 'Enter') + '</span>' + ctx.text;
@@ -2516,6 +2661,9 @@ function drawMap() {
   const dot = (x, z, col, r = 9) => { g.fillStyle = col; g.beginPath(); g.arc(m(x), m(z), r, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#000'; g.lineWidth = 2; g.stroke(); };
   dot(P.roadhouse.x, P.roadhouse.z, '#f0b25a'); dot(P.camp.x, P.camp.z, '#ff5a3c');
   dot(P.bwTop.x, P.bwTop.z, '#c96b3c', 7);   // the Breakaway summit
+  dot(P.bhTop.x, P.bhTop.z, '#e0562a', 8);    // Beer Hill
+  g.font = 'bold 22px Arial, Helvetica, sans-serif'; g.fillStyle = '#f2e6c8'; g.strokeStyle = '#000'; g.lineWidth = 4; g.textAlign = 'left';
+  g.strokeText('Beer Hill', m(P.bhTop.x) + 12, m(P.bhTop.z) + 7); g.fillText('Beer Hill', m(P.bhTop.x) + 12, m(P.bhTop.z) + 7);
   for (const d of World.DISCOVERIES) if (disc[d.id]) dot(d.x, d.z, '#8fd18a', 7);
   dot(bot.x, bot.z, '#6fb3c7', 7);
   const dia = (x, z, col, r, hollow) => { g.beginPath(); g.moveTo(m(x), m(z) - r * 1.35); g.lineTo(m(x) + r, m(z)); g.lineTo(m(x), m(z) + r * 1.35); g.lineTo(m(x) - r, m(z)); g.closePath(); if (hollow) { g.strokeStyle = col; g.lineWidth = 3; g.stroke(); } else { g.fillStyle = col; g.fill(); g.strokeStyle = '#000'; g.lineWidth = 2; g.stroke(); } };

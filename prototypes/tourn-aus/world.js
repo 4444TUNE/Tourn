@@ -63,6 +63,69 @@ const World = (function () {
     { x: -28, z: 24, r: 26, rise: 1.6 },
   ];
 
+  // ---- Beer Hill: the big sandhill off the beach track, and its timed climb --------------------
+  // x, z: the middle of the start line; yaw: the bearing up the hill (0 = +z); runUp: m of flat sand
+  // from the start box to the line; len: m from the line to the lip. The face steepens from grade g0
+  // to gMax at gAt of the way up, rolls over the lip onto the top (top m long) and goes down the back
+  // at grade back. Off the line the face curls forward round the run-up (wing: m per m squared) and
+  // drops away (by wingDrop); it is gone by fade m either side. whoopH and whoopLen: the chop that
+  // earlier runs have dug across the run-up and the lower face. finish: m past the lip.
+  const BEER_HILL = { x: -712, z: -100, yaw: -0.2, runUp: 42, len: 74, g0: 0.1, gMax: 0.52, gAt: 0.78, top: 24, back: 0.34,
+    wing: 0.0035, wingDrop: 0.45, width: 70, fade: 140, whoopH: 0.14, whoopLen: 8, finish: 6, lane: 14 };
+  {
+    const B = BEER_HILL;
+    B.ux = Math.sin(B.yaw); B.uz = Math.cos(B.yaw);   // up the hill
+    B.vx = B.uz; B.vz = -B.ux;                        // across it
+    B.u0 = -B.runUp - 50; B.du = 0.5;
+    const n = Math.ceil((B.len + B.top + 160 - B.u0) / B.du) + 1, a = B.gAt * B.len;
+    B.hU = new Float32Array(n);
+    let h = 0, top = 0;
+    B.uEnd = B.u0 + (n - 1) * B.du;
+    for (let i = 1; i < n; i++) {
+      const u = B.u0 + (i - 0.5) * B.du;
+      let g = 0;
+      if (u >= 0 && u < a) g = B.g0 + (B.gMax - B.g0) * smooth(0, a, u);
+      else if (u >= a && u < B.len) g = B.gMax * (1 - smooth(a, B.len, u));
+      else if (u >= B.len && u < B.len + B.top) g = -0.02;
+      else if (u >= B.len + B.top) g = -B.back * smooth(B.len + B.top, B.len + B.top + 14, u);
+      h = Math.max(0, h + g * B.du); B.hU[i] = h; top = Math.max(top, h);
+      if (u > B.len + B.top && h === 0 && B.uEnd > u) B.uEnd = u;
+    }
+    B.height = top;
+  }
+  const BH = { k: 0, h: 0, chop: 0, lane: 0, sand: 0 };
+  /** Beer Hill's shape at (x, z): BH.k how much of it is there (0 outside), BH.h its height above the run-up,
+   *  BH.chop how churned its sand is (1 up the middle of the face, where every run digs); BH.sand how
+   *  much it looks like a sand hill (the rise itself and the run-up lane), for the ground layers. */
+  function beerHill(x, z) {
+    const B = BEER_HILL, dx = x - B.x, dz = z - B.z;
+    const u = dx * B.ux + dz * B.uz, v = dx * B.vx + dz * B.vz, av = Math.abs(v);
+    BH.k = 0; BH.h = 0; BH.chop = 0; BH.lane = 0; BH.sand = 0;
+    if (av >= B.fade || u <= B.u0 - 20 || u >= B.uEnd + 40) return BH;
+    const uu = u + B.wing * v * v;
+    const f = clamp((uu - B.u0) / B.du, 0, B.hU.length - 1.001), i = Math.floor(f);
+    let rel = lerp(B.hU[i], B.hU[i + 1], f - i) * (1 - B.wingDrop * smooth(20, 110, av));
+    // the chop: whoops across the line, deepest on the run-up and the bottom of the face
+    const wk = smooth(-B.runUp + 4, -B.runUp + 12, u) * (1 - smooth(0.25 * B.len, 0.45 * B.len, u)) * (1 - smooth(9, 18, av));
+    if (wk > 0) rel += B.whoopH * wk * Math.sin((u + 2.2 * vnoise(v / 7, 3.3)) * 2 * Math.PI / B.whoopLen);
+    BH.k = (1 - smooth(B.width, B.fade, av)) * smooth(B.u0 - 20, B.u0 + 10, uu) * (1 - smooth(B.uEnd - 10, B.uEnd + 40, u));
+    BH.h = rel;
+    BH.lane = u > -B.runUp - 12 && u < B.len + B.finish + 12 && av < B.lane + 5 ? 1 : 0;   // kept clear of bushes
+    BH.chop = BH.k * smooth(-8, 10, u) * (1 - smooth(B.len + 4, B.len + 14, u)) * (1 - 0.6 * smooth(10, 28, av));
+    const ragged = 1.6 * vnoise(x / 11, z / 11) + 0.7 * vnoise(x / 4.3 + 9, z / 4.3);   // sand drifts onto the dirt in tongues
+    BH.sand = BH.k * Math.max(smooth(0.5, 3.2, rel + ragged * smooth(0.2, 2.2, rel)), (1 - smooth(B.lane - 6, B.lane + 6, av - 3 * ragged)) * smooth(-B.runUp - 16, -B.runUp - 2, u + 6 * ragged));
+    return BH;
+  }
+  let bhBase = null;   // the run-up's level: the ground there before the hill, averaged
+  /** A point on Beer Hill's course: u m up it from the start line, v m across. */
+  const bhAt = (u, v = 0) => ({ x: BEER_HILL.x + u * BEER_HILL.ux + v * BEER_HILL.vx, z: BEER_HILL.z + u * BEER_HILL.uz + v * BEER_HILL.vz });
+  PLACES.bhStart = Object.assign(bhAt(-BEER_HILL.runUp), { r: 10, name: 'Beer Hill start box' });
+  PLACES.bhTop = Object.assign(bhAt(BEER_HILL.len + BEER_HILL.finish), { r: 14, name: 'Beer Hill lip' });
+  PLACES.bhPits = Object.assign(bhAt(-22, 36), { r: 13, name: 'Beer Hill' });
+  PLACES.bhSign = bhAt(-59, 11);
+  // Courses for comps.js: the start line, the bearing up, line to finish, the lane either side, line back to the start box
+  const COURSES = { beerHill: { x: BEER_HILL.x, z: BEER_HILL.z, yaw: BEER_HILL.yaw, len: BEER_HILL.len + BEER_HILL.finish, lane: BEER_HILL.lane, box: BEER_HILL.runUp } };
+
   // The highway's line, for the corridor it runs along (the road itself is built from the same points below).
   const HWY_PTS = [[905, -2100], [902, -1300], [884, -500], [896, 120], [906, 360], [930, 950], [918, 1600], [902, 2100]];
   function highwayX(z) {
@@ -76,6 +139,7 @@ const World = (function () {
     { key: 'roadhouse', x: PLACES.roadhouse.x, z: PLACES.roadhouse.z, r: PLACES.roadhouse.r, drop: 0 },
     { key: 'camp', x: PLACES.camp.x, z: PLACES.camp.z, r: PLACES.camp.r, drop: 0.8 },
     { key: 'hut', x: 430, z: -640, r: 17, drop: 0 },
+    { key: 'bhPits', x: PLACES.bhPits.x, z: PLACES.bhPits.z, r: PLACES.bhPits.r, drop: 0 },
   ];
 
   // ---- Relief: rolling country, rocky ridges, washouts, breakaways and the ranges -------------
@@ -200,6 +264,11 @@ const World = (function () {
     // the lookout: a red rock bluff on the coast
     const ldx = x - LOOKOUT.x, ldz = z - LOOKOUT.z, ld2 = ldx * ldx + ldz * ldz;
     if (ld2 < 140 * 140) h += 15 * Math.exp(-ld2 / (2 * 48 * 48)) * (0.85 + 0.15 * vnoise(x / 9, z / 9));
+    // Beer Hill stands on the run-up's level; its edges ease into the dunes round it
+    if (bhBase !== null) {
+      const b = beerHill(x, z);
+      if (b.k > 0) { h = lerp(h, bhBase + b.h, b.k); RH.rock *= 1 - b.k; RH.micro *= 1 - b.k; }
+    }
     // the creek: floodplain and channel
     const dc = Math.abs(x - creekX(z));
     if (dc < 150) {
@@ -224,6 +293,11 @@ const World = (function () {
       }
     }
     return h;
+  }
+  {
+    const B = BEER_HILL; let sum = 0, n = 0;
+    for (let u = -B.runUp - 10; u <= 0; u += 2) for (let v = -12; v <= 12; v += 6) { sum += rawH(B.x + u * B.ux + v * B.vx, B.z + u * B.uz + v * B.vz, false); n++; }
+    bhBase = sum / n;
   }
   const padH = {};
   for (const p of PADS) padH[p.key] = rawH(p.x, p.z, false) - p.drop;
@@ -331,6 +405,18 @@ const World = (function () {
     }
   });
   const ROAD = Object.fromEntries(ROADS.map(r => [r.id, r]));
+  // Beer Hill's lane: wheel ruts from every run before yours, fanning a little either side of the line.
+  // Drawn with the track ribbon only: they are not roads (no profile, no surface, no lookup).
+  const LANE_RUTS = [[-2.4, 0.5, 0.3], [0.3, 0.4, 2.1], [2.8, 0.6, 4.4]].map(([off, amp, ph]) => {
+    const B = BEER_HILL, x = [], z = [], along = [];
+    for (let u = -B.runUp - 6, a = 0; u <= B.len + B.finish + 8; u += 2) {
+      const v = off + amp * Math.sin(u / 17 + ph), px = B.x + u * B.ux + v * B.vx, pz = B.z + u * B.uz + v * B.vz;
+      if (x.length) a += Math.hypot(px - x[x.length - 1], pz - z[z.length - 1]);
+      x.push(px); z.push(pz); along.push(a);
+    }
+    return { id: 'track', width: 2.6, x, z, along };
+  });
+  const RIBBONS = ROADS.concat(LANE_RUTS);
   const nearRes = ROADS.map(() => ({ d: Infinity, t: 0, i: 0, side: 0 }));
   // Nearest point on every road near (x, z); fills nearRes. Returns nearRes.
   function nearRoads(x, z) {
@@ -351,12 +437,12 @@ const World = (function () {
   }
 
   // ---- The sampler: height and surface in one pass ------------------------------------------
-  const S = { h: 0, surf: 'dirt', water: -Infinity, road: '', roadD: Infinity, dune: 0, s: 0, rock: 0, gc: 0 };
+  const S = { h: 0, surf: 'dirt', water: -Infinity, road: '', roadD: Infinity, dune: 0, s: 0, rock: 0, gc: 0, chop: 0, lane: 0, bh: 0 };   // chop: churned sand (Beer Hill's face), 0-1; lane: in its lane; bh: Beer Hill's sand look
   /** Straw cover 0..1 from the cover noise: soft-edged, so ground layers and colours blend rather than switch. */
   const cover = (g) => smooth(0.02, 0.34, g);
   function sample(x, z) {
     let h = rawH(x, z);
-    const rock = RH.rock; S.rock = rock; S.gc = fbm(x / 40, z / 40, 2);
+    const rock = RH.rock; S.rock = rock; S.gc = fbm(x / 40, z / 40, 2); S.chop = BH.chop; S.lane = BH.lane; S.bh = BH.sand;
     const rs = nearRoads(x, z);
     S.road = ''; S.roadD = Infinity;
     let onRoad = 0;   // the small humps fade out across a road's verge, so roads and tracks stay as they were laid
@@ -522,6 +608,12 @@ const World = (function () {
         out[LI.grass] = g * (0.75 + 0.25 * n1) + Math.max(0, n1 + 0.15 * n3) * 0.35 * (1 - g);
       }
     }
+    // Beer Hill: a blown sand hill on the red country, pale sand with the pindan showing through in patches
+    if (s.bh > 0.01) {
+      const b = s.bh;
+      out[LI.sand] += (1 - out[LI.sand]) * b; out[LI.pindan] = lerp(out[LI.pindan], 0.22 + 0.22 * n1, b);
+      out[LI.grass] *= 1 - b; out[LI.gravel] *= 1 - b; out[LI.rock] *= 1 - b;
+    }
     // creek banks: pebbles and damp ground in a band beside the water
     if (dc < 34) { const b = 1 - smooth(16, 34, dc); out[LI.creekbed] += b * 0.7 * (0.6 + 0.4 * n2); wet = Math.max(wet, b * 0.35); }
     // back-beach: sand drifts onto the dirt
@@ -622,6 +714,7 @@ const World = (function () {
         alb += albs[i] * b; nxy += (nhs[i].xy * 2.0 - 1.0) * b; rough += uRough[i] * (1.0 + (0.5 - nhs[i].b) * 0.25) * b; sum += b;
       }
       alb /= max(sum, 1e-4); nxy /= max(sum, 1e-4); rough /= max(sum, 1e-4);
+      alb *= mix(vec3(1.0), vec3(1.1, 0.87, 0.72), clamp(vW0.x * vW0.z * 4.5, 0.0, 0.8));   // sand on the red country: stained by the pindan
       if (vW0.z > 0.05) {                                                          // wind ripples on dry sand
         vec2 wd = vec2(0.92, 0.38); float ph = dot(xz, wd) * 7.5 + tNoise(xz * 0.35) * 6.0 + tNoise(xz * 1.3) * 1.5;
         float near = 1.0 - smoothstep(6.0, 28.0, length(vViewPosition));             // fine ripples fade before they alias
@@ -1033,6 +1126,30 @@ const World = (function () {
       lines.forEach((l, i) => { g.font = `bold ${l[1]}px Arial, Helvetica, sans-serif`; g.fillText(l[0], w / 2, l[2]); });
     });
   }
+  // Comp boards in the world: a canvas each, redrawn when a result goes up (index.html calls drawCompBoard)
+  const compBoards = {};
+  /** Redraws comp id's board: rows = [{ rank, name, rig, score, me }], best first. Only the top nine fit. */
+  function drawCompBoard(id, rows) {
+    const b = compBoards[id]; if (!b) return;
+    const g = b.canvas.getContext('2d'), w = b.canvas.width, h = b.canvas.height;
+    g.fillStyle = '#16181b'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#e0562a'; g.lineWidth = 8; g.strokeRect(10, 10, w - 20, h - 20);
+    g.fillStyle = '#f2e6c8'; g.textBaseline = 'middle'; g.textAlign = 'center';
+    g.font = 'bold 62px Arial, Helvetica, sans-serif'; g.fillText(b.title, w / 2, 62);
+    g.fillStyle = '#e8a64a'; g.font = 'bold 24px Arial, Helvetica, sans-serif'; g.fillText('LINE TO LIP  .  BEST RUN EACH', w / 2, 112);
+    g.textAlign = 'left'; g.font = 'bold 34px Arial, Helvetica, sans-serif';
+    rows.slice(0, 9).forEach((r, i) => {
+      const y = 166 + i * 49;
+      if (r.me) { g.fillStyle = 'rgba(224,86,42,0.28)'; g.fillRect(24, y - 23, w - 48, 46); }
+      g.fillStyle = r.me ? '#ffd9a0' : '#e8e2d2';
+      g.fillText(String(r.rank), 44, y); g.fillText(r.name, 100, y);
+      g.fillStyle = r.me ? '#ffd9a0' : '#9aa3a8'; g.font = '26px Arial, Helvetica, sans-serif'; g.fillText(r.rig.length > 30 ? r.rig.slice(0, 29) + '…' : r.rig, 300, y);
+      g.font = 'bold 34px Arial, Helvetica, sans-serif'; g.fillStyle = r.me ? '#ffd9a0' : '#f2e6c8'; g.textAlign = 'right'; g.fillText(r.score, w - 44, y); g.textAlign = 'left';
+    });
+    if (!rows.length) { g.textAlign = 'center'; g.fillStyle = '#9aa3a8'; g.fillText('No runs yet', w / 2, h / 2); }
+    g.textAlign = 'center'; g.fillStyle = '#6f777c'; g.font = '20px Arial, Helvetica, sans-serif'; g.fillText("locals' times are simulated", w / 2, h - 34);
+    b.tex.needsUpdate = true;
+  }
   function addCollider(x, z, r, kind) { const c = { x, z, r, kind }; landmarkColliders.push(c); if (kind === 'tree') anchors.push(c); return c; }
 
   function buildLandmarks() {
@@ -1140,6 +1257,92 @@ const World = (function () {
       const tin = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.2, 0.16), new THREE.MeshStandardMaterial({ color: '#4c5a2c', roughness: 0.6, metalness: 0.5 }));
       tin.position.set(0, 2.2, 0); tin.castShadow = true; cairn.add(tin);
       addCollider(t.x, t.z, 0.9, 'rock');
+    }
+    // Beer Hill: the gate and banner over the start line, the start box, pennant pegs up both sides of
+    // the lane, chequered flags on the lip, the board and a gazebo at the pits, and a sign off the track.
+    // Groups face up the hill: their x is across the lane, their z is up it.
+    {
+      const B = BEER_HILL, bfire = new THREE.MeshStandardMaterial({ color: '#e0562a', roughness: 0.6 });
+      const put = (obj, u, v, rotY = 0) => { const p = bhAt(u, v); obj.position.set(p.x, sample(p.x, p.z).h, p.z); obj.rotation.y = B.yaw + rotY; root.add(obj); return obj; };
+      const shadows = g => { g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g; };
+      // the start gate: two poles and a banner over the line
+      const gate = new THREE.Group();
+      for (const sv of [-1, 1]) {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 6.4, 8), steel); pole.position.set(sv * 7.6, 3.2, 0); gate.add(pole);
+        const p = bhAt(0, sv * 7.6); addCollider(p.x, p.z, 0.25, 'post');
+      }
+      const bannerTex = canvasTex(1024, 128, (g, w, h) => {
+        g.fillStyle = '#1b1d20'; g.fillRect(0, 0, w, h);
+        g.fillStyle = '#e0562a'; g.fillRect(0, 0, w, 10); g.fillRect(0, h - 10, w, 10);
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillStyle = '#f2e6c8'; g.font = 'bold 78px Arial, Helvetica, sans-serif'; g.fillText('BEER  HILL', w * 0.36, h / 2 + 3);
+        g.fillStyle = '#e8a64a'; g.font = 'bold 30px Arial, Helvetica, sans-serif'; g.fillText('CLOCK STARTS HERE', w * 0.8, h / 2 + 2);
+      });
+      const banner = new THREE.Mesh(new THREE.PlaneGeometry(15.2, 1.9), new THREE.MeshStandardMaterial({ map: bannerTex, side: THREE.DoubleSide, roughness: 0.85 }));
+      banner.position.y = 5.3; banner.rotation.y = Math.PI; gate.add(banner);   // reads from the run-up
+      put(shadows(gate), 0, 0);
+      // the start box: four yellow-capped posts at the foot of the run-up
+      const capMat = new THREE.MeshStandardMaterial({ color: '#f2c230', roughness: 0.5, emissive: '#3a2a00' });
+      for (const du of [-4, 4]) for (const sv of [-1, 1]) {
+        const post = new THREE.Group();
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.0, 6), steel); shaft.position.y = 0.5; post.add(shaft);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.2, 0.13), capMat); cap.position.y = 1.05; post.add(cap);
+        put(shadows(post), -B.runUp + du, sv * 4.5);
+      }
+      // pegs up both sides of the lane, each with a pennant
+      const pegs = [];
+      for (let u = -B.runUp + 8; u <= B.len + B.finish + 4; u += 9) for (const sv of [-1, 1]) pegs.push(bhAt(u, sv * B.lane));
+      const pegM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.03, 0.035, 1.5, 5).translate(0, 0.75, 0), timber, pegs.length);
+      const flagG = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 1.48, 0), new THREE.Vector3(0, 1.12, 0), new THREE.Vector3(0.55, 1.3, 0.05)]);
+      flagG.computeVertexNormals();
+      const flagM = new THREE.InstancedMesh(flagG, new THREE.MeshStandardMaterial({ color: '#e0562a', side: THREE.DoubleSide, roughness: 0.8 }), pegs.length);
+      pegs.forEach((p, k) => { _q.setFromAxisAngle(_v.set(0, 1, 0), B.yaw + 2.4 + 0.3 * Math.sin(k * 1.7)); _m.compose(_s.set(p.x, sample(p.x, p.z).h - 0.05, p.z), _q, _v.set(1, 1, 1)); pegM.setMatrixAt(k, _m); flagM.setMatrixAt(k, _m); });
+      for (const im of [pegM, flagM]) { im.castShadow = true; im.computeBoundingSphere(); root.add(im); }
+      // the lip: chequered flags either side of the finish line
+      const chequer = canvasTex(128, 96, (g, w, h) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 6; j++) { g.fillStyle = (i + j) % 2 ? '#111' : '#f4f4f0'; g.fillRect(i * 16, j * 16, 16, 16); } });
+      for (const sv of [-1, 1]) {
+        const f = new THREE.Group();
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 3.4, 6), steel); pole.position.y = 1.7; f.add(pole);
+        const cloth = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.95), new THREE.MeshStandardMaterial({ map: chequer, side: THREE.DoubleSide, roughness: 0.8 }));
+        cloth.position.set(sv * 0.68, 2.9, 0); cloth.rotation.y = sv * 0.25; f.add(cloth);
+        put(shadows(f), B.len + B.finish, sv * 6.5);
+        const p = bhAt(B.len + B.finish, sv * 6.5); addCollider(p.x, p.z, 0.2, 'post');
+      }
+      // the pits: the board, a gazebo, chairs and an esky
+      const pits = new THREE.Group(); put(pits, -22, 36, -Math.PI / 2);   // facing the lane
+      const bc = document.createElement('canvas'); bc.width = 1024; bc.height = 640;
+      const boardTex = new THREE.CanvasTexture(bc); boardTex.colorSpace = THREE.SRGBColorSpace; boardTex.anisotropy = 4;
+      compBoards.beerHill = { canvas: bc, tex: boardTex, title: 'BEER HILL' };
+      drawCompBoard('beerHill', []);
+      const board = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.6, 0.08), [dark, dark, dark, dark, new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.8 }), dark]);
+      board.position.set(-3.5, 2.3, 4.5); board.rotation.y = -0.35; pits.add(board);
+      for (const sx of [-1.9, 1.9]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.1, 6), timber); leg.position.set(-3.5 + sx * Math.cos(0.35), 0.55, 4.5 + sx * Math.sin(0.35)); pits.add(leg); }
+      const canopy = new THREE.MeshStandardMaterial({ color: '#c8402a', roughness: 0.85, side: THREE.DoubleSide });
+      for (const [gx, gz] of [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.3, 6), steel); leg.position.set(gx + 2.5, 1.15, gz - 2); pits.add(leg); }
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(2.25, 0.8, 4, 1, true), canopy); roof.position.set(2.5, 2.7, -2); roof.rotation.y = Math.PI / 4; pits.add(roof);
+      const valance = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.22, 3.1), canopy); valance.position.set(2.5, 2.25, -2); pits.add(valance);
+      const fab = new THREE.MeshStandardMaterial({ color: '#2b4f6e', roughness: 0.85 });
+      for (let k = 0; k < 4; k++) {
+        const ch = new THREE.Group();
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.05, 0.5), fab); seat.position.y = 0.45; ch.add(seat);
+        const back = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.6, 0.05), fab); back.position.set(0, 0.75, -0.25); back.rotation.x = -0.15; ch.add(back);
+        for (const lx of [-0.25, 0.25]) for (const lz of [-0.22, 0.22]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.45, 4), steel); l.position.set(lx, 0.22, lz); ch.add(l); }
+        ch.position.set(1.2 + k * 0.85, 0, -3.2 + (k % 2) * 0.3); ch.rotation.y = 0.1 * k; pits.add(ch);   // facing the lane
+      }
+      const esky = new THREE.Group();
+      const eb = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.42, 0.45), new THREE.MeshStandardMaterial({ color: '#eef0ec', roughness: 0.5 })); eb.position.y = 0.21; esky.add(eb);
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.08, 0.48), bfire); lid.position.y = 0.46; esky.add(lid);
+      esky.position.set(2.6, 0, -1.4); pits.add(esky);
+      shadows(pits);
+      for (const [gx, gz] of [[1, -3.5], [4, -3.5], [1, -0.5], [4, -0.5]]) { const w = pits.localToWorld(_v.set(gx, 0, gz)); addCollider(w.x, w.z, 0.12, 'post'); }
+      { const w = pits.localToWorld(_v.set(-3.5, 0, 4.5)); addCollider(w.x, w.z, 1.2, 'post'); }
+      // the sign off the beach track
+      const sg = new THREE.Group(), sp = PLACES.bhSign;
+      const sboard = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.6, 0.07), [dark, dark, dark, dark,
+        new THREE.MeshStandardMaterial({ map: signTex([['BEER HILL', 74, 66], ['SAND HILL CLIMB', 40, 128], ['AIR DOWN  .  4WD  .  ONE AT A TIME', 28, 180], ['STOP IN THE BOX TO START THE CLOCK', 26, 224]], '#1f3b5a', '#f1e3c2'), roughness: 0.75 }), dark]);
+      sboard.position.y = 1.95; sboard.rotation.y = Math.PI; sg.add(sboard);   // faces the track
+      for (const px of [-1.1, 1.1]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.4, 6), timber); post.position.set(px, 0.7, 0); sg.add(post); }
+      put(shadows(sg), -59, 11, 0.25); addCollider(sp.x, sp.z, 0.5, 'post');
     }
     // Camp: fire ring now, swag and chairs when the camp is set up
     {
@@ -1439,7 +1642,7 @@ const World = (function () {
     const group = new THREE.Group(); group.name = `cell ${i},${j} lod${lod}`;
     const mesh = new THREE.Mesh(g, terrainMat); mesh.receiveShadow = true; group.add(mesh);
     // road ribbons in this cell
-    for (const road of ROADS) {
+    for (const road of RIBBONS) {
       const rib = roadRibbon(road, x0, z0, lod);
       if (rib) group.add(rib);
     }
@@ -1492,6 +1695,7 @@ const World = (function () {
       if (s.roadD < 9 || s.water > s.h - 0.1) continue;
       const pr = PLACES.roadhouse, cp = PLACES.camp;
       if ((x - pr.x) ** 2 + (z - pr.z) ** 2 < 60 * 60 || (x - cp.x) ** 2 + (z - cp.z) ** 2 < 26 * 26) continue;
+      if (s.lane || (x - PLACES.bhPits.x) ** 2 + (z - PLACES.bhPits.z) ** 2 < 18 * 18) continue;   // Beer Hill's lane and pits are driven bare
       const dc = Math.abs(x - creekX(z));
       let kind = null;
       if (s.surf === 'grass') kind = r < 0.8 ? 'spinifex' : r < 0.88 ? 'saltbush' : r < 0.95 ? 'shrub' : r < 0.975 ? 'boulder' : 'tree';
@@ -1616,7 +1820,7 @@ const World = (function () {
 
   return {
     HALF, CELL, PLACES, DISCOVERIES, POCKETS, ROADS, ROAD, FORD_X, FORD_Z, CREEK_WATER, FP,
-    sample, height, floorAt, normalAt, waterAt, coastX, creekX, rawH, nearRoads, LAYERS, layerWeights, setWaterNormals, setWaterEnv, setHaze, setWet, MESAS, highwayX,
+    sample, height, floorAt, normalAt, waterAt, coastX, creekX, rawH, nearRoads, LAYERS, layerWeights, setWaterNormals, setWaterEnv, setHaze, setWet, MESAS, highwayX, BEER_HILL, COURSES, drawCompBoard,
     init, useModel, update, collidersNear, setOrigin, origin, stats, landmarks, anchors: () => anchors,
     mapStep, get mapCanvas() { return mapCanvas; }, get root() { return root; }, get vegGeo() { return vegGeo; },
     get vegMat() { return vegMat; }, get vegMats() { return vegMats; }, indexAtAlong, setQuality(q) { quality = q; setTerrainQuality(q); },

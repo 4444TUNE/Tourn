@@ -222,7 +222,7 @@ const Vehicle = (() => {
       const w = car.wheels[i], dw = d.wheels[i];
       _mw.copy(dw.mount).applyQuaternion(q).add(car.pos);
       const s = World.sample(_mw.x, _mw.z);
-      w.surf = s.surf; w.water = s.water;
+      w.surf = s.surf; w.water = s.water; w.chop = s.surf === 'sand' ? s.chop : 0;
       const r = d.r - (car.flat === i ? 0.07 : 0);
       w.gh = s.h - w.sink;
       let comp = -1;
@@ -289,11 +289,14 @@ const Vehicle = (() => {
       let mu = sf.mu * tune.gripScale * (1 - Math.min(0.55, w.sink * 1.6));
       mu *= 1 - (sf.wet || 0) * wetK;                      // rain: slick bitumen and greasy red dirt, firmer sand
       if (sf.soft || sandy) mu *= d.t.sandGrip * (1 + tune.sandGripLowPsi * lowFrac);
+      const chop = w.rock ? 0 : (w.chop || 0);              // churned sand: looser and deeper, it drags at the tyres
+      mu *= 1 - tune.chopGrip * chop;
       if (car.flat === i) mu *= 0.6;
       let rr;
       if (w.surf === 'sand') rr = Math.max(0.06, lerp(tune.sandRR36, tune.sandRR18, lowFrac)) * (d.t.sandGrip > 1 ? 0.85 : 1) * (1 - 0.35 * wetK);
       else if (w.surf === 'mud') rr = sf.rr * (1 - 0.3 * Math.min(1, lowFrac));
       else rr = sf.rr * (1 + 0.6 * lowFrac);
+      rr *= 1 + tune.chopRR * chop;
       rr += w.sink * 2.2 + (car.flat === i ? 0.08 : 0);
       if (w.surf === 'water') rr += 0.04;
       // wheel spin: drive, then brakes, then the force that cancels slip, clamped by the friction circle
@@ -437,17 +440,28 @@ const Vehicle = (() => {
     // auto gearbox
     const e = d.e;
     if (car.auto && car.running && car.shiftT <= 0 && car.gear > 0) {
+      const gb = d.gb, tr = (car.low ? gb.transferLow : gb.transferHigh) * gb.finalDrive;
+      const rpmAt = g => Math.max(0, car.fwdSpeed) / d.t.radius * gb.ratios[g - 1] * tr * RPM;   // what the wagon's own speed turns the engine at in gear g
+      // flat out and losing speed (a climb, soft sand): hold the gear rather than shift up and kick down again, and kick
+      // down early, while the engine is still in its torque, as long as the lower gear will not over-rev
+      const climbing = car.throttle > 0.9 && (car.acc || 0) < tune.autoHoldAcc;
+      const kick = e.shiftDown + (e.shiftUp - e.shiftDown) * tune.autoKickFrac;
+      const kickDown = car.gear > 1 && climbing && rpmAt(car.gear) < kick && rpmAt(car.gear - 1) < e.shiftUp * 0.95;
       if (car._drv.locked) {
         // in low range, up only when the wagon's own speed (not a spinning wheel) would still hold the next gear off the clutch
-        const gb = d.gb, Gn = car.gear < 5 ? gb.ratios[car.gear] * (car.low ? gb.transferLow : gb.transferHigh) * gb.finalDrive : 0;
-        const rpmNext = Math.max(0, car.fwdSpeed) / d.t.radius * Gn * RPM;
-        if (car.rpm > e.shiftUp && car.gear < 5 && car.throttle > 0.15 && (!car.low || rpmNext > e.launch * 1.1)) { car.gear++; car.shiftT = tune.shiftTime; }
-        else if (car.rpm < e.shiftDown && car.gear > 1) { car.gear--; car.shiftT = tune.shiftTime * 0.7; }
-      } else if (car.gear > 1 && car.speed < 1.2) { car.gear--; car.shiftT = tune.shiftTime * 0.7; }   // stopped or stalled on a climb, clutch slipping: drop back towards first
+        const rpmNext = car.gear < 5 ? rpmAt(car.gear + 1) : 0;
+        if (car.rpm > e.shiftUp && car.gear < 5 && car.throttle > 0.15 && !climbing && (!car.low || rpmNext > e.launch * 1.1)) { car.gear++; car.shiftT = tune.shiftTime; }
+        else if (car.gear > 1 && (car.rpm < e.shiftDown || kickDown)) { car.gear--; car.shiftT = tune.shiftTime * 0.7; }
+      } else if (car.gear > 1 && (car.speed < 1.2 || rpmAt(car.gear) < e.shiftDown || kickDown)) {
+        // clutch slipping (lugging up a climb, or stopped): judge the gear by the road, not the engine
+        car.gear--; car.shiftT = tune.shiftTime * 0.7;
+      }
     }
     // speeds and what is under the wheels
     _fw.set(0, 0, 1).applyQuaternion(q); _up.set(0, 1, 0).applyQuaternion(q);
+    const fs0 = car.fwdSpeed || 0;
     car.speed = Math.hypot(car.vel.x, car.vel.z); car.fwdSpeed = car.vel.dot(_fw); car.kmh = car.speed * 3.6;
+    car.acc = (car.acc || 0) + ((car.fwdSpeed - fs0) / dt - (car.acc || 0)) * Math.min(1, dt * 4);   // smoothed, m/s/s
     car.odo += car.speed * dt;
     const counts = {}; let best = 'dirt', bc = 0, sinkSum = 0, spin = false;
     for (const w of car.wheels) {
@@ -831,9 +845,9 @@ const Vehicle = (() => {
   }
 
   /** The convoy bot's ute: single cab, tray, roll bar; same ForgeGUI wheels. A different silhouette. */
-  function buildUte(models) {
+  function buildUte(models, colour = '#b8562c') {
     const root = new THREE.Group(); root.name = 'bot-ute';
-    const paint = mat('#b8562c', 0.45, 0.2), dark = mat('#1e1e1e', 0.7), glass = mat('#1b2630', 0.1, 0.4), tray = mat('#8d9093', 0.5, 0.6);
+    const paint = mat(colour, 0.45, 0.2), dark = mat('#1e1e1e', 0.7), glass = mat('#1b2630', 0.1, 0.4), tray = mat('#8d9093', 0.5, 0.6);
     root.add(mesh(box(1.76, 0.5, 1.9), paint, 0, 0.88, 1.2));
     root.add(mesh(box(1.66, 0.55, 1.15), glass, 0, 1.4, 0.45));
     root.add(mesh(box(1.7, 0.07, 1.2), paint, 0, 1.7, 0.45));

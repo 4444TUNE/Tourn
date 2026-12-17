@@ -1,0 +1,36 @@
+PROTOTYPE - NOT FOR PRODUCTION
+Iteration 12: Beer Hill. Headless Chromium (SwiftShader) with Jolt, the game in manual mode (?manual=1), clear weather, 10:00.
+
+1. The climb ladder (probe: place in the start box at u = -40, full throttle, steer to the line, automatic box, 4H)
+   Run-up level 6.1 m; face grade up to 0.52 near u 55-60; lip 22 m up at u 74; finish line u 80.
+   stock wagon, 36 psi                     bogs on the run-up
+   stock wagon, 26 psi                     crosses the line at 28 km/h, bogs at the foot of the face (15%)
+   stock wagon, 18 psi                     out at 54% (10.6 m up)
+   stock wagon, 15 psi                     finish 12.85 s
+   stock + 33s, 15 psi                     out at 80%
+   Ironbark diesel + 33s + lift, 26 psi    crosses the line at 22 km/h, bogs at the foot of the face (11%)
+   Ironbark diesel + 33s + lift, 18 psi    out at 56%
+   Ironbark diesel + 33s + lift, 15 psi    finish 8.72 s
+   (churned-sand chop on the face: chopGrip 0.05, chopRR 1.5; without it the diesel build finishes in 8.53 s)
+
+2. The competition through the real game loop (stepComps, HUD panel, messages, board, Quests.note, payouts, save)
+   Kev's job "Have a crack at Beer Hill" started (morning job done first).
+   Diesel build, 18 psi: staged in the box (READY), clock from the line, 3.63 s at 38% up (5.6 m);
+     run over: Stalled at 58%, 12.2 m up; board 6th; pits radio "Let more air out!"; job moved to "Get over the lip".
+   Cool-down, back to the box at 15 psi: staged again; over the lip in 8.74 s; 3rd on the board (above Kev);
+     $500 from the locals' tin and +10 reputation (cash 4200 -> 4700, rep 0 -> 10); job moved to "Tell Kev your time".
+   Board after save() and continueSave(): your 8.74 s (Ironbark 5.9, 33" lifted, 15 psi) kept.
+   Journal Comps tab (B) and the map label render. Console errors: none.
+
+3. Regressions (same probes as iteration 11; unchanged to the second)
+   Leg 1 roadhouse to ford, dry, 2H      73 s, condition 100
+   Dunes at 40 km/h                      84 s, condition 100
+   Breakaway in 4L                       228 s, condition 100
+   Unit tests: damage 78, quests 52, fishing 38, weather 50, comps 91 - all pass.
+   Mutation check of comps.js: 6 of 6 planted faults caught by tests/comps.test.js.
+
+4. Looks
+   The hill is a blown sand hill on the red country: pale sand stained by the pindan where they mix, ragged tongues
+   at its foot, wheel ruts fanning up the lane. LOW profile (touch=1) renders the same.
+   Not verified: a real phone; the mid-run HUD shot's camera lags (probe steps without drawing), so the climb is
+   shown side-on in iteration-12-climbing.png instead.

@@ -1,0 +1,182 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Unit tests for comps.js: run with `node tests/comps.test.js` from the game's folder. No framework, no
+// browser, no world: a run is driven by plain observations (where the car is, how fast, how high), and
+// the fixtures are the game's own catalogue (data.js) and rules (config.js), so every case gives the same
+// answer every run.
+'use strict';
+global.window = {};
+require('../config.js'); require('../data.js'); require('../comps.js');
+const C = window.Comps, CAT = window.CATALOGUE.comps;
+const TUNE = new Proxy({}, { get: (_, k) => window.CONFIG[k].value });
+let fails = 0, runs = 0;
+function eq(name, got, want) { runs++; if (JSON.stringify(got) !== JSON.stringify(want)) { fails++; console.log('FAIL', name, 'got', JSON.stringify(got), 'want', JSON.stringify(want)); } }
+function ok(name, cond) { eq(name, !!cond, true); }
+function near(name, got, want, tol) { runs++; if (!(Math.abs(got - want) <= tol)) { fails++; console.log('FAIL', name, 'got', got, 'want', want, '+-', tol); } }
+
+/** The rules the game passes, from config.js, with overrides. */
+function rules(over = {}) {
+  return Object.assign({ stageKmh: TUNE.compStageKmh, boxLen: TUNE.compBoxLen, stallKmh: TUNE.compStallKmh, stallSec: TUNE.compStallSec,
+    rollBack: TUNE.compRollBack, maxSec: TUNE.compMaxSec, coolSec: TUNE.compCoolSec }, over);
+}
+/** A course like Beer Hill's, at an odd angle so the frame is really tested: line at (100, -50), 70 m up, 40 m run-up. */
+function course() { return C.course({ x: 100, z: -50, yaw: 0.7, len: 70, lane: 12, box: 40 }); }
+/** Where (u along, v across) the course puts a point in the world. */
+function at(c, u, v = 0) { return { x: c.x + u * c.ux + v * c.vx, z: c.z + u * c.uz + v * c.vz }; }
+const DT = 1 / 60;
+/** One observation: the car at (u, v) on the course, at kmh, height h above the line. */
+function obs(c, u, v, kmh, h = 0, away = false) { const p = at(c, u, v); return { x: p.x, z: p.z, kmh, h, dt: DT, away }; }
+/** Drives the run along u from u0 to u1 at kmh (straight up the middle) and returns every event on the way. */
+function drive(run, c, u0, u1, kmh, r = rules(), hOf = () => 0) {
+  const evs = [], step = kmh / 3.6 * DT * Math.sign(u1 - u0 || 1);
+  for (let u = u0; step > 0 ? u <= u1 : u >= u1; u += step) { const e = C.step(run, c, obs(c, u, 0, kmh, hOf(u)), r); if (e) evs.push(e); }
+  return evs;
+}
+/** Sits still at u for secs. */
+function sit(run, c, u, secs, r = rules(), kmh = 0) { const evs = []; for (let t = 0; t < secs; t += DT) { const e = C.step(run, c, obs(c, u, 0, kmh), r); if (e) evs.push(e); } return evs; }
+/** A run staged in the box and ready to go. */
+function staged(c = course()) { const run = C.create(); sit(run, c, -c.box, 0.5); return run; }
+
+{ // the course frame: along the yaw is up the course, across is square to it, and it maps both ways
+  const c = course();
+  const f = C.frame(c, c.x, c.z); near('the start line is u 0', f.u, 0, 1e-9); near('and v 0', f.v, 0, 1e-9);
+  const p = at(c, 33, -7), g = C.frame(c, p.x, p.z);
+  near('a point 33 m up comes back 33 m up', g.u, 33, 1e-9); near('and 7 m to the side', g.v, -7, 1e-9);
+  near('up the course is along the yaw (x)', c.ux, Math.sin(0.7), 1e-12); near('up the course is along the yaw (z)', c.uz, Math.cos(0.7), 1e-12);
+  near('across is square to up', c.ux * c.vx + c.uz * c.vz, 0, 1e-12);
+}
+{ // a clean run: stop in the box, go, cross the line, reach the finish
+  const c = course(), run = C.create();
+  eq('a new run is idle', run.phase, 'idle');
+  eq('stopping in the box stages', sit(run, c, -c.box, 0.5), ['staged']); eq('phase staged', run.phase, 'staged');
+  const evs = drive(run, c, -c.box, c.len + 1, 36, rules(), u => Math.max(0, u) * 0.3);
+  eq('the run goes at the line and finishes at the top', evs, ['go', 'finish']);
+  eq('the run is done', run.phase, 'done');
+  ok('the result is a finish', run.result.ok);
+  near('the clock runs from line to finish: 70 m at 10 m/s', run.result.time, 7, 0.02);
+  eq('a finish is the whole course', run.result.frac, 1);
+  near('it records the height climbed', run.result.rise, 21, 0.2);
+}
+{ // the clock starts at the line, not at the box
+  const c = course(), run = staged(c);
+  drive(run, c, -c.box, -1, 20); eq('still staged short of the line', run.phase, 'staged'); eq('no time yet', run.t, 0);
+  drive(run, c, -1, 5, 36); eq('running past the line', run.phase, 'running'); ok('the clock has started', run.t > 0 && run.t < 0.7);
+}
+{ // the clock is exact between steps: it starts and stops where the line and the finish were crossed
+  const c = course(), run = staged(c), o = (u, dt) => Object.assign(obs(c, u, 0, 36), { dt });
+  C.step(run, c, o(-2.5, 0.5), rules());
+  eq('a coarse step across the line goes', C.step(run, c, o(2.5, 0.5), rules()), 'go');
+  near('and has run only since the line: 2.5 m at 10 m/s', run.t, 0.25, 1e-9);
+  for (let u = 7.5; u < 70; u += 5) C.step(run, c, o(u, 0.5), rules());
+  eq('a coarse step across the finish finishes', C.step(run, c, o(72.5, 0.5), rules()), 'finish');
+  near('70 m at 10 m/s is 7 s exactly', run.result.time, 7, 1e-9);
+}
+{ // no stage, no run: flying through the line without stopping in the box does nothing
+  const c = course(), run = C.create();
+  const evs = drive(run, c, -c.box - 20, 20, 50);
+  eq('no events without staging', evs, []); eq('still idle', run.phase, 'idle');
+  eq('rolling through the box too fast does not stage', drive(C.create(), c, -c.box - 5, -c.box + 5, TUNE.compStageKmh + 5), []);
+}
+{ // backing out of the box, or out to the side, unstages
+  const c = course(), run = staged(c);
+  eq('reversing out of the box unstages', drive(run, c, -c.box, -c.box - TUNE.compBoxLen - 2, 5), ['unstaged']); eq('idle again', run.phase, 'idle');
+  const run2 = staged(c); let e = '';
+  for (let v = 0; v < c.lane + 2 && !e; v += 0.1) e = C.step(run2, c, obs(c, -c.box, v, 3), rules());
+  eq('leaving the box sideways unstages', e, 'unstaged');
+}
+{ // a stall: stopped for stallSec part way up ends the run, graded by how far it got
+  const c = course(), run = staged(c);
+  drive(run, c, -c.box, 28, 30, rules(), u => Math.max(0, u) * 0.3);
+  eq('stopped at 40% for the stall time fails the run', sit(run, c, 28, TUNE.compStallSec + 0.1), ['fail']);
+  eq('why: stalled', run.result.why, 'stall'); ok('not a finish', !run.result.ok);
+  near('graded by its best point: 40% up', run.result.frac, 0.4, 0.01);
+  near('and its best height', run.result.rise, 8.4, 0.2);
+  const r2 = staged(c); drive(r2, c, -c.box, 28, 30);
+  eq('a stop shorter than the stall time is not a stall', sit(r2, c, 28, TUNE.compStallSec - 0.5), []); eq('still running', r2.phase, 'running');
+  drive(r2, c, 28, 30, 10);
+  eq('moving again starts the stall clock over', sit(r2, c, 30, TUNE.compStallSec - 0.5), []); eq('still running after two short stops', r2.phase, 'running');
+}
+{ // sliding back down past rollBack ends it; a little slide does not
+  const c = course(), run = staged(c);
+  drive(run, c, -c.box, 40, 30);
+  eq('a short slide back is not the end', drive(run, c, 40, 40 - TUNE.compRollBack + 1, 5), []);
+  eq('sliding back further fails the run', drive(run, c, 40 - TUNE.compRollBack + 1, 30, 5), ['fail']);
+  eq('why: slid back', run.result.why, 'back'); near('still graded by the best point', run.result.frac, 40 / 70, 0.01);
+}
+{ // leaving the lane ends the run
+  const c = course(), run = staged(c);
+  drive(run, c, -c.box, 20, 30); let e = '';
+  for (let v = 0; v < c.lane + 3 && !e; v += 0.2) e = C.step(run, c, obs(c, 20, v, 20), rules());
+  eq('wide of the pegs fails the run', e, 'fail'); eq('why: out of the lane', run.result.why, 'lane');
+}
+{ // the time limit, and getting out of the car
+  const c = course(), run = staged(c), r = rules({ maxSec: 5, stallSec: 100 });
+  drive(run, c, -c.box, 10, 30, r);
+  eq('crawling past the time limit fails the run', sit(run, c, 10, 6, r, 5), ['fail']); eq('why: out of time', run.result.why, 'time');
+  const r2 = staged(c); drive(r2, c, -c.box, 10, 30);
+  eq('getting out (or a tow) ends the run', C.step(r2, c, obs(c, 10, 0, 0, 0, true), rules()), 'fail'); eq('why: left', r2.result.why, 'left');
+}
+{ // after a run the result stays up for coolSec, then the course is ready again
+  const c = course(), run = staged(c);
+  drive(run, c, -c.box, c.len + 1, 40);
+  eq('nothing until the cool-down is over', sit(run, c, c.len + 1, TUNE.compCoolSec - 0.5, rules(), 0), []);
+  eq('then ready', sit(run, c, c.len + 1, 1), ['ready']); eq('idle', run.phase, 'idle');
+  ok('the last result is kept to show', run.result && run.result.ok);
+  eq('and you can stage again', sit(run, c, -c.box, 0.5), ['staged']);
+}
+{ // who beats whom: a finish beats any failed run, a faster finish beats a slower one, higher beats lower
+  ok('a finish beats a failed run', C.better({ time: 15 }, { frac: 0.99 }));
+  ok('a failed run never beats a finish', !C.better({ frac: 0.99 }, { time: 15 }));
+  ok('faster beats slower', C.better({ time: 9 }, { time: 9.5 }));
+  ok('higher beats lower', C.better({ frac: 0.6 }, { frac: 0.5 }));
+  ok('equal is not better', !C.better({ time: 9 }, { time: 9 }));
+  ok('anything beats nothing', C.better({ frac: 0.1 }, null));
+}
+{ // the board: finishers by time, then the rest by how far they got; your best goes in among the locals
+  const locals = CAT.beerHill.locals;
+  const b = C.board(locals, { name: 'You', rig: 'stock', frac: 0.5 });
+  eq('everyone is on it', b.length, locals.length + 1);
+  const times = b.filter(e => e.time !== undefined).map(e => e.time);
+  eq('finishers come first, fastest at the top', times, times.slice().sort((a, c) => a - c));
+  const fracs = b.filter(e => e.time === undefined).map(e => e.frac);
+  eq('then the rest, highest first', fracs, fracs.slice().sort((a, c) => c - a));
+  ok('finishers all sit above the failed runs', b.findIndex(e => e.time === undefined) === times.length);
+  eq('you are marked', b.filter(e => e.me).length, 1);
+  eq('no best of yours, no row for you', C.board(locals, null).length, locals.length);
+  eq('the locals list is not reordered', locals.map(e => e.name), CAT.beerHill.locals.map(e => e.name));
+}
+{ // posting a result: it counts only when it beats your best, and says where you came
+  const locals = CAT.beerHill.locals, b = { mine: null };
+  const p1 = C.post(b, { ok: false, frac: 0.4, why: 'stall' }, 'stock wagon', locals);
+  ok('a first run always goes up', p1.improved); eq('kept as a failed run', b.mine.frac, 0.4); eq('with no time', b.mine.time, undefined);
+  const p2 = C.post(b, { ok: false, frac: 0.3, why: 'back' }, 'stock wagon', locals);
+  ok('a lower run is not kept', !p2.improved); eq('the best stays', b.mine.frac, 0.4);
+  const fastest = Math.min(...locals.filter(e => e.time).map(e => e.time));
+  const p3 = C.post(b, { ok: true, time: fastest + 5, frac: 1 }, 'diesel wagon', locals);
+  ok('a first finish is kept', p3.improved); ok('and counts as a first finish', p3.firstFinish); eq('with its rig', b.mine.rig, 'diesel wagon');
+  ok('rank is 1-based and below the faster locals', p3.rank > 1); ok('not the record', !p3.record);
+  const p4 = C.post(b, { ok: true, time: fastest - 0.01, frac: 1 }, 'diesel wagon', locals);
+  ok('a faster finish than every local takes the record', p4.record); eq('rank 1', p4.rank, 1); ok('not a first finish any more', !p4.firstFinish);
+  ok('the board is plain data that survives a save', JSON.stringify(JSON.parse(JSON.stringify(b))) === JSON.stringify(b));
+}
+{ // words for the HUD and the board
+  eq('a finish shows its time', C.score({ time: 9.456 }), '9.46 s');
+  eq('a failed climb shows how far up', C.score({ frac: 0.574 }, 'climb'), '57% up');
+  eq('a failed sprint shows how far along', C.score({ frac: 0.574 }, 'sprint'), '57% along');
+  eq('the reasons read as words', ['stall', 'back', 'lane', 'time', 'left'].map(w => typeof C.WHY[w]), ['string', 'string', 'string', 'string', 'string']);
+}
+{ // the catalogue: every comp names a course, a kind the module knows, and locals with exactly one score each
+  for (const [id, cp] of Object.entries(CAT)) {
+    ok(id + ' has a course', typeof cp.course === 'string' && cp.course);
+    ok(id + ' is a kind comps.js scores', C.KINDS.includes(cp.kind));
+    ok(id + ' locals each have a time or a height, not both', cp.locals.every(e => (e.time !== undefined) !== (e.frac !== undefined)));
+    ok(id + ' locals that failed got part way', cp.locals.every(e => e.frac === undefined || (e.frac > 0 && e.frac < 1)));
+    ok(id + ' first prize names a config value', !cp.first || !cp.first.cash || window.CONFIG[cp.first.cash]);
+  }
+}
+{ // a run is pure: the same observations give the same result
+  const a = staged(), b = staged(), c = course();
+  drive(a, c, -c.box, c.len + 1, 33); drive(b, c, -c.box, c.len + 1, 33);
+  eq('same drive, same result', a.result, b.result);
+}
+console.log(fails ? fails + ' of ' + runs + ' failed' : 'all ' + runs + ' passed');
+process.exit(fails ? 1 : 0);
