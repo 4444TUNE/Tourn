@@ -15,7 +15,12 @@
   canvas#game { display: block; position: fixed; inset: 0; width: 100%; height: 100%; }
   #ui { position: fixed; inset: 0; pointer-events: none; }
   #crack { position: absolute; inset: 0; pointer-events: none; } #crack svg { width: 100%; height: 100%; display: block; }
-  .panel { background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,0.35); }
+  .panel { background: linear-gradient(180deg, rgba(24,26,30,0.8), rgba(12,13,16,0.8)); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.07), 0 14px 44px rgba(0,0,0,0.45); }
+  .eyebrow { font-size: 11.5px; font-weight: 700; letter-spacing: 0.2em; color: var(--ochre2); text-transform: uppercase; }
+  .sep { display: inline-block; width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.55; vertical-align: middle; margin: 0 8px 2px; }
+  .chip { display: inline-block; font-size: 12.5px; line-height: 18px; padding: 2px 9px; border-radius: 999px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1); white-space: nowrap; }
+  .chip.amber { color: #ffe1b0; border-color: rgba(240,178,90,0.6); background: rgba(240,178,90,0.13); }
+  .chip.warn { color: #ffd9cf; border-color: rgba(255,107,74,0.8); background: rgba(255,107,74,0.16); }
   .hide { display: none !important; }
   .k { display: inline-block; min-width: 1.4em; padding: 0 0.35em; border: 1px solid rgba(255,255,255,0.35); border-bottom-width: 2px; border-radius: 5px; font-size: 0.85em; text-align: center; color: #fff; background: #2a2a30; margin-right: 0.25em; }
   .ochre { color: var(--ochre2); }
@@ -24,39 +29,38 @@
   button:disabled { opacity: 0.45; cursor: default; }
   button.primary { background: #c98326 linear-gradient(180deg, #e39a35, #b8711c); border-color: #f0b25a; color: #1a1209; font-weight: 700; }
   button.primary .k { color: #1a1209; background: #f0c27a; border-color: rgba(26,18,9,0.5); }
-  /* HUD */
+  /* HUD: the road stays clear. The job top left with the road messages under it; the GPS and the trip line top right;
+     the gauge and its status chips bottom left; a line of key hints bottom right. Full details live in the pause menu. */
   #hud { position: absolute; inset: 0; }
-  #notes { position: absolute; left: 18px; top: 16px; padding: 12px 16px; max-width: min(430px, 44vw); }
-  #notes .day { font-size: 15px; color: var(--dim); letter-spacing: 0.04em; }
-  #notes .day b { color: var(--txt); }
-  #notes .day .wx { color: #b9c6cf; }
-  #notes .goal { font-size: 17px; margin-top: 6px; line-height: 1.35; }
-  #notes .goal::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--ochre); margin-right: 8px; vertical-align: middle; }
-  #gps { position: absolute; right: 18px; top: 16px; width: 200px; height: 200px; padding: 6px; }
-  #gps canvas { width: 200px; height: 200px; border-radius: 10px; display: block; }
-  #gps .n { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); font-weight: 700; font-size: 14px; color: var(--ochre2); text-shadow: 0 1px 3px #000; }
-  #gps .lbl { position: absolute; bottom: 10px; left: 12px; font-size: 14px; color: var(--txt); text-shadow: 0 1px 3px #000; }
-  #cluster { position: absolute; left: 18px; bottom: 16px; width: 430px; height: 176px; }
-  #cluster canvas { position: absolute; left: 0; top: 0; width: 430px; height: 176px; }
-  #cluster .spd { position: absolute; left: 0; top: 54px; width: 176px; text-align: center; font-size: 44px; font-weight: 700; }
-  #cluster .unit { position: absolute; left: 0; top: 104px; width: 176px; text-align: center; font-size: 14px; color: var(--dim); }
-  #cluster .gear { position: absolute; left: 0; top: 130px; width: 176px; text-align: center; font-size: 20px; font-weight: 700; color: var(--ochre2); }
-  #cluster .rows { position: absolute; left: 190px; top: 12px; right: 14px; font-size: 14px; line-height: 18px; }
-  #cluster .rows div { display: flex; justify-content: space-between; }
-  #cluster .rows span:first-child { color: var(--dim); }
-  #msgs { position: absolute; left: max(500px, 39vw); right: 240px; top: 16px; display: flex; flex-direction: column; gap: 6px; align-items: center; } /* between the trip notes and the GPS */
-  #msgs .m { padding: 8px 14px; font-size: 16px; border-radius: 10px; background: var(--glass); border: 1px solid var(--line); transition: opacity 0.4s; }
-  #msgs .m.warn { border-color: var(--bad); color: #ffd2c6; }
-  #msgs .m.radio { border-color: #6fb3c7; }
-  #comp { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); min-width: 230px; padding: 8px 18px 10px; text-align: center; }
-  #comp .ct { font-size: 12px; letter-spacing: 0.18em; color: var(--ochre2); font-weight: 700; }
-  #comp .cc { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  #lcol { position: absolute; left: 0; top: 14px; width: min(440px, 46vw); display: flex; flex-direction: column; gap: 8px; }
+  #obj { padding: 9px 36px 10px 18px; background: linear-gradient(90deg, rgba(9,10,12,0.7), rgba(9,10,12,0.55) 65%, rgba(9,10,12,0)); border-left: 3px solid var(--ochre); }
+  #obj .oj { font-size: 11.5px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--ochre2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #obj .oj .n { color: var(--dim); font-weight: 600; letter-spacing: 0.06em; text-transform: none; }
+  #obj .og { font-size: 16px; line-height: 1.35; margin-top: 3px; text-shadow: 0 1px 2px rgba(0,0,0,0.6); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #msgs { margin-left: 18px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+  #msgs .m { box-sizing: border-box; max-width: 100%; padding: 7px 12px; font-size: 14px; line-height: 1.35; border-radius: 10px; background: rgba(12,13,16,0.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.08); border-left: 3px solid rgba(255,255,255,0.3); transition: opacity 0.4s; }
+  #msgs .m.warn { border-color: rgba(255,107,74,0.55); border-left-color: var(--bad); color: #ffd9cf; }
+  #msgs .m.radio { border-left-color: #6fb3c7; }
+  #rcol { position: absolute; right: 18px; top: 14px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  #gps { position: relative; width: 164px; height: 164px; border-radius: 50%; overflow: hidden; background: #121416; border: 2px solid rgba(255,255,255,0.16); box-shadow: 0 10px 30px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(0,0,0,0.6); }
+  #gps canvas { width: 164px; height: 164px; display: block; }
+  #trip { font-size: 13px; color: var(--dim); padding: 4px 12px; border-radius: 999px; background: rgba(10,11,13,0.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); white-space: nowrap; }
+  #trip b { color: var(--txt); font-weight: 600; } #trip .wx { color: #b9c6cf; }
+  #cluster { position: absolute; left: 18px; bottom: 16px; width: 336px; height: 148px; }
+  #cluster canvas { position: absolute; left: 0; top: 0; width: 336px; height: 148px; }
+  #cluster .spd { position: absolute; left: 0; top: 42px; width: 148px; text-align: center; font-size: 40px; font-weight: 800; letter-spacing: -0.02em; }
+  #cluster .unit { position: absolute; left: 0; top: 88px; width: 148px; text-align: center; font-size: 10.5px; letter-spacing: 0.18em; color: var(--dim); }
+  #cluster .gear { position: absolute; left: 0; top: 110px; width: 148px; text-align: center; font-size: 15px; font-weight: 700; color: var(--ochre2); }
+  #cluster .chips { position: absolute; left: 150px; top: 14px; right: 12px; display: flex; flex-wrap: wrap; gap: 5px; }
+  #comp { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); min-width: 200px; padding: 6px 20px 8px; text-align: center; }
+  #comp .ct { font-size: 11px; letter-spacing: 0.22em; color: var(--ochre2); font-weight: 700; }
+  #comp .cc { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.15; }
   #comp .cc.go { color: #9fe39a; } #comp .cc.bad { color: #ffb4a0; }
-  #comp .cl { font-size: 14px; color: var(--dim); white-space: nowrap; }
-  #hud.comp #msgs { top: 118px; }
-  #prompt { position: absolute; left: 50%; bottom: 210px; transform: translateX(-50%); padding: 10px 18px; font-size: 18px; white-space: nowrap; }
-  #keys { position: absolute; right: 18px; bottom: 16px; padding: 10px 14px; font-size: 14px; line-height: 23px; max-width: 360px; }
-  #perf { position: absolute; left: 18px; top: 140px; padding: 8px 12px; font-size: 14px; line-height: 20px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  #comp .cl { font-size: 12.5px; color: var(--dim); white-space: nowrap; }
+  #prompt { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); padding: 7px 16px 7px 8px; font-size: 16px; white-space: nowrap; border-radius: 999px; }
+  #keys { position: absolute; right: 18px; bottom: 18px; display: flex; gap: 14px; align-items: center; font-size: 13px; color: rgba(242,237,228,0.9); text-shadow: 0 1px 3px rgba(0,0,0,0.9); white-space: nowrap; }
+  #keys .k { margin-right: 5px; text-shadow: none; }
+  #perf { position: absolute; left: 18px; top: 150px; padding: 8px 12px; font-size: 14px; line-height: 20px; font-family: ui-monospace, Menlo, Consolas, monospace; }
   #tags { position: absolute; inset: 0; }
   .tag { position: absolute; transform: translate(-50%, -100%); font-size: 14px; padding: 3px 8px; border-radius: 6px; background: rgba(10,12,14,0.7); border: 1px solid rgba(111,179,199,0.7); white-space: nowrap; }
   /* full screens */
@@ -84,12 +88,30 @@
   #ctrls .about { margin-top: 12px; font-size: 12.5px; color: #9c958a; line-height: 1.45; }
   @media (max-width: 980px) { #ctrls { left: max(4vw, 22px); right: max(4vw, 22px); width: auto; bottom: auto; top: 22px; max-height: calc(100vh - 44px); z-index: 2; } }
   @media (max-width: 620px) { #ctrls .kgrid { grid-template-columns: auto 1fr; } }
-  .card { padding: 26px 30px; width: min(620px, 90vw); }
-  .card h1 { margin: 0 0 6px; font-size: 32px; }
-  .card h2 { margin: 0 0 14px; font-size: 17px; color: var(--dim); font-weight: 500; }
-  .card .grid { display: grid; grid-template-columns: 1fr auto; gap: 6px 20px; font-size: 16px; margin: 14px 0; }
-  .card .grid span:nth-child(odd) { color: var(--dim); }
+  .card { padding: 24px 28px; width: min(640px, 92vw); box-sizing: border-box; max-height: 92vh; overflow-y: auto; }
+  .card h1 { margin: 4px 0 4px; font-size: 30px; letter-spacing: -0.01em; }
+  .card h2 { margin: 0 0 12px; font-size: 15px; color: var(--dim); font-weight: 500; line-height: 1.45; }
+  .card .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 8px; margin: 14px 0 4px; }
+  .card .grid .tile { padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.07); }
+  .card .grid .tile span { display: block; font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+  .card .grid .tile b { display: block; font-size: 15.5px; font-weight: 600; margin-top: 2px; overflow-wrap: anywhere; }
+  .card .grid .tile.wide { grid-column: 1 / -1; }
+  .card .grid .tile.hi b { color: var(--ochre2); }
   .card .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  /* pause: the menu on the left, the wagon and the controls beside it */
+  #pause .pwrap { display: flex; gap: 14px; align-items: stretch; width: min(1000px, 94vw); max-height: 90vh; }
+  #pause .pside { width: 270px; flex: none; padding: 22px; box-sizing: border-box; display: flex; flex-direction: column; }
+  #pause .pside h1 { margin: 6px 0 4px; font-size: 30px; }
+  #pause .pside .sub { font-size: 14px; color: var(--dim); line-height: 1.45; }
+  #pause .pmenu { margin-top: 18px; display: flex; flex-direction: column; gap: 8px; }
+  #pause .pmenu button { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; }
+  #pause .pmenu .k { margin: 0; font-size: 12px; }
+  #pause .pside .fine { margin-top: auto; padding-top: 16px; font-size: 12px; color: #8e877c; line-height: 1.4; }
+  #pause .pmain { flex: 1; min-width: 0; padding: 20px 22px; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 26px; }
+  #pause .sheet { display: grid; grid-template-columns: auto 1fr; gap: 7px 14px; font-size: 14px; margin-top: 12px; }
+  #pause .sheet span:nth-child(odd) { color: var(--dim); }
+  #pause .kgrid { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; font-size: 13.5px; margin-top: 12px; align-items: center; }
+  #pause .kgrid .k { justify-self: end; margin: 0; white-space: nowrap; }
   /* workshop */
   #shop { align-items: stretch; justify-content: flex-end; padding: 16px; box-sizing: border-box; }
   #shop .side { width: min(560px, 52vw); display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
@@ -115,8 +137,11 @@
   #weld .s { font-size: 14px; color: var(--dim); margin-top: 8px; }
   /* map */
   #map .mapbox { position: relative; padding: 14px; }
-  #map canvas { width: min(78vh, 86vw); height: min(78vh, 86vw); display: block; border-radius: 10px; }
-  #map .legend { position: absolute; left: 26px; bottom: 24px; font-size: 14px; line-height: 21px; background: rgba(10,12,14,0.7); padding: 8px 12px; border-radius: 8px; }
+  #map canvas { width: min(70vh, 86vw); height: min(70vh, 86vw); display: block; border-radius: 10px; }
+  #map .mhead { display: flex; justify-content: space-between; align-items: baseline; margin: 2px 4px 10px; } #map .mhead b { font-size: 20px; }
+  #map .legend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; max-width: min(70vh, 86vw); font-size: 13px; }
+  #map .legend .chip i.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+  #map .legend .fine { flex-basis: 100%; font-size: 12px; color: #8e877c; margin-top: 2px; }
   /* touch */
   #touch { position: absolute; inset: 0; }
   #touch .wheel { position: absolute; left: 4vw; bottom: 5vh; width: 30vmin; height: 30vmin; border-radius: 50%; border: 3.2vmin solid rgba(30,30,32,0.78); box-shadow: inset 0 0 0 2px rgba(255,255,255,0.2), 0 0 0 2px rgba(255,255,255,0.2); pointer-events: auto; }
@@ -126,8 +151,8 @@
   #touch .pedal { position: absolute; bottom: 5vh; width: 13vmin; height: 26vmin; border-radius: 3vmin; background: rgba(22,22,24,0.8); border: 2px solid rgba(255,255,255,0.25); pointer-events: auto; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 2vmin; box-sizing: border-box; font-size: 15px; font-weight: 700; }
   #touch .pedal.on { border-color: var(--ochre); background: rgba(217,144,47,0.3); }
   #touch .gas { right: 4vw; } #touch .brk { right: calc(4vw + 16vmin); height: 20vmin; }
-  #touch .btns { position: absolute; right: 2vw; top: 250px; display: grid; grid-template-columns: repeat(2, auto); gap: 8px; }
-  #touch .btns button { pointer-events: auto; min-width: 74px; text-align: center; padding: 10px 8px; font-size: 15px; background: rgba(20,20,22,0.75); }
+  #touch .btns { position: absolute; right: 2vw; bottom: calc(5vh + 26vmin + 12px); display: grid; grid-template-columns: repeat(5, auto); gap: 6px; }   /* one block above the pedals */
+  #touch .btns button { pointer-events: auto; min-width: 60px; text-align: center; padding: 9px 7px; font-size: 14px; border-radius: 11px; background: rgba(14,15,18,0.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
   #rotate { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 18px; padding: 30px; background: rgba(8,9,11,0.92); pointer-events: auto; }
   /* jobs, talk, journal: a diamond marks a job everywhere (drawn, never a font symbol) */
   #notes .job { font-size: 15px; margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--line); color: var(--dim); }
@@ -138,17 +163,18 @@
   .tag.npc { border-color: rgba(240,178,90,0.8); }
   #talk { align-items: flex-end; padding-bottom: 5vh; box-sizing: border-box; }
   #talk .card { width: min(760px, 92vw); }
-  #talk .who { font-size: 24px; font-weight: 700; }
-  #talk .who span { font-size: 15px; color: var(--dim); font-weight: 400; margin-left: 10px; }
+  #talk .who { font-size: 24px; font-weight: 700; display: flex; align-items: center; gap: 12px; }
+  #talk .who .av { flex: none; width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 19px; font-style: normal; color: #1a1209; background: linear-gradient(160deg, #f0b25a, #b8711c); box-shadow: 0 0 0 3px rgba(240,178,90,0.25); }
+  #talk .who span { font-size: 15px; color: var(--dim); font-weight: 400; margin-left: -2px; }
   #talk .job { font-size: 15px; color: var(--ochre2); margin-top: 4px; }
   #talk .say { font-size: 18px; line-height: 1.5; margin: 12px 0 2px; }
   #talk .say p { margin: 0 0 8px; }
   #talk .reward { font-size: 15px; color: var(--dim); }
   #journal .card { width: min(880px, 94vw); max-height: 88vh; overflow-y: auto; box-sizing: border-box; }
   #journal .jhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-  #journal .jtabs { display: flex; gap: 6px; }
-  #journal .jtabs button { font-size: 24px; font-weight: 700; padding: 6px 12px; background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; color: #9c958a; }
-  #journal .jtabs button.on { color: var(--text, #f3ede2); border-bottom-color: var(--ochre); }
+  #journal .jtabs { display: flex; gap: 4px; padding: 4px; background: rgba(255,255,255,0.05); border-radius: 12px; }
+  #journal .jtabs button { font-size: 16px; font-weight: 600; padding: 7px 14px; background: none; border: 0; border-radius: 9px; color: #9c958a; }
+  #journal .jtabs button.on { color: var(--txt); background: rgba(217,144,47,0.2); box-shadow: inset 0 0 0 1px rgba(240,178,90,0.5); }
   #journal .jtabs .k { font-size: 12px; vertical-align: middle; }
   #journal .esky { display: grid; grid-template-columns: 1fr auto auto auto; gap: 4px 16px; font-size: 15px; }
   #journal .esky span { color: var(--dim); } #journal .esky .old { color: #d9a35b; }
@@ -158,11 +184,14 @@
   #journal .bar i { display: block; height: 100%; background: var(--ochre); border-radius: 3px; }
   #journal h3 { margin: 18px 0 8px; font-size: 14px; letter-spacing: 0.16em; color: var(--ochre2); font-weight: 600; }
   #journal .q { display: block; width: 100%; padding: 12px 14px; margin-bottom: 8px; box-sizing: border-box; }
-  #journal .q .nm { font-size: 17px; font-weight: 600; }
+  #journal .q .nm { font-size: 17px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  #journal .q .nm .qn { color: var(--dim); font-weight: 400; font-size: 13.5px; } #journal .q .nm .chip { font-weight: 600; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; }
   #journal .q .br { font-size: 14px; color: var(--dim); margin: 3px 0 6px; line-height: 1.4; }
   #journal .q .st { font-size: 15px; line-height: 23px; }
   #journal .q .st .ok { color: var(--good); }
-  #journal .q .st .later { color: #9c958a; }
+  #journal .q .st .later { color: #9c958a; } #journal .q .st .later span { color: #7d776d; }
+  #journal .q .qbar { height: 3px; border-radius: 2px; background: rgba(255,255,255,0.08); margin: 2px 0 8px; } #journal .q .qbar i { display: block; height: 100%; border-radius: 2px; background: var(--good); }
+  #journal .q.sel { border-color: rgba(240,178,90,0.7); background: linear-gradient(90deg, rgba(217,144,47,0.16), rgba(217,144,47,0.05)); }
   #journal .q .rw { font-size: 14px; color: var(--ochre2); margin-top: 4px; }
   #journal .offer { font-size: 15px; line-height: 25px; }
   #journal .offer span { color: var(--dim); }
@@ -185,15 +214,24 @@
   #fish .row { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   #fish .fbait { font-size: 14px; color: var(--dim); padding: 0 4px; }
   #hud.fishing #cluster, #hud.fishing #keys, #hud.fishing #prompt { display: none; }
+  @media (max-height: 560px) { .card { width: min(780px, 96vw); } .card .grid .tile { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 4px 9px; } .card .grid .tile span { font-size: 9.5px; flex: none; } .card .grid .tile b { font-size: 13px; margin: 0; text-align: right; } }
+  @media (max-width: 620px) { #pause .pwrap { flex-direction: column; overflow-y: auto; } #pause .pside { width: auto; } .card .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  /* touch: the wheel and pedals own the bottom corners, so the gauge sits top centre and the chips go */
+  #hud.touch #cluster { left: 50%; bottom: 8px; transform: translateX(-50%) scale(0.72); transform-origin: center bottom; }
   @media (max-width: 900px), (max-height: 560px) {
-    #notes { max-width: 52vw; padding: 8px 12px; } #notes .goal { font-size: 15px; }
-    #gps { width: 128px; height: 128px; } #gps canvas { width: 128px; height: 128px; }
+    #lcol { top: 8px; width: min(380px, 50vw); } #obj { padding: 6px 26px 7px 12px; } #obj .og { font-size: 14px; } #obj .oj { font-size: 10.5px; }
+    #msgs { margin-left: 12px; } #msgs .m { font-size: 13px; padding: 5px 10px; }
+    #rcol { right: 10px; top: 8px; gap: 5px; } #gps { width: 112px; height: 112px; } #gps canvas { width: 112px; height: 112px; } #trip { font-size: 11.5px; padding: 3px 9px; }
     #cluster { transform: scale(0.72); transform-origin: left bottom; }
-    #keys { display: none; } #prompt { bottom: 40vh; font-size: 16px; }
-    #msgs { left: 50%; right: auto; top: 31vh; transform: translateX(-50%); width: min(520px, 70vw); } #msgs .m { font-size: 15px; }
-    #comp { top: auto; bottom: 3vh; min-width: 0; padding: 6px 14px 8px; } #comp .cc { font-size: 26px; } #comp .cl { font-size: 13px; } #hud.comp #msgs { top: 31vh; }
+    #keys { display: none; } #prompt { bottom: 40vh; font-size: 15px; }
+    #comp { top: 8px; left: auto; right: 134px; transform: none; min-width: 0; padding: 4px 14px 6px; }   /* beside the GPS, clear of the job */ #comp .cc { font-size: 24px; } #comp .cl { font-size: 12px; }
+    #pause .pwrap { max-height: 94vh; } #pause .pside { width: 220px; padding: 14px 16px; } #pause .pside h1 { font-size: 22px; } #pause .pside .sub { font-size: 12.5px; }
+    #pause .pmenu { margin-top: 10px; gap: 5px; } #pause .pmenu button { padding: 6px 10px; font-size: 14px; } #pause .pside .fine { display: none; }
+    #pause .pmain { grid-template-columns: 1fr; padding: 14px 16px; gap: 14px; } #pause .sheet, #pause .kgrid { font-size: 13px; gap: 4px 10px; margin-top: 8px; }
+    .card { padding: 16px 20px; } .card h1 { font-size: 24px; } .card h2 { font-size: 13.5px; margin-bottom: 6px; }
+    .card .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 8px 0 2px; } .card .grid .tile { padding: 5px 9px; } .card .grid .tile b { font-size: 14px; } .card .row { margin-top: 10px; }
     #talk .say { font-size: 16px; } #talk .who { font-size: 20px; }
-    #touch .btns { top: 160px; }
+    #touch .btns button { min-width: 54px; padding: 7px 5px; font-size: 13px; }
     #shop .side { width: 100%; }
     #journal .clog { grid-template-columns: 1fr; } #fish { padding: 10px 12px; } #fish #fstate { font-size: 15px; margin: 4px 0; } #fish .row { margin-top: 6px; gap: 6px; } #fish .row button { padding: 7px 11px; font-size: 14px; } #fish .fbait { font-size: 13px; } #fish #fcatch canvas { max-width: 340px; }
   }
@@ -205,15 +243,14 @@
   <div id="crack" class="hide"></div>
   <div id="tags"></div>
   <div id="hud" class="hide">
-    <div id="notes" class="panel"><div class="day" id="dayline"></div><div class="goal" id="goal"></div><div class="job hide" id="job"></div></div>
-    <div id="gps" class="panel"><canvas id="gpsc" width="400" height="400"></canvas><div class="n">N</div><div class="lbl" id="gpslbl"></div></div>
-    <div id="msgs"></div>
+    <div id="lcol"><div id="obj"><div class="oj hide" id="job"></div><div class="og" id="goal"></div></div><div id="msgs"></div></div>
+    <div id="rcol"><div id="gps"><canvas id="gpsc" width="328" height="328"></canvas></div><div id="trip"><span id="dayline"></span></div></div>
     <div id="prompt" class="panel hide"></div>
     <div id="comp" class="panel hide"><div class="ct" id="cname"></div><div class="cc" id="cclock"></div><div class="cl" id="cline"></div></div>
-    <div id="cluster" class="panel"><canvas id="clc" width="860" height="352"></canvas>
+    <div id="cluster" class="panel"><canvas id="clc" width="672" height="296"></canvas>
       <div class="spd" id="spd">0</div><div class="unit">km/h</div><div class="gear" id="gear">1 . 2H</div>
-      <div class="rows" id="rows"></div></div>
-    <div id="keys" class="panel"></div>
+      <div class="chips" id="rows"></div></div>
+    <div id="keys"></div>
     <div id="perf" class="panel hide"></div>
   </div>
   <div id="title" class="screen hide">
@@ -231,19 +268,22 @@
       <div class="about">A vertical slice of the Pindan coast. Every vehicle, engine and brand is fictional and every figure is simulated, not a factory specification. The shared world needs a server and is not built yet: Dazza is a bot.</div>
     </div>
   </div>
-  <div id="pause" class="screen dim hide"><div class="card panel"><h1>Paused</h1><h2 id="pauseinfo"></h2><div id="pausekeys" style="font-size:15px;line-height:25px"></div><div class="row" id="pausemenu"></div></div></div>
-  <div id="towed" class="screen dim hide"><div class="card panel"><h1 id="towt">Towed</h1><h2 id="towh"></h2><div class="grid" id="towg"></div><div class="row"><button class="primary" id="towgo">Next morning at the roadhouse (Enter)</button></div></div></div>
-  <div id="over" class="screen dim hide"><div class="card panel"><h1>Stranded</h1><h2 id="overh"></h2><div class="grid" id="overg"></div><div class="row"><button class="primary" id="overgo">Start a new trip (R)</button></div></div></div>
-  <div id="results" class="screen dim hide"><div class="card panel"><h1>Camp made</h1><h2 id="resh"></h2><div class="grid" id="resg"></div><div class="row"><button class="primary" id="resgo"><span class="k">Enter</span> Sleep in the swag and keep touring</button><button id="resnew"><span class="k">R</span> Start a new trip</button></div></div></div>
+  <div id="pause" class="screen dim hide"><div class="pwrap">
+    <div class="pside panel"><div class="eyebrow">Paused</div><h1 id="pauseday"></h1><div class="sub" id="pauseinfo"></div><div class="pmenu" id="pausemenu"></div><div class="fine">Fictional vehicles and brands; every figure simulated. The trip saves in this browser.</div></div>
+    <div class="pmain panel"><div><div class="eyebrow">Your wagon</div><div class="sheet" id="pwagon"></div></div><div><div class="eyebrow">Controls</div><div class="kgrid" id="pausekeys"></div></div></div>
+  </div></div>
+  <div id="towed" class="screen dim hide"><div class="card panel"><div class="eyebrow">Towed</div><h1 id="towt">Towed</h1><h2 id="towh"></h2><div class="grid" id="towg"></div><div class="row"><button class="primary" id="towgo"><span class="k">Enter</span> Next morning at the roadhouse</button></div></div></div>
+  <div id="over" class="screen dim hide"><div class="card panel"><div class="eyebrow">Trip over</div><h1>Stranded</h1><h2 id="overh"></h2><div class="grid" id="overg"></div><div class="row"><button class="primary" id="overgo"><span class="k">R</span> Start a new trip</button></div></div></div>
+  <div id="results" class="screen dim hide"><div class="card panel"><div class="eyebrow" id="reseb">The trip so far</div><h1>Camp made</h1><h2 id="resh"></h2><div class="grid" id="resg"></div><div class="row"><button class="primary" id="resgo"><span class="k">Enter</span> Sleep in the swag and keep touring</button><button id="resnew"><span class="k">R</span> Start a new trip</button></div></div></div>
   <div id="talk" class="screen hide"><div class="card panel"><div class="who" id="talkwho"></div><div class="job" id="talkjob"></div><div class="say" id="talksay"></div><div class="reward" id="talkrw"></div><div class="row" id="talkbtns"></div></div></div>
   <div id="journal" class="screen dim hide"><div class="card panel"><div class="jhead"><div class="jtabs"><button id="jtjobs" class="on">Jobs</button><button id="jtfish">Catch log <span class="k">L</span></button><button id="jtcomps">Comps <span class="k">B</span></button></div><button class="primary" id="jclose"><span class="k">J</span> Back to the road</button></div><div class="rep" id="jrep"></div><div class="bar"><i id="jbar"></i></div><div id="jbody"></div></div></div>
   <div id="fish" class="panel hide"><div class="fhead"><b id="fspot"></b><span id="fcond"></span></div><div id="fstate"></div><div class="fmeter" id="fmeter"><span id="fml">Cast</span><div class="fbar"><i id="fbar"></i><b id="fmark"></b></div></div><div id="fcatch" class="hide"><canvas id="fcan" width="720" height="260"></canvas></div><div class="row" id="fbtns"></div></div>
-  <div id="map" class="screen dim hide"><div class="mapbox panel"><canvas id="mapc" width="1024" height="1024"></canvas><div class="legend" id="maplegend"></div></div></div>
+  <div id="map" class="screen dim hide"><div class="mapbox panel"><div class="mhead"><b>Pindan Coast</b><span class="eyebrow">Map <span class="k">M</span></span></div><canvas id="mapc" width="1024" height="1024"></canvas><div class="legend" id="maplegend"></div></div></div>
   <div id="shop" class="screen hide">
     <div class="side">
-      <div class="head panel"><b>Roadhouse workshop</b><span id="shopclock"></span></div>
+      <div class="head panel"><div><div class="eyebrow">Pindan Roadhouse</div><b>Workshop</b></div><span id="shopclock"></span></div>
       <div class="body panel" id="shopbody"></div>
-      <div class="foot panel"><span id="shopmsg">Click a job, or press its number.</span><button id="shopleave">Drive out (Esc)</button></div>
+      <div class="foot panel"><span id="shopmsg">Click a job, or press its number.</span><button id="shopleave"><span class="k">Esc</span> Drive out</button></div>
     </div>
     <div id="weld" class="panel hide"><div class="t" id="weldt"></div><canvas id="weldc" width="1040" height="300"></canvas><div class="s">Strike when the arc is in the green: <span class="k">Space</span> or tap. A miss is ground out and costs shop time.</div></div>
   </div>
@@ -1009,7 +1049,8 @@ function msg(text, kind = '', secs = 5) {
   if (msgs.length && msgs[msgs.length - 1].text === text) { msgs[msgs.length - 1].t = secs; return; }
   msgs.push({ text, kind, t: secs }); while (msgs.length > tune.maxMsgs) msgs.shift(); msgsDirty = true; events.push({ msg: text });
 }
-let msgsDirty = true, hintT = 0;   // hintT: seconds since the trip started, for the key strip
+let msgsDirty = true, msgsGoal = '', hintT = 0;   // hintT: seconds since the trip started, for the key strip
+let hudChipsHtml = '', keysHtml = '';   // the last HUD chips and key hints written, so the page is only touched on a change
 const hero = { on: false, f: 0.5, yaw: 0, camA: -Math.PI / 2 + 0.55 };   // the title screen's parked wagon (placeHero)
 
 // ---- Game state -----------------------------------------------------------------------------------------
@@ -2458,7 +2499,7 @@ function openTalk(id) {
 function closeTalk() { scene = 'play'; talk = null; }
 function renderTalk() {
   const d = npcs[talk.id].def;
-  $('talkwho').innerHTML = d.name + '<span>' + d.role + '</span>';
+  $('talkwho').innerHTML = '<i class="av">' + d.name.charAt(0) + '</i>' + d.name + '<span>' + d.role + '</span>';
   $('talkjob').textContent = talk.job || ''; $('talkjob').classList.toggle('hide', !talk.job);
   $('talksay').innerHTML = talk.lines.map(l => '<p>' + l + '</p>').join('');
   $('talkrw').textContent = talk.reward || ''; $('talkrw').classList.toggle('hide', !talk.reward);
@@ -2478,9 +2519,11 @@ function renderJournal() {
   if (!act.length) h += '<div class="doneq">No jobs on. People with a diamond over their head have work going.</div>';
   act.forEach((id, i) => {
     const q = defs[id], a = Quests.state.active[id], tr = Quests.tracked === id;
-    const steps = q.steps.map((st, k) => k < a.step ? '<div class="ok">Done: ' + st.text + '</div>' : k === a.step ? '<div><i class="dia' + (tr ? '' : ' o') + '"></i>' + st.text + '</div>' : '<div class="later">Later: ' + st.text + '</div>').join('');
+    const n = q.steps.length, cur = q.steps[a.step], later = q.steps.slice(a.step + 1);
+    const steps = '<div class="qbar"><i style="width:' + Math.round(a.step / n * 100) + '%"></i></div>' + (cur ? '<div><i class="dia' + (tr ? '' : ' o') + '"></i>' + cur.text + '</div>' : '') +
+      (later.length ? '<div class="later">Then: ' + later[0].text + (later.length > 1 ? ' <span>+' + (later.length - 1) + ' more</span>' : '') + '</div>' : '');
     const left = q.limitHours ? ' . ' + Math.max(0, q.limitHours - (questEnv.hour() - a.t0)).toFixed(1) + ' h left' : a.until >= 0 ? ' . by ' + fmtHour(a.until % 24) : '';
-    h += '<button class="q' + (tr ? ' sel' : '') + '" data-id="' + id + '"><div class="nm"><span class="k">' + (i + 1) + '</span>' + q.name + (tr ? ' (tracked)' : '') + '</div><div class="br">' + q.brief + '</div><div class="st">' + steps + '</div><div class="rw">Pays ' + rewardText(q.reward) + left + '</div></button>';
+    h += '<button class="q' + (tr ? ' sel' : '') + '" data-id="' + id + '"><div class="nm"><span class="k">' + (i + 1) + '</span>' + q.name + '<span class="qn">step ' + Math.min(n, a.step + 1) + ' of ' + n + '</span>' + (tr ? '<span class="chip amber">tracked</span>' : '') + '</div><div class="br">' + q.brief + '</div><div class="st">' + steps + '</div><div class="rw">Pays ' + rewardText(q.reward) + left + '</div></button>';
   });
   const offers = Object.keys(defs).filter(id => defs[id].giver && Quests.available(id));
   if (offers.length) h += '<h3>WORK GOING</h3><div class="offer">' + offers.map(id => '<i class="dia o"></i>' + defs[id].name + ' <span>. ask ' + NPC[defs[id].giver].name + ', ' + NPC[defs[id].giver].role + '</span>').join('<br>') + '</div>';
@@ -2895,10 +2938,11 @@ function goalText() {
   if (Math.hypot(car.pos.x - P.camp.x, car.pos.z - P.camp.z) < P.camp.r) return 'You found it. Stop and press Enter to set up camp.';
   return 'Over the dunes to the hidden beach camp (the flag on the GPS).';
 }
+const SEP = '<i class="sep"></i>';   // a drawn dot between the parts of a line, never a font symbol
 /** ' . dusk', ' . night' or ' . dawn' for the day line, or nothing in the day. */
 function dayPart() {
   const n = nightness(state.hour), h = state.hour % 24, w = n > 0.6 ? 'night' : n > 0.02 || (h >= tune.duskHour - 0.25 && h < 20) ? (h < 12 ? 'dawn' : 'dusk') : '';
-  return w ? ' . <span class="ochre">' + w + '</span>' : '';
+  return w ? SEP + '<span class="ochre">' + w + '</span>' : '';
 }
 function drawHud() {
   const show = n => ['play', 'pause', 'map', 'talk', 'journal', 'fish'].includes(n);
@@ -2920,39 +2964,36 @@ function drawHud() {
   $('rotate').classList.toggle('hide', !(isTouch && innerHeight > innerWidth && scene === 'play'));
   if (scene === 'title' || booting) drawTitle();
   if (scene === 'pause') drawPause();
-  if (scene === 'workshop') $('shopclock').textContent = 'Day ' + state.day + ', ' + fmtHour(state.hour) + ' . $' + state.cash;
+  if (scene === 'workshop') $('shopclock').innerHTML = 'Day ' + state.day + ', ' + fmtHour(state.hour) + SEP + '$' + state.cash;
   if (!playing) return;
   state.filled = state.filled || car.fuel > 40;
-  $('dayline').innerHTML = 'Day <b>' + state.day + '</b> . <b>' + fmtHour(state.hour) + '</b> . $<b>' + state.cash + '</b>' + dayPart() +
-    ' . <span class="wx">' + Weather.describe(wx, CATALOGUE.weather.kinds, true) + '</span>';
-  $('goal').textContent = goalText();
+  $('hud').classList.toggle('touch', touch.on);
+  $('dayline').innerHTML = 'Day <b>' + state.day + '</b>' + SEP + '<b>' + fmtHour(state.hour) + '</b>' + SEP + '$<b>' + state.cash + '</b>' + dayPart() +
+    SEP + '<span class="wx">' + Weather.describe(wx, CATALOGUE.weather.kinds, true) + '</span>';
+  const goal = goalText();
+  $('goal').textContent = goal;
   const tq = Quests.tracked, tt = tq ? Quests.target(tq) : null, me = questEnv.pos();
-  $('job').classList.toggle('hide', !tq);
-  if (tq) $('job').innerHTML = '<i class="dia"></i><b>' + Quests.defs[tq].name + '</b>' + (tt ? ' . ' + fmtDist(Math.hypot(tt.x - me.x, tt.z - me.z)) : '') + (Quests.activeIds().length > 1 ? ' . ' + Quests.activeIds().length + ' jobs on (J)' : '') + (Quests.rep ? ' . rep ' + Quests.rep : '');
+  $('job').classList.toggle('hide', !tq);   // the tracked job's name and distance over its step; the rest is in the journal
+  if (tq) $('job').innerHTML = '<i class="dia"></i>' + Quests.defs[tq].name + (tt ? SEP + '<span class="n">' + fmtDist(Math.hypot(tt.x - me.x, tt.z - me.z)) + '</span>' : '') + (Quests.activeIds().length > 1 ? SEP + '<span class="n">' + (Quests.activeIds().length - 1) + ' more on J</span>' : '');
   drawCompHud();
   const ctx = scene === 'play' ? context() : null;
   $('prompt').classList.toggle('hide', !ctx);
   if (ctx) $('prompt').innerHTML = '<span class="k">' + (touch.on ? 'Use' : 'Enter') + '</span>' + ctx.text;
   $('spd').textContent = Math.round(car.kmh);
-  $('gear').textContent = (car.gear < 0 ? 'R' : car.gear === 0 ? 'N' : car.gear) + ' . ' + (car.drive4 ? (car.low ? '4L' : '4H') : '2H') + (car.auto ? ' auto' : '');
-  const e = car.d.e, rows = [
-    ['Fuel', car.fuel.toFixed(1) + ' L, range ' + Math.round(rangeKm()) + ' km'],
-    ['Engine', Math.round(car.temp) + ' C' + (car.temp > tune.warnTemp ? ' HOT' : '')],
-    ['Clutch', car.clutchHeat > 1 ? 'SMOKING' : car.clutchHeat > 0.6 ? 'hot' : 'ok'],
-    ...(e.boost ? [['Boost', car.boost.toFixed(2) + ' bar']] : []),   // only a turbo engine has a boost gauge
-    ['Tyres', car.psi + ' psi' + (car.flat >= 0 ? ', FLAT' : '') + (car.tyreHeat > 0.3 ? ', hot' : '') + ', spare ' + car.spares],
-    ['Ground', ((CATALOGUE.surfaces[car.surface] || {}).name || car.surface) + (wx.wet > 0.5 ? ', wet' : wx.wet > 0.15 ? ', damp' : '')],
-    ['Gearbox', car.gearboxWear > 0.01 ? 'wear ' + Math.round(car.gearboxWear * 100) + '%' : 'ok'],
-    ['Damage', hudDamage()],
-  ];
+  $('gear').innerHTML = (car.gear < 0 ? 'R' : car.gear === 0 ? 'N' : car.gear) + SEP + (car.drive4 ? (car.low ? '4L' : '4H') : '2H') + (car.auto ? ' auto' : '');
   const ws = car.dmg.windscreen, crack = scene === 'play' && cam.bonnet && !state.onFoot && ws > 0.05;
   $('crack').classList.toggle('hide', !crack);
   if (crack && crackG !== Damage.grade(ws)) { crackG = Damage.grade(ws); $('crack').innerHTML = crackSvg(ws); $('crack').style.opacity = Math.min(1, 0.45 + ws); }
-  $('rows').innerHTML = rows.map(r => '<div><span>' + r[0] + '</span><span' + ((r[0] === 'Engine' && car.temp > tune.warnTemp) || (r[0] === 'Clutch' && car.clutchHeat > 1) || (r[0] === 'Fuel' && car.fuel < 6) || (r[0] === 'Damage' && state.condition < 60) ? ' style="color:var(--bad)"' : r[0] === 'Damage' && state.condition < 90 ? ' style="color:var(--ochre2)"' : '') + '>' + r[1] + '</span></div>').join('');
-  if (msgsDirty) { $('msgs').innerHTML = msgs.map(m => '<div class="m ' + m.kind + '">' + m.text + '</div>').join(''); msgsDirty = false; }
-  $('gpslbl').textContent = tt ? fmtDist(Math.hypot(tt.x - me.x, tt.z - me.z)) + ' to ' + (tt.name || 'the job') : Math.round(Math.hypot(car.pos.x - P.camp.x, car.pos.z - P.camp.z) / 10) / 100 + ' km to camp';
-  const showKeys = hintT < tune.keysHintSec || state.onFoot;
-  $('keys').classList.toggle('hide', !showKeys); if (showKeys) $('keys').innerHTML = keyStrip();
+  const chips = hudChips(); if (chips !== hudChipsHtml) { hudChipsHtml = chips; $('rows').innerHTML = chips; }
+  // road messages under the job; one that only repeats the goal line is not shown twice
+  if (msgsDirty || goal !== msgsGoal) {
+    msgsGoal = goal; const box = $('msgs'); box.innerHTML = '';
+    for (const m of msgs) { m.el = null; if (goal && m.text.includes(goal)) continue; const el = document.createElement('div'); el.className = 'm ' + m.kind; el.innerHTML = m.text; box.appendChild(el); m.el = el; }
+    msgsDirty = false;
+  }
+  for (const m of msgs) if (m.el) m.el.style.opacity = clamp(m.t / 0.6, 0, 1);   // fade out over the last moment
+  $('keys').classList.toggle('hide', touch.on);
+  if (!touch.on) { const ks = keyStrip(); if (ks !== keysHtml) { keysHtml = ks; $('keys').innerHTML = ks; } }
   if (!$('perf').classList.contains('hide')) {
     const info = renderer.info.render;
     $('perf').innerHTML = 'FPS ' + Math.round(fpsS) + ' . frame ' + frameT.toFixed(1) + ' ms<br>draws ' + info.calls + ' . tris ' + Math.round(info.triangles / 1000) + 'k<br>cells ' + World.stats.cells + ' . queued ' + World.stats.building + '<br>' + profileName + (autoGfx ? ' (auto)' : '') + ' . px ' + renderer.getPixelRatio().toFixed(2) + '<br>physics ' + (car.jb ? 'Jolt . ' + Phys.stats.stepMs.toFixed(2) + ' ms/sub . ground ' + Phys.stats.lastPatchMs.toFixed(1) + ' ms . solids ' + Phys.stats.statics : Phys.stats.error ? 'classic (' + Phys.stats.error + ')' : 'classic');
@@ -2987,33 +3028,70 @@ function hudDamage() {
   const short = { Windscreen: 'screen', Headlights: 'lights' };   // the row is narrow: the worst part, its colour says how bad
   return (f.length ? state.condition + '%: ' + (short[f[0].name] || f[0].name.toLowerCase()) : 'none') + (car.oilLost > 0.05 ? ', oil ' + Math.round((1 - car.oilLost) * 100) + '%' : '');
 }
+/** The wagon's state as [label, value, level] rows for the pause menu: level '' is fine, 'amber' worth a look, 'warn' act now. */
+function wagonRows() {
+  const e = car.d.e, hot = car.temp > tune.warnTemp, sf = (CATALOGUE.surfaces[car.surface] || {}).name || car.surface;
+  return [
+    ['Fuel', car.fuel.toFixed(1) + ' L, range ' + Math.round(rangeKm()) + ' km', car.fuel < 6 ? 'warn' : car.fuel < 15 ? 'amber' : ''],
+    ['Engine temp', Math.round(car.temp) + ' C' + (hot ? ', HOT' : ''), hot ? 'warn' : ''],
+    ['Clutch', car.clutchHeat > 1 ? 'smoking' : car.clutchHeat > 0.6 ? 'hot' : 'ok', car.clutchHeat > 1 ? 'warn' : car.clutchHeat > 0.6 ? 'amber' : ''],
+    ...(e.boost ? [['Boost', car.boost.toFixed(2) + ' bar', '']] : []),   // only a turbo engine has a boost gauge
+    ['Tyres', car.psi + ' psi' + (car.flat >= 0 ? ', FLAT' : '') + (car.tyreHeat > 0.3 ? ', hot' : '') + ', spare ' + car.spares, car.flat >= 0 ? 'warn' : car.tyreHeat > 0.3 ? 'amber' : ''],
+    ['Drive', (car.drive4 ? (car.low ? '4WD low' : '4WD high') : '2WD') + (car.auto ? ', auto' : ', manual'), ''],
+    ['Ground', sf + (wx.wet > 0.5 ? ', wet' : wx.wet > 0.15 ? ', damp' : ''), ''],
+    ['Gearbox', car.gearboxWear > 0.01 ? 'wear ' + Math.round(car.gearboxWear * 100) + '%' : 'ok', car.gearboxWear > 0.3 ? 'warn' : car.gearboxWear > 0.01 ? 'amber' : ''],
+    ['Damage', hudDamage(), state.condition < 60 ? 'warn' : state.condition < 90 ? 'amber' : ''],
+  ];
+}
+/** The HUD's chips: tyre pressure and the ground always (they decide how it drives), anything wrong only while it is wrong. */
+function hudChips() {
+  const out = [], c = (t, l) => out.push('<span class="chip' + (l ? ' ' + l : '') + '">' + t + '</span>');
+  const sf = (CATALOGUE.surfaces[car.surface] || {}).name || car.surface;
+  c(car.psi + ' psi'); c(sf + (wx.wet > 0.5 ? ', wet' : wx.wet > 0.15 ? ', damp' : ''));
+  if (car.flat >= 0) c('Flat tyre', 'warn');
+  if (car.fuel < 15) c('Low fuel', car.fuel < 6 ? 'warn' : 'amber');
+  if (car.temp > tune.warnTemp) c('Engine hot', 'warn');
+  if (car.clutchHeat > 0.6) c(car.clutchHeat > 1 ? 'Clutch smoking' : 'Clutch hot', car.clutchHeat > 1 ? 'warn' : 'amber');
+  if (car.tyreHeat > 0.3) c('Tyres hot', 'amber');
+  if (car.gearboxWear > 0.01) c('Gearbox ' + Math.round(car.gearboxWear * 100) + '%', car.gearboxWear > 0.3 ? 'warn' : 'amber');
+  if (state.condition < 100 || car.oilLost > 0.05) c('Damage ' + hudDamage(), state.condition < 60 ? 'warn' : 'amber');
+  return out.join('');
+}
 function rangeKm() { const lps = car.fuelUsed > 0.2 && car.odo > 200 ? car.fuelUsed / (car.odo / 1000) : 1.2; return car.fuel / lps; }
+/** One line of key hints for what you are doing now; every key is in the pause menu. */
 function keyStrip() {
-  if (state.onFoot) return '<span class="k">W A S D</span>walk <span class="k">Shift</span>run <span class="k">Enter</span>use, fish at the water <span class="k">M</span>map <span class="k">J</span>jobs and catch log';
-  return '<span class="k">W S</span>drive <span class="k">A D</span>steer <span class="k">Space</span>handbrake<br><span class="k">F</span>4WD <span class="k">L</span>low <span class="k">T</span>air <span class="k">G</span>winch <span class="k">Q E</span>shift<br><span class="k">C</span>bonnet <span class="k">H</span>lights <span class="k">M</span>map <span class="k">J</span>jobs <span class="k">K</span>tow<br><span class="k">Esc</span>pause <span class="k">N</span>mute';
+  const k = (key, what) => '<span><span class="k">' + key + '</span>' + what + '</span>';
+  if (state.onFoot) return k('W A S D', 'walk') + k('Shift', 'run') + k('Enter', 'use') + k('Esc', 'menu');
+  if (car.bogged) return k('T', 'air down') + k('F', '4WD') + k('L', 'low') + k('G', 'winch') + k('K', 'tow');
+  if (hintT < tune.keysHintSec) return k('W S', 'drive') + k('A D', 'steer') + k('F', '4WD') + k('C', 'view') + k('Esc', 'all keys');
+  return k('J', 'jobs') + k('M', 'map') + k('Esc', 'menu');
 }
 function drawCluster() {
   if (scene !== 'play' && scene !== 'pause' && scene !== 'map') return;
-  const c = $('clc'), g = c.getContext('2d'), e = car.d.e; g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, 430, 176);
-  const cx = 88, cy = 92, R = 70, a0 = Math.PI * 0.75, a1 = Math.PI * 2.25;
+  const c = $('clc'), g = c.getContext('2d'), e = car.d.e, W = 336; g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, W, 148);
+  const cx = 74, cy = 76, R = 58, a0 = Math.PI * 0.75, a1 = Math.PI * 2.25;
   const maxR = Math.ceil(e.redline / 1000 + 1) * 1000;
-  g.lineWidth = 9; g.lineCap = 'round';
-  g.strokeStyle = 'rgba(255,255,255,0.12)'; g.beginPath(); g.arc(cx, cy, R, a0, a1); g.stroke();
-  const ar = a0 + (a1 - a0) * (e.redline / maxR); g.strokeStyle = 'rgba(255,90,60,0.65)'; g.beginPath(); g.arc(cx, cy, R, ar, a1); g.stroke();
+  g.lineWidth = 8; g.lineCap = 'round';
+  g.strokeStyle = 'rgba(255,255,255,0.1)'; g.beginPath(); g.arc(cx, cy, R, a0, a1); g.stroke();
+  const ar = a0 + (a1 - a0) * (e.redline / maxR); g.strokeStyle = 'rgba(255,90,60,0.6)'; g.beginPath(); g.arc(cx, cy, R, ar, a1); g.stroke();
   const ak = a0 + (a1 - a0) * clamp(car.rpm / maxR, 0, 1);
   const grd = g.createLinearGradient(cx - R, 0, cx + R, 0); grd.addColorStop(0, '#b8711c'); grd.addColorStop(1, '#f0b25a');
   g.strokeStyle = grd; g.beginPath(); g.arc(cx, cy, R, a0, ak); g.stroke();
-  g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,0.5)';
-  for (let k = 0; k <= maxR; k += 1000) { const a = a0 + (a1 - a0) * k / maxR; g.beginPath(); g.moveTo(cx + Math.cos(a) * (R - 14), cy + Math.sin(a) * (R - 14)); g.lineTo(cx + Math.cos(a) * (R - 6), cy + Math.sin(a) * (R - 6)); g.stroke(); }
-  g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx + Math.cos(ak) * 22, cy + Math.sin(ak) * 22); g.lineTo(cx + Math.cos(ak) * (R - 4), cy + Math.sin(ak) * (R - 4)); g.stroke();
-  // bars under the rows: temperature and fuel
-  const bar = (y, f, col) => { g.fillStyle = 'rgba(255,255,255,0.1)'; g.fillRect(190, y, 226, 4); g.fillStyle = col; g.fillRect(190, y, 226 * clamp(f, 0, 1), 4); };
-  bar(160, car.fuel / tune.tankSize, car.fuel < 6 ? '#ff6b4a' : '#d9902f');
-  bar(168, (car.temp - 60) / (tune.seizeTemp - 60), car.temp > tune.warnTemp ? '#ff6b4a' : '#8fc7d9');
+  g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,0.45)';
+  for (let k = 0; k <= maxR; k += 1000) { const a = a0 + (a1 - a0) * k / maxR; g.beginPath(); g.moveTo(cx + Math.cos(a) * (R - 12), cy + Math.sin(a) * (R - 12)); g.lineTo(cx + Math.cos(a) * (R - 6), cy + Math.sin(a) * (R - 6)); g.stroke(); }
+  g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(cx + Math.cos(ak) * 20, cy + Math.sin(ak) * 20); g.lineTo(cx + Math.cos(ak) * (R - 4), cy + Math.sin(ak) * (R - 4)); g.stroke();
+  // fuel and temperature: a label, a value and a thin bar each, under the chips
+  const bar = (y, label, val, f, col) => {
+    g.font = '600 9.5px system-ui, sans-serif'; g.fillStyle = 'rgba(185,178,166,0.95)'; g.textAlign = 'left'; g.fillText(label, 152, y - 5);
+    g.font = '600 11px system-ui, sans-serif'; g.fillStyle = col === '#ff6b4a' ? '#ffb4a0' : '#f2ede4'; g.textAlign = 'right'; g.fillText(val, W - 14, y - 4);
+    g.fillStyle = 'rgba(255,255,255,0.1)'; g.fillRect(152, y, W - 166, 4); g.fillStyle = col; g.fillRect(152, y, (W - 166) * clamp(f, 0, 1), 4);
+  };
+  bar(112, 'FUEL', Math.round(car.fuel) + ' L  ' + Math.round(rangeKm()) + ' km', car.fuel / tune.tankSize, car.fuel < 6 ? '#ff6b4a' : '#d9902f');
+  bar(136, 'TEMP', Math.round(car.temp) + ' C', (car.temp - 60) / (tune.seizeTemp - 60), car.temp > tune.warnTemp ? '#ff6b4a' : '#8fc7d9');
 }
 function drawGps() {
   const c = $('gpsc'), g = c.getContext('2d'), mc = World.mapCanvas; if (!mc) return;
-  const S = 400, scale = 400 / 520; // 520 m across
+  const S = c.width, scale = S / 520; // 520 m across
   const yaw = Vehicle.yawOf(car);
   g.save(); g.fillStyle = '#121416'; g.fillRect(0, 0, S, S);
   g.translate(S / 2, S / 2); g.rotate(yaw + Math.PI); g.scale(scale, scale);
@@ -3039,6 +3117,10 @@ function drawGps() {
   g.restore();
   // you: an arrow at the centre, pointing up
   g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.moveTo(S / 2, S / 2 - 16); g.lineTo(S / 2 + 11, S / 2 + 12); g.lineTo(S / 2, S / 2 + 6); g.lineTo(S / 2 - 11, S / 2 + 12); g.closePath(); g.fill(); g.stroke();
+  // north on the rim: the map turns with the wagon, so N moves round the edge (north is -z)
+  const th = yaw + Math.PI, nr = S / 2 - 22, nx = S / 2 + Math.sin(th) * nr, ny = S / 2 - Math.cos(th) * nr;
+  g.fillStyle = 'rgba(10,11,13,0.85)'; g.beginPath(); g.arc(nx, ny, 15, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#f0b25a'; g.font = 'bold 19px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', nx, ny + 1); g.textBaseline = 'alphabetic';
 }
 function drawMap() {
   const c = $('mapc'), g = c.getContext('2d'), mc = World.mapCanvas; if (!mc) return;
@@ -3060,7 +3142,10 @@ function drawMap() {
   for (const id of Quests.activeIds()) { const t = Quests.target(id); if (t) dia(t.x, t.z, '#f0b25a', id === Quests.tracked ? 12 : 8, id !== Quests.tracked); }
   for (const f of fishSpots()) dot(f.x, f.z, '#5fd0e0', 6);
   dot(car.pos.x, car.pos.z, '#ffffff', 10);
-  $('maplegend').innerHTML = '<span style="color:#fff">You</span> . <span style="color:#f0b25a">Pindan Roadhouse</span> . <span style="color:#ff5a3c">Hidden beach camp</span> . <span style="color:#6fb3c7">Dazza (bot)</span> . <span style="color:#8fd18a">Found ' + state.found + ' of ' + World.DISCOVERIES.length + '</span> . <span style="color:#5fd0e0">Fishing spots</span><br><i class="dia"></i>tracked job <i class="dia o"></i>other jobs and people with work. North is up. Original terrain; no commercial map data. <span class="k">M</span>close';
+  const L = (col, t) => '<span class="chip"><i class="dot" style="background:' + col + '"></i>' + t + '</span>';
+  $('maplegend').innerHTML = L('#fff', 'You') + L('#f0b25a', 'Pindan Roadhouse') + L('#ff5a3c', 'Hidden beach camp') + L('#e0562a', 'Beer Hill') + L('#6fb3c7', 'Dazza (bot)') +
+    L('#8fd18a', 'Found ' + state.found + ' of ' + World.DISCOVERIES.length) + L('#5fd0e0', 'Fishing spots') + '<span class="chip"><i class="dia"></i>tracked job</span><span class="chip"><i class="dia o"></i>other jobs</span>' +
+    '<div class="fine">North is up. Original terrain; no commercial map data.</div>';
 }
 function drawTitle() {
   const has = !!loadSave();
@@ -3092,36 +3177,50 @@ function showControls(on) {
   $('ctrlsx').onclick = () => showControls(false);
 }
 function drawPause() {
-  $('pauseinfo').textContent = 'Day ' + state.day + ', ' + fmtHour(state.hour) + '. $' + state.cash + '. ' + CATALOGUE.engines[car.build.engine].name + '.';
-  $('pausekeys').innerHTML = CONTROLS.map(c => '<span class="k">' + c[0] + '</span>' + c[1]).join('<br>');
+  $('pauseday').textContent = 'Day ' + state.day + ', ' + fmtHour(state.hour);
+  $('pauseinfo').innerHTML = '$' + state.cash + SEP + CATALOGUE.engines[car.build.engine].name + '<br>' + Weather.describe(wx, CATALOGUE.weather.kinds, true);
+  $('pwagon').innerHTML = wagonRows().map(r => '<span>' + r[0] + '</span><span' + (r[2] === 'warn' ? ' style="color:var(--bad)"' : r[2] === 'amber' ? ' style="color:var(--ochre2)"' : '') + '>' + r[1] + '</span>').join('');
+  const kg = $('pausekeys'); if (!kg.dataset.ready) { kg.dataset.ready = 1; kg.innerHTML = CONTROLS.map(c => '<span class="k">' + c[0] + '</span><span>' + c[1] + '</span>').join(''); }
   const m = $('pausemenu');
   if (!m.dataset.ready) {
     m.dataset.ready = 1;
-    const b = (label, fn, cls) => { const el = document.createElement('button'); el.innerHTML = label; if (cls) el.className = cls; el.addEventListener('click', fn); m.appendChild(el); };
-    b('<span class="k">Esc</span> Resume', () => { scene = 'play'; }, 'primary');
-    b('<span class="k">G</span> Graphics', cycleProfile);
-    b('<span class="k">N</span> Mute', () => setMuted(!muted));
-    b('<span class="k">R</span> Quit to title', () => { reset(); scene = 'title'; });
+    const b = (label, key, fn, cls) => { const el = document.createElement('button'); el.innerHTML = '<span>' + label + '</span><span class="k">' + key + '</span>'; if (cls) el.className = cls; el.addEventListener('click', fn); m.appendChild(el); };
+    b('Resume', 'Esc', () => { scene = 'play'; }, 'primary');
+    b('Jobs and catch log', 'J', () => openJournal());
+    b('Map', 'M', () => { scene = 'map'; });
+    b('Graphics <span class="ochre" id="pgfx"></span>', 'G', cycleProfile);
+    b('Mute', 'N', () => setMuted(!muted));
+    b('Quit to title', 'R', () => { reset(); scene = 'title'; });
   }
+  const pg = $('pgfx'); if (pg) pg.textContent = profileName;
+}
+/** Number tiles for the result cards: a label over a value; long values take the whole row, `hi` names the ones to light. */
+function tiles(rows, hi = []) {
+  return rows.map(r => '<div class="tile' + (String(r[1]).length > 30 ? ' wide' : '') + (hi.includes(r[0]) ? ' hi' : '') + '"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('');
 }
 function showTowed() {
   const b = towBill;
   $('towt').textContent = FAIL_TEXT[b.why] || 'Towed';
   $('towh').textContent = 'A paid tow back to Pindan Roadhouse, and the day is gone.';
-  $('towg').innerHTML = [['Tow, ' + b.km.toFixed(1) + ' km', '$' + b.tow], ['Repairs', '$' + b.rep], ['Fuel put in', '$' + b.fuel], ['Total', '$' + b.total], ['Cash after', '$' + (state.cash - b.total)], ['Next', 'Day ' + (state.day + 1) + ', ' + fmtHour(tune.dayStartHour)]].map(r => '<span>' + r[0] + '</span><span>' + r[1] + '</span>').join('');
+  $('towg').innerHTML = tiles([['Tow, ' + b.km.toFixed(1) + ' km', '$' + b.tow], ['Repairs', '$' + b.rep], ['Fuel put in', '$' + b.fuel], ['Total', '$' + b.total], ['Cash after', '$' + (state.cash - b.total)], ['Next', 'Day ' + (state.day + 1) + ', ' + fmtHour(tune.dayStartHour)]], ['Total']);
   $('towgo').onclick = finishTow;
 }
 function showOver() {
   const b = towBill;
   $('overh').textContent = (FAIL_TEXT[b.why] || 'Stuck') + '. The tow costs $' + b.total + ' and you have $' + state.cash + '. The trip is over.';
-  $('overg').innerHTML = [['Days', state.day], ['Tows', state.tows], ['Fuel used', car.fuelUsed.toFixed(1) + ' L'], ['Distance', state.km.toFixed(1) + ' km'], ['Found', state.found + ' of 3 places']].map(r => '<span>' + r[0] + '</span><span>' + r[1] + '</span>').join('');
+  $('overg').innerHTML = tiles([['Days', state.day], ['Tows', state.tows], ['Fuel used', car.fuelUsed.toFixed(1) + ' L'], ['Distance', state.km.toFixed(1) + ' km'], ['Found', state.found + ' of 3 places']]);
   $('overgo').onclick = () => { reset(); startTrip(false); };
 }
 function showResults() {
   const b = car.build, C = CATALOGUE;
   $('resh').textContent = state.gained + '. ' + (camp.where === 'beach' ? 'A swag, two chairs and a fire on the hidden beach.' : 'A swag, two chairs and a fire in the scrub, roos thumping about out past the light.');
   const parts = [b.tyres === 'at33' ? '33s' : '31s at ' + car.psi + ' psi', b.lift ? 'lift' : '', b.snorkel ? 'snorkel' : '', b.radiatorHD ? 'HD radiator' : '', b.compressor ? 'compressor' : ''].filter(Boolean).join(', ');
-  $('resg').innerHTML = [['Days taken', state.day + (state.lostDays ? ' (' + state.lostDays + ' lost)' : '')], ['Tows', state.tows], ['Fuel used', car.fuelUsed.toFixed(1) + ' L'], ['Cash left', '$' + state.cash], ['Distance', state.km.toFixed(1) + ' km'], ['Places found', state.found + ' of 3'], ['Jobs done', Quests.doneIds().length + ', reputation ' + Quests.rep + ' (' + Quests.title() + ')'], ['Dinner', state.dinner || 'Tinned beans and damper on the coals: no fish in the esky'], ['Nights', state.swagNights + ' in the swag' + (state.cabNights ? ', ' + state.cabNights + ' in the cab' : '')], ['Roos hit', state.rooHits], ['Fish caught', kit.caught + ' (' + Object.keys(kit.log).length + ' of ' + Object.keys(FISH).length + ' species)'], ['Engine', C.engines[b.engine].name], ['Build', parts], ['Trip score', state.score]].map(r => '<span>' + r[0] + '</span><span>' + r[1] + '</span>').join('');
+  $('reseb').innerHTML = 'Day ' + state.day + SEP + (camp.where === 'beach' ? 'the hidden beach' : 'bush camp');
+  $('resg').innerHTML = tiles([['Trip score', state.score], ['Cash left', '$' + state.cash], ['Days taken', state.day + (state.lostDays ? ' (' + state.lostDays + ' lost)' : '')],
+    ['Distance', state.km.toFixed(1) + ' km'], ['Fuel used', car.fuelUsed.toFixed(1) + ' L'], ['Tows', state.tows],
+    ['Places found', state.found + ' of 3'], ['Jobs done', Quests.doneIds().length + ', rep ' + Quests.rep + ' (' + Quests.title() + ')'], ['Fish caught', kit.caught + ' (' + Object.keys(kit.log).length + ' of ' + Object.keys(FISH).length + ' species)'],
+    ['Nights', state.swagNights + ' in the swag' + (state.cabNights ? ', ' + state.cabNights + ' in the cab' : '')], ['Roos hit', state.rooHits], ['Engine', C.engines[b.engine].name],
+    ['Build', parts || 'stock'], ['Dinner', state.dinner || 'Tinned beans and damper on the coals: no fish in the esky']], ['Trip score']);
   $('resgo').onclick = keepTouring; $('resnew').onclick = () => { reset(); startTrip(false); };
 }
 
