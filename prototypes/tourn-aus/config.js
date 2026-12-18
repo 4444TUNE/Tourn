@@ -183,6 +183,16 @@ window.CONFIG = {
   // ---- Bot convoy ---------------------------------------------------------------------------
   botLead: { value: 55, min: 15, max: 200, step: 5 },          // m the convoy bot drives ahead
   botMaxSpeed: { value: 11, min: 2, max: 30, step: 0.5 },      // m/s on the track
+  // ---- First run: easy mode (the convoy to camp, until it is done once) ----------------------
+  easyFirstRun: { value: 1, min: 0, max: 1, step: 1 },          // 1: the first convoy run is forgiving; 0: full sim from the start
+  assistSand: { value: 0.7, min: 0, max: 1, step: 0.05 },       // share of the sand's drag and dig taken away, and grip added
+  assistRescueSec: { value: 4, min: 1, max: 15, step: 0.5 },    // s bogged before Dazza snatches you out, free
+  easyBotLead: { value: 26, min: 10, max: 80, step: 1 },        // m Dazza drives ahead on the easy run
+  easyBotSpeed: { value: 7.5, min: 3, max: 15, step: 0.5 },     // m/s, his top speed on the easy run (27 km/h)
+  assistDamage: { value: 0.5, min: 0, max: 1, step: 0.05 },     // share of a crash's speed ignored for damage (scaled by assistSand)
+  guideArrows: { value: 14, min: 0, max: 40, step: 1 },         // glowing chevrons on the track ahead of you (0: none)
+  guideGap: { value: 5, min: 2, max: 12, step: 0.5 },           // m between chevrons
+  easyOffRoute: { value: 22, min: 8, max: 60, step: 1 },        // m off the track before Dazza radios the way back
   // ---- Chassis extras (vehicle.js) ----
   antiRollFront: { value: 26000, min: 0, max: 80000, step: 1000 },   // N/m between left and right compression
   antiRollRear: { value: 14000, min: 0, max: 80000, step: 1000 },

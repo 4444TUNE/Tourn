@@ -878,6 +878,7 @@ const questEnv = {
   hook(name, id) { if (HOOKS[name]) HOOKS[name](id); },
   say(text, kind) { msg(text, kind, 8); },
   log(ev) { events.push(ev); },
+  canStart(id) { return !(CATALOGUE.quests[id] && CATALOGUE.quests[id].notEasy && easyOn()); },   // the beer job waits for a second run
 };
 const HOOKS = {
   spawnUte() { const sp = STUCK.ute.spots, k = Math.floor(rng() * sp.length); makeStuck('ute', sp[k][0], sp[k][1], sp[k][2]); },
@@ -1002,13 +1003,20 @@ function stepBot(dt) {
   if (!bot) return;
   const ps = state.onRoute ? state.routeS : 0;
   const started = ps > SIGN_S - 70 || bot.s > SIGN_S;
-  let target = started ? ps + tune.botLead : SIGN_S - 8;
+  const ez = easyOn(), lead = ez ? tune.easyBotLead : tune.botLead, top = ez ? tune.easyBotSpeed : tune.botMaxSpeed;
+  let target = started ? ps + lead : SIGN_S - 8;
   if (bot.s < FORD_S - 12 && target > FORD_S - 12 && ps < FORD_S - 50) target = FORD_S - 12;  // waits before the creek
-  const want = clamp((target - bot.s) * 0.4, 0, tune.botMaxSpeed);
+  const want = clamp((target - bot.s) * 0.4, 0, top);
   bot.v += clamp(want - bot.v, -4 * dt, 2 * dt); bot.s = Math.min(ROUTE.len - 18, bot.s + bot.v * dt);
   routeAt(bot.s, _ra); routeAt(bot.s + 2.2, _rb);
   bot.x = _ra.x; bot.z = _ra.z; bot.yaw = Math.atan2(_rb.x - _ra.x, _rb.z - _ra.z);
   const say = (k, txt) => { if (!bot.said[k]) { bot.said[k] = 1; msg('Dazza (bot): ' + txt, 'radio', 7); } };
+  if (ez) {   // the easy first run: short, friendly lines
+    if (state.routeS > SIGN_S - 90 && state.onRoute) say('sign', 'G\'day! Pull up next to me and I\'ll get your tyres ready for the sand. Then just follow me and the yellow arrows.');
+    if (bot.s > FORD_S - 14 && state.routeS > FORD_S - 120) say('ford', 'Creek ahead. Nice and slow, straight across behind me.');
+    if (bot.s > ROUTE.len - 300) say('dunes', 'Sand hills now! Keep her rolling. Camp\'s just over the top.');
+    return;
+  }
   if (state.routeS > SIGN_S - 90 && state.onRoute) say('sign', 'G\'day. Beach track from here. I\'m airing down to 18 and locking it in low. Follow my lead.');
   if (bot.s > FORD_S - 14 && state.routeS > FORD_S - 120) say('ford', 'Creek\'s up. Walk it in slow, under 11 km/h, or you\'ll push a bow wave into your intake.');
   if (bot.s > ROUTE.len - 300) say('dunes', 'Dunes now. Keep momentum, don\'t spin it. Camp\'s just past the last crest.');
@@ -1023,6 +1031,101 @@ function drawBot(ox, oz) {
   bot.root.rotation.x = -Math.atan2(hf - hb, 3); bot.root.rotation.z = Math.atan2(hl - hr, 1.6);
   bot.wheelSpin += bot.v * STEP / 0.39;
   for (const w of bot.root.userData.wheels) w.rotation.x = bot.wheelSpin;
+}
+
+// ---- The easy first run: the convoy to camp forgives a beginner until it has been done once -----
+/** True while the beginner assists are on: easyFirstRun is set and the first convoy is not finished. */
+function easyOn() { return tune.easyFirstRun > 0.5 && !Quests.isDone('convoy'); }
+const easy = { stuckT: 0, offT: 0, aired: 0, rescues: 0, lastS: -1e9, s: 0, d: 1e9 };
+const RESCUE_LINE = {
+  rolled: 'Whoa, over she goes! Hang on, I\'ll pull you back onto your wheels.',
+  flooded: 'Got you. I hooked on and pulled you through the creek.',
+  stuck: 'Stuck? No worries, I\'ll snatch you out with my strap.',
+};
+/** Dazza's free recovery: back on the track a few metres on (or righted where you are, if far from it). */
+function easyRescue(why) {
+  const rp = routeProject(car.pos.x, car.pos.z);
+  const again = Math.abs(rp.s - easy.lastS) < 15;                       // the same spot twice: set down further on
+  easy.lastS = rp.s;
+  if (rp.d < 80) {
+    let s = clamp(rp.s + (again ? 18 : 6), 0, ROUTE.len - 25);
+    if (Math.abs(s - FORD_S) < 24) s = FORD_S + 30;                   // never set down in the creek
+    routeAt(s, _ra); routeAt(s + 3, _rb);
+    placeOnGround(_ra.x, _ra.z, Math.atan2(_rb.x - _ra.x, _rb.z - _ra.z));
+  } else placeOnGround(car.pos.x, car.pos.z, Vehicle.yawOf(car));
+  Object.assign(car, { failure: '', running: true, temp: Math.min(car.temp, 95), throttle: 0 });
+  if (car.fuel < 5) car.fuel += 15;
+  if (car.flat >= 0) { car.flat = -1; car.spares = Math.max(car.spares, 1); }
+  if (why === 'oil') car.oilLost = 0;
+  if (car.gearboxWear >= 1) car.gearboxWear = 0.5;
+  car.events.length = 0; state.failure = ''; easy.stuckT = 0; easy.rescues++; cam.init = false;
+  let extra = '';
+  if (rp.d < 80 && rp.s > SIGN_S && (!car.drive4 || car.psi > 18)) {   // on the sand: 4WD and soft tyres, set for you
+    if (!car.drive4) Vehicle.toggle4wd(car); car.psi = Math.min(car.psi, 18); extra = ' I put her back in 4WD with soft tyres for the sand.';
+  }
+  const line = RESCUE_LINE[why] || 'Got you. Hooked on and pulled you clear.';
+  msg('Dazza (bot): ' + line + extra + (easy.rescues === 1 ? ' Free on your first run, no tow and no lost day.' : ''), 'radio', 7);
+  events.push({ rescue: why, s: Math.round(rp.s) });
+}
+const _eu = new THREE.Euler(0, 0, 0, 'YXZ');
+/** Sets the wagon down at x, z facing yaw, pitched and rolled to the slope under it, so it lands on its wheels. */
+function placeOnGround(x, z, yaw) {
+  Vehicle.place(car, x, z, yaw);
+  const fx = Math.sin(yaw), fz = Math.cos(yaw);
+  const hf = World.height(x + fx * 1.4, z + fz * 1.4), hb = World.height(x - fx * 1.4, z - fz * 1.4);
+  const hl = World.height(x + fz * 0.8, z - fx * 0.8), hr = World.height(x - fz * 0.8, z + fx * 0.8);
+  car.quat.setFromEuler(_eu.set(-Math.atan2(hf - hb, 2.8), yaw, Math.atan2(hl - hr, 1.6)));
+  car.pos.y = Math.max(hf, hb, hl, hr, World.height(x, z)) + car.d.cgH + 0.06;
+  car.prevPos.copy(car.pos); car.prevQuat.copy(car.quat);
+}
+/** Each frame on the easy run: free rescues, Dazza lets your tyres down at the sign, and radios if you wander. */
+function stepEasy(dt) {
+  if (!easyOn() || state.onFoot || scene !== 'play') { easy.stuckT = 0; return; }
+  const trying = upIn() > 0.3 || downIn() > 0.3;
+  easy.stuckT = trying && car.speed < 0.6 && car.running ? easy.stuckT + dt : Math.max(0, easy.stuckT - dt * 2);
+  if (easy.stuckT > tune.assistRescueSec) { easyRescue('stuck'); return; }
+  if (car.sideT > 1.5) { easyRescue('rolled'); return; }
+  const step = Quests.isActive('convoy') ? Quests.stepOf('convoy') : null;
+  const nearSign = Math.hypot(car.pos.x - P.sign.x, car.pos.z - P.sign.z) < 60;
+  if (!easy.aired && step && step.test === 'psiAtMost' && ((nearSign && car.speed < 3) || (state.onRoute && state.routeS > SIGN_S + 30))) {
+    easy.aired = 1; car.psi = Math.min(car.psi, 18); if (!car.drive4) Vehicle.toggle4wd(car);
+    msg('Dazza (bot): I let your tyres down to 18 for the sand and put her in four-wheel drive. Next time, T airs down and F is 4WD.', 'radio', 9);
+    events.push({ easyAir: 1 });
+  }
+  if (Quests.isActive('convoy') && state.routeS > SIGN_S - 20 && easy.d > tune.easyOffRoute) {
+    easy.offT -= dt;
+    if (easy.offT <= 0) { easy.offT = 25; msg('Dazza (bot): You\'ve wandered off the track, mate. Follow the yellow arrows back to me.', 'radio', 6); }
+  } else easy.offT = Math.min(easy.offT, 3);
+}
+// Glowing chevrons on the track ahead while the convoy runs: the way to Dazza, easy to follow.
+const guide = (() => {
+  const sh = new THREE.Shape();
+  sh.moveTo(0, 0.55); sh.lineTo(0.9, -0.35); sh.lineTo(0.55, -0.55); sh.lineTo(0, 0); sh.lineTo(-0.55, -0.55); sh.lineTo(-0.9, -0.35); sh.closePath();
+  const geo = new THREE.ShapeGeometry(sh); geo.scale(1.35, 1.35, 1.35);
+  geo.rotateX(-Math.PI / 2 + 0.95); geo.translate(0, 0.45, 0);            // leaning up toward the driver behind, the point toward -z
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+  const mesh = new THREE.InstancedMesh(geo, mat, 40); mesh.count = 0; mesh.frustumCulled = false; mesh.renderOrder = 2;
+  mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(40 * 3), 3);
+  scene3.add(mesh);
+  return { mesh, m4: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(), sc: new THREE.Vector3(1, 1, 1), up: new THREE.Vector3(0, 1, 0), col: new THREE.Color() };
+})();
+/** Places the chevrons from just ahead of you along the convoy route, pulsing forward. */
+function drawGuide(ox, oz) {
+  const n = Math.min(40, Math.round(tune.guideArrows));
+  const show = n > 0 && scene === 'play' && Quests.isActive('convoy') && !state.onFoot && easy.d < 60;
+  if (!show) { guide.mesh.count = 0; return; }
+  const t = performance.now() / 1000, until = ROUTE.len - 20; let k = 0;
+  for (let i = 0; i < n; i++) {
+    const s = easy.s + 6 + i * tune.guideGap; if (s > until) break;
+    routeAt(s, _ra); routeAt(s + 1, _rb);
+    const yaw = Math.atan2(_rb.x - _ra.x, _rb.z - _ra.z) + Math.PI;  // the shape points toward -z
+    const y = Math.max(World.height(_ra.x, _ra.z), World.waterAt(_ra.x, _ra.z)) + 0.1;
+    guide.q.setFromAxisAngle(guide.up, yaw); guide.p.set(_ra.x - ox, y, _ra.z - oz);
+    guide.m4.compose(guide.p, guide.q, guide.sc); guide.mesh.setMatrixAt(k, guide.m4);
+    const b = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 5 - i * 0.7)), fade = 1 - i / (n + 2);
+    guide.col.setRGB(1.0 * b * fade + 0.1, 0.78 * b * fade + 0.06, 0.12 * b * fade); guide.mesh.setColorAt(k, guide.col); k++;
+  }
+  guide.mesh.count = k; guide.mesh.instanceMatrix.needsUpdate = true; guide.mesh.instanceColor.needsUpdate = true;
 }
 
 // ---- On foot: you, code-drawn, walking at the roadhouse and the camp --------------------------
@@ -2201,6 +2304,7 @@ const scenes = {
       }
       if (state.onFoot) Vehicle.control(car, { up: 0, down: 0, steer: 0, hand: true }, dt);
       if (car.winch && car.winch.target) stepStuck(0); // the line's anchor follows the bogged vehicle
+      car.assist = easyOn() ? tune.assistSand : 0;   // the easy first run: forgiving sand and no bow wave
       Vehicle.step(car, dt);
       if (car.impact > tune.impactMsgSpeed) impactHit(car.impact, car.impactKind);
       if (car.dmgMsgs.length) {   // what the hits bent or broke this step (damage.js), on one line
@@ -2211,6 +2315,7 @@ const scenes = {
       impactT = Math.max(0, impactT - dt);
       collide(); stepStuck(dt);
       for (const ev of car.events) {
+        if (ev.startsWith('fail:') && easyOn()) { easyRescue(ev.slice(5)); break; }   // first run: Dazza recovers you, free
         if (ev.startsWith('fail:')) { startTow(ev.slice(5)); car.events.length = 0; return; }
         if (ev === 'puncture') { msg('Sidewall torn on a rock: the ' + ['front left', 'front right', 'rear left', 'rear right'][car.flat] + ' tyre is flat. ' + (car.spares > 0 ? 'Stop and press Enter to fit the spare.' : 'No spare left. Call a tow (K).'), 'warn', 8); events.push({ flat: 1, puncture: 1 }); }
         if (ev === 'flat') { msg(car.spares > 0 ? 'Tyre blown from running low pressure fast on hard ground. Stop and press Enter to fit the spare.' : 'Another flat and no spare. Call a tow (K).', 'warn', 7); events.push({ flat: 1 }); }
@@ -2221,7 +2326,7 @@ const scenes = {
       if (car.temp < tune.warnTemp - 6) warned.temp = 0;
       if (car.clutchHeat > 1 && !warned.clutch) { warned.clutch = 1; events.push({ clutch: 'hot' }); msg('You can smell the clutch: crawling a climb in high range cooks it. Stop, let it cool, and use 4WD low (F, then L).', 'warn', 9); }
       if (car.clutchHeat < 0.6) warned.clutch = 0;
-      if (car.bogged && !warned.bog) { warned.bog = 1; events.push({ bogged: 1 }); msg('Bogged. Ease off, reverse out, air down (T), 4WD low (F, L), winch to a tree (G), or tow (K).', 'warn', 9); }
+      if (car.bogged && !warned.bog && !easyOn()) { warned.bog = 1; events.push({ bogged: 1 }); msg('Bogged. Ease off, reverse out, air down (T), 4WD low (F, L), winch to a tree (G), or tow (K).', 'warn', 9); }
       if (!car.bogged && car.speed > 2) warned.bog = 0;
       if (car.oilLost > 0.5 && !warned.oil) { warned.oil = 1; msg('Oil pressure light flickering: the sump is bleeding oil. Get to Kev before it seizes, or call a tow (K).', 'warn', 8); }
       if (car.oilLost < 0.3) warned.oil = 0;
@@ -2233,6 +2338,7 @@ const scenes = {
       if (car.waterDepth < 0.1) warned.water = 0;
       // the route, the bot, places, particles
       const rp = routeProject(car.pos.x, car.pos.z); state.onRoute = rp.d < 40 ? 1 : 0; if (state.onRoute) state.routeS = rp.s;
+      easy.s = rp.s; easy.d = rp.d; stepEasy(dt);
       stepBot(dt); checkPlaces(); stepComps(dt); stepRoos(dt); emitWheelDust(dt); dust.step(dt);
       Quests.tick(); state.rep = Quests.rep; fishDay(); state.caught = kit.caught; state.eskyKg = eskyKg();
       if (camp.up && !state.camp && !state.onFoot && Math.hypot(car.pos.x - camp.x, car.pos.z - camp.z) > 60) packCamp(true); // drove off: you went back for it
@@ -2416,7 +2522,7 @@ function drawWorld(titleCam) {
   setTimeOfDay(skyH);
   Vehicle.syncRig(rig, World.origin, scene === 'play' ? ALPHA : 1);
   if (scene === 'workshop') rig.root.position.y += 0.9;  // up on the hoist
-  drawBot(ox, oz); if (state.onFoot) drawPerson(ox, oz);
+  drawBot(ox, oz); drawGuide(ox, oz); if (state.onFoot) drawPerson(ox, oz);
   if (fish.on) drawFishing(ox, oz);
   drawPeople(ox, oz, px, pz); drawCamp(ox, oz); drawRoos(ox, oz);
   dust.draw(ox, oz);

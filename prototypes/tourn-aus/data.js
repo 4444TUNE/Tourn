@@ -262,7 +262,7 @@ window.CATALOGUE = {
       reward: { cash: 'reward_convoy', rep: 15 },
     },
     sundowner: {
-      name: 'Sundowner', from: 'dazza', untilHour: 17.5,
+      name: 'Sundowner', from: 'dazza', untilHour: 17.5, notEasy: true,   // not on the easy first run
       brief: "Dazza on the radio: \"Camp set by half five and the first cold one's on me.\"",
       steps: [
         { text: 'Have camp set up at the hidden beach before 17:30.', ev: 'camp', before: 17.5, at: 'camp', where: 'beach' },

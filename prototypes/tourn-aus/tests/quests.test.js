@@ -8,7 +8,7 @@ const Q = window.Quests;
 let fails = 0, runs = 0;
 function eq(name, got, want) { runs++; if (JSON.stringify(got) !== JSON.stringify(want)) { fails++; console.log('FAIL', name, 'got', JSON.stringify(got), 'want', JSON.stringify(want)); } }
 
-function fixture() {
+function fixture(extra = {}) {
   const world = { me: { x: 0, z: 0 }, hour: 7, fuel: 10, paid: [], said: [], hooks: [] };
   const defs = {
     a: { name: 'A', steps: [{ text: 'talk', ev: 'talk', npc: 'shaz' }, { text: 'fuel', test: 'fuel', value: 60 }], reward: { rep: 5 }, next: 'b' },
@@ -23,6 +23,7 @@ function fixture() {
     tests: { fuel: s => world.fuel >= s.value },
     pay: (rw, id) => { world.paid.push(id); return ''; }, hook: n => world.hooks.push(n),
     say: t => world.said.push(t), log: () => {},
+    ...extra,
   });
   return world;
 }
@@ -100,6 +101,13 @@ function fixture() {
   Q.note({ ev: 'pickup', item: 'logbook' }); eq('signing the logbook advances', Q.state.active.breakaway.step, 4);
   Q.note({ ev: 'talk', npc: 'kev' }); eq('telling Kev finishes it', Q.isDone('breakaway'), true);
   eq('paid from config', paid, ['breakaway:reward_breakaway:15']);
+}
+{ // a step's side job waits when the game says it cannot start yet (the beer job on the easy first run)
+  const w = fixture({ canStart: id => id !== 'c' }); Q.start('b');
+  w.me.x = 100; Q.tick();
+  eq('step still advances', Q.state.active.b.step, 1); eq('held side job not started', Q.isActive('c'), false);
+  const w2 = fixture({ canStart: () => true }); Q.start('b');
+  w2.me.x = 100; Q.tick(); eq('allowed side job starts', Q.isActive('c'), true);
 }
 { // titles
   fixture(); eq('title at 0', Q.title(0), 'Blow-in'); eq('title at 45', Q.title(45), 'Local'); eq('next after 50', Q.nextTitle(50).name, 'Pindan legend');

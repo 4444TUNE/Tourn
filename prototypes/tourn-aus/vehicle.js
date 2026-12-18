@@ -216,6 +216,7 @@ const Vehicle = (() => {
     const S = CATALOGUE.surfaces;
     const lowFrac = clamp((tune.roadPsi - car.psi) / (tune.roadPsi - 18), 0, 1.25);
     const wetK = clamp((car.wet || 0) * tune.wetGrip, 0, 1.5);   // how soaked the ground is, set by the weather each frame
+    const assist = clamp(car.assist || 0, 0, 1);                  // the easy first run: set by the game each frame, 0 for the full sim
     const comps = [0, 0, 0, 0];
     // pass 1: suspension compression per wheel
     for (let i = 0; i < 4; i++) {
@@ -288,7 +289,7 @@ const Vehicle = (() => {
       const sandy = w.surf === 'sand' || w.surf === 'wetsand';
       let mu = sf.mu * tune.gripScale * (1 - Math.min(0.55, w.sink * 1.6));
       mu *= 1 - (sf.wet || 0) * wetK;                      // rain: slick bitumen and greasy red dirt, firmer sand
-      if (sf.soft || sandy) mu *= d.t.sandGrip * (1 + tune.sandGripLowPsi * lowFrac);
+      if (sf.soft || sandy) mu *= d.t.sandGrip * (1 + tune.sandGripLowPsi * lowFrac) * (1 + 0.5 * assist);
       const chop = w.rock ? 0 : (w.chop || 0);              // churned sand: looser and deeper, it drags at the tyres
       mu *= 1 - tune.chopGrip * chop;
       if (car.flat === i) mu *= 0.6;
@@ -297,6 +298,7 @@ const Vehicle = (() => {
       else if (w.surf === 'mud') rr = sf.rr * (1 - 0.3 * Math.min(1, lowFrac));
       else rr = sf.rr * (1 + 0.6 * lowFrac);
       rr *= 1 + tune.chopRR * chop;
+      if (sandy || sf.soft) rr *= 1 - assist;              // easy first run: the sand barely drags
       rr += w.sink * 2.2 + (car.flat === i ? 0.08 : 0);
       if (w.surf === 'water') rr += 0.04;
       // wheel spin: drive, then brakes, then the force that cancels slip, clamped by the friction circle
@@ -320,7 +322,7 @@ const Vehicle = (() => {
       _F.add(_f); _T.add(_a.copy(_ap).sub(car.pos).cross(_f));
       // sinkage: wheelspin digs into soft ground, low pressure floats, rolling climbs out
       if (sf.soft || w.surf === 'sand') {
-        const dig = Math.max(0, Math.abs(slipV) - 0.35) * tune.sinkRate * (0.35 + 0.65 * car.psi / tune.roadPsi) * (Fz / 5500) * (1 - 0.4 * wetK);
+        const dig = Math.max(0, Math.abs(slipV) - 0.35) * tune.sinkRate * (0.35 + 0.65 * car.psi / tune.roadPsi) * (Fz / 5500) * (1 - 0.4 * wetK) * (1 - assist);
         w.sink = clamp(w.sink + h * (dig - tune.sinkRecover * Math.min(Math.abs(vLong), 3) * 0.35), 0, tune.sinkMax);
       } else w.sink = Math.max(0, w.sink - h * 0.5);
     }
@@ -390,7 +392,7 @@ const Vehicle = (() => {
 
   // ---- One fixed step: substeps, then everything slower --------------------------------------
   function step(car, dt) {
-    const d = car.d, q = car.quat;
+    const d = car.d, q = car.quat, assist = clamp(car.assist || 0, 0, 1);
     // Jolt on or off (it loads a moment after the page, and the tweak panel can switch it)
     const want = joltOn();
     if (want && !car.jb) Phys.addCar(car); else if (!want && car.jb) Phys.removeCar(car);
@@ -483,6 +485,7 @@ const Vehicle = (() => {
       const qin = kW * e.heatFrac + 2.5;
       const qout = d.radiator * car.fx.cool * Math.max(0, car.temp - 80) * (0.35 + 0.65 * airflow);
       car.temp = Math.max(84, car.temp + (qin - qout) / tune.thermalMass * dt);
+      if (assist > 0) car.temp = Math.min(car.temp, tune.damageTemp - 2);   // the easy first run never cooks the engine
       if (car.temp > tune.damageTemp) car.engineWear += (car.temp - tune.damageTemp) * 0.004 * dt;
       if (car.temp > tune.seizeTemp) fail(car, 'cooked');
       if (car.gearboxWear >= 1) fail(car, 'gearbox');
@@ -490,8 +493,8 @@ const Vehicle = (() => {
       if (car.oilLost >= 1) fail(car, 'oil');
       // intake: deep water plus a bow wave above walking pace floods the engine
       _a.copy(d.intake).applyQuaternion(q).add(car.pos);
-      const wave = car.speed > tune.splashSpeed ? tune.splashRise * (car.speed - tune.splashSpeed) : 0;
-      if (wl > -1e8 && wl + wave > _a.y) fail(car, 'flooded');
+      const wave = car.speed > tune.splashSpeed ? tune.splashRise * (car.speed - tune.splashSpeed) * (1 - assist) : 0;   // easy run: no bow wave
+      if (wl > -1e8 && wl + wave > _a.y && assist < 0.5) fail(car, 'flooded');   // the easy first run never drowns the engine
     } else car.temp = Math.max(30, car.temp - 0.05 * dt);
     // rollover
     if (_up.y < 0.3) { car.sideT += dt; if (car.sideT > tune.rolloverSec && car.speed < 2) fail(car, 'rolled'); } else car.sideT = 0;
@@ -527,7 +530,8 @@ const Vehicle = (() => {
   function damageStep(car) {
     const D = car.dmg, d = car.d, rnd = typeof rng === 'function' ? rng : () => 0.5;
     // the ground gives a little where it is soft: a belly landing on a dune is not one on hardpan (data.js cushion)
-    const sp = car.impact * (car.impactKind === 'ground' ? ((CATALOGUE.surfaces[World.sample(car.impactW.x, car.impactW.z).surf] || {}).cushion || 1) : 1);
+    const ez = clamp(car.assist || 0, 0, 1) * tune.assistDamage;   // the easy first run: bumps count for less
+    const sp = car.impact * (1 - ez) * (car.impactKind === 'ground' ? ((CATALOGUE.surfaces[World.sample(car.impactW.x, car.impactW.z).surf] || {}).cushion || 1) : 1);
     if (sp > tune.dmgMinSpeed && car.impactN.lengthSq() > 0.5) {
       const p = [car.impactP.x, car.impactP.y, car.impactP.z], n = [car.impactN.x, car.impactN.y, car.impactN.z];
       car.dmgMsgs.push(...Damage.hit(D, { speed: sp, p, n, zF: d.wheels[0].mount.z, zR: d.wheels[2].mount.z }, tune, rnd));

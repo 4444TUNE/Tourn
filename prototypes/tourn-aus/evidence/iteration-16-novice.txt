@@ -1,0 +1,17 @@
+Iteration 16: the easy first run (child-friendly convoy). Novice-driver probe (scratchpad kid/novice probe): keyboard
+steering, full lock or nothing with a reaction lag, weaving off the line, throttle held to a speed cap, from the beach
+track sign to the hidden beach camp (route 560 m to 2011 m). Before = iteration 15 build, after = this build.
+
+variant                                   before (iteration 15)                          after (easy first run on)
+nA 2WD 36 psi, lag 0.3 s, weave 5.5 m     never reached the ford; 9 tows, bogged          reached camp in 178 s, 0 tows, 2 free rescues
+                                          every ~15 m from s 578 to 947                   (stuck at s 585 and 834; 4WD and 18 psi after the first), cond 72
+nB 4WD 18 psi, lag 0.3 s, weave 5.5 m     bogged at s 959, flooded at s 1020, lost the     reached camp in 163 s, 0 tows, 0 rescues, cond 100
+                                          track (52.5 m off); no camp in 400 s
+nC 2WD 36 psi, lag 0.6 s, weave 11 m,     (not run)                                       reached camp in 196 s, 0 tows, 1 free rescue, cond 100
+   caps 45 / 30 ford / 40 dunes                                                           (an earlier pass of this build, before damage and
+                                                                                           heat assists: 187 s, 5 rescues, cooked once, cond 33)
+
+Regressions with easyFirstRun = 0 (the full sim, unchanged): leg1dry 73 s cond 100, dunesdry 84 s cond 100,
+bwdry 228 s cond 100. Same as iteration 15.
+Unit tests: damage 78, quests 55 (3 new: a held-back side job), fishing 38, weather 50, comps 91, wildlife 57, sun 45, geo 139.
+The new quests test fails against the old quests.js (held side job started) and passes with the change.

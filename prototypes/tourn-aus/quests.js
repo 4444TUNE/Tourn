@@ -60,7 +60,7 @@ window.Quests = (() => {
     if (s.done) env.say(s.done, 'quest');
     if (s.hook) env.hook(s.hook, id);
     a.step++; a.count = 0; a.data = {};
-    if (s.start && available(s.start)) start(s.start);
+    if (s.start && available(s.start) && (!env.canStart || env.canStart(s.start))) start(s.start);
     if (a.step >= q.steps.length) return finish(id);
     env.say(q.name + ': ' + q.steps[a.step].text, 'quest');
     settle(id);
