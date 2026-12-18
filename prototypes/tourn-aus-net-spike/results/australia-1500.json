@@ -1,0 +1,340 @@
+{
+ "label": "australia-1500",
+ "scenario": "australia",
+ "botCount": 1500,
+ "workers": 3,
+ "measureSec": 90,
+ "warmupSec": 20,
+ "date": "2026-12-18T11:02:18.582Z",
+ "machine": {
+  "cpus": 4,
+  "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "memGB": 16,
+  "node": "v22.23.5",
+  "loadavg": [
+   3.99,
+   2.43,
+   1.36
+  ]
+ },
+ "serverOverrides": [],
+ "server": {
+  "windowSec": 90.33,
+  "config": {
+   "maxPlayers": 1508,
+   "tickHz": 20,
+   "snapshotHz": 20,
+   "deltaBaseline": "acked",
+   "tiers": [
+    {
+     "r": 300,
+     "every": 1
+    },
+    {
+     "r": 2000,
+     "every": 4
+    }
+   ],
+   "budget": 1400,
+   "cellSize": 500
+  },
+  "players": {
+   "live": 1497,
+   "connected": 1497,
+   "grace": 0,
+   "measuredClients": 1471
+  },
+  "tick": {
+   "count": 1806,
+   "targetMs": 50,
+   "wallMs": {
+    "p50": 25.67,
+    "p90": 32.98,
+    "p95": 36.05,
+    "p99": 45.5,
+    "max": 76.1,
+    "mean": 26.87
+   },
+   "cpuMs": {
+    "p50": 24.74,
+    "p90": 29.96,
+    "p95": 32.76,
+    "p99": 37.97,
+    "max": 70.28,
+    "mean": 25.27
+   },
+   "lateMs": {
+    "p50": -0.42,
+    "p90": 2.12,
+    "p95": 14.01,
+    "p99": 82.28,
+    "max": 196.75,
+    "mean": 2.6
+   },
+   "missedTotal": 0
+  },
+  "process": {
+   "cpuPctOfOneCore": {
+    "p50": 79.56,
+    "p90": 89.06,
+    "p95": 90.75,
+    "p99": 91.25,
+    "max": 91.48,
+    "mean": 79.26
+   },
+   "eventLoopUtilization": {
+    "p50": 0.81,
+    "p90": 0.9,
+    "p95": 0.92,
+    "p99": 0.96,
+    "max": 0.97,
+    "mean": 0.82
+   },
+   "loopDelayMs": {
+    "p50": 12.69,
+    "p99": 63.21,
+    "max": 97.45
+   },
+   "rssMB": 262.21,
+   "heapUsedMB": 29.55,
+   "externalMB": 140.4,
+   "arrayBuffersMB": 138.31,
+   "rssMaxMB": 262.45
+  },
+  "egress": {
+   "appBytesPerSec": 5863570,
+   "payloadBytesPerSec": 5808237,
+   "framesPerSec": 17196.67,
+   "wireBytesPerSecEst": 6758160,
+   "wireTlsBytesPerSecEst": 7136486,
+   "overviewBytesPerSec": 10449,
+   "overviewFramesPerSec": 1
+  },
+  "ingress": {
+   "bytesPerSec": 931137,
+   "msgsPerSec": 26794,
+   "statesPerSec": 26794
+  },
+  "perClient": {
+   "appBytesPerSec": {
+    "p50": 1594,
+    "p90": 15500,
+    "p95": 17676,
+    "p99": 19583,
+    "max": 26708,
+    "mean": 3935
+   },
+   "worst": [
+    {
+     "slot": 298,
+     "name": "camp:bigred:0",
+     "appBytesPerSec": 26708,
+     "wireBytesPerSecEst": 28162,
+     "snapshotsPerSec": 19.99,
+     "avgVisible": 358.3,
+     "avgRecords": 83.31,
+     "cappedSnapshots": 0
+    },
+    {
+     "slot": 377,
+     "name": "camp:bigred:82",
+     "appBytesPerSec": 19747,
+     "wireBytesPerSecEst": 20786,
+     "snapshotsPerSec": 19.99,
+     "avgVisible": 357.54,
+     "avgRecords": 102.51,
+     "cappedSnapshots": 0
+    },
+    {
+     "slot": 452,
+     "name": "camp:bigred:157",
+     "appBytesPerSec": 19711,
+     "wireBytesPerSecEst": 20750,
+     "snapshotsPerSec": 19.99,
+     "avgVisible": 357.86,
+     "avgRecords": 102.39,
+     "cappedSnapshots": 0
+    },
+    {
+     "slot": 453,
+     "name": "camp:bigred:160",
+     "appBytesPerSec": 19677,
+     "wireBytesPerSecEst": 20717,
+     "snapshotsPerSec": 19.99,
+     "avgVisible": 358.32,
+     "avgRecords": 102.28,
+     "cappedSnapshots": 0
+    },
+    {
+     "slot": 351,
+     "name": "camp:bigred:50",
+     "appBytesPerSec": 19657,
+     "wireBytesPerSecEst": 20697,
+     "snapshotsPerSec": 19.99,
+     "avgVisible": 357.87,
+     "avgRecords": 102.03,
+     "cappedSnapshots": 0
+    }
+   ],
+   "byGroup": {
+    "convoy": {
+     "n": 292,
+     "medianBps": 2242,
+     "p90Bps": 2772,
+     "maxBps": 4725,
+     "avgVisible": 10.19
+    },
+    "solo": {
+     "n": 726,
+     "medianBps": 19,
+     "p90Bps": 231,
+     "maxBps": 1580,
+     "avgVisible": 0.53
+    },
+    "camp:elicreek": {
+     "n": 57,
+     "medianBps": 6897,
+     "p90Bps": 6965,
+     "maxBps": 7036,
+     "avgVisible": 116.32
+    },
+    "camp:bigred": {
+     "n": 198,
+     "medianBps": 17096,
+     "p90Bps": 19502,
+     "maxBps": 26708,
+     "avgVisible": 357.75
+    },
+    "camp:yulara": {
+     "n": 99,
+     "medianBps": 9273,
+     "p90Bps": 9458,
+     "maxBps": 9509,
+     "avgVisible": 179.36
+    },
+    "camp:twinfalls": {
+     "n": 49,
+     "medianBps": 4852,
+     "p90Bps": 4921,
+     "maxBps": 4950,
+     "avgVisible": 91.85
+    },
+    "camp:coopercreek": {
+     "n": 50,
+     "medianBps": 4954,
+     "p90Bps": 5009,
+     "maxBps": 5040,
+     "avgVisible": 89.84
+    }
+   }
+  },
+  "snapshots": {
+   "sentPerSec": 17195.38,
+   "skippedEmptyPerSec": 12724.98,
+   "skippedBackpressure": 0,
+   "capped": 75,
+   "fullNoBaseline": 70,
+   "avgRecords": 32.36,
+   "avgVisible": 126.47,
+   "avgBytes": 337.75,
+   "gridCells": 845,
+   "avgCandidatesPerList": 8.55
+  },
+  "anomalies": {
+   "violations": {},
+   "corrections": 0,
+   "kicks": {},
+   "rateDrops": 0,
+   "staleEpoch": 0,
+   "badMsgs": 0,
+   "logLinesTotal": 210,
+   "logLinesSuppressed": 171
+  },
+  "lifecycle": {
+   "joins": 0,
+   "reconnects": 26,
+   "leaves": 0,
+   "disconnects": 25,
+   "graceExpired": 0,
+   "rejectedFull": 0
+  }
+ },
+ "serverProc": {
+  "cpuPctOfOneCore": 79.6,
+  "rssMB": 263
+ },
+ "loopback": {
+  "bytesPerSec": 10410595,
+  "packetsPerSec": 66431,
+  "note": "all traffic on lo, both directions, incl. TCP/IP headers"
+ },
+ "bots": {
+  "ready": 1497,
+  "kicked": 3,
+  "statesSentPerSec": 26803,
+  "recvBytesPerSec": 5807969,
+  "snapshotsPerSec": 17195,
+  "decoded": 85930,
+  "decodeErrors": 0,
+  "farAnomalies": 0,
+  "reconnectAttempts": 26,
+  "reconnectOk": 26,
+  "reconnectFail": 0,
+  "correctionsHonest": 0,
+  "correctionsCheat": 0,
+  "kickedHonest": 0,
+  "wsErrors": 0,
+  "workerCpuPctOfOneCore": [
+   19.9,
+   20.3,
+   20.1
+  ],
+  "workerRssMB": [
+   106,
+   107,
+   108
+  ],
+  "workerLoopLagMaxMs": [
+   19,
+   26,
+   28
+  ],
+  "observers": [
+   {
+    "name": "convoy:0:4",
+    "recvBytesPerSec": 1636,
+    "snapshotsPerSec": 19.99,
+    "avgVisible": 4.5,
+    "maxVisible": 5
+   },
+   {
+    "name": "solo:0",
+    "recvBytesPerSec": 161,
+    "snapshotsPerSec": 4.99,
+    "avgVisible": 1,
+    "maxVisible": 1
+   },
+   {
+    "name": "camp:bigred:1",
+    "recvBytesPerSec": 15528,
+    "snapshotsPerSec": 19.99,
+    "avgVisible": 357.5,
+    "maxVisible": 385
+   },
+   {
+    "name": "camp:bigred:0",
+    "recvBytesPerSec": 16173,
+    "snapshotsPerSec": 19.99,
+    "avgVisible": 358.3,
+    "maxVisible": 385
+   },
+   {
+    "name": "camp:bigred:2",
+    "recvBytesPerSec": 18592,
+    "snapshotsPerSec": 19.99,
+    "avgVisible": 358.3,
+    "maxVisible": 385
+   }
+  ]
+ }
+}

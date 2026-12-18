@@ -1,0 +1,66 @@
+{
+  "_comment": "PROTOTYPE - NOT FOR PRODUCTION. Every sync parameter of the spike. Units: metres, seconds or ms as named, Hz.",
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8787,
+    "maxPlayers": 1500,
+    "tickHz": 20,
+    "snapshotHz": 20,
+    "overviewHz": 1,
+    "handshakeTimeoutMs": 5000,
+    "idleTimeoutMs": 10000,
+    "reconnectGraceMs": 30000,
+    "slotQuarantineMs": 5000,
+    "allowDevSpawn": true,
+    "maxPayloadBytes": 256,
+    "backpressureBytes": 65536,
+    "emptySnapshotKeepaliveMs": 1000,
+    "metricsWindowMaxTicks": 20000
+  },
+  "interest": {
+    "_comment": "tiers: within r metres an entity is sent every Nth snapshot when it changed. Beyond the last tier it is not sent at all.",
+    "cellSize": 500,
+    "tiers": [
+      { "r": 300, "every": 1 },
+      { "r": 2000, "every": 4 }
+    ],
+    "hysteresis": 100,
+    "snapshotByteBudget": 1400,
+    "baselineRing": 16,
+    "deltaBaseline": "acked"
+  },
+  "quant": {
+    "_comment": "positions are int32 in 1/posScale metres, absolute in the projected world; angles and the rest as in protocol.js",
+    "posScale": 256,
+    "_deadband": "applied only to parked entities (speed 0) so physics jitter costs no bandwidth; units are quantized units",
+    "deadbandPos": 3,
+    "deadbandYaw": 16,
+    "deadbandTilt": 1
+  },
+  "client": {
+    "sendHz": 20,
+    "interpDelayMs": 120
+  },
+  "validation": {
+    "_comment": "tolerance band on client-reported movement: a token bucket of metres, refilled at the mode's max speed",
+    "maxSpeedVehicle": 55,
+    "maxSpeedFoot": 9,
+    "burstSecondsVehicle": 1.0,
+    "burstSecondsFoot": 1.5,
+    "teleportMetres": 120,
+    "maxRiseSpeed": 25,
+    "parkedDriftMetres": 3,
+    "boardDistanceMetres": 12,
+    "worldHalfExtent": 2600000,
+    "minHeight": -100,
+    "maxHeight": 2500,
+    "msgRatePerSec": 35,
+    "msgBurst": 70,
+    "floodDropsToKick": 150,
+    "violationDecayPerSec": 0.2,
+    "violationKickScore": 10
+  },
+  "log": {
+    "perKeyPer10s": 3
+  }
+}
