@@ -440,7 +440,26 @@ const World = (function () {
   const S = { h: 0, surf: 'dirt', water: -Infinity, road: '', roadD: Infinity, dune: 0, s: 0, rock: 0, gc: 0, chop: 0, lane: 0, bh: 0 };   // chop: churned sand (Beer Hill's face), 0-1; lane: in its lane; bh: Beer Hill's sand look
   /** Straw cover 0..1 from the cover noise: soft-edged, so ground layers and colours blend rather than switch. */
   const cover = (g) => smooth(0.02, 0.34, g);
+  // ---- The continent around the map (aus.js) ----------------------------------------------------
+  // Outside the hand-built square the ground comes from Australia's real heights; over CONT_BAND metres past
+  // the square's edge the two are blended, so the square itself (and every route in it) is exactly as built.
+  let cont = null, contT = 0;
+  const CONT_BAND = 600;
+  function setContinent(c) { cont = c; }
   function sample(x, z) {
+    const e = Math.max(Math.abs(x), Math.abs(z)) - HALF;
+    if (e <= 0 || !cont || !cont.ready) { contT = 0; return heroSample(x, z); }
+    const t = smooth(0, CONT_BAND, e), g = cont.groundAt(x + cont.ANCHOR.x, z + cont.ANCHOR.z);
+    contT = t;
+    if (t < 1) {
+      heroSample(x, z);
+      S.h = lerp(S.h, g.h, t);
+      if (t > 0.5) Object.assign(S, { surf: g.surf, water: g.water, road: '', roadD: Infinity, rock: g.rock, dune: g.dune, s: g.sea ? -1 : 999 });
+      return S;
+    }
+    return Object.assign(S, { h: g.h, surf: g.surf, water: g.water, road: '', roadD: Infinity, dune: g.dune, s: g.sea ? -1 : 999, rock: g.rock, gc: 0, chop: 0, lane: 0, bh: 0 });
+  }
+  function heroSample(x, z) {
     let h = rawH(x, z);
     const rock = RH.rock; S.rock = rock; S.gc = fbm(x / 40, z / 40, 2); S.chop = BH.chop; S.lane = BH.lane; S.bh = BH.sand;
     const rs = nearRoads(x, z);
@@ -533,6 +552,7 @@ const World = (function () {
     return out;
   }
   function waterAt(x, z) {
+    if (cont && cont.ready && Math.max(Math.abs(x), Math.abs(z)) > HALF + CONT_BAND / 2) return cont.groundAt(x + cont.ANCHOR.x, z + cont.ANCHOR.z, false).water;
     const s = x - coastX(z);
     let w = s < 80 ? 0 : -Infinity;
     if (Math.abs(x - creekX(z)) < 20) w = Math.max(w, CREEK_WATER);
@@ -547,6 +567,7 @@ const World = (function () {
     rockDark: C('#5d2716'), shallow: C('#bfe2d2'), mid: C('#4cb3be'), deep: C('#1d5a86'), creekBed: C('#5d5238'),
   };
   function colorAt(x, z, h, slope, out) {
+    if (contT >= 1) return cont.colorOf(x + cont.ANCHOR.x, z + cont.ANCHOR.z, out);   // sample() just ran here
     const s = S; // sample() already ran for this point
     let c;
     const n = vnoise(x / 7, z / 7) * 0.5 + vnoise(x / 31, z / 31) * 0.5;
@@ -572,6 +593,10 @@ const World = (function () {
     }
     const k = 0.92 + 0.12 * n;
     out[0] = c[0] * k; out[1] = c[1] * k; out[2] = c[2] * k;
+    if (contT > 0) {   // the blend past the square's edge: into the continent's colour
+      const t = contT, cc = cont.colorOf(x + cont.ANCHOR.x, z + cont.ANCHOR.z, [0, 0, 0]);
+      out[0] = lerp(out[0], cc[0], t); out[1] = lerp(out[1], cc[1], t); out[2] = lerp(out[2], cc[2], t);
+    }
     return out;
   }
   function mix(a, b, t) { t = clamp(t, 0, 1); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
@@ -746,23 +771,29 @@ const World = (function () {
       tUW = clamp(-vTPos.y * 0.7, 0.0, 0.9);                                        // under the sea: let the water colour show
     }
   `;
-  /** The terrain material: three.js's standard lighting with the layered ground shader injected. */
-  function makeTerrainMaterial() {
+  /**
+   * The terrain material: three.js's standard lighting with the layered ground shader injected.
+   * tiled: for the continent's tiles (aus.js), whose vertices are local to the tile. Their ground position comes
+   * from an aTP attribute (the hero frame wrapped every TP_WRAP metres, so the numbers stay small anywhere in
+   * Australia), and the vertex colour is a tint on the photographed layers rather than a colour of its own.
+   */
+  function makeTerrainMaterial(tiled = false) {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, metalness: 0 });
     m.defines = m.defines || {};
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, terrainUniforms);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec4 aW0; attribute vec4 aW1; attribute float aWet; attribute float aRock;\nvarying vec4 vW0; varying vec4 vW1; varying float vWet; varying vec3 vTPos; varying vec3 vTNrm; varying float vRock;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW0 = aW0; vW1 = aW1; vWet = aWet; vTPos = position; vTNrm = normal; vRock = aRock;');
+        .replace('#include <common>', '#include <common>\nattribute vec4 aW0; attribute vec4 aW1; attribute float aWet; attribute float aRock;' + (tiled ? ' attribute vec2 aTP;' : '') + '\nvarying vec4 vW0; varying vec4 vW1; varying float vWet; varying vec3 vTPos; varying vec3 vTNrm; varying float vRock;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW0 = aW0; vW1 = aW1; vWet = aWet; vTPos = ' + (tiled ? 'vec3(aTP.x, position.y, aTP.y)' : 'position') + '; vTNrm = normal; vRock = aRock;');
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\n' + TERRAIN_GLSL)
         .replace('#include <map_fragment>', TERRAIN_MAIN)
-        .replace('#include <color_fragment>', '#ifdef USE_COLOR\n diffuseColor.rgb *= mix(vColor.rgb, mix(tAlbedo, vColor.rgb, tUW), uReady);\n#endif')
+        .replace('#include <color_fragment>', '#ifdef USE_COLOR\n diffuseColor.rgb *= mix(vColor.rgb, mix(tAlbedo' + (tiled ? ' * vColor.rgb' : '') + ', vColor.rgb, tUW), uReady);\n#endif')
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, tRough, uReady);')
         .replace('#include <normal_fragment_maps>', '#ifndef TERRAIN_LQ\n if (uReady > 0.5) { vec3 tN = normalize(vTNrm); vec2 d = tNXY * uNStr;\n  normal = normalize((viewMatrix * vec4(normalize(vec3(tN.x + d.x, tN.y, tN.z + d.y)), 0.0)).xyz); }\n#endif');
       hazeFog(sh);
     };
+    m.customProgramCacheKey = () => tiled ? 'terrain-tiled' : 'terrain';   // the two variants share this function's source
     return m;
   }
   /** Track and gravel-road ribbons: the same photographed layers, masked into wheel ruts or a road
@@ -824,12 +855,29 @@ const World = (function () {
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
       t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
     };
+    // each layer's mean colour (linear, with the shader's average macro tint): the far country's vertex colours
+    // are mixed from these, so it matches the photographed ground close in
+    const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    const mA = terrainUniforms.uMacroA.value, mB = terrainUniforms.uMacroB.value, means = [];
+    for (let L = 0; L < 8; L++) {
+      let r = 0, gg = 0, b = 0, n = 0;
+      for (let k = L * S0 * S0 * 4; k < (L + 1) * S0 * S0 * 4; k += 4 * 37) { r += lin(A[k]); gg += lin(A[k + 1]); b += lin(A[k + 2]); n++; }
+      means.push([r / n * (mA.x + mB.x) / 2, gg / n * (mA.y + mB.y) / 2, b / n * (mA.z + mB.z) / 2]);
+    }
+    layerMeans = means;
     TEX.alb = mk(A, true); TEX.nrm = mk(N, false); TEX.ready = 1;
     terrainUniforms.tAlb.value = TEX.alb; terrainUniforms.tNrm.value = TEX.nrm; terrainUniforms.uReady.value = 1;
     return true;
   }
+  let layerMeans = null;   // [r, g, b] a layer, linear, once the photographed layers are decoded
+  /** The tiled variant of the terrain material (aus.js's near tiles), made once and kept at the same quality. */
+  let terrainMatTiled = null;
+  function tiledTerrainMaterial() {
+    if (!terrainMatTiled) { terrainMatTiled = makeTerrainMaterial(true); if (quality) setTerrainQuality(quality); }
+    return terrainMatTiled;
+  }
   function setTerrainQuality(q) {
-    for (const m of [terrainMat, roadMats && roadMats.track, roadMats && roadMats.gravel]) {
+    for (const m of [terrainMat, terrainMatTiled, roadMats && roadMats.track, roadMats && roadMats.gravel]) {
       if (!m) continue; m.defines = m.defines || {};
       if (q.terrainLQ) m.defines.TERRAIN_LQ = ''; else delete m.defines.TERRAIN_LQ;
       m.needsUpdate = true;
@@ -1514,6 +1562,15 @@ const World = (function () {
     farU.tLoaded.value.needsUpdate = true;
   }
 
+  /** True when every streamed cell under the rectangle (hero frame) is drawn, so nothing beneath it can show. */
+  function isCovered(x0, z0, x1, z1) {
+    if (x0 < -HALF || z0 < -HALF || x1 > HALF || z1 > HALF) return false;
+    const i0 = Math.floor((x0 + HALF) / CELL), j0 = Math.floor((z0 + HALF) / CELL);
+    const i1 = Math.min(NCELL - 1, Math.ceil((x1 + HALF) / CELL) - 1), j1 = Math.min(NCELL - 1, Math.ceil((z1 + HALF) / CELL) - 1);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (!farMaskData[j * NCELL + i]) return false;
+    return true;
+  }
+
   // ---- Streaming -----------------------------------------------------------------------------
   const LOD_SEG = [64, 32, 16];
   function cellKey(i, j) { return i * 100 + j; }
@@ -1552,6 +1609,7 @@ const World = (function () {
       while (farJob && performance.now() - t1 < Math.max(2, budgetMs - (t1 - t0))) if (farJob.next().done) farJob = null;
     }
     updateFarMask();
+    if (farMesh) farMesh.visible = !(cont && cont.ready && cont.state.covered);   // the continent's tiles stand in for it
     stats.cells = cells.size; stats.building = queue.length;
   }
 
@@ -1776,6 +1834,7 @@ const World = (function () {
       const c = cells.get(cellKey(i, j)); if (!c) continue;
       for (const k of c.colliders) if (Math.abs(k.x - x) < 40 && Math.abs(k.z - z) < 40) out.push(k);
     }
+    if (cont && cont.collidersNear) cont.collidersNear(x, z, out);   // the continent's trees and boulders
     return out;
   }
 
@@ -1808,6 +1867,6 @@ const World = (function () {
     mapStep, get mapCanvas() { return mapCanvas; }, get root() { return root; }, get vegGeo() { return vegGeo; },
     get vegMat() { return vegMat; }, get vegMats() { return vegMats; }, indexAtAlong, setQuality(q) { quality = q; setTerrainQuality(q); },
     rebuildAll() { for (const [, c] of cells) disposeCell(c); cells.clear(); queue.length = 0; },
-    get farMesh() { return farMesh; }, farU,
+    get farMesh() { return farMesh; }, farU, hazeFog, setContinent, CONT_BAND, colorAt, tiledTerrainMaterial, isCovered, get layerMeans() { return layerMeans; }, get rockMat() { return rockMat; }, get quality() { return quality; },
   };
 })();

@@ -13,7 +13,11 @@ const Phys = (() => {
   const L_OBST = 0, L_MOVING = 1, L_GROUND = 2;   // obstacles (rocks, trees, buildings), the wagon, the ground patch
   const UD_ROCK = 1, UD_BUILDING = 2, UD_GROUND = 3, UD_TREE = 4;  // body user data: what a contact was with
   const KIND = { [UD_ROCK]: 'rock', [UD_BUILDING]: 'building', [UD_GROUND]: 'ground', [UD_TREE]: 'tree' };
-  const stats = { ready: false, error: '', patches: 0, lastPatchMs: 0, statics: 0, casts: 0, stepMs: 0 };
+  const stats = { ready: false, error: '', patches: 0, lastPatchMs: 0, statics: 0, casts: 0, stepMs: 0, origins: 0 };
+  // The physics origin. Jolt works in 32-bit floats, which step 0.25 m apart two thousand km out, so it only ever sees
+  // positions near this point: subtracted on the way in, added back on the way out. It follows the wagon (recentre).
+  const po = { x: 0, z: 0 };
+  const cars = new Set();      // wagons with a Jolt body, moved with the origin
   let tmp = null;
   const statics = new Map();   // collider object -> BodyID
   const patch = { id: null, cx: 1e9, cz: 1e9, N: 0, sp: 0, next: null };
@@ -69,7 +73,7 @@ const Phys = (() => {
           // the normal points from body 1 to body 2: the push on the wagon is against it if the wagon is body 1
           const sg = me === b1 ? -1 : 1;
           acc.impact = vn; acc.kind = KIND[ud] || 'something';
-          acc.px = px; acc.py = py; acc.pz = pz; acc.nx = sg * n.GetX(); acc.ny = sg * n.GetY(); acc.nz = sg * n.GetZ();
+          acc.px = px + po.x; acc.py = py; acc.pz = pz + po.z; acc.nx = sg * n.GetX(); acc.ny = sg * n.GetY(); acc.nz = sg * n.GetZ();
         }
       };
       cl.OnContactAdded = (a, b, m) => onContact(a, b, m, true);
@@ -99,7 +103,7 @@ const Phys = (() => {
   function swapPatch() {
     const p = patch.next, t0 = performance.now(), NN = p.N * p.N;
     const hs = new J.HeightFieldShapeSettings();
-    tmp.v.Set(p.x0, 0, p.z0); hs.mOffset = tmp.v; tmp.v.Set(p.sp, 1, p.sp); hs.mScale = tmp.v;
+    tmp.v.Set(p.x0 - po.x, 0, p.z0 - po.z); hs.mOffset = tmp.v; tmp.v.Set(p.sp, 1, p.sp); hs.mScale = tmp.v;
     hs.mSampleCount = p.N; hs.mBlockSize = 4;
     hs.mHeightSamples.resize(NN);
     new Float32Array(J.HEAPF32.buffer, J.getPointer(hs.mHeightSamples.data()), NN).set(p.h);
@@ -169,7 +173,7 @@ const Phys = (() => {
       } else if (rocky) { const R = c.r * 1.02; settings = new J.SphereShapeSettings(R); y = h + c.r * 1.06 - R; }
       else { const hh = c.kind === 'tree' ? 3 : 2.5; settings = new J.CylinderShapeSettings(hh, c.r, 0.05); y = h + hh - 0.4; }
       if (settings) shape = settings.Create().Get();
-      tmp.r.Set(c.x, y, c.z);
+      tmp.r.Set(c.x - po.x, y, c.z - po.z);
       const bcs = new J.BodyCreationSettings(shape, tmp.r, tmp.q, J.EMotionType_Static, L_OBST);
       tmp.q.Set(0, 0, 0, 1);
       bcs.mFriction = rocky ? 0.95 : 0.5; bcs.mUserData = rocky ? UD_ROCK : c.kind === 'tree' ? UD_TREE : UD_BUILDING;
@@ -192,7 +196,7 @@ const Phys = (() => {
     else { tmp.v.Set(f.hx, f.hy, f.hz); settings = new J.BoxShapeSettings(tmp.v, Math.min(0.05, f.hx, f.hy, f.hz) * 0.5); }
     const res = settings.Create(); if (res.HasError()) { J.destroy(settings); return false; }
     const e = new THREE.Quaternion().setFromEuler(new THREE.Euler(f.pitch || 0, f.yaw || 0, f.roll || 0, 'YXZ'));
-    tmp.r.Set(f.x, f.y, f.z); tmp.q.Set(e.x, e.y, e.z, e.w);
+    tmp.r.Set(f.x - po.x, f.y, f.z - po.z); tmp.q.Set(e.x, e.y, e.z, e.w);
     const bcs = new J.BodyCreationSettings(res.Get(), tmp.r, tmp.q, J.EMotionType_Static, L_OBST);
     tmp.q.Set(0, 0, 0, 1);
     bcs.mFriction = f.friction || 0.95; bcs.mUserData = UD_ROCK;
@@ -221,7 +225,8 @@ const Phys = (() => {
     const inner = comp.Create().Get(), com = inner.GetCenterOfMass();
     tmp.v.Set(-com.GetX(), -com.GetY(), -com.GetZ());
     const off = new J.OffsetCenterOfMassShapeSettings(tmp.v, comp);                                // centre of mass on the sim's CG
-    tmp.r.Set(car.pos.x, car.pos.y, car.pos.z); tmp.q.Set(car.quat.x, car.quat.y, car.quat.z, car.quat.w);
+    recentre(car.pos.x, car.pos.z);
+    tmp.r.Set(car.pos.x - po.x, car.pos.y, car.pos.z - po.z); tmp.q.Set(car.quat.x, car.quat.y, car.quat.z, car.quat.w);
     const bcs = new J.BodyCreationSettings(off.Create().Get(), tmp.r, tmp.q, J.EMotionType_Dynamic, L_MOVING);
     tmp.q.Set(0, 0, 0, 1);
     bcs.mOverrideMassProperties = J.EOverrideMassProperties_CalculateInertia;
@@ -240,11 +245,26 @@ const Phys = (() => {
       body, id, acc, filter: new J.IgnoreSingleBodyFilter(id),
       pos: car.pos.clone(), quat: car.quat.clone(), vel: car.vel.clone(), ang: car.angVel.clone(),
     };
+    cars.add(car);
     groundAround(car.pos.x, car.pos.z, 0, 0, true);
   }
   function removeCar(car) {
     const jb = car.jb; if (!jb) return;
-    hits.delete(jb.id.GetIndex()); J.destroy(jb.filter); drop(jb.id); car.jb = null;
+    hits.delete(jb.id.GetIndex()); J.destroy(jb.filter); drop(jb.id); car.jb = null; cars.delete(car);
+  }
+  /** Moves the physics origin to the wagon once it is physOriginRecentre metres away:
+   *  every body slides by the same step, so nothing in the world moves; only the numbers Jolt keeps stay small. */
+  function recentre(x, z) {
+    const R = tune.physOriginRecentre;
+    if (!(R > 0)) return;                                  // 0: no shifting, Jolt keeps the world's own numbers
+    if (Math.abs(x - po.x) <= R && Math.abs(z - po.z) <= R) return;
+    const nx = Math.round(x / 64) * 64, nz = Math.round(z / 64) * 64, dx = nx - po.x, dz = nz - po.z;
+    const move = (id, act) => { const p = bi.GetPosition(id); tmp.r.Set(p.GetX() - dx, p.GetY(), p.GetZ() - dz); bi.SetPosition(id, tmp.r, act ? J.EActivation_Activate : J.EActivation_DontActivate); };
+    for (const id of statics.values()) move(id, false);
+    for (const id of features.values()) move(id, false);
+    if (patch.id) move(patch.id, false);
+    for (const c of cars) move(c.jb.id, true);
+    po.x = nx; po.z = nz; stats.origins++;
   }
   /** Start of a frame: if the game moved the wagon itself (a tow, a placement, a push), tell Jolt; keep the
    *  ground built under it; clear the contact record. */
@@ -253,8 +273,9 @@ const Phys = (() => {
     const moved = jb.pos.distanceToSquared(car.pos) > 1e-10 || Math.abs(jb.quat.dot(car.quat)) < 0.9999999;
     const pushed = jb.vel.distanceToSquared(car.vel) > 1e-10 || jb.ang.distanceToSquared(car.angVel) > 1e-10;
     const jump = jb.pos.distanceToSquared(car.pos) > 25;
+    recentre(car.pos.x, car.pos.z);
     if (moved) {
-      tmp.r.Set(car.pos.x, car.pos.y, car.pos.z); tmp.q.Set(car.quat.x, car.quat.y, car.quat.z, car.quat.w);
+      tmp.r.Set(car.pos.x - po.x, car.pos.y, car.pos.z - po.z); tmp.q.Set(car.quat.x, car.quat.y, car.quat.z, car.quat.w);
       bi.SetPositionAndRotation(jb.id, tmp.r, tmp.q, J.EActivation_Activate); tmp.q.Set(0, 0, 0, 1);
     }
     if (moved || pushed) {
@@ -271,7 +292,7 @@ const Phys = (() => {
     tmp.v.Set(T.x, T.y, T.z); b.AddTorque(tmp.v);
     iface.Step(h, 1);
     const p = b.GetCenterOfMassPosition(), q = b.GetRotation(), lv = b.GetLinearVelocity(), av = b.GetAngularVelocity();
-    car.pos.set(p.GetX(), p.GetY(), p.GetZ()); car.quat.set(q.GetX(), q.GetY(), q.GetZ(), q.GetW());
+    car.pos.set(p.GetX() + po.x, p.GetY(), p.GetZ() + po.z); car.quat.set(q.GetX(), q.GetY(), q.GetZ(), q.GetW());
     car.vel.set(lv.GetX(), lv.GetY(), lv.GetZ()); car.angVel.set(av.GetX(), av.GetY(), av.GetZ());
     jb.pos.copy(car.pos); jb.quat.copy(car.quat); jb.vel.copy(car.vel); jb.ang.copy(car.angVel);
     stats.stepMs = stats.stepMs * 0.95 + (performance.now() - t0) * 0.05;
@@ -293,7 +314,7 @@ const Phys = (() => {
    *  Fills out {f (0..1), pen, px, py, pz, nx, ny, nz} and returns whether it hit. */
   function cast(car, r, halfW, rot, from, dir, len, out) {
     const sph = castShape(r, halfW);
-    tmp.r.Set(from.x, from.y, from.z);
+    tmp.r.Set(from.x - po.x, from.y, from.z - po.z);
     if (rot) tmp.q.Set(rot.x, rot.y, rot.z, rot.w);
     const m = J.RMat44.prototype.sRotationTranslation(tmp.q, tmp.r);
     tmp.q.Set(0, 0, 0, 1);
@@ -305,7 +326,7 @@ const Phys = (() => {
     if (!col.HadHit()) return false;
     const hit = col.mHit, cp = hit.mContactPointOn2, ax = hit.mPenetrationAxis;
     out.f = hit.mFraction; out.pen = hit.mPenetrationDepth;
-    out.px = cp.GetX(); out.py = cp.GetY(); out.pz = cp.GetZ();
+    out.px = cp.GetX() + po.x; out.py = cp.GetY(); out.pz = cp.GetZ() + po.z;
     const al = Math.hypot(ax.GetX(), ax.GetY(), ax.GetZ()) || 1;
     out.nx = -ax.GetX() / al; out.ny = -ax.GetY() / al; out.nz = -ax.GetZ() / al;
     return true;
@@ -313,6 +334,7 @@ const Phys = (() => {
 
   return {
     init, stats, syncStatics, addFeature, removeFeature, addCar, removeCar, syncIn, stepCar, cast,
+    origin: po,
     get ready() { return stats.ready; },
   };
 })();

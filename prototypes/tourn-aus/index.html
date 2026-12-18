@@ -301,6 +301,8 @@
 <script src="data.js"></script>
 <script src="assets/packed.js"></script>
 <script src="world.js"></script>
+<script src="geo.js"></script>
+<script src="aus.js"></script>
 <script src="vendor/jolt.js"></script>
 <script src="phys.js"></script>
 <script src="damage.js"></script>
@@ -648,6 +650,8 @@ const P = World.PLACES;
 const START = { x: 929.5, z: 318, yaw: Math.PI };
 function initWorld() {
   World.init(scene3, profile);
+  // the real continent around the hand-built map: its height packs load and decode in the background
+  if (tune.ausOn) { World.setContinent(Aus); Aus.load().then(ok => { if (!ok) console.warn('Australia did not load:', Aus.state.error); }); }
   World.setWaterNormals(creekTex); if (env.rt) World.setWaterEnv(env.rt.texture);
   car = Vehicle.create(Vehicle.newBuild(), START.x, START.z, START.yaw);
   rig = Vehicle.buildRig(car, {}, { cheap: CHEAP }); // code-drawn until the ForgeGUI models arrive
@@ -1470,8 +1474,10 @@ function setTimeOfDay(hour) {
   skyU.turbidity.value = tune.skyTurbidity + 7 * W.gloom + 3 * W.du; skyU.rayleigh.value = tune.skyRayleigh * (1 - 0.55 * W.gloom);
   if (skyU.cloudCoverage) { skyU.cloudCoverage.value = 0.2 + 0.75 * W.c; skyU.cloudDensity.value = 0.45 + 0.5 * W.c; }
   const view = lerp(1, tune.rainFog, W.rn) * lerp(1, tune.dustFog, W.du);
-  scene3.fog.near = profile.view * 0.35 * view * view; scene3.fog.far = profile.view * 0.98 * view;
-  World.setHaze(tune.hazeCap + (1 - tune.hazeCap) * 0.9 * Math.max(W.rn, W.du, W.gloom * 0.5, dark), tune.hazeFar * lerp(1, 0.35, Math.max(W.rn, W.du)));
+  const air = ausAir();   // 0 on the 4 km map (its own tuned haze), 1 out on the continent (clear outback air)
+  scene3.fog.near = lerp(profile.view * 0.35 * view * view, tune.ausFogNear * view * view, air); scene3.fog.far = lerp(profile.view * 0.98, tune.ausFogFar, air) * view;
+  const cap0 = lerp(tune.hazeCap, tune.ausHazeCap, air);
+  World.setHaze(cap0 + (1 - cap0) * 0.9 * Math.max(W.rn, W.du, W.gloom * 0.5, dark), lerp(tune.hazeFar, Math.max(tune.hazeFar, tune.ausView), air) * lerp(1, 0.35, Math.max(W.rn, W.du)));
   World.setWet(wx ? wx.wet : 0);
   renderer.toneMappingExposure = lerp(0.62, 0.5, dark) * lerp(1, 0.84, W.gloom);
   scene3.environmentIntensity = CHEAP ? 0 : lerp(0.28, 0.04, dark);
@@ -2498,8 +2504,15 @@ function drawPerson(ox, oz) {
   person.legs[0].rotation.x = s; person.legs[1].rotation.x = -s; person.arms[0].rotation.x = -s * 0.8; person.arms[1].rotation.x = s * 0.8;
 }
 
+/** How far out on the continent the player is: 0 on the 4 km map, 1 once ausAirBand metres past its edge. */
+function ausAir() {
+  if (!Aus.ready || !tune.ausOn || !car) return 0;
+  const px = state.onFoot ? person.x : car.pos.x, pz = state.onFoot ? person.z : car.pos.z;
+  const e = Math.max(Math.abs(px), Math.abs(pz)) - World.HALF;
+  return e <= 0 ? 0 : Math.min(1, e / tune.ausAirBand) ** 2 * (3 - 2 * Math.min(1, e / tune.ausAirBand));
+}
 // ---- Drawing the world -------------------------------------------------------------------------------------------
-let frameT = 0, lastDraw = 0, fpsS = 60, slowT = 0, hudT = 0;
+let frameT = 0, lastDraw = 0, fpsS = 60, slowT = 0, hudT = 0, frameNo = 0, seaNear = true;
 // the title screen's hero shot: the wagon parked on the coast track at golden hour
 function placeHero() {
   const r = World.ROAD.track, k = Math.floor(hero.f * (r.x.length - 2));
@@ -2509,13 +2522,18 @@ function placeHero() {
 }
 function drawWorld(titleCam) {
   if (!worldReady) { renderer.render(scene3, camera); drawHud(); return; }
-  const now = clock.now(), dt = Math.min(0.1, Math.max(0.001, now - (lastDraw || now))); lastDraw = now;
+  const now = clock.now(), dt = Math.min(0.1, Math.max(0.001, now - (lastDraw || now))); lastDraw = now; frameNo++;
   const t0 = performance.now();
   // floating origin: re-centre the world when the car is far from it
   const px = state.onFoot ? person.x : car.pos.x, pz = state.onFoot ? person.z : car.pos.z;
   if (Math.hypot(px - World.origin.x, pz - World.origin.z) > 200) { World.setOrigin(Math.round(px), Math.round(pz)); cam.init = false; }
   const ox = World.origin.x, oz = World.origin.z;
   World.update(px, pz, 4);
+  if (Aus.ready && tune.ausOn) {
+    Aus.update(World, px, pz, tune.ausBudget, tune.ausView, tune.ausSplit);
+    if (tune.ausVegDist > 0) Aus.updateVeg(World, px, pz, tune.ausBudget * 0.5, tune.ausVegDist, tune.ausVegDensity * (profile.vegDensity || 1));
+    if (!(frameNo % 30)) { const g = Aus.toGeoHero(px, pz); seaNear = Aus.coastKm(g.lat, g.lon) < tune.ausSeaKm; }   // no sea plane under the inland
+  }
   if (World.mapCanvas === null || !mapDone) mapDone = World.mapStep(2);
   if (titleCam && !hero.on) placeHero();
   const skyH = titleCam ? tune.titleHour : skyHour();
@@ -2526,7 +2544,7 @@ function drawWorld(titleCam) {
   if (fish.on) drawFishing(ox, oz);
   drawPeople(ox, oz, px, pz); drawCamp(ox, oz); drawRoos(ox, oz);
   dust.draw(ox, oz);
-  sea.position.set(camera.position.x, 0, camera.position.z);
+  sea.position.set(camera.position.x, 0, camera.position.z); sea.visible = seaNear;
   if (skyU.time) skyU.time.value = state.t;
   seaTex.offset.x = (state.t * 0.004) % 1; seaTex.offset.y = (state.t * 0.003) % 1;
   creekTex.offset.x = (state.t * 0.002) % 1; creekTex.offset.y = (-state.t * 0.035) % 1;  // the creek flows south

@@ -1,0 +1,44 @@
+PROTOTYPE - NOT FOR PRODUCTION
+Iteration 17: the whole of Australia around the hand-built map (2026-12-18)
+
+What it is
+- aus.js draws the real continent outside the 4 km hand-built square, with no loading screen: drive off the
+  edge and the ground carries on as the real Cape Range, then Western Australia, then the rest of the country.
+- Heights: Copernicus DEM, 30 arc-seconds (~920 m) for the continent and 3 arc-seconds (~92 m) for the
+  Cape Range / Exmouth Gulf area, packed by tools/pack-dem.py into assets/dem-aus30.js (10.8 MB) and
+  assets/dem-cape3.js (1.5 MB), loaded in the background after the game starts.
+- On top of the real heights, all SYNTHESISED (labelled so in aus.js): small-scale relief, climate (rain from
+  latitude, coast distance and longitude), linear dunefields in approximate outlines, beaches, rock on slopes,
+  the ground layers, tints, bush, and colliders for trees and boulders.
+- Terrain: a quadtree of 33x33 tiles out to 9 km (ausView), photographed ground layers on the near tiles,
+  colour from the same layers' means far away, clear air out on the continent (the hand-built map keeps its
+  haze). Bush: 128 m chunks of instanced spinifex, saltbush, shrubs, trees, gums, dune grass and rocks.
+- Precision: physics re-centres its origin every 4 km (phys.js), the renderer every 200 m (World.setOrigin),
+  so a car 3000 km from Exmouth drives the same as one at the start.
+
+Checks run
+- Unit tests: damage 78, quests 55, fishing 38, weather 50, comps 91, wildlife 57, sun 45, geo 139,
+  aus 73 (new): all pass.
+- Driving regressions inside the square (headless, dry, same scripts as every iteration):
+  leg1 73 s cond 100; dunes 84 s cond 100; Breakaway 228 s cond 100. Identical to iteration 16.
+- Drive test far out on the continent, 2WD at road pressure, 10 s of throttle:
+  Uluru plain moved 49 m, 29 km/h, no NaN; Simpson dunes bogged in soft sand (0 m, expected at road pressure);
+  High Country 40 m, 27 km/h; physics origin re-centred correctly each time.
+- Headless timings (software rendering, so slower than a real GPU): packs decoded in ~2.3 s; one ground
+  sample ~6-7 us; a full set of ~160 terrain tiles built in 0.13-0.65 s when forced at once (spread over
+  frames in play, 3 ms a frame); bush refill 10-50 ms; physics ground patch rebuild ~25 ms (a hitch, known).
+
+Shots (headless, SwiftShader, 10 am)
+- iteration-17-1-map-edge: the east edge of the hand-built map running into the real Cape Range.
+- iteration-17-2-cape-range-flank: the Cape Range from its flank (92 m data).
+- iteration-17-3-uluru: the plain near Uluru. Uluru itself is smoothed to a low bump at 920 m data.
+- iteration-17-4-simpson-dunes: red sand ridges and spinifex in the Simpson Desert.
+- iteration-17-5-blue-mountains, iteration-17-6-high-country, iteration-17-7-kakadu: greener, forested
+  country in the east and the tropics.
+
+Known limits (not hidden)
+- The data is coarse: ~920 m (92 m near Exmouth). Single landmarks (Uluru, gorges) are smoothed away.
+- Roads, towns, rivers and lakes are not on the continent yet (next iteration: places, map, fast travel).
+- Dune outlines, rainfall, vegetation and colours are approximate and synthesised, not mapped.
+- 25 ms physics patch rebuild on the continent; the climb off the map's east edge is slow in 2WD.
+- Not tested on a real phone. 12 MB extra download for the height data.

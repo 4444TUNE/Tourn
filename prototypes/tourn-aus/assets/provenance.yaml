@@ -390,3 +390,17 @@
   source: {vendor: ForgeGUI, product: "ForgeGUI generation 3e78cf69-5759-4a17-99c9-279860df9996", url: https://forgegui.com}
   date: 2026-12-15
   ships: false
+- path: assets/dem-aus30.js
+  origin: licensed
+  source: {vendor: "European Union / ESA (Copernicus), DLR e.V. and Airbus Defence and Space", product: "Copernicus DEM GLO-90 (COP-DEM_GLO-90-DGED), 890 one-degree tiles from the AWS open data bucket copernicus-dem-90m, averaged to 30 arc-seconds", url: "https://registry.opendata.aws/copernicus-dem/"}
+  licence: {id: "LicenseRef-Copernicus-DEM-GLO-90", note: "free, worldwide, commercial use allowed, attribution required: Produced using Copernicus WorldDEM-90 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved"}
+  tool: "tools/pack-dem.py (1 m steps, gradient predictor, gzip, base64); sea from the elevation research's sea mask"
+  date: 2026-12-18
+  ships: true
+- path: assets/dem-cape3.js
+  origin: licensed
+  source: {vendor: "European Union / ESA (Copernicus), DLR e.V. and Airbus Defence and Space", product: "Copernicus DEM GLO-30 (COP-DEM_GLO-30-DGED) tiles S22-S25 x E113-E114, averaged 3 x 3 to 3 arc-seconds", url: "https://registry.opendata.aws/copernicus-dem/"}
+  licence: {id: "LicenseRef-Copernicus-DEM-GLO-30", note: "GLO-30 Public: free, worldwide, commercial use allowed, attribution required: Produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved"}
+  tool: "tools/pack-dem.py (0.25 m steps, gradient predictor, gzip, base64)"
+  date: 2026-12-18
+  ships: true

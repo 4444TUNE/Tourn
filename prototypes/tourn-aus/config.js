@@ -193,6 +193,20 @@ window.CONFIG = {
   guideArrows: { value: 14, min: 0, max: 40, step: 1 },         // glowing chevrons on the track ahead of you (0: none)
   guideGap: { value: 5, min: 2, max: 12, step: 0.5 },           // m between chevrons
   easyOffRoute: { value: 22, min: 8, max: 60, step: 1 },        // m off the track before Dazza radios the way back
+  // ---- Precision (phys.js) ----
+  physOriginRecentre: { value: 4000, min: 0, max: 20000, step: 250 }, // m from the physics origin before it moves to the wagon (0: never)
+  // ---- Australia (aus.js): the real continent around the hand-built map ----
+  ausOn: { value: 1, min: 0, max: 1, step: 1 },                    // 1: the continent's ground outside the 4 km map (0: the old far country)
+  ausView: { value: 9000, min: 2000, max: 40000, step: 500 },     // m of continent terrain drawn around the player
+  ausBudget: { value: 3, min: 0.5, max: 12, step: 0.5 },           // ms a frame for building continent tiles
+  ausSplit: { value: 1.1, min: 0.8, max: 2, step: 0.05 },          // a tile splits when the player is nearer than this x its size (more: finer, more tiles)
+  ausFogNear: { value: 1400, min: 200, max: 8000, step: 100 },     // m: out on the continent the air clears (the map keeps its own haze)
+  ausFogFar: { value: 6500, min: 1000, max: 30000, step: 250 },
+  ausHazeCap: { value: 0.5, min: 0, max: 1, step: 0.02 },          // how washed out the ground is at ausFogFar
+  ausAirBand: { value: 1500, min: 100, max: 6000, step: 100 },     // m past the map's edge over which the air clears
+  ausVegDist: { value: 420, min: 0, max: 1200, step: 20 },         // m of bush planted around the player out on the continent (0: none)
+  ausVegDensity: { value: 1, min: 0, max: 3, step: 0.1 },          // tries a chunk, x 320 (then rainfall decides what grows)
+  ausSeaKm: { value: 40, min: 5, max: 200, step: 5 },              // the sea plane shows within this many km of the coast
   // ---- Chassis extras (vehicle.js) ----
   antiRollFront: { value: 26000, min: 0, max: 80000, step: 1000 },   // N/m between left and right compression
   antiRollRear: { value: 14000, min: 0, max: 80000, step: 1000 },

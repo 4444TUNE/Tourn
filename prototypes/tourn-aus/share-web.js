@@ -20,8 +20,8 @@ fs.writeFileSync(path.join(out, 'game.js'), '// PROTOTYPE - NOT FOR PRODUCTION\n
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>\n?/g)].map(m => m[1]).filter(s => !['vendor/three.js', 'vendor/jolt.js', 'vendor/recast.js'].includes(s));
 // copy each of them (vendor/jolt.js, the game's modules, assets/packed.js) beside the page
 for (const f of scripts) { fs.mkdirSync(path.dirname(path.join(out, f)), { recursive: true }); fs.copyFileSync(path.join(dist, f), path.join(out, f)); }
-// files the page fetches itself: the people, loaded in the background (Jolt and Recast come from the CDN, like three.js)
-for (const f of ['assets/packed-people.js']) if (fs.existsSync(path.join(dist, f))) fs.copyFileSync(path.join(dist, f), path.join(out, f));
+// files the page fetches itself: the people and Australia's height packs, loaded in the background (Jolt and Recast come from the CDN, like three.js)
+for (const f of ['assets/packed-people.js', 'assets/dem-aus30.js', 'assets/dem-cape3.js']) if (fs.existsSync(path.join(dist, f))) fs.copyFileSync(path.join(dist, f), path.join(out, f));
 scripts.push('game.js');
 const cdn = `https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}`;
 const loader = `<script type="importmap">{"imports":{"three":"${cdn}/build/three.module.js","three/addons/":"${cdn}/examples/jsm/"}}</script>
