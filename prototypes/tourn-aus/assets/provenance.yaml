@@ -404,3 +404,10 @@
   tool: "tools/pack-dem.py (0.25 m steps, gradient predictor, gzip, base64)"
   date: 2026-12-18
   ships: true
+- path: assets/places.js
+  origin: licensed
+  source: {vendor: "GeoNames (geonames.org) via npm geodata-kit-cities/-localities 0.5.0; Matthew Proctor, Australian Postcodes, via npm aus-postcode-suburbs 1.3.2; a few points as quoted from published guides in web search results", product: "347 Australian places (towns, parks, roadhouses, communities, landforms) and 37 route waypoint lists, compiled by a research agent with a source on every entry", url: "https://www.geonames.org/"}
+  licence: {id: "CC-BY-4.0 AND LicenseRef-Proctor-Australian-Postcodes", note: "GeoNames data is CC BY 4.0 (credited in the game's credits). The Proctor postcode data's licence is to be confirmed before a commercial release. Coordinates are points, not traced geometry; routes are straight lines between waypoints, approximate."}
+  tool: "tools/pack-places.js (checks the schema, plain text, ids and bounds; wraps as window.AUS_PLACES)"
+  date: 2026-12-18
+  ships: true

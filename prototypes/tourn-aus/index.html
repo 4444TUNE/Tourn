@@ -142,6 +142,19 @@
   #map .legend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; max-width: min(70vh, 86vw); font-size: 13px; }
   #map .legend .chip i.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
   #map .legend .fine { flex-basis: 100%; font-size: 12px; color: #8e877c; margin-top: 2px; }
+  #map .mtabs { display: flex; gap: 6px; } #map .mtabs button { font-size: 14px; padding: 6px 12px; } #map .mtabs button.on { border-color: var(--ochre); background: rgba(217,144,47,0.2); color: #fff; font-weight: 700; }
+  #map .mbody { display: flex; gap: 12px; align-items: stretch; flex-wrap: wrap; }
+  #map .mcanvas { position: relative; } #map canvas.aus { cursor: grab; touch-action: none; } #map canvas.aus.drag { cursor: grabbing; }
+  #map .mzoom { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  #map .mzoom button { width: 40px; height: 40px; font-size: 22px; line-height: 1; padding: 0; text-align: center; background: rgba(20,20,24,0.85); }
+  #map .mapside { width: 268px; box-sizing: border-box; padding: 14px; max-height: min(70vh, 86vw); overflow-y: auto; font-size: 14px; display: flex; flex-direction: column; gap: 8px; background: rgba(255,255,255,0.03); }
+  #map .mapside h3 { margin: 0; font-size: 21px; } #map .mapside .kind { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ochre2); }
+  #map .mapside .note { color: var(--dim); line-height: 1.4; font-size: 13px; } #map .mapside .why { color: #ffd9cf; font-size: 13px; }
+  #map .mapside .trip { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; font-size: 13px; } #map .mapside .trip span { color: var(--dim); } #map .mapside .trip b { text-align: right; font-weight: 600; }
+  #map .mapside .pick { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 7px 10px; } #map .mapside .pick i { font-style: normal; color: var(--dim); }
+  #map .mapside .fine { font-size: 11.5px; color: #8e877c; line-height: 1.4; margin-top: auto; padding-top: 6px; }
+  @media (max-width: 900px) { #map .mapside { width: min(70vh, 86vw); max-height: 34vh; } }
+  .credits { font-size: 13.5px; line-height: 1.5; color: var(--dim); } .credits b { color: var(--txt); } .credits p { margin: 0 0 9px; }
   /* touch */
   #touch { position: absolute; inset: 0; }
   #touch .wheel { position: absolute; left: 4vw; bottom: 5vh; width: 30vmin; height: 30vmin; border-radius: 50%; border: 3.2vmin solid rgba(30,30,32,0.78); box-shadow: inset 0 0 0 2px rgba(255,255,255,0.2), 0 0 0 2px rgba(255,255,255,0.2); pointer-events: auto; }
@@ -265,7 +278,7 @@
     <div id="ctrls" class="panel hide">
       <div class="chead"><b>Controls</b><button id="ctrlsx"><span class="k">Esc</span> Close</button></div>
       <div class="kgrid" id="titlekeys"></div>
-      <div class="about">A vertical slice of the Pindan coast. Every vehicle, engine and brand is fictional and every figure is simulated, not a factory specification. The shared world needs a server and is not built yet: Dazza is a bot.</div>
+      <div class="about">A hand-built stretch of the Pindan coast, set in the real shape of Australia: drive off its edge, or pick a town on the map (M, then Tab). Every vehicle, engine and brand is fictional and every figure is simulated, not a factory specification. The shared world needs a server and is not built yet: Dazza is a bot.</div>
     </div>
   </div>
   <div id="pause" class="screen dim hide"><div class="pwrap">
@@ -278,7 +291,9 @@
   <div id="talk" class="screen hide"><div class="card panel"><div class="who" id="talkwho"></div><div class="job" id="talkjob"></div><div class="say" id="talksay"></div><div class="reward" id="talkrw"></div><div class="row" id="talkbtns"></div></div></div>
   <div id="journal" class="screen dim hide"><div class="card panel"><div class="jhead"><div class="jtabs"><button id="jtjobs" class="on">Jobs</button><button id="jtfish">Catch log <span class="k">L</span></button><button id="jtcomps">Comps <span class="k">B</span></button></div><button class="primary" id="jclose"><span class="k">J</span> Back to the road</button></div><div class="rep" id="jrep"></div><div class="bar"><i id="jbar"></i></div><div id="jbody"></div></div></div>
   <div id="fish" class="panel hide"><div class="fhead"><b id="fspot"></b><span id="fcond"></span></div><div id="fstate"></div><div class="fmeter" id="fmeter"><span id="fml">Cast</span><div class="fbar"><i id="fbar"></i><b id="fmark"></b></div></div><div id="fcatch" class="hide"><canvas id="fcan" width="720" height="260"></canvas></div><div class="row" id="fbtns"></div></div>
-  <div id="map" class="screen dim hide"><div class="mapbox panel"><div class="mhead"><b>Pindan Coast</b><span class="eyebrow">Map <span class="k">M</span></span></div><canvas id="mapc" width="1024" height="1024"></canvas><div class="legend" id="maplegend"></div></div></div>
+  <div id="map" class="screen dim hide"><div class="mapbox panel"><div class="mhead"><div class="mtabs"><button id="mtcoast" class="on">Pindan Coast</button><button id="mtaus">Australia</button></div><span class="eyebrow">Map <span class="k">M</span> <span class="k">Tab</span></span></div><div class="mbody"><div class="mcanvas"><canvas id="mapc" width="1024" height="1024"></canvas><div class="mzoom hide" id="mzoom"><button id="mzin" aria-label="Zoom in">+</button><button id="mzout" aria-label="Zoom out">&minus;</button></div></div><div class="mapside panel hide" id="mapside"></div></div><div class="legend" id="maplegend"></div></div></div>
+  <div id="arrive" class="screen dim hide"><div class="card panel"><div class="eyebrow" id="tripeb">On the road</div><h1 id="tript"></h1><h2 id="triph"></h2><div class="grid" id="tripg"></div><div class="row"><button class="primary" id="tripgo"><span class="k">Enter</span> Drive on</button></div></div></div>
+  <div id="credits" class="screen dim hide"><div class="card panel"><div class="eyebrow">Credits</div><h1>Made with</h1><div class="credits" id="creditsbody"></div><div class="row"><button class="primary" id="creditsgo"><span class="k">Esc</span> Back</button></div></div></div>
   <div id="shop" class="screen hide">
     <div class="side">
       <div class="head panel"><div><div class="eyebrow">Pindan Roadhouse</div><b>Workshop</b></div><span id="shopclock"></span></div>
@@ -303,6 +318,8 @@
 <script src="world.js"></script>
 <script src="geo.js"></script>
 <script src="aus.js"></script>
+<script src="assets/places.js"></script>
+<script src="places.js"></script>
 <script src="vendor/jolt.js"></script>
 <script src="phys.js"></script>
 <script src="damage.js"></script>
@@ -651,6 +668,7 @@ const START = { x: 929.5, z: 318, yaw: Math.PI };
 function initWorld() {
   World.init(scene3, profile);
   // the real continent around the hand-built map: its height packs load and decode in the background
+  Places.init(window.AUS_PLACES || { places: [], routes: [] });   // towns, parks and routes (assets/places.js)
   if (tune.ausOn) { World.setContinent(Aus); Aus.load().then(ok => { if (!ok) console.warn('Australia did not load:', Aus.state.error); }); }
   World.setWaterNormals(creekTex); if (env.rt) World.setWaterEnv(env.rt.texture);
   car = Vehicle.create(Vehicle.newBuild(), START.x, START.z, START.yaw);
@@ -1169,10 +1187,10 @@ function reset() {
   state = { t: 0, score: 0, gained: '', day: 1, hour: tune.dayStartHour, cash: tune.startCash, tows: 0, lostDays: 0, km: 0,
     fuel: tune.startFuel, fuelUsed: 0, speed: 0, rpm: 0, temp: 0, gear: 1, psi: tune.roadPsi, boost: 0, camp: 0, found: 0,
     onFoot: 0, routeS: 0, onRoute: 0, cam: 0, swapStep: -1, failure: '', bogged: 0, profile: profileName, rep: 0, jobs: 0, carry: '', caught: 0, eskyKg: 0, dinner: '', condition: 100, weather: '', wet: 0,
-    swagNights: 0, cabNights: 0, rooHits: 0, roos: 0, campAt: '' };
+    swagNights: 0, cabNights: 0, rooHits: 0, roos: 0, campAt: '', tz: tune.utcOffset, travels: 0, where: '' };
   newWeather(); wild = Wildlife.create(seed ^ 0x2007);
   hero.on = false; hintT = 0;
-  disc = {}; towConfirm = 0; msgs.length = 0; msgsDirty = true; flags = {}; Quests.reset(); kit = newKit(); fish.on = false;
+  disc = {}; visited = {}; geoNow.st = 'WA'; geoNow.far = false; geoNow.where = ''; geoNow.fresh = true; amap.sel = null; for (const id of [...signs.keys()]) dropSign(id); towConfirm = 0; msgs.length = 0; msgsDirty = true; flags = {}; Quests.reset(); kit = newKit(); fish.on = false;
   boards = {}; if (worldReady) initComps();
   if (worldReady) {
     car.build = Vehicle.newBuild(); Vehicle.rebuild(car);
@@ -1187,7 +1205,10 @@ function reset() {
     for (const n of Object.values(npcs)) { n.x = n.def.x || 0; n.z = n.def.z || 0; n.yaw = n.def.yaw || 0; }
   }
 }
-let disc = {}, towConfirm = 0, pendingStart = false;
+let disc = {}, visited = {}, towConfirm = 0, pendingStart = false, pendingCont = false;
+/** Where the wagon is on the real map, refreshed every 30 frames (stepGeo): latitude, longitude, state code, whether it is
+ *  out past the hand-built square, and the words for it. */
+const geoNow = { lat: tune.siteLat, lon: tune.siteLon, st: 'WA', far: false, where: '' };
 
 // ---- Saves (this browser) ----------------------------------------------------------------------------------
 const SAVE_KEY = 'tournaus.save';
@@ -1195,7 +1216,7 @@ function save() {
   const sv = k => (stuckV[k] ? { x: stuckV[k].x, z: stuckV[k].z, yaw: stuckV[k].yaw, moved: stuckV[k].moved, freed: stuckV[k].freed } : null);
   try {
     store.set(SAVE_KEY, JSON.stringify({ v: 2, day: state.day, cash: state.cash, build: car.build, fuel: car.fuel, psi: car.psi, tows: state.tows, lost: state.lostDays, swag: state.swagNights, cab: state.cabNights, roos: state.rooHits, disc, used: car.fuelUsed, km: state.km,
-      q: Quests.save(), flags, carry: state.carry, pos: [car.pos.x, car.pos.z, Vehicle.yawOf(car)], van: sv('van'), ute: sv('ute'), kit, dmg: Damage.save(car.dmg), oil: car.oilLost, wx, boards }));
+      q: Quests.save(), flags, carry: state.carry, pos: [car.pos.x, car.pos.z, Vehicle.yawOf(car)], van: sv('van'), ute: sv('ute'), kit, dmg: Damage.save(car.dmg), oil: car.oilLost, wx, boards, tz: state.tz, vis: visited, travels: state.travels }));
   } catch (e) { /* storage may be off */ }
 }
 function loadSave() { try { return JSON.parse(store.get(SAVE_KEY) || 'null'); } catch (e) { return null; } }
@@ -1203,6 +1224,7 @@ function continueSave() {
   const s = loadSave(); if (!s) return false;
   reset(); state.day = s.day; state.cash = s.cash; state.tows = s.tows || 0; state.lostDays = s.lost || 0; state.km = s.km || 0;
   for (const [k, f] of [['swag', 'swagNights'], ['cab', 'cabNights'], ['roos', 'rooHits']]) state[f] = Number.isFinite(s[k]) ? s[k] : 0; disc = s.disc || {};
+  state.tz = Number.isFinite(s.tz) ? s.tz : tune.utcOffset; visited = s.vis && typeof s.vis === 'object' ? s.vis : {}; state.travels = s.travels || 0;
   car.build = Object.assign(Vehicle.newBuild(), s.build); Vehicle.rebuild(car); car.fuel = s.fuel; car.psi = s.psi; car.fuelUsed = s.used || 0;
   car.dmg = Damage.load(s.dmg); car.oilLost = Number.isFinite(s.oil) ? s.oil : 0; car.dentGen++;  // old saves load a whole wagon
   const at = s.pos && s.pos.every(Number.isFinite) ? s.pos : [START.x, START.z, START.yaw];
@@ -1355,13 +1377,18 @@ function strike(ox, oz, dir) {
 // come from their own seeded stream, never rng(). They fade in with nightness() and out under cloud, rain and dust.
 /** The trip's date as a day of the year: dayOfYear on day 1, one on for each day after. */
 function tripDoy() { return ((Math.round(tune.dayOfYear) - 1 + (state.day || 1) - 1) % 365 + 365) % 365 + 1; }
+/** Where the sun is worked out for: the North West Cape (siteLat, siteLon) on the hand-built map, the wagon's own
+ *  latitude and longitude out on the continent; the clock is the zone you are in (state.tz). */
+function sunSite() { return geoNow.far ? geoNow : { lat: tune.siteLat, lon: tune.siteLon }; }
+function sunTz() { return Number.isFinite(state.tz) ? state.tz : tune.utcOffset; }
 /** The real sun (sun.js) at a game hour (any number: it wraps at 24) for the site and the trip's date: { el, az }, degrees. */
-function sunPos(hour) { return Sun.at(tune.siteLat, tune.siteLon, tripDoy(), ((hour % 24) + 24) % 24, tune.utcOffset); }
+function sunPos(hour) { const p = sunSite(); return Sun.at(p.lat, p.lon, tripDoy(), ((hour % 24) + 24) % 24, sunTz()); }
 let sunDayKey = '', sunDayVal = null;
-/** Today's sun in game hours: { dawn, rise, noon, set, dark }, worked out once a day or when the site or date changes. */
+/** Today's sun in game hours: { dawn, rise, noon, set, dark }, worked out again when the site (to a quarter degree),
+ *  the clock or the date changes. */
 function sunDay() {
-  const k = tune.siteLat + ',' + tune.siteLon + ',' + tune.utcOffset + ',' + tripDoy() + ',' + tune.darkSunDeg;
-  if (k !== sunDayKey) { sunDayKey = k; sunDayVal = Sun.events(tune.siteLat, tune.siteLon, tripDoy(), tune.utcOffset, tune.darkSunDeg); }
+  const p = sunSite(), k = Math.round(p.lat * 4) + ',' + Math.round(p.lon * 4) + ',' + sunTz() + ',' + tripDoy() + ',' + tune.darkSunDeg;
+  if (k !== sunDayKey) { sunDayKey = k; sunDayVal = Sun.events(p.lat, p.lon, tripDoy(), sunTz(), tune.darkSunDeg); }
   return sunDayVal;
 }
 /** 0 by day, 1 in full night, from the real sun's height: 0 down to sunset, 1 at darkSunDeg below. Any hour. */
@@ -1439,8 +1466,8 @@ function drawStars(hour, W) {
   nightDome.visible = n > 0.003; nightDome.position.copy(camera.position);
   stars.visible = starU.uAlpha.value > 0.003; if (!stars.visible) return;
   // world (x east, y up, z south) from the equatorial frame turned by the sidereal time
-  const doy = tripDoy(), lat = tune.siteLat * Math.PI / 180;   // local sidereal time: the sun's right ascension plus its hour angle
-  const L = (Sun.raHours(doy) + Sun.solarHour(tune.siteLon, doy, ((hour % 24) + 24) % 24, tune.utcOffset) - 12) * Math.PI / 12, c = Math.cos(L), s = Math.sin(L), cp = Math.cos(lat), sp = Math.sin(lat), p = camera.position;
+  const doy = tripDoy(), site = sunSite(), lat = site.lat * Math.PI / 180;   // local sidereal time: the sun's right ascension plus its hour angle
+  const L = (Sun.raHours(doy) + Sun.solarHour(site.lon, doy, ((hour % 24) + 24) % 24, sunTz()) - 12) * Math.PI / 12, c = Math.cos(L), s = Math.sin(L), cp = Math.cos(lat), sp = Math.sin(lat), p = camera.position;
   stars.matrix.set(-s, -c, 0, p.x, cp * c, -cp * s, sp, p.y, sp * c, -sp * s, -cp, p.z, 0, 0, 0, 1);
   stars.matrixWorldNeedsUpdate = true;
   nightU.uGnp.value.copy(_gnpB).transformDirection(stars.matrix); nightU.uGc.value.copy(_gcB).transformDirection(stars.matrix);
@@ -1535,11 +1562,14 @@ function updateCamera(dt, ox, oz) {
 const FAIL_TEXT = { empty: 'Out of fuel', cooked: 'Engine cooked: it ran past ' + 'seizing temperature', flooded: 'Engine flooded: water up the air intake', rolled: 'Rolled it', gearbox: 'Gearbox let go: too much torque through it', called: 'You called a tow', flat: 'Flat tyre and no spare left', oil: 'Engine seized: the split sump bled it dry of oil' };
 const REPAIR = { empty: 0, cooked: 'repairCooked', flooded: 'repairFlooded', rolled: 'repairRolled', gearbox: 'repairGearbox', called: 0, flat: 'repairTyre', oil: 'repairCooked' };
 let towBill = null;
+/** Out on the continent the tow goes to the nearest town with a garage (a town, city or capital), not 3000 km home. */
+const TOW_KINDS = ['town', 'city', 'capital'];
 function startTow(why) {
-  const km = Math.hypot(car.pos.x - P.roadhouse.x, car.pos.z - P.roadhouse.z) / 1000;
-  const tow = Math.round(tune.towBase + tune.towPerKm * km), rep = REPAIR[why] ? Math.round(tune[REPAIR[why]]) : 0;
+  let km = Math.hypot(car.pos.x - P.roadhouse.x, car.pos.z - P.roadhouse.z) / 1000, to = null;
+  if (geoNow.far && Aus.ready) { const n = Places.nearest(geoNow.lat, geoNow.lon, 1, p => TOW_KINDS.includes(p.kind))[0]; if (n) { to = n.p; km = n.km * tune.travelRoadFactor; } }
+  const tow = Math.round(tune.towBase + (to ? tune.towFarPerKm : tune.towPerKm) * km), rep = REPAIR[why] ? Math.round(tune[REPAIR[why]]) : 0;
   const fuel = why === 'empty' ? Math.round(10 * tune.fuelPrice) : 0;
-  towBill = { why, km, tow, rep, fuel, total: tow + rep + fuel };
+  towBill = { why, km, tow, rep, fuel, total: tow + rep + fuel, to };
   state.failure = why; events.push({ fail: why, cost: towBill.total });
   Sound.fail();
   if (towBill.total > state.cash) { scene = 'over'; state.gained = 'Stranded on day ' + state.day; showOver(); store.del(SAVE_KEY); }
@@ -1553,9 +1583,15 @@ function finishTow() {
   if (b.why === 'empty') car.fuel += 10;
   if (b.why === 'flat') { car.flat = -1; car.spares = 1; }
   car.gear = 1; car.low = false;
-  Vehicle.place(car, START.x, START.z, START.yaw); car.events.length = 0;
+  let at = [START.x, START.z, START.yaw];
+  if (b.to) {   // the garage in the nearest town: dry ground by its point
+    const c = Geo.toGame(b.to.lat, b.to.lon), L = Places.landing(landGround, c.x, c.z + tune.travelPullUp, tune.travelLandR);
+    if (L) { at = [L.x - Aus.ANCHOR.x, L.z - Aus.ANCHOR.z, Math.atan2(c.x - L.x, c.z - L.z)]; state.tz = Places.zoneOf(b.to.state, tripDoy()); }
+  }
+  Vehicle.place(car, at[0], at[1], at[2]); car.events.length = 0;
   person.root.visible = false; state.onFoot = 0; cam.init = false;
-  save(); scene = 'play'; msg('Day ' + state.day + '. Morning at the roadhouse. Cash $' + state.cash + '.', '', 6);
+  if (b.to) { World.setOrigin(Math.round(at[0]), Math.round(at[1])); World.update(at[0], at[1], 60); Aus.update(World, at[0], at[1], 600, tune.ausView, tune.ausSplit); geoNow.fresh = true; stepGeo(); }
+  save(); scene = 'play'; msg('Day ' + state.day + '. Morning at ' + (b.to ? 'the garage in ' + b.to.name : 'the roadhouse') + '. Cash $' + state.cash + '.', '', 6);
 }
 /** The driver's long day: a tip at dusk, a warning at tiredHour, and past sleepHour a night slumped in the cab. */
 function fatigue() {
@@ -2268,13 +2304,15 @@ const scenes = {
       if (pressed('Enter') || pressed('Space') || pendingStart) { pendingStart = false; showControls(false); startTrip(false); }
       if (pressed('KeyC') && loadSave()) { showControls(false); startTrip(true); }
       if (pressed('KeyG')) cycleProfile();
+      if (pressed('KeyK')) openCredits();
+      if (pendingCont && (Aus.ready || Aus.state.error)) { pendingCont = false; startTrip(true); }
     },
     draw() { drawWorld(true); },
   },
   play: {
     update(dt) {
       if (pressed('KeyP') || pressed('Escape')) { scene = 'pause'; return; }
-      if (pressed('KeyM')) { scene = 'map'; return; }
+      if (pressed('KeyM')) { openMap(); return; }
       if (pressed('KeyJ')) { openJournal(); return; }
       state.t += dt;
       state.hour += dt * tune.timeScale / 3600;
@@ -2361,6 +2399,7 @@ const scenes = {
       if (pressed('KeyP') || pressed('Escape') || pressed('Enter')) scene = 'play';
       if (pressed('KeyG')) cycleProfile();
       if (pressed('KeyR')) { reset(); scene = 'title'; }
+      if (pressed('KeyK')) openCredits();
     },
     draw() { drawWorld(false); },
   },
@@ -2382,7 +2421,7 @@ const scenes = {
       if (fish.phase !== 'fight') {
         if (pressed('Escape') || pressed('KeyP')) { stopFishing(); return; }
         if (pressed('KeyJ')) { stopFishing(); openJournal('fish'); return; }
-        if (pressed('KeyM')) { stopFishing(); scene = 'map'; return; }
+        if (pressed('KeyM')) { stopFishing(); openMap(); return; }
       }
       state.t += dt;
       state.hour += dt * tune.timeScale / 3600;
@@ -2407,8 +2446,27 @@ const scenes = {
     draw() { drawWorld(false); },
   },
   map: {
-    update() { if (pressed('KeyM') || pressed('Escape') || pressed('Enter')) scene = 'play'; },
+    update() {
+      if (pressed('Tab')) amSetView(amap.view === 'aus' ? 'coast' : 'aus');
+      if (amap.view === 'aus') {
+        const pan = 90 / (AM.s * amap.z), mv = (du, dv) => { amap.cu += du; amap.cv += dv; amClamp(); amap.still = 0; };
+        if (pressed('ArrowLeft')) mv(-pan, 0); if (pressed('ArrowRight')) mv(pan, 0); if (pressed('ArrowUp')) mv(0, -pan); if (pressed('ArrowDown')) mv(0, pan);
+        if (pressed('Equal') || pressed('NumpadAdd')) { amZoomAt(512, 512, 1.6); amap.still = 0; }
+        if (pressed('Minus') || pressed('NumpadSubtract')) { amZoomAt(512, 512, 1 / 1.6); amap.still = 0; }
+        if (amap.sel && pressed('Enter')) { doTravel(amap.sel); return; }
+        if (amap.sel && pressed('Escape')) { amSelect(null); return; }
+      }
+      if (pressed('KeyM') || pressed('Escape') || pressed('Enter')) scene = 'play';
+    },
     draw() { drawWorld(false); drawMap(); },
+  },
+  trip: {
+    update() { if (pressed('Enter') || pressed('Space') || pressed('Escape')) scene = 'play'; },
+    draw() { drawWorld(false); },
+  },
+  credits: {
+    update() { if (pressed('Escape') || pressed('Enter') || pressed('KeyK')) closeCredits(); },
+    draw() { drawWorld(creditsBack === 'title'); },
   },
   workshop: {
     update(dt) {
@@ -2449,10 +2507,15 @@ const scenes = {
   },
 };
 const warned = {};
+/** True when the saved trip left the wagon out past the hand-built square. */
+function saveIsFar() { const s = loadSave(); return !!(s && s.pos && s.pos.every(Number.isFinite) && Math.max(Math.abs(s.pos[0]), Math.abs(s.pos[1])) > World.HALF + 10); }
 function startTrip(cont) {
+  if (cont && saveIsFar() && !Aus.ready && !Aus.state.error) { pendingCont = true; return; }   // the title waits for Australia, then carries on
   if (cont) continueSave(); else reset();
+  if (cont && Aus.state.error && Math.max(Math.abs(car.pos.x), Math.abs(car.pos.z)) > World.HALF + 10) { Vehicle.place(car, START.x, START.z, START.yaw); msg('Australia did not load, so the wagon is back at the roadhouse.', 'warn', 8); }
   scene = 'play'; cam.init = false; hintT = 0;
   World.update(car.pos.x, car.pos.z, 1200);
+  if (Aus.ready && tune.ausOn) { World.setOrigin(Math.round(car.pos.x), Math.round(car.pos.z)); Aus.update(World, car.pos.x, car.pos.z, 600, tune.ausView, tune.ausSplit); }
   if (!cont || (!Quests.activeIds().length && !Quests.doneIds().length)) { Quests.start('morning'); Quests.start('convoy'); Quests.track('morning'); }
   msg(cont ? 'Day ' + state.day + '. Trip notes are top left; jobs on J.' : 'Morning at Pindan Roadhouse. The old ' + CATALOGUE.vehicles.brumby.name.replace(/ '\d+$/, '') + ' idles by the bowser with ' + Math.round(car.fuel) + ' L in it.', '', 7);
   events.push({ start: cont ? 'continue' : 'new' });
@@ -2532,9 +2595,11 @@ function drawWorld(titleCam) {
   if (Aus.ready && tune.ausOn) {
     Aus.update(World, px, pz, tune.ausBudget, tune.ausView, tune.ausSplit);
     if (tune.ausVegDist > 0) Aus.updateVeg(World, px, pz, tune.ausBudget * 0.5, tune.ausVegDist, tune.ausVegDensity * (profile.vegDensity || 1));
-    if (!(frameNo % 30)) { const g = Aus.toGeoHero(px, pz); seaNear = Aus.coastKm(g.lat, g.lon) < tune.ausSeaKm; }   // no sea plane under the inland
+    if (!(frameNo % 30)) { const g = Aus.toGeoHero(px, pz); seaNear = Aus.coastKm(g.lat, g.lon) < tune.ausSeaKm; stepGeo(); }   // no sea plane under the inland
+    if (frameNo % 30 === 15) stepSigns();
   }
   if (World.mapCanvas === null || !mapDone) mapDone = World.mapStep(2);
+  else if (Aus.ready && amap.baseRow < 512 && scene === 'play') amBuildBase(1.5);   // the Australia map's ground, drawn ahead in the background
   if (titleCam && !hero.on) placeHero();
   const skyH = titleCam ? tune.titleHour : skyHour();
   setTimeOfDay(skyH);
@@ -3057,6 +3122,7 @@ function goalText() {
   if (state.hour >= tune.tiredHour && !state.onFoot) return 'Tired: stop off the track, get out (Enter) and make camp before you nod off.';
   if (car.flat >= 0 && !state.onFoot) return 'Flat tyre: stop, then Enter to fit the spare.';
   if (car.bogged && !state.onFoot) return 'Bogged: reverse out, air down (T), 4WD low (F then L), winch (G) or tow (K).';
+  if (geoNow.far) return state.onFoot ? 'On foot. Walk with W A S D; Enter by the wagon to get back in.' : 'Touring. The Pindan Coast jobs are ' + fmtKm(Places.distKm(geoNow.lat, geoNow.lon, homePlace().lat, homePlace().lon) * tune.travelRoadFactor) + ' away: M for the map.';
   const tq = Quests.tracked && Quests.stepOf(Quests.tracked);
   if (tq) return tq.text;
   if (state.onFoot) return 'On foot. Walk with W A S D; Enter by the wagon to get back in.';
@@ -3086,6 +3152,7 @@ function drawHud() {
   $('over').classList.toggle('hide', scene !== 'over');
   $('results').classList.toggle('hide', scene !== 'results');
   $('map').classList.toggle('hide', scene !== 'map');
+  $('arrive').classList.toggle('hide', scene !== 'trip'); $('credits').classList.toggle('hide', scene !== 'credits');
   $('talk').classList.toggle('hide', scene !== 'talk');
   $('journal').classList.toggle('hide', scene !== 'journal');
   $('fish').classList.toggle('hide', scene !== 'fish'); $('hud').classList.toggle('fishing', scene === 'fish');
@@ -3099,7 +3166,8 @@ function drawHud() {
   if (!playing) return;
   state.filled = state.filled || car.fuel > 40;
   $('hud').classList.toggle('touch', touch.on);
-  $('dayline').innerHTML = 'Day <b>' + state.day + '</b>' + SEP + '<b>' + fmtHour(state.hour) + '</b>' + SEP + '$<b>' + state.cash + '</b>' + dayPart() +
+  $('dayline').innerHTML = 'Day <b>' + state.day + '</b>' + SEP + '<b>' + fmtHour(state.hour) + '</b>' + (geoNow.far ? ' ' + Places.zoneName(geoNow.st, tripDoy()) : '') + SEP + '$<b>' + state.cash + '</b>' + dayPart() +
+    (geoNow.far && geoNow.where ? SEP + '<span class="ochre">' + geoNow.where + '</span>' : '') +
     SEP + '<span class="wx">' + Weather.describe(wx, CATALOGUE.weather.kinds, true) + '</span>';
   const goal = goalText();
   $('goal').textContent = goal;
@@ -3130,7 +3198,7 @@ function drawHud() {
     $('perf').innerHTML = 'FPS ' + Math.round(fpsS) + ' . frame ' + frameT.toFixed(1) + ' ms<br>draws ' + info.calls + ' . tris ' + Math.round(info.triangles / 1000) + 'k<br>cells ' + World.stats.cells + ' . queued ' + World.stats.building + '<br>' + profileName + (autoGfx ? ' (auto)' : '') + ' . px ' + renderer.getPixelRatio().toFixed(2) + '<br>physics ' + (car.jb ? 'Jolt . ' + Phys.stats.stepMs.toFixed(2) + ' ms/sub . ground ' + Phys.stats.lastPatchMs.toFixed(1) + ' ms . solids ' + Phys.stats.statics : Phys.stats.error ? 'classic (' + Phys.stats.error + ')' : 'classic');
   }
 }
-function fmtDist(m) { return m < 950 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km'; }
+function fmtDist(m) { return m < 950 ? Math.round(m / 10) * 10 + ' m' : m < 99500 ? (m / 1000).toFixed(1) + ' km' : Math.round(m / 1000).toLocaleString('en-AU') + ' km'; }
 /**
  * A spider crack across the windscreen, seen from the bonnet view: legs run out from where it was hit and there are
  * more and longer legs as the damage grows. Drawn once per grade; the shape comes from a fixed sequence, not rng()
@@ -3221,6 +3289,7 @@ function drawCluster() {
   bar(136, 'TEMP', Math.round(car.temp) + ' C', (car.temp - 60) / (tune.seizeTemp - 60), car.temp > tune.warnTemp ? '#ff6b4a' : '#8fc7d9');
 }
 function drawGps() {
+  if (geoNow.far && Aus.ready) { drawGpsFar(); return; }
   const c = $('gpsc'), g = c.getContext('2d'), mc = World.mapCanvas; if (!mc) return;
   const S = c.width, scale = S / 520; // 520 m across
   const yaw = Vehicle.yawOf(car);
@@ -3253,7 +3322,43 @@ function drawGps() {
   g.fillStyle = 'rgba(10,11,13,0.85)'; g.beginPath(); g.arc(nx, ny, 15, 0, Math.PI * 2); g.fill();
   g.fillStyle = '#f0b25a'; g.font = 'bold 19px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', nx, ny + 1); g.textBaseline = 'alphabetic';
 }
-function drawMap() {
+/** Out on the continent: the ground from the height data around you, the routes, places and the way home. */
+const farGps = { c: null, img: null, lat: 999, lon: 999, km: 0 };
+function drawGpsFar() {
+  const c = $('gpsc'), g = c.getContext('2d'), S = c.width, yaw = Vehicle.yawOf(car), KM = tune.gpsFarKm, N = tune.gpsFarPx | 0;
+  const lat = geoNow.lat, lon = geoNow.lon, cosL = Math.cos(lat * Math.PI / 180), side = KM * 1.5;       // drawn wider than shown, for the turn
+  if (!farGps.c || farGps.c.width !== N || farGps.km !== KM || Places.distKm(lat, lon, farGps.lat, farGps.lon) > KM * 0.2) {
+    if (!farGps.c || farGps.c.width !== N) { farGps.c = document.createElement('canvas'); farGps.c.width = farGps.c.height = N; farGps.img = farGps.c.getContext('2d').createImageData(N, N); }
+    const dLat = side / 110.57, dLon = side / (111.32 * cosL), img = farGps.img;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) amColour(lat + dLat * (0.5 - (j + 0.5) / N), lon + dLon * ((i + 0.5) / N - 0.5), dLat / N, img.data, (j * N + i) * 4);
+    farGps.c.getContext('2d').putImageData(img, 0, 0); farGps.lat = lat; farGps.lon = lon; farGps.km = KM;
+  }
+  const m = (la, lo) => [(lo - lon) * 111320 * cosL, (lat - la) * 110570];                                // metres east and south of you
+  const scale = S / (KM * 1000);
+  g.save(); g.fillStyle = '#121416'; g.fillRect(0, 0, S, S);
+  g.translate(S / 2, S / 2); g.rotate(yaw + Math.PI); g.scale(scale, scale); g.imageSmoothingEnabled = true;
+  const [ox, oz] = m(farGps.lat, farGps.lon), W = side * 1000; g.drawImage(farGps.c, ox - W / 2, oz - W / 2, W, W);
+  for (const r of Places.routes) {
+    g.beginPath(); r.pts.forEach((p, i) => { const [x, z] = m(p[0], p[1]); i ? g.lineTo(x, z) : g.moveTo(x, z); });
+    g.setLineDash(r.sealed ? [] : [9 / scale, 7 / scale]); g.strokeStyle = r.sealed ? 'rgba(230,230,230,0.9)' : 'rgba(255,214,140,0.85)'; g.lineWidth = (r.sealed ? 5 : 3) / scale; g.stroke();
+  }
+  g.setLineDash([]);
+  for (const e of Places.within(lat, lon, KM)) { const [x, z] = m(e.p.lat, e.p.lon); g.beginPath(); g.arc(x, z, 8 / scale, 0, Math.PI * 2); g.fillStyle = AM_KIND_COL[e.p.kind] || '#d8c7a0'; g.fill(); g.strokeStyle = '#111'; g.lineWidth = 2 / scale; g.stroke(); }
+  // the way home: a diamond on the rim
+  const hm = homePlace(); let [hx, hz] = m(hm.lat, hm.lon); const hd = Math.hypot(hx, hz), lim = KM * 1000 * 0.455;
+  if (hd > lim) { hx *= lim / hd; hz *= lim / hd; }
+  g.save(); g.translate(hx, hz); g.rotate(-(yaw + Math.PI)); g.scale(1 / scale, 1 / scale); g.beginPath(); g.moveTo(0, -17); g.lineTo(12, 0); g.lineTo(0, 17); g.lineTo(-12, 0); g.closePath();
+  g.fillStyle = '#f0b25a'; g.fill(); g.strokeStyle = '#111'; g.lineWidth = 2.5; g.stroke(); g.restore();
+  g.restore();
+  g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.moveTo(S / 2, S / 2 - 16); g.lineTo(S / 2 + 11, S / 2 + 12); g.lineTo(S / 2, S / 2 + 6); g.lineTo(S / 2 - 11, S / 2 + 12); g.closePath(); g.fill(); g.stroke();
+  const th = yaw + Math.PI, nr = S / 2 - 22, nx = S / 2 + Math.sin(th) * nr, ny = S / 2 - Math.cos(th) * nr;
+  g.fillStyle = 'rgba(10,11,13,0.85)'; g.beginPath(); g.arc(nx, ny, 15, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#f0b25a'; g.font = 'bold 19px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', nx, ny + 1);
+  g.font = '600 17px system-ui, sans-serif'; g.fillStyle = 'rgba(242,237,228,0.85)'; g.fillText(KM + ' km', S / 2, S - 26); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+}
+/** The map screen: the hand-built coast or the whole of Australia (Tab). */
+function drawMap() { drawMapFrame(); if (amap.view === 'aus') drawAusMap(); else drawCoastMap(); }
+function drawCoastMap() {
   const c = $('mapc'), g = c.getContext('2d'), mc = World.mapCanvas; if (!mc) return;
   g.imageSmoothingEnabled = true; g.drawImage(mc, 0, 0, 1024, 1024);
   const m = v => (v + 2048) / 4096 * 1024;
@@ -3278,6 +3383,365 @@ function drawMap() {
     L('#8fd18a', 'Found ' + state.found + ' of ' + World.DISCOVERIES.length) + L('#5fd0e0', 'Fishing spots') + '<span class="chip"><i class="dia"></i>tracked job</span><span class="chip"><i class="dia o"></i>other jobs</span>' +
     '<div class="fine">North is up. Original terrain; no commercial map data.</div>';
 }
+// ---- Australia: where you are, the clocks and the borders -------------------------------------------------------
+/** "1 h 30 min" for a span of hours. */
+function fmtSpan(h) { const m = Math.round(h * 60), H = Math.floor(m / 60), M = m % 60; return (H ? H + ' h' : '') + (H && M ? ' ' : '') + (M || !H ? M + ' min' : ''); }
+/** "1,240 km", or "8.5 km" when short. */
+function fmtKm(km) { return km < 10 ? km.toFixed(1) + ' km' : Math.round(km).toLocaleString('en-AU') + ' km'; }
+/** Dry ground for places.js's landing search: aus.js's ground in the continental frame; a low inland flat (Lake Eyre
+ *  sits below the sea) counts as dry, the waterline on the coast does not. */
+function landGround(X, Z) { const g = Aus.groundAt(X, Z, false); return { h: g.ckm > 25 ? Math.max(g.h, 2) : g.h, sea: g.sea, slope: g.slope, water: g.water }; }
+/** Refreshes geoNow from the wagon (or you, on foot) every 30 frames: the state and the words for the place; crossing
+ *  into another time zone moves the clock and says so; the first time you are near a place it is marked visited. */
+function stepGeo() {
+  if (!Aus.ready || !car) return;
+  const px = state.onFoot ? person.x : car.pos.x, pz = state.onFoot ? person.z : car.pos.z, g = Aus.toGeoHero(px, pz);
+  const far = Math.max(Math.abs(px), Math.abs(pz)) > World.HALF, st = Places.stateAt(g.lat, g.lon), was = geoNow.st, wasFar = geoNow.far;
+  geoNow.lat = g.lat; geoNow.lon = g.lon; geoNow.st = st; geoNow.far = far;
+  geoNow.where = far ? Places.describe(g.lat, g.lon, tune.placeNearKm) : ''; state.where = geoNow.where;
+  const z = Places.zoneOf(st, tripDoy());
+  if (geoNow.fresh || !['play', 'fish', 'camp'].includes(scene)) { geoNow.fresh = false; return; }
+  if (far && !wasFar) msg('Past the edge of the Pindan Coast: from here on it is the real shape of Australia, with every town on the map (M, then Tab). The ground is approximate.', '', 9);
+  if (st !== was || z !== sunTz()) {
+    let t = st !== was ? 'Welcome to ' + Places.STATES[st] + '.' : 'Daylight saving changes.';
+    if (z !== sunTz()) {
+      const d = z - sunTz(), a = Places.arrive(state.day, state.hour, 0, sunTz(), z);
+      state.day = a.day; state.hour = a.hour; state.tz = z;
+      t += ' Clocks ' + (d > 0 ? 'forward ' : 'back ') + fmtSpan(Math.abs(d)) + ' to ' + Places.zoneName(st, tripDoy()) + '.';
+    }
+    msg(t + ' (Borders are approximate.)', '', 8); events.push({ state: st });
+  }
+  if (far) {
+    const n = Places.nearest(g.lat, g.lon, 1)[0];
+    if (n && n.km <= tune.placeNearKm && !visited[n.p.id]) {
+      visited[n.p.id] = state.day;
+      const comm = /\bcommunity\b/i.test(n.p.note) ? ' This is a community: ask before you go past the store and fuel, and check whether a permit is needed.' : '';
+      msg(n.p.name + ', ' + Places.STATES[n.p.state] + '. ' + n.p.note + '.' + comm, '', 9); events.push({ visit: n.p.id });
+    }
+  }
+}
+
+// ---- Name boards: a green sign at each place you come near, facing the way you came in ---------------------------
+const signs = new Map();
+const signPostGeo = new THREE.CylinderGeometry(0.05, 0.05, 2.7, 8), signBackGeo = new THREE.BoxGeometry(3.24, 1.34, 0.04), signFaceGeo = new THREE.PlaneGeometry(3.2, 1.3);
+const signPostMat = new THREE.MeshStandardMaterial({ color: 0x8a8d90, roughness: 0.5, metalness: 0.6 }), signBackMat = new THREE.MeshStandardMaterial({ color: 0x6d7175, roughness: 0.6, metalness: 0.4 });
+/** The board's face: the place's name in white on road-sign green, its state under it. */
+function signTexture(p) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 208; const g = c.getContext('2d');
+  const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  g.fillStyle = '#0d5634'; rr(0, 0, 512, 208, 22); g.fill();
+  g.strokeStyle = '#f2f2ec'; g.lineWidth = 7; rr(12, 12, 488, 184, 14); g.stroke();
+  const name = p.name.toUpperCase(); let fs = 80; g.font = 'bold ' + fs + 'px Arial, Helvetica, sans-serif';
+  while (g.measureText(name).width > 450 && fs > 30) { fs -= 4; g.font = 'bold ' + fs + 'px Arial, Helvetica, sans-serif'; }
+  g.fillStyle = '#f2f2ec'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, 256, 92);
+  g.font = 'bold 26px Arial, Helvetica, sans-serif'; g.fillText((Places.STATES[p.state] || '').toUpperCase(), 256, 160);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+function makeSign(p, x, z, yaw) {
+  const g = new THREE.Group(); g.name = 'sign ' + p.id;
+  for (const s of [-1.2, 1.2]) { const m = new THREE.Mesh(signPostGeo, signPostMat); m.position.set(s, 1.35, -0.03); m.castShadow = true; g.add(m); }
+  const back = new THREE.Mesh(signBackGeo, signBackMat); back.position.set(0, 2.15, 0); back.castShadow = true; g.add(back);
+  const face = new THREE.Mesh(signFaceGeo, new THREE.MeshStandardMaterial({ map: signTexture(p), roughness: 0.45, metalness: 0.05 })); face.position.set(0, 2.15, 0.025); g.add(face);
+  g.position.set(x, World.height(x, z), z); g.rotation.y = yaw; World.root.add(g);
+  return g;
+}
+function dropSign(id) { const g = signs.get(id); if (g) { World.root.remove(g); const f = g.children[3]; f.material.map.dispose(); f.material.dispose(); } signs.delete(id); }
+/** Keeps a board up at the (up to 4) places within placeSignKm, and takes down those you have left behind. */
+function stepSigns() {
+  if (!Aus.ready || !car) return;
+  const R = tune.placeSignKm, near = R > 0 && geoNow.far ? Places.within(geoNow.lat, geoNow.lon, R * 2) : [];
+  const keep = new Set(near.slice(0, 6).map(e => e.p.id));
+  for (const id of [...signs.keys()]) if (!keep.has(id)) dropSign(id);
+  for (const e of near.slice(0, 4)) {
+    if (e.km > R || signs.has(e.p.id)) continue;
+    const c = Geo.toGame(e.p.lat, e.p.lon), L = Places.landing(landGround, c.x, c.z, 3000, 60);
+    if (!L) { signs.set(e.p.id, null); continue; }
+    const x = L.x - Aus.ANCHOR.x, z = L.z - Aus.ANCHOR.z;
+    signs.set(e.p.id, makeSign(e.p, x, z, Math.atan2(car.pos.x - x, car.pos.z - z)));
+  }
+}
+
+// ---- The map of Australia: the ground from the height data, the places and routes, and driving to them -------------
+// The view is longitude and latitude, east-west squeezed by cos(26.8 S) so the middle of the country keeps its shape.
+// Base units: x = (lon - lonW) cos 26.8, y = latN - lat. Zoom 1 fits the country in the 1024 canvas.
+const AM = (() => { const k = Math.cos(26.8 * Math.PI / 180), lonW = 112.2, lonE = 154.4, latN = -9.2, latS = -44.2, U = (lonE - lonW) * k, V = latN - latS;
+  return { k, lonW, lonE, latN, latS, U, V, span: Math.max(U, V), s: 1024 / Math.max(U, V) }; })();
+const amap = { view: 'coast', z: 1, cu: AM.U / 2, cv: AM.V / 2, sel: null, base: null, baseImg: null, baseRow: 0, det: null, detImg: null, detKey: '', detRow: 0, detView: null,
+  lastView: '', still: 0, ptrs: new Map(), drag: null, moved: 0, pinch: 0, hover: null, wired: false, sideKey: '' };
+const amSm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+function amScreen(lat, lon) { const f = AM.s * amap.z; return [((lon - AM.lonW) * AM.k - amap.cu) * f + 512, (AM.latN - lat - amap.cv) * f + 512]; }
+function amGeo(x, y) { const f = AM.s * amap.z; return { lat: AM.latN - ((y - 512) / f + amap.cv), lon: ((x - 512) / f + amap.cu) / AM.k + AM.lonW }; }
+function amClamp() {
+  amap.z = clamp(amap.z, 1, tune.mapMaxZoom); const h = 512 / (AM.s * amap.z);
+  amap.cu = clamp(amap.cu, Math.min(h, AM.U / 2), Math.max(AM.U - h, AM.U / 2)); amap.cv = clamp(amap.cv, Math.min(h, AM.V / 2), Math.max(AM.V - h, AM.V / 2));
+}
+function amZoomAt(x, y, f) {
+  const g = amGeo(x, y); amap.z *= f; amClamp();
+  const s = AM.s * amap.z; amap.cu = (g.lon - AM.lonW) * AM.k - (x - 512) / s; amap.cv = AM.latN - g.lat - (y - 512) / s; amClamp();
+}
+function amCentreOn(lat, lon, z) { if (z) amap.z = z; amap.cu = (lon - AM.lonW) * AM.k; amap.cv = AM.latN - lat; amClamp(); }
+// ground colours (sRGB 0-255): sea and shelf, red desert to forest by rainfall, dunes, the high country
+const AMC = { sea: [14, 27, 35], shelf: [30, 58, 68], dry: [148, 72, 38], semi: [146, 98, 56], wet: [96, 104, 58], forest: [50, 76, 44], dune: [186, 92, 42], alp: [176, 172, 156] };
+/** One map pixel's colour at a point, d degrees apart for the hill shading, written into out at o. */
+function amColour(lat, lon, d, out, o) {
+  const gd = Aus.grids[Aus.grids.length - 1];
+  if (gd && (lat > gd.lat0 - gd.step || lat < gd.lat1 + gd.step || lon < gd.lon0 + gd.step || lon > gd.lon1 - gd.step)) { out[o] = AMC.sea[0]; out[o + 1] = AMC.sea[1]; out[o + 2] = AMC.sea[2]; out[o + 3] = 255; return; }
+  if (Aus.seaLL(lat, lon)) { const t = clamp(Aus.coastKm(lat, lon) / 70, 0, 1); for (let c = 0; c < 3; c++) out[o + c] = AMC.shelf[c] + (AMC.sea[c] - AMC.shelf[c]) * t; out[o + 3] = 255; return; }
+  const h = Aus.heightLL(lat, lon), hx = Aus.heightLL(lat, lon + d), hy = Aus.heightLL(lat - d, lon);
+  const gx = (hx - h) / (d * 111320 * Math.cos(lat * Math.PI / 180)) * 30, gy = (hy - h) / (d * 110570) * 30;   // slopes, exaggerated for the map
+  const shade = clamp((gx + 1.2 + gy) / (Math.hypot(gx, 1, gy) * 1.744) / 0.688, 0.5, 1.45);                   // lit from the north-west
+  const ck = Aus.coastKm(lat, lon), rain = Aus.rainAt(lat, lon, ck), dn = Aus.dunefield(lat, lon) * (1 - amSm(0.3, 0.55, rain));
+  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  let c = mix(AMC.dry, AMC.semi, amSm(0.15, 0.35, rain)); c = mix(c, AMC.wet, amSm(0.45, 0.7, rain)); c = mix(c, AMC.forest, amSm(0.72, 0.95, rain));
+  c = mix(c, AMC.dune, dn * 0.55); c = mix(c, AMC.alp, amSm(900, 1800, h));
+  const k = shade * (0.9 + 0.12 * amSm(0, 700, h));
+  const abroad = (lat > -11.2 && lon < 128.6) || (lat > -9.22 && lon > 140.5);                              // Timor, Sumba and Papua New Guinea at the data's top edge
+  let kk = k; if (abroad) { const fade = amSm(-9.1, -9.6, lat), y = (c[0] + c[1] + c[2]) / 3 * 0.55; for (let q = 0; q < 3; q++) c[q] = AMC.sea[q] + (y + 18 - AMC.sea[q]) * fade; kk = 1 + (k - 1) * fade; }
+  out[o] = Math.min(255, c[0] * kk); out[o + 1] = Math.min(255, c[1] * kk); out[o + 2] = Math.min(255, c[2] * kk); out[o + 3] = 255;
+}
+/** Draws more rows of the whole-country image (512 square, zoom 1) for budget ms. */
+function amBuildBase(budget) {
+  if (!Aus.ready || amap.baseRow >= 512) return;
+  if (!amap.base) { amap.base = document.createElement('canvas'); amap.base.width = amap.base.height = 512; amap.baseImg = amap.base.getContext('2d').createImageData(512, 1); }
+  const t0 = performance.now(), g = amap.base.getContext('2d'), d = AM.span / 512, img = amap.baseImg;
+  while (amap.baseRow < 512 && performance.now() - t0 < budget) {
+    const j = amap.baseRow++, lat = AM.latN - (AM.V / 2 + ((j + 0.5) / 512 - 0.5) * AM.span);
+    for (let i = 0; i < 512; i++) amColour(lat, (AM.U / 2 + ((i + 0.5) / 512 - 0.5) * AM.span) / AM.k + AM.lonW, d * 0.5, img.data, i * 4);
+    g.putImageData(img, 0, j);
+  }
+}
+/** Zoomed in and held still, draws the view itself sharper (512 square for the 1024 canvas), a few rows a frame. */
+function amBuildDetail(budget) {
+  const key = amap.z.toFixed(3) + ',' + amap.cu.toFixed(4) + ',' + amap.cv.toFixed(4);
+  if (amap.z < 1.8 || amap.still < 0.25) return;
+  if (amap.detKey !== key) {
+    if (!amap.det) { amap.det = document.createElement('canvas'); amap.det.width = amap.det.height = 512; amap.detImg = amap.det.getContext('2d').createImageData(512, 1); }
+    amap.det.getContext('2d').clearRect(0, 0, 512, 512); amap.detKey = key; amap.detRow = 0; amap.detView = { z: amap.z, cu: amap.cu, cv: amap.cv };
+  }
+  if (amap.detRow >= 512) return;
+  const t0 = performance.now(), g = amap.det.getContext('2d'), v = amap.detView, span = 1024 / (AM.s * v.z), d = span / 512, img = amap.detImg;
+  while (amap.detRow < 512 && performance.now() - t0 < budget) {
+    const j = amap.detRow++, lat = AM.latN - (v.cv + ((j + 0.5) / 512 - 0.5) * span);
+    for (let i = 0; i < 512; i++) amColour(lat, (v.cu + ((i + 0.5) / 512 - 0.5) * span) / AM.k + AM.lonW, d, img.data, i * 4);
+    g.putImageData(img, 0, j);
+  }
+}
+const AM_KIND_COL = { capital: '#fff4dc', city: '#f2e6c8', town: '#d8c7a0', locality: '#bfae8c', national_park: '#8fd18a', '4wd_site': '#ff7a45', landform: '#ff9a5a',
+  gorge: '#f0b25a', campground: '#8fd18a', cape: '#5fd0e0', beach: '#5fd0e0', lookout: '#f0b25a', lake: '#5fd0e0', island: '#5fd0e0', home: '#f0b25a' };
+/** The Pindan Roadhouse as a place to drive back to. */
+const HOME = { id: 'home', name: 'Pindan Roadhouse', state: 'WA', kind: 'home', note: 'Where the trip began: the workshop, the jobs, Dazza and Beer Hill', lat: 0, lon: 0 };
+function homePlace() { if (Aus.ready) { const g = Aus.toGeoHero(P.roadhouse.x, P.roadhouse.z); HOME.lat = g.lat; HOME.lon = g.lon; } return HOME; }
+/** The place nearest a canvas point, within 16 px, or null. */
+function amPick(x, y) {
+  let best = null, bd = 16;
+  for (const p of Places.places.concat([homePlace()])) { const [px, py] = amScreen(p.lat, p.lon), d = Math.hypot(px - x, py - y); if (d < bd) { bd = d; best = p; } }
+  return best;
+}
+function amXY(e) { const r = $('mapc').getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 1024, (e.clientY - r.top) / r.height * 1024]; }
+/** Mouse, touch and pen on the Australia map: drag to pan, wheel or pinch to zoom, tap a place to see the trip there. */
+function amWire() {
+  if (amap.wired) return; amap.wired = true;
+  const c = $('mapc');
+  c.addEventListener('pointerdown', e => {
+    if (amap.view !== 'aus') return; c.setPointerCapture(e.pointerId);
+    const [x, y] = amXY(e); amap.ptrs.set(e.pointerId, [x, y]);
+    if (amap.ptrs.size === 1) { amap.drag = { x, y, cu: amap.cu, cv: amap.cv }; amap.moved = 0; c.classList.add('drag'); }
+    else { const p = [...amap.ptrs.values()]; amap.pinch = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]); amap.moved = 99; }
+  });
+  c.addEventListener('pointermove', e => {
+    if (amap.view !== 'aus') return;
+    const [x, y] = amXY(e);
+    if (!amap.ptrs.has(e.pointerId)) { amap.hover = e.pointerType === 'mouse' ? amPick(x, y) : null; return; }
+    amap.ptrs.set(e.pointerId, [x, y]); amap.still = 0;
+    if (amap.ptrs.size >= 2) {
+      const p = [...amap.ptrs.values()], d = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]);
+      if (amap.pinch > 0) amZoomAt((p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2, d / amap.pinch); amap.pinch = d; return;
+    }
+    if (!amap.drag) return;
+    const s = AM.s * amap.z; amap.moved = Math.max(amap.moved, Math.hypot(x - amap.drag.x, y - amap.drag.y));
+    amap.cu = amap.drag.cu - (x - amap.drag.x) / s; amap.cv = amap.drag.cv - (y - amap.drag.y) / s; amClamp();
+  });
+  const up = e => {
+    if (!amap.ptrs.has(e.pointerId)) return;
+    const [x, y] = amXY(e); amap.ptrs.delete(e.pointerId); c.classList.remove('drag');
+    if (!amap.ptrs.size) { if (amap.drag && amap.moved < 8 && e.type === 'pointerup') amSelect(amPick(x, y)); amap.drag = null; amap.pinch = 0; }
+  };
+  c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+  c.addEventListener('wheel', e => { if (amap.view !== 'aus') return; e.preventDefault(); const [x, y] = amXY(e); amZoomAt(x, y, Math.exp(-e.deltaY * 0.0015)); amap.still = 0; }, { passive: false });
+  c.addEventListener('dblclick', e => { if (amap.view !== 'aus') return; const [x, y] = amXY(e); amZoomAt(x, y, 2); amap.still = 0; });
+  $('mzin').onclick = () => { amZoomAt(512, 512, 1.6); amap.still = 0; }; $('mzout').onclick = () => { amZoomAt(512, 512, 1 / 1.6); amap.still = 0; };
+  $('mtcoast').onclick = () => amSetView('coast'); $('mtaus').onclick = () => amSetView('aus');
+}
+function amSetView(v) {
+  amap.view = v === 'aus' && Aus.ready ? 'aus' : 'coast';
+  if (amap.view === 'aus' && amap.z === 1 && !amap.sel) amCentreOn(geoNow.lat, geoNow.lon, geoNow.far ? 6 : 1);
+  amap.sideKey = '';
+}
+function amSelect(p) { amap.sel = p; amap.sideKey = ''; }
+/** Opens the map: the whole country when you are out on it, else whichever view was open last. */
+function openMap() {
+  if (geoNow.far && Aus.ready) {
+    amSetView('aus'); const [x, y] = amScreen(geoNow.lat, geoNow.lon);
+    if (x < 100 || x > 924 || y < 100 || y > 924) amCentreOn(geoNow.lat, geoNow.lon, Math.max(amap.z, 5));
+  }
+  amap.sideKey = ''; scene = 'map';
+}
+
+// ---- Driving to a place ----------------------------------------------------------------------------------------
+function travelOpts() { return { roadFactor: tune.travelRoadFactor, kmh: tune.travelKmh, dayHours: tune.travelDayHours, lPer100: tune.travelLper100, fuelPrice: tune.fuelPrice }; }
+/** Why you cannot drive off to a place right now ('' when you can). */
+function travelBlock() {
+  if (!Aus.ready) return 'Australia is still loading.';
+  if (Quests.isActive('convoy')) return 'Finish the convoy to camp with Dazza first.';
+  if (state.onFoot) return 'Get back in the wagon first.';
+  if (state.camp) return 'Pack up camp first.';
+  if (car.failure || state.failure) return 'The wagon needs fixing first.';
+  if (comp.run && comp.run.phase !== 'idle' && comp.run.phase !== 'done') return 'Finish your run first.';
+  return '';
+}
+/** The trip from where you are to a place: places.js's figures, the clock on arrival and whether you can go. */
+function tripTo(dest) {
+  const t = Places.trip(geoNow.lat, geoNow.lon, dest.lat, dest.lon, travelOpts()), zTo = Places.zoneOf(dest.state, tripDoy());
+  const a = Places.arrive(state.day, state.hour, t.totalH, sunTz(), zTo);
+  const here = dest.id === 'home' ? !geoNow.far : t.km / tune.travelRoadFactor < Math.max(2, tune.placeNearKm * 0.5);
+  const why = here ? 'You are here.' : travelBlock() || (t.cost > state.cash ? 'Not enough cash for the fuel: $' + t.cost + ' needed.' : '');
+  return { t, a, zTo, why };
+}
+/** Drives you to a place: pays for the fuel, moves the clock (into the place's time zone), puts the wagon down on dry
+ *  ground near it and builds the country there before the arrival card goes. */
+function doTravel(dest) {
+  const r = tripTo(dest); if (r.why) { msg(r.why, 'warn', 5); return false; }
+  let x, z, yaw = Vehicle.yawOf(car), off = 0;
+  if (dest.id === 'home') { x = START.x; z = START.z; yaw = START.yaw; }
+  else {
+    const c = Geo.toGame(dest.lat, dest.lon), L = Places.landing(landGround, c.x, c.z + tune.travelPullUp, tune.travelLandR);
+    if (!L) { msg('No dry ground near ' + dest.name + ' to stop on.', 'warn', 6); return false; }
+    x = L.x - Aus.ANCHOR.x; z = L.z - Aus.ANCHOR.z; off = Math.hypot(L.x - c.x, L.z - c.z);
+    yaw = Math.atan2(c.x - L.x, c.z - L.z);   // pulled up just short of the place, facing it (and its name board)
+  }
+  const { t, a, zTo } = r;
+  state.cash -= t.cost; state.km += t.km; car.fuelUsed += t.litres; state.day = a.day; state.hour = a.hour; state.tz = zTo; state.travels++;
+  if (dest.id !== 'home') visited[dest.id] = visited[dest.id] || state.day;
+  Vehicle.place(car, x, z, yaw); car.events.length = 0; cam.init = false; car.gear = 1; car.low = false;
+  World.setOrigin(Math.round(x), Math.round(z)); World.update(x, z, 60);
+  Aus.update(World, x, z, 600, tune.ausView, tune.ausSplit);
+  if (tune.ausVegDist > 0) Aus.updateVeg(World, x, z, 200, tune.ausVegDist, tune.ausVegDensity * (profile.vegDensity || 1));
+  for (const k of [...nav.patches.keys()]) dropPatch(k);
+  wild = Wildlife.create((seed ^ 0x2007) + state.travels * 7919);
+  msgs.length = 0; msgsDirty = true;                       // the coast's old notes do not follow you across the country
+  geoNow.fresh = true; stepGeo(); stepSigns();
+  events.push({ travel: dest.id, km: Math.round(t.km), cost: t.cost }); save();
+  const zone = Places.zoneName(dest.state, tripDoy());
+  $('tripeb').textContent = 'Day ' + state.day + ' . ' + fmtHour(state.hour) + ' ' + zone;
+  $('tript').textContent = dest.name;
+  $('triph').textContent = (dest.note ? dest.note + '. ' : '') + (t.nights ? t.nights + (t.nights > 1 ? ' nights' : ' night') + ' in the swag on the way.' : 'There the same day.');
+  $('tripg').innerHTML = tiles([['By road, about', fmtKm(t.km)], ['At the wheel', fmtSpan(t.driveH)], ['Nights on the way', t.nights], ['Fuel bought', '$' + t.cost + ' (' + Math.round(t.litres) + ' L)'],
+    ['Cash left', '$' + state.cash], ['Local time', fmtHour(state.hour) + ' ' + zone]].concat(off > 400 ? [['Pulled up', (off / 1000).toFixed(1) + ' km out, on the nearest dry, level ground']] : []), ['Local time']);
+  $('tripgo').onclick = () => { scene = 'play'; };
+  amap.sel = null; scene = 'trip';
+  return true;
+}
+
+// ---- Drawing the Australia map and its side panel --------------------------------------------------------------
+function drawAusMap(dt) {
+  const c = $('mapc'), g = c.getContext('2d');
+  amBuildBase(tune.mapBuildMs * 0.5); amap.still += dt || 0.016; amBuildDetail(tune.mapBuildMs * 0.5);
+  g.fillStyle = '#0e1a21'; g.fillRect(0, 0, 1024, 1024);
+  const f = AM.s * amap.z;
+  if (amap.base) { g.imageSmoothingEnabled = true; g.drawImage(amap.base, (AM.U / 2 - AM.span / 2 - amap.cu) * f + 512, (AM.V / 2 - AM.span / 2 - amap.cv) * f + 512, 1024 * amap.z, 1024 * amap.z); }
+  if (amap.det && amap.detView && amap.z >= 1.8) { const v = amap.detView, k = amap.z / v.z; g.drawImage(amap.det, (v.cu - amap.cu) * f + 512 - 512 * k, (v.cv - amap.cv) * f + 512 - 512 * k, 1024 * k, 1024 * k); }
+  const zl = Math.log2(amap.z), lw = 1.2 + 0.5 * zl;
+  // routes: sealed highways pale and solid, gravel roads and tracks ochre and dashed
+  for (const r of Places.routes) {
+    g.beginPath(); r.pts.forEach((p, i) => { const [x, y] = amScreen(p[0], p[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+    g.setLineDash(r.sealed ? [] : [6, 5]); g.strokeStyle = r.sealed ? 'rgba(236,230,214,0.72)' : 'rgba(240,178,90,0.9)'; g.lineWidth = r.sealed ? lw + 0.4 : lw; g.stroke();
+  }
+  g.setLineDash([]);
+  // the hand-built country
+  const hm = homePlace(), [hx, hy] = amScreen(hm.lat, hm.lon);
+  g.fillStyle = '#f0b25a'; g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.moveTo(hx, hy - 9); g.lineTo(hx + 7, hy); g.lineTo(hx, hy + 9); g.lineTo(hx - 7, hy); g.closePath(); g.fill(); g.stroke();
+  // places: dots by kind (a ring once visited), names by importance as you zoom in, none overlapping
+  const boxes = [], label = (t, x, y, bold, col) => {
+    g.font = (bold ? 'bold 19px' : '15px') + ' Arial, Helvetica, sans-serif'; const w = g.measureText(t).width, lx = x + 12 + w > 1018 ? x - 9 - w : x + 9, b = [lx - 1, y - 11, lx + w + 3, y + 7];
+    if (boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) return; boxes.push(b);
+    g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,0.85)'; g.strokeText(t, lx, y + 5); g.fillStyle = col || '#f2e6c8'; g.fillText(t, lx, y + 5);
+  };
+  const order = Places.places.slice().sort((a, b) => Places.kindStyle(a.kind).label - Places.kindStyle(b.kind).label);
+  const show = (p, x, y) => x > -40 && x < 1064 && y > -20 && y < 1044;
+  if (amap.sel) { const [x, y] = amScreen(amap.sel.lat, amap.sel.lon); label(amap.sel.name, x, y, true, '#ffd28a'); }
+  label('Pindan Coast', hx, hy, true, '#f0b25a');
+  for (const p of order) {
+    const [x, y] = amScreen(p.lat, p.lon); if (!show(p, x, y)) continue;
+    const st = Places.kindStyle(p.kind), r = st.r * (0.85 + 0.18 * zl);
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = AM_KIND_COL[p.kind] || '#d8c7a0'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#000'; g.stroke();
+    if (visited[p.id]) { g.beginPath(); g.arc(x, y, r + 3.5, 0, Math.PI * 2); g.strokeStyle = '#8fd18a'; g.lineWidth = 2; g.stroke(); }
+    if (st.label <= zl + 0.35) label(p.name, x, y, st.label === 0);
+  }
+  if (amap.hover && amap.hover !== amap.sel) { const [x, y] = amScreen(amap.hover.lat, amap.hover.lon); boxes.length = 0; label(amap.hover.name, x, y, false, '#fff'); }
+  // you, and a line to where you have picked
+  const [mx, my] = amScreen(geoNow.lat, geoNow.lon), yw = Vehicle.yawOf(car), fx = Math.sin(yw), fz = Math.cos(yw);
+  if (amap.sel) { const [sx, sy] = amScreen(amap.sel.lat, amap.sel.lon); g.setLineDash([8, 6]); g.strokeStyle = '#ffd28a'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(mx, my); g.lineTo(sx, sy); g.stroke(); g.setLineDash([]);
+    g.beginPath(); g.arc(sx, sy, 11, 0, Math.PI * 2); g.strokeStyle = '#ffd28a'; g.lineWidth = 3; g.stroke(); }
+  g.beginPath(); g.moveTo(mx + fx * 14, my + fz * 14); g.lineTo(mx - fx * 8 + fz * 8, my - fz * 8 - fx * 8); g.lineTo(mx - fx * 4, my - fz * 4); g.lineTo(mx - fx * 8 - fz * 8, my - fz * 8 + fx * 8); g.closePath();
+  g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#000'; g.lineWidth = 2; g.stroke();
+  if (amap.baseRow < 512) { g.font = '16px Arial, Helvetica, sans-serif'; g.fillStyle = '#c9bfae'; g.fillText('Drawing the country... ' + Math.round(amap.baseRow / 5.12) + '%', 20, 1004); }
+  drawAusSide();
+}
+/** The side panel: the picked place and the trip there, or the nearest places to pick from. Rebuilt when it changes. */
+function drawAusSide() {
+  const side = $('mapside'), sel = amap.sel;
+  const r = sel ? tripTo(sel) : null;
+  const key = (sel ? sel.id + ':' + r.why + ':' + r.t.cost : 'list:' + Math.round(geoNow.lat * 20) + ',' + Math.round(geoNow.lon * 20)) + ':' + state.cash + ':' + state.day;
+  if (key === amap.sideKey) return; amap.sideKey = key;
+  const fine = '<div class="fine">Heights: Copernicus DEM. Places: GeoNames and other gazetteers. Roads, borders, distances and trip costs are approximate and simulated.</div>';
+  if (sel) {
+    const zone = Places.zoneName(sel.state, tripDoy()), t = r.t;
+    side.innerHTML = '<div class="kind">' + (sel.kind === 'home' ? 'home' : sel.kind.replace(/_/g, ' ').replace('4wd', '4WD')) + ' . ' + (Places.STATES[sel.state] || '') + '</div><h3>' + sel.name + '</h3>' +
+      (sel.note ? '<div class="note">' + sel.note + '.' + (visited[sel.id] ? ' Visited on day ' + visited[sel.id] + '.' : '') + '</div>' : '') +
+      (r.why === 'You are here.' ? '' : '<div class="trip"><span>By road, about</span><b>' + fmtKm(t.km) + '</b><span>At the wheel</span><b>' + fmtSpan(t.driveH) + '</b><span>Nights in the swag</span><b>' + t.nights + '</b>' +
+      '<span>Fuel</span><b>$' + t.cost + '</b><span>Arrive</span><b>Day ' + r.a.day + ', ' + fmtHour(r.a.hour) + ' ' + zone + '</b></div>') +
+      (r.why ? '<div class="why">' + r.why + '</div>' : '') +
+      '<button class="primary" id="msgo"' + (r.why ? ' disabled' : '') + '><span class="k">Enter</span> Drive there</button><button id="msclear"><span class="k">Esc</span> Back to the list</button>' + fine;
+    $('msgo').onclick = () => doTravel(sel); $('msclear').onclick = () => amSelect(null);
+  } else {
+    const list = [homePlace()].concat(Places.nearest(geoNow.lat, geoNow.lon, 7).map(e => e.p)).filter((p, i) => i || geoNow.far);
+    side.innerHTML = '<div class="kind">Drive somewhere</div><div class="note">Tap a town, park or track on the map for the trip there, or pick one near you. Drag to move, wheel or pinch to zoom.</div>' +
+      list.map((p, i) => '<button class="pick" data-i="' + i + '"><span>' + p.name + '</span><i>' + fmtKm(Places.distKm(geoNow.lat, geoNow.lon, p.lat, p.lon) * tune.travelRoadFactor) + '</i></button>').join('') + fine;
+    side.querySelectorAll('.pick').forEach(b => { b.onclick = () => { const p = list[+b.dataset.i]; amSelect(p); amCentreOn(p.lat, p.lon, Math.max(amap.z, 4)); }; });
+  }
+}
+/** The map screen's frame: the tabs, the zoom buttons, the side panel and the legend for the view that is open. */
+function drawMapFrame() {
+  amWire();
+  const aus = amap.view === 'aus';
+  $('mtcoast').classList.toggle('on', !aus); $('mtaus').classList.toggle('on', aus); $('mtaus').disabled = !Aus.ready;
+  $('mzoom').classList.toggle('hide', !aus); $('mapside').classList.toggle('hide', !aus); $('mapc').classList.toggle('aus', aus);
+  if (aus && $('maplegend').dataset.v !== 'aus') {
+    const L = (col, t) => '<span class="chip"><i class="dot" style="background:' + col + '"></i>' + t + '</span>';
+    $('maplegend').innerHTML = L('#fff', 'You') + L('#f0b25a', 'Pindan Coast') + L('#f2e6c8', 'Cities and towns') + L('#8fd18a', 'Parks and camps') + L('#ff7a45', '4WD sites and landforms') + L('#5fd0e0', 'Coast, lakes, islands') +
+      '<span class="chip"><i class="dot" style="background:transparent;border:2px solid #8fd18a;box-sizing:border-box"></i>Visited</span><span class="chip">&#9472; highway</span><span class="chip ochre">- - - gravel or track</span>' +
+      '<div class="fine">North is up. Roads are straight lines between towns and waypoints, not traced from maps. Contains modified Copernicus DEM data.</div>';
+    $('maplegend').dataset.v = 'aus';
+  }
+  if (!aus) $('maplegend').dataset.v = 'coast';
+}
+
+// ---- Credits -------------------------------------------------------------------------------------------------------
+const CREDITS = [
+  ['Height data', 'Produced using Copernicus WorldDEM-90 and WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Read from the AWS open data registry, averaged and packed for the game. The small hills, dunes, rainfall, ground and bush between the samples are made up to follow it.'],
+  ['Places and routes', 'Town, park and track points from the GeoNames gazetteer (CC BY 4.0) and Matthew Proctor\'s Australian postcodes data, with a few checked against published guides. Routes are straight lines between towns and waypoints; borders, distances and trip costs are approximate. Some places are Aboriginal communities: respect them as you would anyone\'s home.'],
+  ['Engine and libraries', 'three.js (MIT), Jolt Physics and JoltPhysics.js (MIT), Recast and Detour (zlib) via recast-navigation-js (MIT).'],
+  ['Models and textures', 'Wagon, wheels, people, wildlife and ground textures made for this game with ForgeGUI; the rest drawn in code.'],
+  ['Sound', 'Every sound is made in code as the game runs. No recordings.'],
+  ['Vehicles and brands', 'Every vehicle, engine and brand is fictional, and every figure is simulated, not a factory specification.'],
+];
+function showCredits() {
+  $('creditsbody').innerHTML = CREDITS.map(c => '<p><b>' + c[0] + '.</b> ' + c[1] + '</p>').join('');
+  $('creditsgo').onclick = closeCredits;
+}
+let creditsBack = 'title';
+function openCredits() { creditsBack = scene === 'pause' ? 'pause' : 'title'; showCredits(); scene = 'credits'; }
+function closeCredits() { scene = creditsBack; }
 function drawTitle() {
   const has = !!loadSave();
   const m = $('titlemenu');
@@ -3293,9 +3757,10 @@ function drawTitle() {
     b(has ? 'Start a new trip' : 'Start the trip', 'Enter', () => startTrip(false), has ? '' : 'primary');
     b('Controls', 'I', () => showControls(true), '', true);
     b('Graphics <span class="v" id="gfxname"></span>', 'G', cycleProfile, '', true);
+    b('Credits', 'K', openCredits, '', true);
   }
   const gn = $('gfxname'); if (gn) gn.textContent = profileName + (autoGfx ? ' auto' : '');
-  $('loading').textContent = !worldReady ? 'Building the coast...' : assetsReady ? '' : assetNote + '...';
+  $('loading').textContent = !worldReady ? 'Building the coast...' : pendingCont ? 'Loading Australia for your trip...' : assetsReady ? '' : assetNote + '...';
 }
 /** The controls panel beside the title card: keys grouped by what you are doing. */
 function showControls(on) {
@@ -3318,7 +3783,8 @@ function drawPause() {
     const b = (label, key, fn, cls) => { const el = document.createElement('button'); el.innerHTML = '<span>' + label + '</span><span class="k">' + key + '</span>'; if (cls) el.className = cls; el.addEventListener('click', fn); m.appendChild(el); };
     b('Resume', 'Esc', () => { scene = 'play'; }, 'primary');
     b('Jobs and catch log', 'J', () => openJournal());
-    b('Map', 'M', () => { scene = 'map'; });
+    b('Map', 'M', openMap);
+    b('Credits', 'K', openCredits);
     b('Graphics <span class="ochre" id="pgfx"></span>', 'G', cycleProfile);
     b('Mute', 'N', () => setMuted(!muted));
     b('Quit to title', 'R', () => { reset(); scene = 'title'; });
@@ -3332,9 +3798,9 @@ function tiles(rows, hi = []) {
 function showTowed() {
   const b = towBill;
   $('towt').textContent = FAIL_TEXT[b.why] || 'Towed';
-  $('towh').textContent = 'A paid tow back to Pindan Roadhouse, and the day is gone.';
+  $('towh').textContent = b.to ? 'A paid tow to the garage in ' + b.to.name + ', and the day is gone.' : 'A paid tow back to Pindan Roadhouse, and the day is gone.';
   $('towg').innerHTML = tiles([['Tow, ' + b.km.toFixed(1) + ' km', '$' + b.tow], ['Repairs', '$' + b.rep], ['Fuel put in', '$' + b.fuel], ['Total', '$' + b.total], ['Cash after', '$' + (state.cash - b.total)], ['Next', 'Day ' + (state.day + 1) + ', ' + fmtHour(tune.dayStartHour)]], ['Total']);
-  $('towgo').onclick = finishTow;
+  $('towgo').innerHTML = '<span class="k">Enter</span> Next morning ' + (b.to ? 'in ' + b.to.name : 'at the roadhouse'); $('towgo').onclick = finishTow;
 }
 function showOver() {
   const b = towBill;
@@ -3390,7 +3856,7 @@ function drawFigures() {
     _v2.set(it.x, -0.25, 0).project(figs.cam);
     it.el.style.left = ((_v2.x + 1) / 2 * innerWidth) + 'px'; it.el.style.top = ((1 - _v2.y) / 2 * innerHeight + (figs.items.indexOf(it) % 3) * 30) + 'px';
   }
-  ['hud', 'title', 'pause', 'towed', 'over', 'results', 'map', 'shop', 'talk', 'journal', 'fish'].forEach(id => $(id).classList.add('hide'));
+  ['hud', 'title', 'pause', 'towed', 'over', 'results', 'map', 'arrive', 'credits', 'shop', 'talk', 'journal', 'fish'].forEach(id => $(id).classList.add('hide'));
 }
 
 // ---- Loop: fixed step, frame time clamped ---------------------------------------------

@@ -1,0 +1,57 @@
+PROTOTYPE - NOT FOR PRODUCTION
+Iteration 18: real places, a map of Australia and driving to them (2026-12-18)
+
+What it is
+- 347 real places (cities, towns, communities, national parks, 4WD tracks and sites, gorges, capes, beaches,
+  lakes, islands) and 37 routes (highways and gravel/4WD tracks as waypoint lines) in assets/places.js, built
+  by tools/pack-places.js from a researched list. Sources: GeoNames (CC BY 4.0) and Matthew Proctor's
+  Australian postcodes data; licences in assets/provenance.yaml.
+- places.js (pure, unit tested): distances, bearings, approximate state borders, time zones with daylight
+  saving, nearest/within, "N km SW of X, ST" descriptions, trip figures (road km, hours, nights, fuel, cost),
+  the arrival clock, and a dry-ground landing search.
+- The map (M) has two tabs: the hand-built Pindan Coast and Australia. The Australia view draws the country
+  from the height data (rainfall colours, dunes, high country, hill shading, sea shelf), routes, places by
+  kind, names by importance with zoom, a visited ring, you and a line to your pick. Drag, wheel, pinch,
+  double-click, + and - buttons; it sharpens when held still. The side panel lists home and the nearest
+  places, or the trip to the picked one with a Drive there button.
+- Driving to a place pays the fuel, moves the clock (nights in the swag, the destination's time zone), puts the
+  wagon on dry ground 70 m short of the place facing its green name board, builds the ground there and shows
+  an arrival card. Blocked during the convoy, on foot, at camp, with a failure or mid competition run.
+- Out on the continent: the HUD line shows the time zone and where you are ("Coober Pedy, SA" or "12 km NE of
+  ..."), the clock moves when you cross a border ("Welcome to Northern Territory. Clocks back 1 h to ACST.
+  (Borders are approximate.)"), places within 6 km are marked visited, name boards stand within 3 km, the GPS
+  draws the ground, routes and places around you (24 km across) with a diamond on the rim toward home, and the
+  objective line says how far the coast's jobs are.
+- A hardcore tow out there goes to the nearest town, priced towBase + towFarPerKm per road km (simulated), and
+  you wake at its garage. A far save continues where you left it (waits for the height data first).
+- Credits (K on the title and pause menus): Copernicus attribution, GeoNames, Proctor, libraries, ForgeGUI,
+  code-made sound, fictional brands.
+
+Checks run
+- Unit tests: damage 78, quests 55, fishing 38, weather 50, comps 91, wildlife 57, sun 45, geo 139, aus 73,
+  places 72 (new: distances, bearings, 32 border control towns, zones in December and June, nearest/within/
+  describe, trips incl. Perth-Sydney 5 nights, the clock past midnight, landing on dry ground/sea/cliff/river).
+- Browser run (headless Chromium, swiftshader, 1280x720, scratchpad run18.js), no page errors:
+  347 places and 37 routes load; travel blocked during the convoy; map base drawn; Coober Pedy picked: 2,875 km,
+  36 h 51 min, 4 nights, $905, arrive Day 5 10:21 ACDT; trip pays (2000 -> 1095), tz 10.5, visited, name board
+  70 m away, wagon 0.86 m above ground, no NaN; SA -> NT border moves the clock back 1 h with the message; tow
+  to Marla 233 km $1,565; credits screen; home trip lands at START with tz 8; a save at Alice Springs continues
+  there (tz 9.5, "Alice Springs, NT"); the map opened far away centres on you at zoom 5.
+- Fixed after looking at the screenshots: the map now centres on you when opened far away; labels at the right
+  edge flip left (Brisbane was cut); the area outside the height data is plain sea and the edge of Timor and PNG
+  is greyed and faded; the GPS was blank out on the continent (now draws it); the objective line still showed
+  the coast's directions; the coast's old notes followed you across the country (cleared on arrival).
+- In the game 346 of 347 places get the state the data gives; the miss is Surveyor Generals Corner, on the
+  WA/SA/NT tripoint itself.
+
+Screenshots
+- iteration-18-1-map-australia.png, -2-map-coober-pedy.png, -3-arrival-card.png, -4-arrived-coober-pedy.png,
+  -5-name-board.png, -6-credits.png, -7-map-from-alice.png, -8-touring-hud.png
+
+Limits (say so to players and keep labelled)
+- Routes are straight lines between towns and waypoints, not traced roads, and are not drivable roads yet.
+- State borders and daylight saving are approximate (the Murray as a 10-point line, straight lines elsewhere).
+- Trip time, nights, fuel and tow prices are simulated figures.
+- Coastal places can sit on cells the coarse grid calls sea; the landing search finds dry ground within 15 km.
+- The Proctor postcodes licence must be confirmed before any commercial release.
+- Not tested on a real phone. The map's pinch zoom is untested on hardware.

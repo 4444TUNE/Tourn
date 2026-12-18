@@ -60,6 +60,7 @@ window.CONFIG = {
   fuelScale: { value: 15, min: 1, max: 40, step: 0.5 },        // game-scaled burn: one short trip stands in for a long touring day
   towBase: { value: 400, min: 0, max: 3000, step: 25 },        // $ call-out fee
   towPerKm: { value: 250, min: 0, max: 2000, step: 25 },       // $ per km from the roadhouse
+  towFarPerKm: { value: 5, min: 0, max: 50, step: 0.5 },       // $ per road km for a tow out on the continent, to the nearest town (simulated)
   repairCooked: { value: 700, min: 0, max: 5000, step: 25 },   // $ head gasket and cooling repair after a cooked engine
   repairFlooded: { value: 600, min: 0, max: 5000, step: 25 },  // $ drain cylinders, oil change after a flooded engine
   repairGearbox: { value: 1100, min: 0, max: 5000, step: 25 }, // $ secondhand gearbox after a failure
@@ -206,6 +207,19 @@ window.CONFIG = {
   ausAirBand: { value: 1500, min: 100, max: 6000, step: 100 },     // m past the map's edge over which the air clears
   ausVegDist: { value: 420, min: 0, max: 1200, step: 20 },         // m of bush planted around the player out on the continent (0: none)
   ausVegDensity: { value: 1, min: 0, max: 3, step: 0.1 },          // tries a chunk, x 320 (then rainfall decides what grows)
+  // ---- Places and driving between them (places.js): all trip figures are simulated ----
+  travelRoadFactor: { value: 1.3, min: 1, max: 2, step: 0.05 },   // road km for each km as the crow flies (roads wander)
+  travelKmh: { value: 78, min: 40, max: 110, step: 1 },           // average speed between places, stops included (km/h)
+  travelDayHours: { value: 9, min: 4, max: 16, step: 0.5 },       // hours at the wheel a day; the rest of it is a night in the swag
+  travelLper100: { value: 15, min: 6, max: 30, step: 0.5 },       // the wagon's fuel use on a long run (L/100 km)
+  travelLandR: { value: 15000, min: 1000, max: 40000, step: 500 },// how far from a place's point to look for dry ground to stop on (m)
+  travelPullUp: { value: 70, min: 0, max: 500, step: 5 },         // you pull up this far south of a place's point, facing it and its name board (m)
+  placeNearKm: { value: 6, min: 1, max: 30, step: 1 },            // within this of a place the HUD names it; further out, km and a direction
+  placeSignKm: { value: 3, min: 0, max: 10, step: 0.5 },          // a place's name board stands for you to see once you are this close (km)
+  mapMaxZoom: { value: 40, min: 4, max: 120, step: 1 },           // the Australia map's closest zoom (1 shows the whole country)
+  mapBuildMs: { value: 10, min: 1, max: 40, step: 1 },            // ms a frame spent drawing the Australia map's ground while it is open
+  gpsFarKm: { value: 24, min: 6, max: 80, step: 2 },              // out on the continent the GPS shows this many km across
+  gpsFarPx: { value: 144, min: 64, max: 256, step: 16 },          // and draws its ground this many pixels square, redrawn as you drive
   ausSeaKm: { value: 40, min: 5, max: 200, step: 5 },              // the sea plane shows within this many km of the coast
   // ---- Chassis extras (vehicle.js) ----
   antiRollFront: { value: 26000, min: 0, max: 80000, step: 1000 },   // N/m between left and right compression
