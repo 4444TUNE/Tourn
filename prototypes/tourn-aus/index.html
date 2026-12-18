@@ -270,6 +270,8 @@
 <script src="weather.js"></script>
 <script src="comps.js"></script>
 <script src="chars.js"></script>
+<script src="vendor/recast.js"></script>
+<script src="wildlife.js"></script>
 <script>
 'use strict';
 // Tour'n Aus: the game. Scenes, input (keys, gamepad, touch), camera, HUD, workshop and welding,
@@ -336,7 +338,7 @@ const scene3 = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, 16 / 9, 0.2, 9000);   // far enough for the ranges on the horizon
 function fit() { // fills the window at any size and pixel ratio
   const pr = CHEAP ? 0.5 : Math.min(devicePixelRatio || 1, profile.pr);
-  renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false);
+  renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false); starU.uPx.value = pr;
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   $('rotate').classList.toggle('hide', !(isTouch && innerHeight > innerWidth && (scene === 'play')));
 }
@@ -501,6 +503,8 @@ function useModels() {
     bot.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
   }
   if (models.campervan && stuckV.van) { const s = stuckV.van; scene3.remove(s.root); s.root = vanModel(); scene3.add(s.root); }
+  if (models.swag) setSwag();
+  if (models.roo) { for (const m of rooPool) scene3.remove(m.root); rooPool.length = 0; }   // redrawn with the ForgeGUI roo
   if (figs) { figs.items.forEach(it => it.el.remove()); figs = null; } // the lineup is drawn again with the models
   assetNote = Object.keys(models).length + ' ForgeGUI models loaded'; assetsReady = true;
 }
@@ -609,7 +613,7 @@ function initWorld() {
   scene3.add(rig.root); scene3.add(rig.line);
   bot = makeBot(); person = makePerson(); scene3.add(person.root); person.root.visible = false; attachRod();
   makeNpcs(); crate = makeCrate(); marker = makeMarker();
-  dust.init(); initComps(); makeParked();
+  dust.init(); initComps(); makeParked(); makeCampKit();
   worldReady = true;
 }
 function addStore() {
@@ -883,12 +887,23 @@ const dust = {
       q.vx *= 1 - 1.2 * dt; q.vz *= 1 - 1.2 * dt; q.vy = q.vy * (1 - 1.5 * dt) + 0.25 * dt;
     }
   },
+  amb: 1,   // the light on the dust: daylight 1, down to starlight at night (setTimeOfDay)
   draw(ox, oz) {
+    // at night the dust only shows where a light falls on it: the headlight beams ahead, the tail lamps behind
+    const night = this.amb < 0.98, fx = Math.sin(Vehicle.yawOf(car)), fz = Math.cos(Vehicle.yawOf(car));
+    const beam = car.lights && !state.onFoot ? 1 : 0, tail = car.brake > 0.1 && car.speed > 0.2 ? 0.32 : car.lights ? 0.1 : 0;
     for (let i = 0; i < this.n; i++) {
       const q = this.p[i], k = q.life > 0 ? q.life / q.max : 0;
       this.pos[i * 3] = q.x - ox; this.pos[i * 3 + 1] = q.life > 0 ? q.y : -1e4; this.pos[i * 3 + 2] = q.z - oz;
       const f = 1 + 0.3 * (1 - k); // thinning dust lightens but keeps its colour: pindan dust stays red
-      this.col[i * 3] = Math.min(1, q.r * f); this.col[i * 3 + 1] = Math.min(1, q.g * f); this.col[i * 3 + 2] = Math.min(1, q.b * f);
+      let l = this.amb, red = 0;
+      if (night && q.life > 0) {
+        const dx = q.x - car.pos.x, dz = q.z - car.pos.z, a = dx * fx + dz * fz, b = Math.abs(dx * fz - dz * fx);
+        if (beam && a > 1.5 && a < 45 && b < 0.4 * a + 1) l += 0.85 * (1 - a / 45);
+        if (tail && a < -2 && a > -9) red = tail * (1 + (a + 2) / 7);
+      }
+      l = Math.min(1, l) * f;
+      this.col[i * 3] = Math.min(1, q.r * l + red); this.col[i * 3 + 1] = Math.min(1, q.g * l); this.col[i * 3 + 2] = Math.min(1, q.b * l);
     }
     this.pts.geometry.attributes.position.needsUpdate = true; this.pts.geometry.attributes.color.needsUpdate = true;
   },
@@ -1004,8 +1019,9 @@ function reset() {
   // state: plain finite numbers and strings only, for the checks; heavy objects live outside it
   state = { t: 0, score: 0, gained: '', day: 1, hour: tune.dayStartHour, cash: tune.startCash, tows: 0, lostDays: 0, km: 0,
     fuel: tune.startFuel, fuelUsed: 0, speed: 0, rpm: 0, temp: 0, gear: 1, psi: tune.roadPsi, boost: 0, camp: 0, found: 0,
-    onFoot: 0, routeS: 0, onRoute: 0, cam: 0, swapStep: -1, failure: '', bogged: 0, profile: profileName, rep: 0, jobs: 0, carry: '', caught: 0, eskyKg: 0, dinner: '', condition: 100, weather: '', wet: 0 };
-  newWeather();
+    onFoot: 0, routeS: 0, onRoute: 0, cam: 0, swapStep: -1, failure: '', bogged: 0, profile: profileName, rep: 0, jobs: 0, carry: '', caught: 0, eskyKg: 0, dinner: '', condition: 100, weather: '', wet: 0,
+    swagNights: 0, cabNights: 0, rooHits: 0, roos: 0, campAt: '' };
+  newWeather(); wild = Wildlife.create(seed ^ 0x2007);
   hero.on = false; hintT = 0;
   disc = {}; towConfirm = 0; msgs.length = 0; msgsDirty = true; flags = {}; Quests.reset(); kit = newKit(); fish.on = false;
   boards = {}; if (worldReady) initComps();
@@ -1015,7 +1031,8 @@ function reset() {
       dmg: Damage.create(), dmgMsgs: [], dentGen: car.dentGen + 1, oilLost: 0 });
     Vehicle.place(car, START.x, START.z, START.yaw); Vehicle.applyBuild(rig); rig.engineOut = false; Vehicle.setCutaway(rig, false);
     bot.s = SIGN_S - 8; bot.v = 0; bot.said = {}; routeHint = 0;
-    World.landmarks.campSetup.visible = false; World.landmarks.fire.visible = false; World.landmarks.fireLight.intensity = 0;
+    camp.up = false; camp.lit = false; if (camp.root) camp.root.visible = false;
+    for (const k of [...nav.patches.keys()]) dropPatch(k);
     swap.on = false; swap.i = 0; weld.on = false;
     removeStuck('ute'); makeStuck('van', STUCK.van.x, STUCK.van.z, STUCK.van.yaw);
     for (const n of Object.values(npcs)) { n.x = n.def.x || 0; n.z = n.def.z || 0; n.yaw = n.def.yaw || 0; }
@@ -1028,14 +1045,15 @@ const SAVE_KEY = 'tournaus.save';
 function save() {
   const sv = k => (stuckV[k] ? { x: stuckV[k].x, z: stuckV[k].z, yaw: stuckV[k].yaw, moved: stuckV[k].moved, freed: stuckV[k].freed } : null);
   try {
-    store.set(SAVE_KEY, JSON.stringify({ v: 2, day: state.day, cash: state.cash, build: car.build, fuel: car.fuel, psi: car.psi, tows: state.tows, lost: state.lostDays, disc, used: car.fuelUsed, km: state.km,
+    store.set(SAVE_KEY, JSON.stringify({ v: 2, day: state.day, cash: state.cash, build: car.build, fuel: car.fuel, psi: car.psi, tows: state.tows, lost: state.lostDays, swag: state.swagNights, cab: state.cabNights, roos: state.rooHits, disc, used: car.fuelUsed, km: state.km,
       q: Quests.save(), flags, carry: state.carry, pos: [car.pos.x, car.pos.z, Vehicle.yawOf(car)], van: sv('van'), ute: sv('ute'), kit, dmg: Damage.save(car.dmg), oil: car.oilLost, wx, boards }));
   } catch (e) { /* storage may be off */ }
 }
 function loadSave() { try { return JSON.parse(store.get(SAVE_KEY) || 'null'); } catch (e) { return null; } }
 function continueSave() {
   const s = loadSave(); if (!s) return false;
-  reset(); state.day = s.day; state.cash = s.cash; state.tows = s.tows || 0; state.lostDays = s.lost || 0; state.km = s.km || 0; disc = s.disc || {};
+  reset(); state.day = s.day; state.cash = s.cash; state.tows = s.tows || 0; state.lostDays = s.lost || 0; state.km = s.km || 0;
+  for (const [k, f] of [['swag', 'swagNights'], ['cab', 'cabNights'], ['roos', 'rooHits']]) state[f] = Number.isFinite(s[k]) ? s[k] : 0; disc = s.disc || {};
   car.build = Object.assign(Vehicle.newBuild(), s.build); Vehicle.rebuild(car); car.fuel = s.fuel; car.psi = s.psi; car.fuelUsed = s.used || 0;
   car.dmg = Damage.load(s.dmg); car.oilLost = Number.isFinite(s.oil) ? s.oil : 0; car.dentGen++;  // old saves load a whole wagon
   const at = s.pos && s.pos.every(Number.isFinite) ? s.pos : [START.x, START.z, START.yaw];
@@ -1181,34 +1199,128 @@ function strike(ox, oz, dir) {
   events.push({ lightning: Math.round(d) });
 }
 
+// ---- The night sky: stars, the Milky Way and the Southern Cross ----------------------------------------------
+// The stars sit on a sphere drawn at the far plane, like the cloud deck, turned for latitude 25 S and the hour, so
+// the Cross and the Pointers wheel round the south pole and the Saucepan (Orion) rides high in the north on a
+// summer night. The named stars are at their real places (RA and Dec, rounded); the field stars and the Milky Way
+// come from their own seeded stream, never rng(). They fade in with nightness() and out under cloud, rain and dust.
+const SUNRISE = 6.2, SUNSET = 18.6, STAR_LAT = -25 * Math.PI / 180, STAR_SUN_RA = 17.7;   // December: the sun near RA 17.7 h
+/** 0 by day, 1 in full night: up from duskHour to darkHour, down from dawnHour to sunrise. Any hour (wraps at 24). */
+function nightness(hour) {
+  const h = ((hour % 24) + 24) % 24;
+  return h >= 12 ? clamp((h - tune.duskHour) / (tune.darkHour - tune.duskHour), 0, 1) : 1 - clamp((h - tune.dawnHour) / (SUNRISE - tune.dawnHour), 0, 1);
+}
+const starU = { uAlpha: { value: 0 }, uPx: { value: 1 } };
+const stars = (() => {
+  let sr = 0x5eed5;
+  const rnd = () => { sr = (sr + 0x6D2B79F5) | 0; let t = Math.imul(sr ^ (sr >>> 15), sr | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const pos = [], col = [], size = [], R = 100, low = profileName === 'LOW';
+  /** v: a unit vector in the equatorial frame (x to RA 0 h, y to RA 6 h, z to the north pole); mag: magnitude. */
+  const add = (v, mag, c) => {
+    pos.push(v[0] * R, -v[1] * R, v[2] * R);   // RA negated: one turn about z by the sidereal time gives the hour angle
+    const b = Math.pow(10, -0.4 * (mag - 1.5));  // brightness against a magnitude 1.5 star
+    size.push(clamp(1.6 + 1.8 * Math.sqrt(b), 1.2, 6.5)); const k = clamp(0.38 + 0.9 * b, 0.2, 2); col.push(c[0] * k, c[1] * k, c[2] * k);
+  };
+  const eq = (raH, decD) => { const a = raH * Math.PI / 12, d = decD * Math.PI / 180; return [Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d)]; };
+  const white = [1, 1, 1], blue = [0.8, 0.88, 1], warm = [1, 0.86, 0.68], red = [1, 0.62, 0.45];
+  for (let i = 0, n = low ? 900 : 2400; i < n; i++) {   // field stars over the whole sphere, most of them faint
+    const z = rnd() * 2 - 1, a = rnd() * Math.PI * 2, s = Math.sqrt(1 - z * z), t = rnd();
+    add([s * Math.cos(a), s * Math.sin(a), z], 2.4 + 4 * Math.pow(rnd(), 0.45), t < 0.25 ? blue : t < 0.8 ? white : t < 0.95 ? warm : red);
+  }
+  // the Milky Way: faint stars crowded about the galactic plane, thickest towards the centre in Sagittarius
+  const gnp = eq(12.857, 27.13), gc = eq(17.761, -28.94);
+  const ex = [gnp[1] * gc[2] - gnp[2] * gc[1], gnp[2] * gc[0] - gnp[0] * gc[2], gnp[0] * gc[1] - gnp[1] * gc[0]];
+  for (let i = 0, n = low ? 1800 : 6000; i < n; i++) {
+    let l = (rnd() - 0.5) * 2 * Math.PI; if (rnd() < 0.4) l *= 0.3;
+    const b = (rnd() + rnd() + rnd() - 1.5) * 0.09 * (1.5 + Math.cos(l)), cl = Math.cos(l), sl = Math.sin(l), cb = Math.cos(b), sb = Math.sin(b);
+    add([0, 1, 2].map(k => cb * (cl * gc[k] + sl * ex[k]) + sb * gnp[k]), 4.4 + 1.8 * rnd(), rnd() < 0.5 ? [0.9, 0.9, 1] : [1, 0.93, 0.84]);
+  }
+  // named stars: the Cross and the Pointers, the Saucepan, Sirius, Canopus, Achernar, Antares and other bright ones
+  for (const [ra, dec, mag, c] of [
+    [12.443, -63.1, 0.8, blue], [12.795, -59.69, 1.25, blue], [12.519, -57.11, 1.6, red], [12.252, -58.75, 2.8, blue], [12.356, -60.4, 3.6, warm],
+    [14.66, -60.84, -0.27, warm], [14.064, -60.37, 0.6, blue],
+    [5.679, -1.94, 1.75, blue], [5.604, -1.2, 1.7, blue], [5.533, -0.3, 2.2, blue], [5.919, 7.41, 0.5, red], [5.242, -8.2, 0.13, blue],
+    [5.588, -5.39, 4.0, white], [5.796, -9.67, 2.06, blue], [5.419, 6.35, 1.64, blue],
+    [6.752, -16.72, -1.46, white], [6.399, -52.7, -0.74, white], [1.629, -57.24, 0.46, blue], [16.49, -26.43, 1.06, red], [4.599, 16.51, 0.86, red],
+    [7.655, 5.22, 0.34, warm], [13.42, -11.16, 0.97, blue], [22.96, -29.62, 1.16, white], [6.628, 16.4, 1.9, white], [5.278, 46.0, 0.08, warm]]) add(eq(ra, dec), mag, c);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aCol', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('aSize', new THREE.Float32BufferAttribute(size, 1));
+  const m = new THREE.ShaderMaterial({ uniforms: starU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'attribute float aSize; attribute vec3 aCol; uniform float uPx; varying vec3 vCol; varying float vUp; void main() { vCol = aCol; vUp = normalize((modelMatrix * vec4(position, 0.0)).xyz).y; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; gl_PointSize = aSize * uPx; }',
+    fragmentShader: 'uniform float uAlpha; varying vec3 vCol; varying float vUp; void main() { float r = length(gl_PointCoord - 0.5) * 2.0; float a = pow(max(0.0, 1.0 - r), 1.5) * uAlpha * smoothstep(-0.01, 0.14, vUp); gl_FragColor = vec4(vCol, a); }' });
+  const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = -2; pts.matrixAutoUpdate = false; scene3.add(pts);
+  return pts;
+})();
+// the night dome under the stars: starlight's faint glow, lighter at the horizon (the fog's colour, so far country
+// melts into it), and the Milky Way's soft band, brightest towards the centre of the galaxy
+const nightU = { uAlpha: { value: 0 }, uHor: { value: new THREE.Color() }, uTop: { value: new THREE.Color(0.012, 0.017, 0.04) }, uGnp: { value: new THREE.Vector3() }, uGc: { value: new THREE.Vector3() }, uMw: { value: 1 } };
+const nightDome = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), new THREE.ShaderMaterial({ uniforms: nightU, side: THREE.BackSide, depthWrite: false, transparent: true,
+  vertexShader: 'varying vec3 vDir; void main() { vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }',
+  fragmentShader: `uniform float uAlpha; uniform vec3 uHor; uniform vec3 uTop; uniform vec3 uGnp; uniform vec3 uGc; uniform float uMw; varying vec3 vDir;
+    float h2(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+    float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(mix(h2(i), h2(i + vec3(1, 0, 0)), f.x), mix(h2(i + vec3(0, 1, 0)), h2(i + vec3(1, 1, 0)), f.x), f.y),
+                 mix(mix(h2(i + vec3(0, 0, 1)), h2(i + vec3(1, 0, 1)), f.x), mix(h2(i + vec3(0, 1, 1)), h2(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+    void main() {
+      vec3 d = normalize(vDir); float up = max(d.y, 0.0);
+      vec3 c = mix(uHor, uTop, smoothstep(0.0, 0.45, up));
+      float g = dot(d, uGnp), core = 0.3 + 0.7 * pow(max(0.0, dot(d, uGc) * 0.5 + 0.5), 3.0);
+      float band = exp(-g * g / (0.026 + 0.03 * core)) * core * (0.55 + 0.6 * n3(d * 9.0) + 0.3 * n3(d * 23.0));
+      band *= 1.0 - 0.55 * smoothstep(0.75, 1.0, n3(d * 14.0 + 3.1)) * core;   // dark dust lanes along the middle
+      c += vec3(0.07, 0.072, 0.085) * band * uMw * smoothstep(-0.02, 0.14, d.y);
+      gl_FragColor = vec4(c, uAlpha);
+    }` }));
+nightDome.renderOrder = -3; nightDome.frustumCulled = false; scene3.add(nightDome);
+const _gnpB = new THREE.Vector3(), _gcB = new THREE.Vector3();
+{ const eqB = (raH, decD, v) => { const a = raH * Math.PI / 12, d = decD * Math.PI / 180; return v.set(Math.cos(d) * Math.cos(a), -Math.cos(d) * Math.sin(a), Math.sin(d)); };
+  eqB(12.857, 27.13, _gnpB); eqB(17.761, -28.94, _gcB); }
+/** Turns the stars for the hour and fades them, and the night dome, for the night and the weather. W: wxLook(). */
+function drawStars(hour, W) {
+  const n = nightness(hour), clear = (1 - 0.94 * W.c) * (1 - W.rn) * (1 - 0.8 * W.du);
+  starU.uAlpha.value = n * n * clear;
+  nightU.uAlpha.value = n; nightU.uHor.value.copy(scene3.fog.color).convertLinearToSRGB().multiplyScalar(tune.nightHorizon); nightU.uMw.value = clear;   // the sky's glow a touch above the haze: far ranges stand dark against it
+  nightDome.visible = n > 0.003; nightDome.position.copy(camera.position);
+  stars.visible = starU.uAlpha.value > 0.003; if (!stars.visible) return;
+  // world (x east, y up, z south) from the equatorial frame turned by the sidereal time
+  const L = (STAR_SUN_RA + hour - 12) * Math.PI / 12, c = Math.cos(L), s = Math.sin(L), cp = Math.cos(STAR_LAT), sp = Math.sin(STAR_LAT), p = camera.position;
+  stars.matrix.set(-s, -c, 0, p.x, cp * c, -cp * s, sp, p.y, sp * c, -sp * s, -cp, p.z, 0, 0, 0, 1);
+  stars.matrixWorldNeedsUpdate = true;
+  nightU.uGnp.value.copy(_gnpB).transformDirection(stars.matrix); nightU.uGc.value.copy(_gcB).transformDirection(stars.matrix);
+}
+
 // ---- Time of day: sun, sky, light, fog ------------------------------------------------------------------------
 const sunDir = new THREE.Vector3();
 const _wxGrey = new THREE.Color(0.62, 0.64, 0.66), _wxC = new THREE.Color(), _wxFlash = new THREE.Color(0.85, 0.85, 1);
 function setTimeOfDay(hour) {
-  const rise = 6.2, set = 18.6;
-  const k = clamp((hour - rise) / (set - rise), -0.08, 1.08);
+  const rise = SUNRISE, set = SUNSET, h24 = ((hour % 24) + 24) % 24;
+  const k = clamp((h24 - rise) / (set - rise), -0.08, 1.08);
   const el = Math.sin(Math.PI * k) * 1.05 - 0.03, az = Math.PI * k;
   sunDir.set(Math.cos(az) * Math.cos(el), Math.sin(el), -0.55 * Math.sin(az) * Math.cos(el)).normalize();
   skyU.sunPosition.value.copy(sunDir);
   const low = 1 - clamp(el / 0.6, 0, 1);
-  const dark = clamp((hour - tune.duskHour) / (tune.darkHour - tune.duskHour), 0, 1);
+  const dark = nightness(hour);   // dusk into full night, and back out at dawn
   const W = wxLook(), fl = rain.flash || 0;   // heavy cloud dims the sun and greys the light; rain and dust close the view
   sun.color.setRGB(1, lerp(0.93, 0.72, low), lerp(0.84, 0.5, low));
-  sun.intensity = lerp(3.4, 1.6, low) * (1 - dark * 0.92) * (1 - 0.8 * W.gloom);
+  sun.intensity = lerp(3.4, 1.6, low) * (1 - dark) * (1 - 0.8 * W.gloom);
   hemi.intensity = lerp(1.0, 0.55, low) * (1 - dark * 0.7) * lerp(1, 0.8, W.rn) + fl * 2.5;
-  hemi.color.setRGB(lerp(0.62, 0.5, dark), lerp(0.76, 0.5, dark), lerp(0.9, 0.75, dark)).lerp(_wxGrey, W.gloom * 0.55);
+  hemi.color.setRGB(lerp(0.62, 0.36, dark), lerp(0.76, 0.44, dark), lerp(0.9, 0.7, dark)).lerp(_wxGrey, W.gloom * 0.55);
+  hemi.groundColor.setRGB(lerp(0.48, 0.07, dark), lerp(0.29, 0.06, dark), lerp(0.19, 0.08, dark));
+  hemi.intensity = Math.max(hemi.intensity, tune.starlight * dark * (1 - 0.6 * W.gloom));   // starlight: the country shows as dim blue shapes
+  dust.amb = lerp(1, 0.08, dark);
   // the horizon colour: a dusty blue-grey by day, warm when the sun is low, so far ground melts into the sky;
   // grey under rain cloud, ochre in blowing dust
-  scene3.fog.color.setRGB(lerp(lerp(0.72, 0.93, low), 0.16, dark), lerp(lerp(0.76, 0.72, low), 0.14, dark), lerp(lerp(0.8, 0.55, low), 0.2, dark));
-  _wxC.setRGB(0.5, 0.53, 0.56).multiplyScalar(lerp(1, 0.3, dark) * lerp(1, 0.5, W.rn)); scene3.fog.color.lerp(_wxC, clamp(W.gloom * 0.55 + W.rn * 0.4, 0, 0.9));
-  _wxC.setRGB(0.8, 0.54, 0.36).multiplyScalar(lerp(1, 0.25, dark)); scene3.fog.color.lerp(_wxC, W.du * 0.8);
+  scene3.fog.color.setRGB(lerp(lerp(0.72, 0.93, low), 0.008, dark), lerp(lerp(0.76, 0.74, low), 0.01, dark), lerp(lerp(0.8, 0.52, low), 0.019, dark));   // linear: night haze is a near-black navy
+  _wxC.setRGB(0.5, 0.53, 0.56).multiplyScalar(lerp(1, 0.04, dark) * lerp(1, 0.5, W.rn)); scene3.fog.color.lerp(_wxC, clamp(W.gloom * 0.55 + W.rn * 0.4, 0, 0.9));
+  _wxC.setRGB(0.8, 0.54, 0.36).multiplyScalar(lerp(1, 0.04, dark)); scene3.fog.color.lerp(_wxC, W.du * 0.8);
+  scene3.fog.color.multiplyScalar(lerp(1, tune.twilightHaze, clamp(1 - el / 0.2, 0, 1) * (1 - dark)));   // the sun on the horizon: a dimmer sky, so far ranges don't glow
   if (fl) scene3.fog.color.lerp(_wxFlash, fl * 0.35);
   setDeck(W, dark);
   skyU.turbidity.value = tune.skyTurbidity + 7 * W.gloom + 3 * W.du; skyU.rayleigh.value = tune.skyRayleigh * (1 - 0.55 * W.gloom);
   if (skyU.cloudCoverage) { skyU.cloudCoverage.value = 0.2 + 0.75 * W.c; skyU.cloudDensity.value = 0.45 + 0.5 * W.c; }
   const view = lerp(1, tune.rainFog, W.rn) * lerp(1, tune.dustFog, W.du);
   scene3.fog.near = profile.view * 0.35 * view * view; scene3.fog.far = profile.view * 0.98 * view;
-  World.setHaze(tune.hazeCap + (1 - tune.hazeCap) * 0.9 * Math.max(W.rn, W.du, W.gloom * 0.5), tune.hazeFar * lerp(1, 0.35, Math.max(W.rn, W.du)));
+  World.setHaze(tune.hazeCap + (1 - tune.hazeCap) * 0.9 * Math.max(W.rn, W.du, W.gloom * 0.5, dark), tune.hazeFar * lerp(1, 0.35, Math.max(W.rn, W.du)));
   World.setWet(wx ? wx.wet : 0);
   renderer.toneMappingExposure = lerp(0.62, 0.5, dark) * lerp(1, 0.84, W.gloom);
   scene3.environmentIntensity = CHEAP ? 0 : lerp(0.28, 0.04, dark);
@@ -1288,9 +1400,24 @@ function finishTow() {
   person.root.visible = false; state.onFoot = 0; cam.init = false;
   save(); scene = 'play'; msg('Day ' + state.day + '. Morning at the roadhouse. Cash $' + state.cash + '.', '', 6);
 }
-function lostDay() {
-  state.day++; state.lostDays++; state.hour = tune.dayStartHour; save();
-  msg('Night fell short of camp: a cold night roadside. Day ' + state.day + ' starts here.', 'warn', 8);
+/** The driver's long day: a tip at dusk, a warning at tiredHour, and past sleepHour a night slumped in the cab. */
+function fatigue() {
+  if (state.camp) return;
+  if (state.hour >= tune.duskHour && !flags.duskTip) {
+    flags.duskTip = 1;
+    msg('Sun\'s down. Roos come out to feed now: ease off and run your lights (H). Camp anywhere flat off the track: get out (Enter) and pick a spot.', '', 10);
+  }
+  if (state.hour >= tune.tiredHour && !flags.tired) { flags.tired = 1; msg('Late, and your eyes are heavy. Make camp soon: stop off the track, get out (Enter) on flat ground.', 'warn', 9); events.push({ tired: 1 }); }
+  if (state.hour >= tune.sleepHour) sleepInCab();
+}
+/** Past sleepHour you pull over and sleep in the seat: a late, stiff start the next morning, no dinner, where you stopped. */
+function sleepInCab() {
+  if (fish.on) stopFishing();
+  if (state.onFoot) { state.onFoot = 0; person.root.visible = false; }
+  state.day++; state.cabNights++; state.hour = tune.lateWakeHour; flags.tired = 0;
+  Vehicle.place(car, car.pos.x, car.pos.z, Vehicle.yawOf(car)); car.throttle = 0; cam.init = false; save();
+  msg('You nodded off and pulled over just in time. A cold, cramped night in the cab: no dinner, a stiff neck and a late start. Day ' + state.day + ', ' + fmtHour(state.hour) + '.', 'warn', 10);
+  events.push({ cabNight: state.day });
 }
 
 // ---- Workshop: parts, the engine swap job, fabrication welds ----------------------------------------------------
@@ -1467,7 +1594,7 @@ function leaveShop() {
   if (swap.on) { $('shopmsg').textContent = 'Finish the engine swap before you drive out.'; return; }
   if (weld.on) return;
   scene = 'play'; Vehicle.setCutaway(rig, false); Vehicle.place(car, P.bay.x - 7, P.bay.z, -Math.PI / 2); cam.init = false; save();
-  if (state.hour >= tune.darkHour) lostDay();
+  fatigue();
 }
 
 // ---- Competitions: comps.js runs the clock and keeps the board; here it reads the car, pays out and talks ------
@@ -1584,12 +1711,93 @@ function checkPlaces() {
     if (!flags.bwWet) { flags.bwWet = 1; msg('Wet clay and slab rock: the Breakaway turns to grease after rain. Locals give it a few dry hours first.', 'warn', 8); events.push({ warn: 'bwWet' }); }
   } else if (wx.wet < 0.05) flags.bwWet = 0;
 }
-function setUpCamp() {
-  const hour = state.hour;
-  state.camp = 1; World.landmarks.campSetup.visible = true; World.landmarks.fire.visible = true;
+// The camp kit: the ForgeGUI swag, two folding chairs, the esky and a fire ring with a billy on the coals. It is
+// pitched where you camp, by the hidden beach's old ring or anywhere flat in the bush, and stays up after a night
+// until you pack it (Enter beside it), or it is packed for you when you drive off.
+const camp = { root: null, swag: null, ring: null, fire: null, light: null, flames: [], x: 0, z: 0, y: 0, yaw: 0, up: false, lit: false, where: '', h0: 0, h1: 0 };
+function makeCampKit() {
+  const g = new THREE.Group(); g.visible = false; scene3.add(g); camp.root = g;
+  const mat = (c, r = 0.85, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+  const stone = mat('#7d6a5a', 0.95), timber = mat('#6b4a2e'), steel = mat('#8b9094', 0.4, 0.8), soot = mat('#2a2622', 0.6, 0.5), fab = mat('#1f4a6b', 0.8);
+  const ring = new THREE.Group(); g.add(ring); camp.ring = ring;
+  for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, st = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 0), stone); st.position.set(Math.cos(a) * 0.6, 0.08, Math.sin(a) * 0.6); st.rotation.set(k, k * 2, 0); ring.add(st); }
+  for (let k = 0; k < 3; k++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.9, 6), timber); l.rotation.z = Math.PI / 2; l.rotation.y = k * 1.05; l.position.y = 0.1; ring.add(l); }
+  const fire = new THREE.Group(); g.add(fire); camp.fire = fire;
+  const flame = new THREE.MeshBasicMaterial({ color: '#ffb347', transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+  for (let k = 0; k < 4; k++) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.16 - k * 0.02, 0.6 - k * 0.08, 6), flame); f.position.set((k - 1.5) * 0.08, 0.3, (k % 2) * 0.08); fire.add(f); camp.flames.push(f); }
+  const light = new THREE.PointLight('#ff9a3c', 0, 16, 1.6); light.position.y = 0.7; fire.add(light); camp.light = light;
+  // the billy on the coals: dinner, then the morning's tea
+  const billy = new THREE.Group(); billy.position.set(0.3, 0.2, 0.05); g.add(billy);
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.09, 0.19, 12), soot); pot.position.y = 0.1; billy.add(pot);
+  const bail = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.007, 4, 12, Math.PI), steel); bail.position.y = 0.2; billy.add(bail);
+  const chair = () => {
+    const ch = new THREE.Group();
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.05, 0.5), fab); seat.position.y = 0.45; ch.add(seat);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.6, 0.05), fab); back.position.set(0, 0.75, -0.25); back.rotation.x = -0.15; ch.add(back);
+    for (const sx of [-0.27, 0.27]) for (const sz of [-0.22, 0.22]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.5, 4), steel); l.position.set(sx, 0.22, sz); ch.add(l); }
+    return ch;
+  };
+  const c1 = chair(); c1.position.set(-1.3, 0, 0.9); c1.rotation.y = 2.4; g.add(c1);
+  const c2 = chair(); c2.position.set(-1.4, 0, -0.8); c2.rotation.y = 0.9; g.add(c2);
+  const esky = new THREE.Group(); esky.position.set(-2.3, 0, 0.1); esky.rotation.y = 0.25; g.add(esky);
+  const eb = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.36, 0.38), mat('#e8e4da', 0.5)); eb.position.y = 0.18; esky.add(eb);
+  const el = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.06, 0.4), mat('#2f6ea3', 0.5)); el.position.y = 0.39; esky.add(el);
+  setSwag();
+  g.traverse(o => { if (o.isMesh) { o.castShadow = !CHEAP && !camp.flames.includes(o); o.receiveShadow = !CHEAP; } });
+}
+/** The swag: the ForgeGUI model (scaled to 2.1 m) when it has loaded, a canvas-coloured box until then. */
+function setSwag() {
+  if (!camp.root) return;
+  if (camp.swag) camp.root.remove(camp.swag);
+  const sw = new THREE.Group();
+  if (models.swag) { const m = models.swag.clone(true); m.scale.setScalar(2.2); m.position.y = 0.09 * 2.2; sw.add(m); }
+  else { const b = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.25, 2.1), new THREE.MeshStandardMaterial({ color: '#3f5b45', roughness: 0.9 })); b.position.y = 0.13; sw.add(b); }
+  sw.position.set(2.5, 0, 0.4); sw.rotation.y = 0.3; camp.root.add(sw); camp.swag = sw;
+  sw.traverse(o => { if (o.isMesh) { o.castShadow = !CHEAP; o.receiveShadow = !CHEAP; } });
+  if (camp.up) pitchCamp(camp.x, camp.z, camp.yaw, camp.where);
+}
+/** Puts the kit down with the fire at (x, z); each piece sits on the ground under it. */
+function pitchCamp(x, z, yaw, where) {
+  Object.assign(camp, { x, z, yaw, where, up: true, y: World.height(x, z) });
+  camp.ring.visible = Math.hypot(x - P.camp.x, z - P.camp.z) > 1.5;   // the hidden beach has its own old ring
+  const c = Math.cos(yaw), sn = Math.sin(yaw);
+  for (const ch of camp.root.children) {
+    if (ch === camp.fire) continue;
+    if (ch.userData.y0 === undefined) ch.userData.y0 = ch.position.y;
+    const wx = x + c * ch.position.x + sn * ch.position.z, wz = z - sn * ch.position.x + c * ch.position.z;
+    ch.position.y = ch.userData.y0 + World.height(wx, wz) - camp.y;
+  }
+  camp.root.visible = true;
+}
+/** Where a camp can go (on foot, the wagon close by): { ok, why } or { ok, x, z, yaw, where }. */
+const _cn = new THREE.Vector3();
+function campHere(x, z) {
+  if (Math.hypot(x - P.camp.x, z - P.camp.z) < P.camp.r) {   // the old fire ring, unless the wagon is parked on it: then beside the wagon
+    let bx = P.camp.x, bz = P.camp.z;
+    if (Math.hypot(bx - car.pos.x, bz - car.pos.z) < tune.campCarGap) { const yw = Vehicle.yawOf(car); bx = car.pos.x + Math.cos(yw) * (tune.campCarGap + 1); bz = car.pos.z - Math.sin(yw) * (tune.campCarGap + 1); }
+    return { ok: true, x: bx, z: bz, yaw: Math.atan2(bx - car.pos.x, bz - car.pos.z), where: 'beach' };
+  }
+  const no = why => ({ ok: false, why });
+  if (Math.hypot(x - car.pos.x, z - car.pos.z) < tune.campCarGap) return no('right beside the wagon: step a few metres away');
+  if (Math.hypot(x - P.roadhouse.x, z - P.roadhouse.z) < P.roadhouse.r + 40) return no('not in the roadhouse yard');
+  const S = World.sample(x, z);
+  if (S.surf === 'water' || S.surf === 'wetsand' || S.water > S.h - 0.3) return no('too close to the water');
+  const rs = World.nearRoads(x, z);
+  for (let r = 0; r < World.ROADS.length; r++) if (rs[r].d - World.ROADS[r].width / 2 < tune.campRoadGap) return no('on the track: get ' + tune.campRoadGap + ' m off it');
+  World.normalAt(x, z, _cn);
+  if (Math.sqrt(Math.max(0, 1 - _cn.y * _cn.y)) / _cn.y > tune.campMaxSlope) return no('too steep for a swag');
+  World.collidersNear(x, z, near);
+  for (const c of near.concat(extraColliders)) if (Math.hypot(c.x - x, c.z - z) < (c.r || 1) + 2.4) return no('too close to the ' + (c.kind === 'tree' ? 'trees' : c.kind === 'rock' || c.kind === 'stone' ? 'rocks' : 'gear'));
+  return { ok: true, x, z, yaw: Math.atan2(x - car.pos.x, z - car.pos.z), where: 'bush' };
+}
+function setUpCamp(spot) {
+  const hour = state.hour, where = spot.where;
+  state.camp = 1; state.campAt = where; state.swagNights++;
+  pitchCamp(spot.x, spot.z, spot.yaw, where); camp.lit = true;
   if (state.onFoot) { state.onFoot = 0; person.root.visible = false; }
   car.running = false; car.rpm = 0; state.hour += 0.5;
-  Quests.note({ ev: 'camp', hour });
+  car.vel.set(0, 0, 0); car.angVel.set(0, 0, 0); car.throttle = 0;   // parked for the night where it stands, handbrake on
+  Quests.note({ ev: 'camp', hour, where });
   let dkg = 0; state.dinner = '';
   if (kit.esky.length) { // the best eating fish in the esky go on the coals
     // fillets off the best eating fish until dinner is enough; a big fish leaves the rest of itself in the esky
@@ -1603,18 +1811,184 @@ function setUpCamp() {
   }
   const score = Math.round(state.cash + 400 * state.found + 10 * Quests.rep - 600 * (state.day - 1) + dkg * tune.dinnerScore);
   state.score = score; state.gained = 'Camp made on day ' + state.day + ' at ' + fmtHour(hour) + ' with $' + state.cash;
-  events.push({ camp: state.day }); save();
+  events.push({ camp: state.day, where }); save();
+  // the evening passes by the fire: the sky goes from now into full night while the card waits
+  camp.h0 = state.hour; camp.h1 = Math.max(state.hour + 1, tune.darkHour + 2);
   campT = 0; scene = 'camp';
 }
-/** Morning after a night at camp: the trip goes on from here, jobs and all. */
+/** Morning after a night at camp: the trip goes on from here, jobs and all. The kit is still up until you pack it. */
 function keepTouring() {
-  state.day++; state.hour = tune.dayStartHour; state.camp = 0; state.failure = '';
-  World.landmarks.fire.visible = false; World.landmarks.fireLight.intensity = 0;
+  state.day++; state.hour = tune.campWakeHour; state.camp = 0; state.failure = ''; flags.tired = 0; camp.lit = false;
   car.running = true; car.rpm = car.d.e.idle; scene = 'play'; cam.init = false; save();
-  msg('Day ' + state.day + '. Sunrise over the hidden beach. The swag is rolled; the coast is yours. Jobs: J.', '', 8);
+  msg(camp.where === 'beach' ? 'Day ' + state.day + '. Sunrise over the hidden beach. Pack the swag (Enter beside it) and the coast is yours. Jobs: J.'
+    : 'Day ' + state.day + '. First light in the scrub, the roos heading for cover. Pack up (Enter beside the swag) and hit the track. Jobs: J.', '', 9);
   events.push({ morning: state.day });
 }
+/** Rolls the swag and packs the kit into the wagon; auto: you drove off and went back for it. */
+function packCamp(auto) {
+  camp.up = false; camp.lit = false; camp.root.visible = false; state.hour += tune.campPackMin / 60;
+  msg(auto ? 'You went back for the swag and chairs: camp packed into the back (' + tune.campPackMin + ' min).' : 'Swag rolled, chairs folded, fire out. Packed in ' + tune.campPackMin + ' min.', '', 5);
+  events.push({ packed: auto ? 'auto' : 'hand' }); Sound.click();
+}
+/** The kit in the floating-origin frame, its fire flickering while it burns. */
+function drawCamp(ox, oz) {
+  if (!camp.root || !camp.up) return;
+  camp.root.position.set(camp.x - ox, camp.y, camp.z - oz); camp.root.rotation.y = camp.yaw;
+  camp.fire.visible = camp.lit;
+  if (camp.lit) {
+    const t = state.t; camp.light.intensity = 6 + 2 * Math.sin(t * 11) * Math.sin(t * 7.1);
+    camp.flames.forEach((f, k) => { f.scale.y = 0.85 + 0.25 * Math.sin(t * (9 + k * 2.3) + k); });
+  } else camp.light.intensity = 0;
+}
+/** The hour the sky shows: by the fire the evening runs on into the night; otherwise the game clock. */
+function skyHour() {
+  if (scene === 'camp') { const u = clamp(campT / tune.campLapseSec, 0, 1); return lerp(camp.h0, camp.h1, u * u * (3 - 2 * u)); }
+  if (scene === 'results') return camp.h1;
+  return state.hour;
+}
 let campT = 0;
+
+// ---- Roos: wildlife.js decides where they go, Recast finds the way, and here they are drawn, lit and struck ------
+// Each mob gets a small navmesh patch, built by Recast from the ground heights around it with the trees, rocks and
+// buildings standing on it as blocks and the water cut out, the first time one of its roos needs a route; the patch
+// is let go with the mob. At most one patch is built a frame. If Recast fails, roos hop in straight lines and the
+// perf line (F3) says so.
+let wild = null;
+const nav = { ok: false, failed: '', patches: new Map(), builds: 0, ms: 0, msMax: 0, frame: 0, built: -1, paths: 0, straight: 0 };
+if (window.Recast) Recast.init().then(() => { nav.ok = true; }).catch(e => { nav.failed = String((e && e.message) || e); console.warn('Recast did not start', e); });
+else nav.failed = 'vendor/recast.js missing';
+/** A navmesh patch on the ground about (cx, cz): { cx, cz, mesh, query }, or null. */
+function buildPatch(cx, cz) {
+  const t0 = performance.now(), half = tune.rooNavHalf, g = tune.rooNavGrid, n = Math.max(4, Math.round(2 * half / g)), step = 2 * half / n;
+  const pos = [], idx = [], bad = new Uint8Array((n + 1) * (n + 1));
+  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
+    const x = cx - half + i * step, z = cz - half + j * step, S = World.sample(x, z);
+    pos.push(x, S.h, z); if (S.surf === 'water' || S.water > S.h - 0.05) bad[j * (n + 1) + i] = 1;
+  }
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const a = j * (n + 1) + i;
+    if (bad[a] || bad[a + 1] || bad[a + n + 1] || bad[a + n + 2]) continue;
+    idx.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2);
+  }
+  // trees, rocks, buildings and parked rigs stand up as blocks 2.5 m tall: Recast keeps the roos off them
+  World.collidersNear(cx, cz, near);
+  for (const c of near.concat(extraColliders)) {
+    if (Math.abs(c.x - cx) > half + 2 || Math.abs(c.z - cz) > half + 2 || c.kind === 'person') continue;
+    const r = Math.max(0.3, c.r || 1), y = World.height(c.x, c.z) - 0.3, b = pos.length / 3;
+    for (const [sx, sy, sz] of [[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1], [-1, 1, -1], [1, 1, -1], [1, 1, 1], [-1, 1, 1]]) pos.push(c.x + sx * r, y + sy * 2.8, c.z + sz * r);
+    for (const f of [[4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]]) idx.push(b + f[0], b + f[2], b + f[1]);
+  }
+  if (!idx.length) return null;
+  const cs = tune.rooNavCell, ch = 0.25;
+  const res = Recast.generateSoloNavMesh(new Float32Array(pos), new Uint32Array(idx), { cs, ch, walkableSlopeAngle: 40, walkableHeight: Math.ceil(1.2 / ch),
+    walkableClimb: Math.floor(0.5 / ch), walkableRadius: Math.max(1, Math.ceil(0.4 / cs)), maxEdgeLen: 16, maxSimplificationError: 1.3, minRegionArea: 8,
+    mergeRegionArea: 20, maxVertsPerPoly: 6, detailSampleDist: 6, detailSampleMaxError: 1 });
+  nav.builds++; nav.ms = performance.now() - t0; nav.msMax = Math.max(nav.msMax, nav.ms);
+  if (!res.success) return null;
+  return { cx, cz, mesh: res.navMesh, query: new Recast.NavMeshQuery(res.navMesh) };
+}
+function dropPatch(mob) { const p = nav.patches.get(mob); if (p) { p.query.destroy(); p.mesh.destroy(); nav.patches.delete(mob); } }
+/** wildlife.js's env.path: a walkable route for this mob's roo, or null for a straight line. */
+function rooPath(mob, x0, z0, x1, z1) {
+  if (!nav.ok) { nav.straight++; return null; }
+  const half = tune.rooNavHalf;
+  let p = nav.patches.get(mob);
+  if (!p || Math.hypot(x0 - p.cx, z0 - p.cz) > half * 0.6) {
+    if (nav.built === nav.frame) { nav.straight++; return null; }   // one build a frame: this hop goes straight
+    nav.built = nav.frame; dropPatch(mob);
+    try { p = buildPatch(x0, z0); } catch (e) { nav.ok = false; nav.failed = String((e && e.message) || e); console.warn('Recast build failed', e); return null; }
+    if (!p) { nav.straight++; return null; }
+    nav.patches.set(mob, p);
+  }
+  const ex = clamp(x1, p.cx - half + 1, p.cx + half - 1), ez = clamp(z1, p.cz - half + 1, p.cz + half - 1);
+  const r = p.query.computePath({ x: x0, y: World.height(x0, z0), z: z0 }, { x: ex, y: World.height(ex, ez), z: ez });
+  if (!r.success || !r.path || r.path.length < 2) { nav.straight++; return null; }
+  nav.paths++;
+  return r.path.filter(v => Math.hypot(v.x - x0, v.z - z0) > 0.3).map(v => [v.x, v.z]);
+}
+const _rn = new THREE.Vector3();
+/** wildlife.js's env.ok: open country a roo would stand on (not in town, not in water, not a cliff). */
+function rooGround(x, z) {
+  if (Math.hypot(x - P.roadhouse.x, z - P.roadhouse.z) < P.roadhouse.r + 60) return false;
+  const S = World.sample(x, z); if (S.surf === 'water' || S.water > S.h - 0.1) return false;
+  return World.normalAt(x, z, _rn).y > 0.8;
+}
+const rooCar = { x: 0, z: 0, fx: 0, fz: 1, speed: 0, lights: false, front: 2.5, halfW: 0.95 }, rooEnv = { ok: rooGround, path: rooPath };
+function stepRoos(dt) {
+  if (!wild) return;
+  nav.frame++;
+  if (state.onFoot) Object.assign(rooCar, { x: person.x, z: person.z, fx: Math.sin(person.yaw), fz: Math.cos(person.yaw), speed: person.spd || 0, lights: false, front: -1e6, halfW: 0 });
+  else {
+    _v.set(0, 0, 1).applyQuaternion(car.quat); const l = Math.hypot(_v.x, _v.z) || 1, dm = car.d.v.dims;
+    Object.assign(rooCar, { x: car.pos.x, z: car.pos.z, fx: _v.x / l, fz: _v.z / l, speed: car.fwdSpeed, lights: car.lights, front: dm.length / 2 + 0.15, halfW: dm.width / 2 });
+  }
+  const hits = Wildlife.step(wild, dt, { hour: state.hour, density: 1, car: rooCar, env: rooEnv }, tune);
+  for (const h of hits) rooStrike(h);
+  const alive = Wildlife.mobs(wild); for (const k of [...nav.patches.keys()]) if (alive.indexOf(k) < 0) dropPatch(k);
+  state.roos = wild.roos.filter(r => r.st !== 'dead').length;
+}
+/** A roo off the bar: damage and a dent from the front (damage.js through Vehicle.hitAt), a little speed lost, the thump. */
+function rooStrike(h) {
+  const dm = car.d.v.dims, k = h.rel * tune.rooHitFactor;
+  Vehicle.hitAt(car, [clamp(h.side, -dm.width / 2 + 0.1, dm.width / 2 - 0.1), 0.55, dm.length / 2], [0, 0, -1], k);
+  car.vel.x *= 1 - tune.rooHitSlow; car.vel.z *= 1 - tune.rooHitSlow;
+  state.rooHits++; Sound.rooHit(h.rel / 25);
+  msg('Thump. A roo off the bar at ' + Math.round(h.rel * 3.6) + ' km/h.' + (h.rel > 15 ? ' That will leave a mark.' : ''), 'warn', 6);
+  events.push({ roo: Math.round(h.rel * 3.6) });
+}
+// the roos drawn: a pool of meshes, the ForgeGUI roo (a static mid-hop pose) moved by its state: bounding, head
+// down grazing, up and still when alert, on its side when struck; eyeshine glints when the headlights catch them
+const rooPool = [];
+let eyeTex = null;
+function makeRooMesh() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body); root.rotation.order = 'YXZ';
+  if (models.roo) body.add(models.roo.clone(true));
+  else {   // a code-drawn stand-in until the model loads
+    const fur = new THREE.MeshStandardMaterial({ color: '#8a4a2c', roughness: 0.9 });
+    const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.35, 4, 8), fur); b.rotation.x = 0.5; b.position.set(0, 0, 0.05); body.add(b);
+    const hd = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), fur); hd.position.set(0, 0.38, 0.3); body.add(hd);
+    const tl = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.5, 6), fur); tl.rotation.x = -2; tl.position.set(0, -0.3, -0.3); body.add(tl);
+  }
+  body.traverse(o => { if (o.isMesh) { o.castShadow = !CHEAP; o.receiveShadow = false; } });
+  if (!eyeTex) {
+    const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,200,140,0.8)'); gr.addColorStop(1, 'rgba(255,120,60,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+    eyeTex = new THREE.CanvasTexture(c);
+  }
+  const eyeMat = new THREE.SpriteMaterial({ map: eyeTex, color: '#ffb070', blending: THREE.AdditiveBlending, depthWrite: false, fog: false, transparent: true, opacity: 0 });
+  const eyes = [];
+  for (const sx of [-0.033, 0.033]) { const e = new THREE.Sprite(eyeMat); e.position.set(sx, 0.4, 0.37); e.scale.setScalar(0.045); body.add(e); eyes.push(e); }
+  scene3.add(root);
+  return { root, body, eyes, eyeMat };
+}
+function drawRoos(ox, oz) {
+  const list = wild && (scene === 'play' || scene === 'fish' || scene === 'pause' || scene === 'map' || scene === 'journal' || scene === 'talk') ? wild.roos : [];
+  while (rooPool.length < list.length) rooPool.push(makeRooMesh());
+  const n = nightness(state.hour), lit = rooCar.lights && !state.onFoot && n > 0.15, t = state.t;
+  for (let i = 0; i < rooPool.length; i++) {
+    const m = rooPool[i], r = list[i];
+    m.root.visible = !!r; if (!r) continue;
+    const S = 1.65 * r.sc, gy = World.height(r.x, r.z);
+    let lift = 0.477 * S, pitch = 0, roll = 0, sy = 1;
+    if (r.st === 'dead') { roll = Math.PI / 2; lift = 0.12 * S; }
+    else if (r.sp > 0.3 || r.ph > 0) {   // bounding: up and over, leaning into it, a squash on landing
+      lift += Math.sin(Math.PI * r.ph) * (0.22 + 0.035 * r.sp); pitch = 0.22 + 0.12 * Math.cos(2 * Math.PI * r.ph); sy = 1 + 0.06 * Math.sin(2 * Math.PI * r.ph);
+    } else if (r.st === 'graze') { pitch = 0.6 - 0.5 * Math.max(0, Math.sin(t * 0.6 + r.id * 1.7)); lift *= 1 - 0.18 * pitch; }
+    else { pitch = -0.12; sy = 1.04; }   // alert, frozen: up tall, still
+    m.root.position.set(r.x - ox, gy + lift, r.z - oz); m.root.rotation.set(pitch, r.yaw, roll); m.root.scale.set(S, S * sy, S);
+    // eyeshine: in the beam, facing the wagon
+    let eo = 0;
+    if (lit && r.st !== 'dead') {
+      const L = Wildlife.local(rooCar, r.x, r.z);
+      if (L.f > 2 && L.f < 130 && Math.abs(L.side) < 3 + L.f * 0.2) {
+        const dx = rooCar.x - r.x, dz = rooCar.z - r.z, face = (Math.sin(r.yaw) * dx + Math.cos(r.yaw) * dz) / (Math.hypot(dx, dz) || 1);
+        eo = clamp(face * 1.6 - 0.3, 0, 1) * n * clamp(1.2 - L.f / 130, 0, 1);
+      }
+    }
+    m.eyeMat.opacity = eo; m.eyes[0].visible = m.eyes[1].visible = eo > 0.02;
+    const es = 0.045 * (1 + 2.5 * eo); m.eyes[0].scale.setScalar(es); m.eyes[1].scale.setScalar(es);
+  }
+}
 
 // ---- Context: what Enter does here ------------------------------------------------------------------------------
 function nearNpc(x, z, range) {
@@ -1637,10 +2011,17 @@ function context() {
   if (state.onFoot) {
     if (talkCtx) return talkCtx;
     const dc = Math.hypot(person.x - car.pos.x, person.z - car.pos.z);
-    if (Math.hypot(person.x - P.camp.x, person.z - P.camp.z) < P.camp.r && !state.camp && dc < 30) return { text: 'set up camp: swag, chairs, a fire', act: setUpCamp };
+    const atKit = camp.up && !state.camp && Math.hypot(person.x - camp.x, person.z - camp.z) < 4;
+    if (atKit && state.hour >= tune.campFromHour && dc < 30) return { text: 'another night here: light the fire', act: () => setUpCamp({ x: camp.x, z: camp.z, yaw: camp.yaw, where: camp.where }) };
+    if (atKit) return { text: 'pack up camp (' + tune.campPackMin + ' min)', act: () => packCamp(false) };
+    if (!camp.up && Math.hypot(person.x - P.camp.x, person.z - P.camp.z) < P.camp.r && !state.camp && dc < 30) return { text: 'set up camp: swag, chairs, a fire', act: () => setUpCamp(campHere(P.camp.x, P.camp.z)) };
     if (dc < 3.5) return { text: 'get back in', act: () => { state.onFoot = 0; person.root.visible = false; cam.init = false; } };
     const fs = fishSpot(person.x, person.z);
     if (fs) return { text: 'fish here: ' + HABITAT_NAME[fs.habitat].toLowerCase() + ' (' + Object.keys(BAITS).filter(id => baitLeft(id)).map(id => BAITS[id].short.toLowerCase() + ' ' + baitLeft(id)).join(', ') + ')', act: () => startFishing(fs) };
+    if (!camp.up && !state.camp && dc < 30 && state.hour >= tune.campFromHour) {   // camp anywhere: where you stand, the wagon close by
+      const cs = campHere(person.x, person.z);
+      return cs.ok ? { text: 'make camp here: swag, chairs, a fire', act: () => setUpCamp(cs) } : { text: 'no camp here: ' + cs.why, act: () => msg('No camp here: ' + cs.why + '.', 'warn', 4) };
+    }
     return null;
   }
   if (car.speed > 1.2) return null;
@@ -1653,7 +2034,8 @@ function context() {
   }
   if (at(P.bay, P.bay.r + 1.5)) return { text: 'into the workshop', act: enterShop };
   if (talkCtx) return talkCtx;
-  if (at(P.camp, P.camp.r) && !state.camp) return { text: 'set up camp here', act: setUpCamp };
+  if (at(P.camp, P.camp.r) && !state.camp && !camp.up) return { text: 'set up camp here', act: () => setUpCamp(campHere(P.camp.x, P.camp.z)) };
+  if (camp.up && !state.camp && at(camp, 15)) return { text: 'pack up camp (' + tune.campPackMin + ' min)', act: () => packCamp(false) };
   if (comp.run && comp.run.phase === 'staged') { const cp = CATALOGUE.comps[comp.id]; return { text: cp.name + ': the rules', act: () => msg(cp.rules, '', 8) }; }
   return { text: 'get out and walk', act: () => {
     state.onFoot = 1; _v.set(1.6, 0, 0.4).applyQuaternion(car.quat); person.x = car.pos.x + _v.x; person.z = car.pos.z + _v.z; person.camYaw = Vehicle.yawOf(car); person.yaw = person.camYaw; person.root.visible = true;
@@ -1739,7 +2121,7 @@ const scenes = {
       if (pressed('KeyJ')) { openJournal(); return; }
       state.t += dt;
       state.hour += dt * tune.timeScale / 3600;
-      if (state.hour >= tune.darkHour && !state.camp) lostDay();
+      fatigue(); if (scene !== 'play') return;
       if (pressed('KeyH')) car.lights = !car.lights;
       if (pressed('KeyC')) { cam.bonnet = !cam.bonnet; orbit.yaw = 0; orbit.pitch = 0; }
       const ctx = context();
@@ -1803,9 +2185,9 @@ const scenes = {
       if (car.waterDepth < 0.1) warned.water = 0;
       // the route, the bot, places, particles
       const rp = routeProject(car.pos.x, car.pos.z); state.onRoute = rp.d < 40 ? 1 : 0; if (state.onRoute) state.routeS = rp.s;
-      stepBot(dt); checkPlaces(); stepComps(dt); emitWheelDust(dt); dust.step(dt);
+      stepBot(dt); checkPlaces(); stepComps(dt); stepRoos(dt); emitWheelDust(dt); dust.step(dt);
       Quests.tick(); state.rep = Quests.rep; fishDay(); state.caught = kit.caught; state.eskyKg = eskyKg();
-      if (World.landmarks.campSetup.visible && !state.camp && Math.hypot(car.pos.x - P.camp.x, car.pos.z - P.camp.z) > 150) World.landmarks.campSetup.visible = false; // packed up behind you
+      if (camp.up && !state.camp && !state.onFoot && Math.hypot(car.pos.x - camp.x, car.pos.z - camp.z) > 60) packCamp(true); // drove off: you went back for it
       state.km = car.odo / 1000;
       Object.assign(state, { fuel: car.fuel, fuelUsed: car.fuelUsed, speed: car.kmh, rpm: car.rpm, temp: car.temp, gear: car.gear, psi: car.psi, boost: car.boost, bogged: car.bogged ? 1 : 0 });
       for (const m of msgs) m.t -= dt;
@@ -1844,8 +2226,8 @@ const scenes = {
       }
       state.t += dt;
       state.hour += dt * tune.timeScale / 3600;
-      if (state.hour >= tune.darkHour && !state.camp) lostDay();
-      stepFishing(dt);
+      fatigue(); if (scene !== 'fish') return;
+      stepFishing(dt); stepRoos(dt);
       Vehicle.control(car, { up: 0, down: 0, steer: 0, hand: true }, dt); Vehicle.step(car, dt); collide();
       Quests.tick(); state.rep = Quests.rep; fishDay(); state.caught = kit.caught; state.eskyKg = eskyKg();
       dust.step(dt);
@@ -1893,8 +2275,7 @@ const scenes = {
   camp: {
     update(dt) {
       campT += dt; state.t += dt; dust.step(dt);
-      World.landmarks.fireLight.intensity = 6 + 2 * Math.sin(state.t * 11) * Math.sin(state.t * 7.1);
-      if (campT > 4 || (campT > 0.6 && (pressed('Enter') || pressed('Space')))) { scene = 'results'; showResults(); }
+      if (campT > tune.campLapseSec || (campT > 0.6 && (pressed('Enter') || pressed('Space')))) { scene = 'results'; showResults(); }
     },
     draw() { drawWorld(false); },
   },
@@ -1903,7 +2284,7 @@ const scenes = {
     draw() { drawWorld(false); },
   },
   results: {
-    update(dt) { state.t += dt; World.landmarks.fireLight.intensity = 6 + 2 * Math.sin(state.t * 11) * Math.sin(state.t * 7.1); if (pressed('Enter')) keepTouring(); else if (pressed('KeyR')) { reset(); startTrip(false); } },
+    update(dt) { state.t += dt; if (pressed('Enter')) keepTouring(); else if (pressed('KeyR')) { reset(); startTrip(false); } },
     draw() { drawWorld(false); },
   },
 };
@@ -1983,12 +2364,13 @@ function drawWorld(titleCam) {
   World.update(px, pz, 4);
   if (World.mapCanvas === null || !mapDone) mapDone = World.mapStep(2);
   if (titleCam && !hero.on) placeHero();
-  setTimeOfDay(titleCam ? tune.titleHour : state.hour);
+  const skyH = titleCam ? tune.titleHour : skyHour();
+  setTimeOfDay(skyH);
   Vehicle.syncRig(rig, World.origin, scene === 'play' ? ALPHA : 1);
   if (scene === 'workshop') rig.root.position.y += 0.9;  // up on the hoist
   drawBot(ox, oz); if (state.onFoot) drawPerson(ox, oz);
   if (fish.on) drawFishing(ox, oz);
-  drawPeople(ox, oz, px, pz);
+  drawPeople(ox, oz, px, pz); drawCamp(ox, oz); drawRoos(ox, oz);
   dust.draw(ox, oz);
   sea.position.set(camera.position.x, 0, camera.position.z);
   if (skyU.time) skyU.time.value = state.t;
@@ -2007,11 +2389,12 @@ function drawWorld(titleCam) {
     camera.position.set(car.pos.x - ox + Math.sin(a) * r, car.pos.y + 2.2 + orbit.pitch * 4, car.pos.z - oz + Math.cos(a) * r);
     camera.lookAt(car.pos.x - ox, car.pos.y + 1.0, car.pos.z - oz);
   } else if (scene === 'camp' || scene === 'results') {
-    const a = state.t * 0.08, cp = P.camp;
-    camera.position.set(cp.x - ox + Math.sin(a) * 14, World.height(cp.x, cp.z) + 4, cp.z - oz + Math.cos(a) * 14);
-    camera.lookAt(cp.x - ox, World.height(cp.x, cp.z) + 0.6, cp.z - oz);
+    // a slow circle round the fire, low enough for the night sky over the swag
+    const a = state.t * 0.07 + camp.yaw, cx = camp.x + Math.sin(a) * 8.5, cz = camp.z + Math.cos(a) * 8.5;
+    camera.position.set(cx - ox, Math.max(camp.y + 2.1, World.height(cx, cz) + 1.4), cz - oz);
+    camera.lookAt(camp.x - ox, camp.y + 1.5, camp.z - oz);
   } else updateCamera(dt, ox, oz);
-  drawWeather(dt, ox, oz, titleCam);
+  drawWeather(dt, ox, oz, titleCam); drawStars(skyH, wxLook());
   deck.position.copy(camera.position); deckU.uT.value = state.t * 0.004;
   if (wx) deckU.uWind.value.set(Math.cos(wx.dir), Math.sin(wx.dir)).multiplyScalar(wx.wind);
   // the sun's shadow box follows the camera's subject
@@ -2028,7 +2411,7 @@ function drawWorld(titleCam) {
     const heard = scene === 'play' || scene === 'title' || scene === 'workshop' || scene === 'talk' ? car : null;
     const sx = px - World.coastX(pz), f = fish.on ? fish.fight : null;
     const gust = Weather.windAt(wx, state.t) * (scene === 'workshop' ? 0.2 : 1);
-    Sound.update(heard, { wind: Math.hypot(scene === 'play' && !state.onFoot ? car.speed : 1.5, gust * 0.8), rain: scene === 'workshop' ? wx.rain * 0.5 : wx.rain, onFoot: !!state.onFoot, fire: !!state.camp, surf: sx > -40 ? clamp(1 - (sx - 15) / 220, 0, 1) : 0,
+    Sound.update(heard, { wind: Math.hypot(scene === 'play' && !state.onFoot ? car.speed : 1.5, gust * 0.8), rain: scene === 'workshop' ? wx.rain * 0.5 : wx.rain, onFoot: !!state.onFoot, fire: camp.lit && Math.hypot(px - camp.x, pz - camp.z) < 30, night: scene === 'workshop' || titleCam ? 0 : nightness(skyH), surf: sx > -40 ? clamp(1 - (sx - 15) / 220, 0, 1) : 0,
       drag: f && f.slipping ? 0.4 + f.tension / RODS[kit.rod].lineKg : 0, reel: fish.on && held('Space') && !fish.lock && (fish.phase === 'fight' || fish.phase === 'wait') });
   }
   hudT -= dt; if (hudT <= 0) { hudT = 1 / 15; drawHud(); }
@@ -2497,6 +2880,7 @@ function sellEsky() {
 function goalText() {
   const at = (p, r) => Math.hypot(car.pos.x - p.x, car.pos.z - p.z) < r;
   if (state.camp) return 'Camp is set. Results next.';
+  if (state.hour >= tune.tiredHour && !state.onFoot) return 'Tired: stop off the track, get out (Enter) and make camp before you nod off.';
   if (car.flat >= 0 && !state.onFoot) return 'Flat tyre: stop, then Enter to fit the spare.';
   if (car.bogged && !state.onFoot) return 'Bogged: reverse out, air down (T), 4WD low (F then L), winch (G) or tow (K).';
   const tq = Quests.tracked && Quests.stepOf(Quests.tracked);
@@ -2510,6 +2894,11 @@ function goalText() {
   if (state.routeS < FORD_S + 40) return 'The creek: walk it in under 11 km/h so no bow wave reaches the intake.';
   if (Math.hypot(car.pos.x - P.camp.x, car.pos.z - P.camp.z) < P.camp.r) return 'You found it. Stop and press Enter to set up camp.';
   return 'Over the dunes to the hidden beach camp (the flag on the GPS).';
+}
+/** ' . dusk', ' . night' or ' . dawn' for the day line, or nothing in the day. */
+function dayPart() {
+  const n = nightness(state.hour), h = state.hour % 24, w = n > 0.6 ? 'night' : n > 0.02 || (h >= tune.duskHour - 0.25 && h < 20) ? (h < 12 ? 'dawn' : 'dusk') : '';
+  return w ? ' . <span class="ochre">' + w + '</span>' : '';
 }
 function drawHud() {
   const show = n => ['play', 'pause', 'map', 'talk', 'journal', 'fish'].includes(n);
@@ -2534,7 +2923,7 @@ function drawHud() {
   if (scene === 'workshop') $('shopclock').textContent = 'Day ' + state.day + ', ' + fmtHour(state.hour) + ' . $' + state.cash;
   if (!playing) return;
   state.filled = state.filled || car.fuel > 40;
-  $('dayline').innerHTML = 'Day <b>' + state.day + '</b> . <b>' + fmtHour(state.hour) + '</b> . $<b>' + state.cash + '</b>' + (state.hour > tune.duskHour ? ' . <span class="ochre">dusk</span>' : '') +
+  $('dayline').innerHTML = 'Day <b>' + state.day + '</b> . <b>' + fmtHour(state.hour) + '</b> . $<b>' + state.cash + '</b>' + dayPart() +
     ' . <span class="wx">' + Weather.describe(wx, CATALOGUE.weather.kinds, true) + '</span>';
   $('goal').textContent = goalText();
   const tq = Quests.tracked, tt = tq ? Quests.target(tq) : null, me = questEnv.pos();
@@ -2730,9 +3119,9 @@ function showOver() {
 }
 function showResults() {
   const b = car.build, C = CATALOGUE;
-  $('resh').textContent = state.gained + '. A swag, two chairs and a fire on the hidden beach.';
+  $('resh').textContent = state.gained + '. ' + (camp.where === 'beach' ? 'A swag, two chairs and a fire on the hidden beach.' : 'A swag, two chairs and a fire in the scrub, roos thumping about out past the light.');
   const parts = [b.tyres === 'at33' ? '33s' : '31s at ' + car.psi + ' psi', b.lift ? 'lift' : '', b.snorkel ? 'snorkel' : '', b.radiatorHD ? 'HD radiator' : '', b.compressor ? 'compressor' : ''].filter(Boolean).join(', ');
-  $('resg').innerHTML = [['Days taken', state.day + (state.lostDays ? ' (' + state.lostDays + ' lost)' : '')], ['Tows', state.tows], ['Fuel used', car.fuelUsed.toFixed(1) + ' L'], ['Cash left', '$' + state.cash], ['Distance', state.km.toFixed(1) + ' km'], ['Places found', state.found + ' of 3'], ['Jobs done', Quests.doneIds().length + ', reputation ' + Quests.rep + ' (' + Quests.title() + ')'], ['Dinner', state.dinner || 'Tinned beans: no fish in the esky'], ['Fish caught', kit.caught + ' (' + Object.keys(kit.log).length + ' of ' + Object.keys(FISH).length + ' species)'], ['Engine', C.engines[b.engine].name], ['Build', parts], ['Trip score', state.score]].map(r => '<span>' + r[0] + '</span><span>' + r[1] + '</span>').join('');
+  $('resg').innerHTML = [['Days taken', state.day + (state.lostDays ? ' (' + state.lostDays + ' lost)' : '')], ['Tows', state.tows], ['Fuel used', car.fuelUsed.toFixed(1) + ' L'], ['Cash left', '$' + state.cash], ['Distance', state.km.toFixed(1) + ' km'], ['Places found', state.found + ' of 3'], ['Jobs done', Quests.doneIds().length + ', reputation ' + Quests.rep + ' (' + Quests.title() + ')'], ['Dinner', state.dinner || 'Tinned beans and damper on the coals: no fish in the esky'], ['Nights', state.swagNights + ' in the swag' + (state.cabNights ? ', ' + state.cabNights + ' in the cab' : '')], ['Roos hit', state.rooHits], ['Fish caught', kit.caught + ' (' + Object.keys(kit.log).length + ' of ' + Object.keys(FISH).length + ' species)'], ['Engine', C.engines[b.engine].name], ['Build', parts], ['Trip score', state.score]].map(r => '<span>' + r[0] + '</span><span>' + r[1] + '</span>').join('');
   $('resgo').onclick = keepTouring; $('resnew').onclick = () => { reset(); startTrip(false); };
 }
 
@@ -2804,6 +3193,10 @@ window.game = {
   hold(code, on) { on ? down.add(code) : down.delete(code); },
   get events() { return events; }, // the loop steps; a check empties it
   get weather() { return wx; },
+  get wild() { return wild; },
+  get nav() { return { ok: nav.ok, failed: nav.failed, patches: nav.patches.size, builds: nav.builds, ms: nav.ms, msMax: nav.msMax, paths: nav.paths, straight: nav.straight }; },
+  get camp() { return { up: camp.up, lit: camp.lit, x: camp.x, z: camp.z, where: camp.where }; },
+  campHere(x, z) { return campHere(x, z); },
   /** A check sets the weather at once: the kind, settled (no blend), and how wet the ground is. */
   setWeather(kind, wet) {
     const k = CATALOGUE.weather.kinds[kind]; if (!k) return false;

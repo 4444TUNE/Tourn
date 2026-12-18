@@ -257,7 +257,7 @@ window.CATALOGUE = {
         { text: 'Air down to 18 psi for the sand: stop, then press T until it reads 18.', test: 'psiAtMost', value: 18, at: 'sign' },
         { text: 'Follow the track through the sand pockets and walk the creek crossing under 11 km/h.', test: 'crossedFord', at: 'ford' },
         { text: 'Over the dunes to the hidden beach camp.', reach: 'camp', r: 22 },
-        { text: 'Set up camp: stop in the clearing and press Enter.', ev: 'camp', at: 'camp' },
+        { text: 'Set up camp: stop in the clearing and press Enter.', ev: 'camp', at: 'camp', where: 'beach' },
       ],
       reward: { cash: 'reward_convoy', rep: 15 },
     },
@@ -265,7 +265,7 @@ window.CATALOGUE = {
       name: 'Sundowner', from: 'dazza', untilHour: 17.5,
       brief: "Dazza on the radio: \"Camp set by half five and the first cold one's on me.\"",
       steps: [
-        { text: 'Have camp set up at the hidden beach before 17:30.', ev: 'camp', before: 17.5, at: 'camp' },
+        { text: 'Have camp set up at the hidden beach before 17:30.', ev: 'camp', before: 17.5, at: 'camp', where: 'beach' },
       ],
       reward: { rep: 10 }, failText: 'The sun beat you to the beach. Dazza drank your beer.',
     },

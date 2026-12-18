@@ -514,6 +514,16 @@ const Vehicle = (() => {
    * which way it was pushed), each wheel from slamming its bump stop and from striking a rock face. Messages go to
    * car.dmgMsgs for the game to show; a torn tyre goes flat; a new dent bumps car.dentGen so the rig re-dents the body.
    */
+  /**
+   * A hit the game works out itself rather than Jolt (a roo on the bar): damage and a dent exactly as a contact
+   * would give. p: where on the wagon, n: which way it was pushed, both in the wagon's own frame; sp: m/s.
+   */
+  function hitAt(car, p, n, sp) {
+    const D = car.dmg, d = car.d, rnd = typeof rng === 'function' ? rng : () => 0.5;
+    car.dmgMsgs.push(...Damage.hit(D, { speed: sp, p, n, zF: d.wheels[0].mount.z, zR: d.wheels[2].mount.z }, tune, rnd));
+    const b = bodyAt(d, _ip);
+    if (Damage.dent(D, [p[0] - b.x, p[1] - b.y, p[2] - b.z], n, sp, tune)) car.dentGen++;
+  }
   function damageStep(car) {
     const D = car.dmg, d = car.d, rnd = typeof rng === 'function' ? rng : () => 0.5;
     // the ground gives a little where it is soft: a belly landing on a dune is not one on hardpan (data.js cushion)
@@ -869,5 +879,5 @@ const Vehicle = (() => {
     return root;
   }
 
-  return { newBuild, derive, create, place, rebuild, control, step, shift, toggle4wd, toggleLow, winchHook, buildRig, applyBuild, setCutaway, syncRig, buildEngine, buildUte, yawOf, curve };
+  return { newBuild, derive, create, place, rebuild, control, step, shift, toggle4wd, toggleLow, winchHook, buildRig, applyBuild, setCutaway, syncRig, buildEngine, buildUte, yawOf, curve, hitAt };
 })();

@@ -5,7 +5,7 @@
 // audio.js: the wagon's sound, through Web Audio. The ForgeGUI idle loops (petrol six, turbo-diesel
 // six) are pitched by RPM and opened up by load; a synthesised firing note fills in above idle,
 // where a stretched sample thins out. Turbo whistle by boost, tyres on gravel by speed, wind, water,
-// gear clunks, the winch motor, welding crackle, a campfire and UI ticks. Everything starts on the
+// gear clunks, the winch motor, welding crackle, a campfire, the bush at night, a roo strike and UI ticks. Everything starts on the
 // first input (browsers need a gesture) and runs through the starter's master gain, so mute works.
 'use strict';
 
@@ -77,6 +77,8 @@ const Sound = (() => {
     eng.reel = noiseLoop('bandpass', 3400, 9);
     // rain: a hiss of drops near you and a low drum on the roof and the ground
     eng.rain = noiseLoop('highpass', 2400, 0.5); eng.rainLow = noiseLoop('lowpass', 700, 0.6);
+    // the bush at night: the ForgeGUI crickets and frogs loop, faint through the cab, full outside it
+    eng.night = loop('night_loop');
     eng.lastBoost = 0; eng.lastGear = 1;
   }
 
@@ -127,6 +129,7 @@ const Sound = (() => {
     set(eng.reel.g.gain, extra.reel ? 0.05 * (0.6 + 0.4 * Math.sin(ac.currentTime * 70)) : 0, 0.02);
     const rn = extra.rain || 0, inCab = car && !extra.onFoot ? 1 : 0;
     set(eng.rain.g.gain, rn * (inCab ? 0.07 : 0.16), 0.5); set(eng.rainLow.g.gain, rn * (inCab ? 0.22 : 0.1), 0.5);
+    set(eng.night.g.gain, (extra.night || 0) * (1 - 0.6 * rn) * (inCab ? 0.06 : 0.3), 0.8);
   }
   /** A thunderclap `delay` seconds away (sound travels about 340 m/s): close ones crack, far ones rumble. */
   function thunder(delay, vol) {
@@ -160,6 +163,8 @@ const Sound = (() => {
   function tap() { burst(2600, 10, 0.05, 0.14); }
   function plop() { burst(600, 0.8, 0.35, 0.3); }
   function fail() { burst(120, 1, 0.9, 0.5); }
+  /** A roo hitting the bar: the ForgeGUI thump, louder the harder the hit (0..1); a low burst until it decodes. */
+  function rooHit(k) { if (buf.roo_hit) oneShot('roo_hit', 0.35 + 0.5 * Math.min(1, k)); else { burst(140, 1, 0.4, 0.6); burst(900, 6, 0.2, 0.2); } }
 
-  return { init, update, click, weld, clang, splash, fail, thunk, cast, tap, plop, thunder, get ready() { return ready; } };
+  return { init, update, click, weld, clang, splash, fail, thunk, cast, tap, plop, thunder, rooHit, get ready() { return ready; } };
 })();

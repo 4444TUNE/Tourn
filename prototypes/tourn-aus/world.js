@@ -1344,7 +1344,7 @@ const World = (function () {
       for (const px of [-1.1, 1.1]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.4, 6), timber); post.position.set(px, 0.7, 0); sg.add(post); }
       put(shadows(sg), -59, 11, 0.25); addCollider(sp.x, sp.z, 0.5, 'post');
     }
-    // Camp: fire ring now, swag and chairs when the camp is set up
+    // Camp: the hidden beach's old fire ring and logs
     {
       const c = PLACES.camp, y = sample(c.x, c.z).h;
       const g = new THREE.Group(); g.position.set(c.x, y, c.z); root.add(g); landmarks.camp = g;
@@ -1355,24 +1355,7 @@ const World = (function () {
       }
       const logs = new THREE.Group(); g.add(logs);
       for (let k = 0; k < 3; k++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.9, 6), timber); l.rotation.z = Math.PI / 2; l.rotation.y = k * 1.05; l.position.y = 0.1; logs.add(l); }
-      const setup = new THREE.Group(); setup.visible = false; g.add(setup); landmarks.campSetup = setup;
-      const canvas = new THREE.MeshStandardMaterial({ color: '#3f5b45', roughness: 0.9 });
-      const swag = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.25, 2.1), canvas); swag.position.set(2.6, 0.13, 0.4); swag.rotation.y = 0.3; setup.add(swag);
-      const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.12, 0.35), new THREE.MeshStandardMaterial({ color: '#d9d2bf' })); pillow.position.set(2.45, 0.3, 1.25); pillow.rotation.y = 0.3; setup.add(pillow);
-      const chair = () => {
-        const ch = new THREE.Group();
-        const fab = new THREE.MeshStandardMaterial({ color: '#1f4a6b', roughness: 0.8 });
-        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.05, 0.5), fab); seat.position.y = 0.45; ch.add(seat);
-        const back = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.6, 0.05), fab); back.position.set(0, 0.75, -0.25); back.rotation.x = -0.15; ch.add(back);
-        for (const sx of [-0.27, 0.27]) for (const sz of [-0.22, 0.22]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.5, 4), steel); l.position.set(sx, 0.22, sz); ch.add(l); }
-        return ch;
-      };
-      const c1 = chair(); c1.position.set(-1.3, 0, 0.9); c1.rotation.y = 2.4; setup.add(c1);
-      const c2 = chair(); c2.position.set(-1.4, 0, -0.8); c2.rotation.y = 0.9; setup.add(c2);
-      const fire = new THREE.Group(); fire.visible = false; g.add(fire); landmarks.fire = fire;
-      const flameMat = new THREE.MeshBasicMaterial({ color: '#ffb347', transparent: true, opacity: 0.9 });
-      for (let k = 0; k < 4; k++) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.16 - k * 0.02, 0.6 - k * 0.08, 6), flameMat); f.position.set((k - 1.5) * 0.08, 0.35, (k % 2) * 0.08); fire.add(f); }
-      const light = new THREE.PointLight('#ff9a3c', 0, 14, 1.6); light.position.y = 0.6; fire.add(light); landmarks.fireLight = light;
+      // the swag, chairs and fire are the game's camp kit (index.html), pitched here or anywhere you camp
     }
     // Discoveries
     {

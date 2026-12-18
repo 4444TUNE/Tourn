@@ -29,6 +29,19 @@
   licence: {id: MIT}
   date: 2026-12-15
   ships: true
+- path: vendor/recast.js
+  origin: licensed
+  source: {vendor: "Isaac Mason (bindings); Mikko Mononen (Recast & Detour)", product: "recast-navigation (npm; @recast-navigation/core, generators, wasm), wasm-compat build", version: "0.44.0", url: https://github.com/isaac-mason/recast-navigation-js}
+  licence: {id: "MIT AND Zlib"}
+  tool: "esbuild 0.28.2: core + generators bundled as one classic script (IIFE) exposing window.Recast, wasm inlined, so it plays from a file"
+  date: 2026-12-18
+  ships: true
+- path: vendor/recast-LICENSE.txt
+  origin: licensed
+  source: {vendor: "Isaac Mason; Mikko Mononen", product: "recast-navigation-js MIT licence and Recast & Detour zlib licence", version: "0.44.0", url: https://github.com/recastnavigation/recastnavigation}
+  licence: {id: "MIT AND Zlib"}
+  date: 2026-12-18
+  ships: true
 - path: assets/models/brumby_body.glb
   origin: ai
   tool: "ForgeGUI generation_model_3d, job cdf11ec1-fe06-4d91-99ed-16ec3581ee81: 3D model (Meshy via ForgeGUI): fictional 1990s 4WD wagon body, no wheels; textures cut 2048 to 1024 WebP with glTF-Transform 4"
@@ -236,6 +249,30 @@
   tool: "ForgeGUI generation_sound_effect, job 227e2e90-8b05-44db-b9c0-7ef2a6716ba3 (ElevenLabs via ForgeGUI): gentle surf on a sandy beach, 8 s loop (ForgeGUI noted the loop seam was not fully verified)"
   source: {vendor: ForgeGUI, product: "ForgeGUI generation 227e2e90-8b05-44db-b9c0-7ef2a6716ba3", url: https://forgegui.com}
   date: 2026-12-15
+  ships: false
+- path: assets/models/roo.glb
+  origin: ai
+  tool: "ForgeGUI generation_model_3d, job 11b14249-3744-451c-940e-26566401ef13: 3D model (Meshy via ForgeGUI): red kangaroo upright mid-hop, no rig; decimated 5.2k to 2.6k triangles, 512 WebP, with tools/blender-lod.py (Blender 4.0); hops are procedural in wildlife.js"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation 11b14249-3744-451c-940e-26566401ef13", url: https://forgegui.com}
+  date: 2026-12-18
+  ships: false
+- path: assets/models/swag.glb
+  origin: ai
+  tool: "ForgeGUI generation_model_3d, job 8469d04a-d924-4aed-badc-c0522ed6b3e3: 3D model (Meshy via ForgeGUI): unrolled canvas swag with hood; decimated 4.9k to 1.8k triangles, 512 WebP, with tools/blender-lod.py (Blender 4.0)"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation 8469d04a-d924-4aed-badc-c0522ed6b3e3", url: https://forgegui.com}
+  date: 2026-12-18
+  ships: false
+- path: assets/audio/night_loop.mp3
+  origin: ai
+  tool: "ForgeGUI generation_sound_effect, job 903a366a-cd7c-4420-8679-567ac3306e15 (ElevenLabs via ForgeGUI): outback night ambience, crickets, distant frogs, faint breeze, 10 s loop"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation 903a366a-cd7c-4420-8679-567ac3306e15", url: https://forgegui.com}
+  date: 2026-12-18
+  ships: false
+- path: assets/audio/roo_hit.mp3
+  origin: ai
+  tool: "ForgeGUI generation_sound_effect, job d9e2da0e-7950-407f-83f4-4c0c68777f7c (ElevenLabs via ForgeGUI): dull body thump on a steel bar, short crack, gravel skid, 1.6 s"
+  source: {vendor: ForgeGUI, product: "ForgeGUI generation d9e2da0e-7950-407f-83f4-4c0c68777f7c", url: https://forgegui.com}
+  date: 2026-12-18
   ships: false
 # Credit: world.js's terrain shader ports ideas from Terrain3D (MIT, Cory Petkovsek, Roope Palmroos and
 # contributors, github.com/TokisanGames/Terrain3D): texture-array layers, height blending, detiling, auto-shader.

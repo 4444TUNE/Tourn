@@ -1,0 +1,35 @@
+Iteration 13: nights, camping anywhere, roos on a Recast navmesh. Headless Chromium (SwiftShader), 1280x720, manual stepping at 60 Hz.
+
+1. Dusk drive along the gravel road, lights on, from 18:24 (night.js, desktop HIGH)
+   roos on screen at most 10; states seen (frames x roos): {"graze": 15806, "hop": 7803, "alert": 602, "freeze": 118, "cross": 773, "flee": 1713, "dead": 1088}
+   Recast: {"ok": true, "failed": "", "patches": 8, "builds": 24, "ms": 8.599999999627471, "msMax": 41.09999999962747, "paths": 58, "straight": 0}
+   a natural strike at 53 km/h: condition 100 -> 84 (events [{"roo": 53}, {"damage": 84}])
+2. Full night (21:00), a roo frozen in the beam 22 m ahead: eyeshine on 4 roos (chase and bonnet views)
+   night dome alpha 1, stars alpha 0.906
+3. Driving into the frozen roo: {"kmh": 26.6, "cond": 100, "front": 0, "lights": [0, 0], "dents": 0}; after: {"hits": 1, "cond0": 100, "cond": 100, "dead": 1, "msgs": ["Thump. A roo off the bar at 27 km/h."]}
+
+4. Bush camp (campA, desktop): in car 'get out and walk'; 4.2 m from the wagon 'no camp here: right beside the wagon: step a few metres away'; on the spot 'make camp here: swag, chairs, a fire'; on the track 'no camp here: on the track: get 6 m off it'
+   after Enter: {"scene": "camp", "camp": 1, "where": "bush", "hour": 19.61, "swag": 1, "dinner": ""}; sky hour at the end of the lapse 21.02, stars alpha 0.906
+   results: Camp made on day 1 at 19:06 with $4200. A swag, two chairs and a fire in the scrub, roos thumping about out past the light.
+   Enter: the morning {"scene": "play", "hour": 6.52, "day": 2, "spd": 0}
+
+5. The camp loop on the LOW profile (campB, ?touch=1, 2725 stars)
+   dusk: {"tip": true, "day": "Day 1 . 18:33 . $4200 . dusk . Dust 43 km/h"}
+   tired: {"goal": "Tired: stop off the track, get out (Enter) and make camp before you nod off.", "day": "Day 1 . 22:03 . $4200 . night . Cloud 36 km/h", "evs": 1}
+   ctx: "make camp here: swag, chairs, a fire"
+   bush: {"scene": "camp", "where": "bush", "convoyStep": 4, "convoyDone": false}
+   res: {"scene": "results", "resh": "Camp made on day 1 at 22:03 with $4200. A swag, two chairs and a fire in the scrub, roos thumping about out past the light."}
+   morning: {"scene": "play", "day": 2, "hour": 6.5, "kitUp": true, "msg": "Day 2. First light in the scrub, the roos heading for cover. Pack up (Enter beside the swag) and hit the track. Jobs: J.", "spd": 0.12, "dayline": "Day 2 . 6:30 . $4200 . Breezy 30 km/h", "spd60": 0.09}
+   packCtx: "pack up camp (12 min)"
+   packed: {"kitUp": false, "mins": 12, "evs": ["hand"]}
+   cab: {"day": 1, "hour": 9.5, "cabNights": 1, "evs": 1, "msg": "You nodded off and pulled over just in time. A cold, cramped night in the cab: no dinner, a stiff neck and a late start. Day 3, 9:30."}
+   beachCtx: "set up camp here"
+   beach: {"scene": "camp", "where": "beach", "ring": true, "kitFromCar": 6, "spd": 0.03, "convoyDone": true, "rep": 15, "swag": 2}
+   beachRes: {"scene": "results", "resh": "Camp made on day 3 at 16:48 with $4500. A swag, two chairs and a fire on the hidden beach.", "grid": "Days taken | 3 | Tows | 0 | Fuel used | 0.0 L | Cash left | $4500 | Distance | 0.0 km | Places found | 0 of 3 | Jobs done | 1, reputation 15 (Blow-in) | Dinner | Tinned beans and damper on the coals: no fish in the esky | Nights | 2 in the swag, 1 in the cab | Roos hit | 0 | Fish caught | 0 (0 of 14 species) | Engine | Coastline 4.2 Petrol Six | Build | 31s at 36 psi | Trip score | 3450"}
+   autoPack: {"kitUp": false, "evs": ["hand", "auto"]}
+
+6. Regressions (daytime, no roos at rooDay 0.03): leg 1 73 s, dunes 84 s, Breakaway 228 s, all condition 100 (same as iteration 12).
+7. Unit tests: damage 78, quests 52, fishing 38, weather 50, comps 91, wildlife 57 (new): all pass. one-shot-check exits 0.
+8. Checked and not a fault: the wagon looked raised at the beach camp at 16:48. Raycasts onto the drawn sand under each wheel match the physics height within 2 cm; the gap was the low sun's shadow thrown towards the camera.
+   Found, older and not fixed here: at the rim of the beach camp pad (about 15 m out), where it blends into the dune, the drawn terrain differs from the physics height by up to 1.4 m.
+9. Fixed during this check: braking dust glowed white at night (now lit by night ambient, the beams and the tail lamps); the far ranges glowed pale at night (three.js mixes fog in sRGB; the night haze is now a near-black navy and the dome's horizon is converted to match, so the ranges stand dark against it); the ranges glowed white at dawn (twilight dimming of the haze after the weather tints, easing out by 7:00; at 6:30 the ranges now read 133 against a sky of 137); the wagon kept its speed through a camp made from the seat (now stopped); the beach kit was pitched on the wagon when it was parked on the old ring (now beside it).

@@ -12,7 +12,21 @@ window.CONFIG = {
   timeScale: { value: 40, min: 1, max: 240, step: 1 },        // in-game seconds per real second
   dayStartHour: { value: 7, min: 5, max: 10, step: 0.25 },     // hour the day (and each lost day) starts
   duskHour: { value: 18.5, min: 16, max: 20, step: 0.25 },     // sun on the horizon, headlights on
-  darkHour: { value: 19.25, min: 17, max: 21, step: 0.25 },    // full dark: not at camp = a lost day
+  darkHour: { value: 19.25, min: 17, max: 21, step: 0.25 },    // full dark: stars out, night sounds
+  dawnHour: { value: 5.4, min: 3, max: 6, step: 0.1 },           // first light: the night fades out between this and sunrise
+  tiredHour: { value: 22, min: 19, max: 27, step: 0.25 },      // the driver is tired: one warning to make camp
+  sleepHour: { value: 24.5, min: 20, max: 28, step: 0.25 },    // past this the driver pulls over and sleeps in the cab
+  lateWakeHour: { value: 9.5, min: 6, max: 12, step: 0.25 },   // waking stiff in the cab, this late the next morning
+  campFromHour: { value: 15, min: 0, max: 22, step: 0.5 },     // camp anywhere: the earliest you can set up
+  campMaxSlope: { value: 0.16, min: 0.02, max: 0.6, step: 0.01 }, // steepest ground a swag goes down on (rise over run)
+  campRoadGap: { value: 6, min: 0, max: 60, step: 1 },         // m off a road or track's edge to camp
+  campLapseSec: { value: 7, min: 2, max: 20, step: 0.5 },      // real s the night at camp takes to pass
+  campWakeHour: { value: 6.5, min: 5, max: 9, step: 0.25 },    // up with the sun after a night in the swag
+  nightHorizon: { value: 1.5, min: 1, max: 3, step: 0.1 },         // night sky at the horizon over the haze colour: the ranges' silhouettes
+  twilightHaze: { value: 0.25, min: 0.1, max: 1, step: 0.05 },    // horizon haze brightness with the sun on the horizon (1 = as by day); eases out by 7:00
+  starlight: { value: 0.5, min: 0, max: 2, step: 0.05 },        // sky fill on a moonless night: how much of the country you can make out
+  campCarGap: { value: 5, min: 3, max: 10, step: 0.5 },           // m: the fire this far from the wagon at least, so the kit clears it
+  campPackMin: { value: 12, min: 0, max: 60, step: 1 },        // min to roll the swag and pack the kit away
   hazeCap: { value: 0.72, min: 0.3, max: 1, step: 0.02 },      // distant ground: how washed out it is where the fog would hide it
   hazeFar: { value: 9000, min: 2000, max: 20000, step: 500 },   // metres: the haze over the far ranges thickens out to here
   skyTurbidity: { value: 2.6, min: 1, max: 10, step: 0.1 },   // lower = deeper blue sky, higher = hazier
@@ -259,4 +273,28 @@ window.CONFIG = {
   compCoolSec: { value: 6, min: 0, max: 30, step: 1 },              // s the result stays up before you can stage again
   reward_beerHillTop: { value: 500, min: 0, max: 3000, step: 10 },  // $ the first time over Beer Hill's lip, from the locals' tin
   repBeerHillRecord: { value: 15, min: 0, max: 100, step: 1 },      // reputation for first taking the top of the Beer Hill board
+  // Roos (wildlife.js): how many, when, and what they do when a car comes
+  rooMax: { value: 10, min: 0, max: 30, step: 1 },                  // most roos about at once
+  rooDay: { value: 0.03, min: 0, max: 1, step: 0.01 },              // share of rooMax about in the middle of the day
+  rooNight: { value: 0.45, min: 0, max: 1, step: 0.01 },            // share about through the night
+  rooDawnPeak: { value: 6, min: 4, max: 9, step: 0.1 },             // hour the morning feed peaks (all rooMax about)
+  rooDuskPeak: { value: 18.8, min: 16, max: 21, step: 0.1 },        // hour the evening feed peaks
+  rooPeakW: { value: 1.2, min: 0.3, max: 4, step: 0.1 },            // game h either side of a peak it fades over
+  rooSpawnMin: { value: 70, min: 20, max: 200, step: 5 },           // m from the car a mob turns up, nearest
+  rooSpawnMax: { value: 160, min: 40, max: 300, step: 5 },          // ...and farthest
+  rooDespawn: { value: 240, min: 80, max: 500, step: 10 },          // m behind or away a roo is let go
+  rooSpawnEvery: { value: 1.2, min: 0.2, max: 10, step: 0.1 },      // real s between tries for a new mob
+  rooAlert: { value: 45, min: 5, max: 120, step: 1 },               // m a moving car makes a roo stand up and look
+  rooCalmSec: { value: 5, min: 0, max: 30, step: 0.5 },             // real s a roo that has fled ignores the car
+  rooCrossChance: { value: 0.35, min: 0, max: 1, step: 0.05 },      // chance an alerted roo bolts across in front
+  rooCrossSpeed: { value: 6, min: 0, max: 30, step: 0.5 },          // m/s the car must be doing to draw a bolt across
+  rooFreezeChance: { value: 0.4, min: 0, max: 1, step: 0.05 },      // chance a roo in the headlights freezes
+  rooHopSpeed: { value: 3.5, min: 0.5, max: 10, step: 0.5 },        // m/s grazing hops
+  rooFleeSpeed: { value: 11, min: 3, max: 18, step: 0.5 },          // m/s flat out (a big red can do more)
+  rooHitMin: { value: 4, min: 0.5, max: 15, step: 0.5 },            // m/s closing speed for a strike, not a nudge
+  rooHitFactor: { value: 0.3, min: 0.05, max: 1.5, step: 0.05 },    // share of the closing speed the bar and body take as a hit
+  rooHitSlow: { value: 0.12, min: 0, max: 0.6, step: 0.01 },        // share of the car's speed a strike takes off
+  rooNavHalf: { value: 40, min: 15, max: 100, step: 5 },            // m half-width of the Recast navmesh patch around a mob
+  rooNavCell: { value: 0.8, min: 0.3, max: 2, step: 0.1 },          // m navmesh cell (Recast cs)
+  rooNavGrid: { value: 2, min: 0.5, max: 6, step: 0.5 },            // m between the ground heights the patch is built from
 };
