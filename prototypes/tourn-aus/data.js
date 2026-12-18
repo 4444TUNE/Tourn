@@ -11,7 +11,7 @@
 window.CATALOGUE = {
   vehicles: {
     brumby: {
-      name: "Brumby Wagon '91",
+      name: "Gibber Wagon '91",
       note: 'Fictional late-80s/90s coil-sprung touring wagon. Simulated values.',
       chassisMass: 1790,          // kg without engine and wheels
       wheelbase: 2.58,            // m: matched to the ForgeGUI body's wheel arches (0.517 model units x 5)

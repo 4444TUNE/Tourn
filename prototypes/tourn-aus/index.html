@@ -297,6 +297,7 @@
 </div>
 <script src="vendor/three.js"></script>
 <script src="config.js"></script>
+<script src="sun.js"></script>
 <script src="data.js"></script>
 <script src="assets/packed.js"></script>
 <script src="world.js"></script>
@@ -1119,7 +1120,7 @@ let wx = null, wxAt = -1;   // the weather (saved with the game), and the absolu
 const wxRand = (() => { let a = 0x2545F491; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
 const wxCfg = (sun) => ({ kinds: CATALOGUE.weather.kinds, next: CATALOGUE.weather.next, hours: tune.weatherHours, blendHours: tune.weatherBlendHours, wetHours: tune.wetHours, dryHours: tune.dryHours, sun });
 /** How much sun there is at an hour (0 at night, 1 through the middle of the day), for drying. */
-function sunAt(hour) { const h = ((hour % 24) + 24) % 24; return clamp(Math.sin(Math.PI * (h - 6.2) / 12.4) * 1.6, 0, 1); }
+function sunAt(hour) { return clamp(Math.sin(sunPos(hour).el * Math.PI / 180) * 1.6, 0, 1); }
 function newWeather() { wx = Weather.create(seed ^ 0x77, CATALOGUE.weather.start, CATALOGUE.weather.kinds); wxAt = -1; }
 /** Steps the weather up to the game clock in quarter hours, so a night at camp still rains and dries in order. */
 function stepWeather() {
@@ -1245,12 +1246,19 @@ function strike(ox, oz, dir) {
 // the Cross and the Pointers wheel round the south pole and the Saucepan (Orion) rides high in the north on a
 // summer night. The named stars are at their real places (RA and Dec, rounded); the field stars and the Milky Way
 // come from their own seeded stream, never rng(). They fade in with nightness() and out under cloud, rain and dust.
-const SUNRISE = 6.2, SUNSET = 18.6, STAR_LAT = -25 * Math.PI / 180, STAR_SUN_RA = 17.7;   // December: the sun near RA 17.7 h
-/** 0 by day, 1 in full night: up from duskHour to darkHour, down from dawnHour to sunrise. Any hour (wraps at 24). */
-function nightness(hour) {
-  const h = ((hour % 24) + 24) % 24;
-  return h >= 12 ? clamp((h - tune.duskHour) / (tune.darkHour - tune.duskHour), 0, 1) : 1 - clamp((h - tune.dawnHour) / (SUNRISE - tune.dawnHour), 0, 1);
+/** The trip's date as a day of the year: dayOfYear on day 1, one on for each day after. */
+function tripDoy() { return ((Math.round(tune.dayOfYear) - 1 + (state.day || 1) - 1) % 365 + 365) % 365 + 1; }
+/** The real sun (sun.js) at a game hour (any number: it wraps at 24) for the site and the trip's date: { el, az }, degrees. */
+function sunPos(hour) { return Sun.at(tune.siteLat, tune.siteLon, tripDoy(), ((hour % 24) + 24) % 24, tune.utcOffset); }
+let sunDayKey = '', sunDayVal = null;
+/** Today's sun in game hours: { dawn, rise, noon, set, dark }, worked out once a day or when the site or date changes. */
+function sunDay() {
+  const k = tune.siteLat + ',' + tune.siteLon + ',' + tune.utcOffset + ',' + tripDoy() + ',' + tune.darkSunDeg;
+  if (k !== sunDayKey) { sunDayKey = k; sunDayVal = Sun.events(tune.siteLat, tune.siteLon, tripDoy(), tune.utcOffset, tune.darkSunDeg); }
+  return sunDayVal;
 }
+/** 0 by day, 1 in full night, from the real sun's height: 0 down to sunset, 1 at darkSunDeg below. Any hour. */
+function nightness(hour) { return Sun.nightness(sunPos(hour).el, tune.darkSunDeg); }
 const starU = { uAlpha: { value: 0 }, uPx: { value: 1 } };
 const stars = (() => {
   let sr = 0x5eed5;
@@ -1324,7 +1332,8 @@ function drawStars(hour, W) {
   nightDome.visible = n > 0.003; nightDome.position.copy(camera.position);
   stars.visible = starU.uAlpha.value > 0.003; if (!stars.visible) return;
   // world (x east, y up, z south) from the equatorial frame turned by the sidereal time
-  const L = (STAR_SUN_RA + hour - 12) * Math.PI / 12, c = Math.cos(L), s = Math.sin(L), cp = Math.cos(STAR_LAT), sp = Math.sin(STAR_LAT), p = camera.position;
+  const doy = tripDoy(), lat = tune.siteLat * Math.PI / 180;   // local sidereal time: the sun's right ascension plus its hour angle
+  const L = (Sun.raHours(doy) + Sun.solarHour(tune.siteLon, doy, ((hour % 24) + 24) % 24, tune.utcOffset) - 12) * Math.PI / 12, c = Math.cos(L), s = Math.sin(L), cp = Math.cos(lat), sp = Math.sin(lat), p = camera.position;
   stars.matrix.set(-s, -c, 0, p.x, cp * c, -cp * s, sp, p.y, sp * c, -sp * s, -cp, p.z, 0, 0, 0, 1);
   stars.matrixWorldNeedsUpdate = true;
   nightU.uGnp.value.copy(_gnpB).transformDirection(stars.matrix); nightU.uGc.value.copy(_gcB).transformDirection(stars.matrix);
@@ -1334,10 +1343,8 @@ function drawStars(hour, W) {
 const sunDir = new THREE.Vector3();
 const _wxGrey = new THREE.Color(0.62, 0.64, 0.66), _wxC = new THREE.Color(), _wxFlash = new THREE.Color(0.85, 0.85, 1);
 function setTimeOfDay(hour) {
-  const rise = SUNRISE, set = SUNSET, h24 = ((hour % 24) + 24) % 24;
-  const k = clamp((h24 - rise) / (set - rise), -0.08, 1.08);
-  const el = Math.sin(Math.PI * k) * 1.05 - 0.03, az = Math.PI * k;
-  sunDir.set(Math.cos(az) * Math.cos(el), Math.sin(el), -0.55 * Math.sin(az) * Math.cos(el)).normalize();
+  const sp = sunPos(hour), elD = Math.max(sp.el, -20), el = elD * Math.PI / 180;   // the real sun; below 20 degrees down every night looks the same
+  Sun.dir(elD, sp.az, sunDir);
   skyU.sunPosition.value.copy(sunDir);
   const low = 1 - clamp(el / 0.6, 0, 1);
   const dark = nightness(hour);   // dusk into full night, and back out at dawn
@@ -1444,7 +1451,7 @@ function finishTow() {
 /** The driver's long day: a tip at dusk, a warning at tiredHour, and past sleepHour a night slumped in the cab. */
 function fatigue() {
   if (state.camp) return;
-  if (state.hour >= tune.duskHour && !flags.duskTip) {
+  if (state.hour >= sunDay().set - 0.1 && !flags.duskTip) {
     flags.duskTip = 1;
     msg('Sun\'s down. Roos come out to feed now: ease off and run your lights (H). Camp anywhere flat off the track: get out (Enter) and pick a spot.', '', 10);
   }
@@ -1854,7 +1861,7 @@ function setUpCamp(spot) {
   state.score = score; state.gained = 'Camp made on day ' + state.day + ' at ' + fmtHour(hour) + ' with $' + state.cash;
   events.push({ camp: state.day, where }); save();
   // the evening passes by the fire: the sky goes from now into full night while the card waits
-  camp.h0 = state.hour; camp.h1 = Math.max(state.hour + 1, tune.darkHour + 2);
+  camp.h0 = state.hour; camp.h1 = Math.max(state.hour + 1, sunDay().dark + 2);
   campT = 0; scene = 'camp';
 }
 /** Morning after a night at camp: the trip goes on from here, jobs and all. The kit is still up until you pack it. */
@@ -2335,7 +2342,7 @@ function startTrip(cont) {
   scene = 'play'; cam.init = false; hintT = 0;
   World.update(car.pos.x, car.pos.z, 1200);
   if (!cont || (!Quests.activeIds().length && !Quests.doneIds().length)) { Quests.start('morning'); Quests.start('convoy'); Quests.track('morning'); }
-  msg(cont ? 'Day ' + state.day + '. Trip notes are top left; jobs on J.' : 'Morning at Pindan Roadhouse. The old Brumby idles by the bowser with ' + Math.round(car.fuel) + ' L in it.', '', 7);
+  msg(cont ? 'Day ' + state.day + '. Trip notes are top left; jobs on J.' : 'Morning at Pindan Roadhouse. The old ' + CATALOGUE.vehicles.brumby.name.replace(/ '\d+$/, '') + ' idles by the bowser with ' + Math.round(car.fuel) + ' L in it.', '', 7);
   events.push({ start: cont ? 'continue' : 'new' });
 }
 function cycleProfile() {
@@ -2941,7 +2948,7 @@ function goalText() {
 const SEP = '<i class="sep"></i>';   // a drawn dot between the parts of a line, never a font symbol
 /** ' . dusk', ' . night' or ' . dawn' for the day line, or nothing in the day. */
 function dayPart() {
-  const n = nightness(state.hour), h = state.hour % 24, w = n > 0.6 ? 'night' : n > 0.02 || (h >= tune.duskHour - 0.25 && h < 20) ? (h < 12 ? 'dawn' : 'dusk') : '';
+  const n = nightness(state.hour), h = state.hour % 24, w = n > 0.6 ? 'night' : n > 0.02 || h >= sunDay().set - 0.35 ? (h < 12 ? 'dawn' : 'dusk') : '';
   return w ? SEP + '<span class="ochre">' + w + '</span>' : '';
 }
 function drawHud() {
@@ -3233,7 +3240,7 @@ function buildFigures() {
   const items = [];
   const put = (obj, x, z, name, y = 0) => { obj.position.set(x, y, z); s.add(obj); items.push({ obj, x, z, name }); };
   const mk = (build) => { const c = Vehicle.create(build, 0, 0, 0); const r = Vehicle.buildRig(c, { body: models.brumby_body, wheel: models.wheel_at }, {}); c.pos.set(0, 0, 0); c.prevPos.set(0, 0, 0); Vehicle.syncRig(r, { x: 0, z: 0 }, 1); r.root.position.set(0, c.d.cgH, 0); return r.root; };
-  const stock = mk(Vehicle.newBuild()); stock.rotation.y = Math.PI / 2; put(stock, -13, 0, "Brumby Wagon '91 (stock)", stock.position.y);
+  const stock = mk(Vehicle.newBuild()); stock.rotation.y = Math.PI / 2; put(stock, -13, 0, CATALOGUE.vehicles.brumby.name + ' (stock)', stock.position.y);
   const bb = mk(Object.assign(Vehicle.newBuild(), { engine: 'ironbark59', tyres: 'at33', lift: true, snorkel: true })); bb.rotation.y = Math.PI / 2; put(bb, -7, 0, 'Built: diesel, 33s, lift, snorkel', bb.position.y);
   const ute = Vehicle.buildUte({ wheel: models.wheel_at }); ute.rotation.y = Math.PI / 2; put(ute, -1.5, 0, 'Dazza\'s ute (bot)');
   const chs = [], fig = (rig, look) => { const c = Chars.has(rig) ? Chars.make(rig, chs.length * 0.29 % 1) : null; if (c) { chs.push(c); return c.root; } return makePerson(look).root; };

@@ -11,9 +11,13 @@ window.CONFIG = {
   // ---- Time and the day -------------------------------------------------------------------
   timeScale: { value: 40, min: 1, max: 240, step: 1 },        // in-game seconds per real second
   dayStartHour: { value: 7, min: 5, max: 10, step: 0.25 },     // hour the day (and each lost day) starts
-  duskHour: { value: 18.5, min: 16, max: 20, step: 0.25 },     // sun on the horizon, headlights on
-  darkHour: { value: 19.25, min: 17, max: 21, step: 0.25 },    // full dark: stars out, night sounds
-  dawnHour: { value: 5.4, min: 3, max: 6, step: 0.1 },           // first light: the night fades out between this and sunrise
+  // The real sun (sun.js) for this place and date sets sunrise, sunset, dusk, dawn and the sky: Exmouth,
+  // North West Cape, on Western Australian time. The trip starts on dayOfYear and each day moves the date on.
+  siteLat: { value: -21.93, min: -44, max: -10, step: 0.01 },      // degrees, south negative
+  siteLon: { value: 114.13, min: 112, max: 154, step: 0.01 },      // degrees east
+  utcOffset: { value: 8, min: 8, max: 11, step: 0.5 },             // hours ahead of UTC (AWST 8, ACST 9.5, AEST 10)
+  dayOfYear: { value: 349, min: 1, max: 365, step: 1 },            // the trip's first day: 349 = 15 December
+  darkSunDeg: { value: -12, min: -18, max: -6, step: 0.5 },        // sun this far below the horizon = full dark (stars out, night sounds)
   tiredHour: { value: 22, min: 19, max: 27, step: 0.25 },      // the driver is tired: one warning to make camp
   sleepHour: { value: 24.5, min: 20, max: 28, step: 0.25 },    // past this the driver pulls over and sleeps in the cab
   lateWakeHour: { value: 9.5, min: 6, max: 12, step: 0.25 },   // waking stiff in the cab, this late the next morning
@@ -43,7 +47,7 @@ window.CONFIG = {
   rainFog: { value: 0.45, min: 0.1, max: 1, step: 0.05 },          // the view in heavy rain, as a share of the clear view
   dustFog: { value: 0.35, min: 0.1, max: 1, step: 0.05 },          // the view in a full dust wind
   bwWetWarn: { value: 0.4, min: 0, max: 1, step: 0.05 },          // ground this wet: the Breakaway trailhead warns it is greasy
-  titleHour: { value: 17.4, min: 6, max: 19, step: 0.1 },      // the light on the title screen (golden hour)
+  titleHour: { value: 17.6, min: 6, max: 19, step: 0.1 },      // the light on the title screen (golden hour: the real sun 18 degrees up)
   // ---- Interface ---------------------------------------------------------------------------
   keysHintSec: { value: 75, min: 0, max: 600, step: 5 },       // seconds the key strip shows after a trip starts
   maxMsgs: { value: 2, min: 1, max: 5, step: 1 },              // road messages on screen at once
