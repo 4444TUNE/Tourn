@@ -1,0 +1,65 @@
+PROTOTYPE - NOT FOR PRODUCTION
+Iteration 19: the whole of Australia playable: roads, roadhouses, the map on Australia, start anywhere (2026-12-20)
+
+What it is
+- roads.js (pure, unit tested, 56 checks): the 37 routes of assets/places.js laid on the continent as roads.
+  Sealed highways are bitumen (8.4 m), unsealed highways and gravel roads are gravel (7.5 m), 4WD tracks are
+  narrow red-dirt or sand tracks that ride over the dunes (4.6 m). A grid index answers "which road is nearest"
+  fast; roadside() finds where a stop beside a road goes. Networks can be made on their own (create), ready
+  for the towns' streets next iteration.
+- aus.js: the ground under a road is flattened to the real shape (no small bumps, dunes cut except on tracks)
+  and eases back across the shoulders; the surface under the wheels is the road's (bitumen, gravel, or dirt and
+  sand on a track); no bush grows on a road. Road ribbons are drawn near the player in 256 m pieces, built
+  nearest first in the background, with the photographed highway, gravel and track textures.
+- The Yardie Creek road is cut where it meets the hand-built map's highway at the north and south edges, so the
+  real road runs on from the map's own instead of across it (world.js: a continent road in the blend band
+  drives on its own surface).
+- Roadhouses: every town, city, capital and locality within 4 km gets one, beside its nearest road when one
+  comes within 1.5 km and no road crosses the yard, else on flat dry ground nearby: a shop, a garage with a
+  roller door, a canopy over two bowsers, a concrete apron laid over the ground, and a pylon with the place's
+  name and its (simulated) diesel and unleaded prices. The buildings are solid; the bush is kept off the yard.
+  Cities and capitals call it a service station.
+- Stop under the canopy and press Enter to fill up at the town's price (city 1.00x, town 1.08x, locality or
+  remote community 1.25x the base price). Pull up at the roller door for the garage: every repair the home
+  workshop would list plus a new tyre for a flat or a missing spare, at the town's prices, in one go.
+- A trip to a town now pulls up on its roadhouse apron; a tow out on the continent leaves the wagon at the
+  nearest town garage's roller door. Out on the continent with under 25 L, the goal line names the nearest
+  roadhouse.
+- The map opens on the whole of Australia (centred on you when you are out on it). While the height data is
+  still loading it shows the coast with the tab reading "Australia: loading..." and switches when it is in.
+  Picking the Pindan Coast tab at home keeps it for next time.
+- Start anywhere: a title button (T) opens the Australia map; pick any town (or one of 12 listed) and a new trip
+  starts there on day 1, in that state's time zone, with $1,500, a full tank and no convoy, at the town's
+  bowsers.
+- Loading: the height packs are now decoded in a worker made from aus.js's own source (works from file:// too),
+  with Uint8Array.fromBase64 where the browser has it. Over http in the headless test browser the Australia data
+  took 306 s before and 16-18 s after; from file:// it is ready in 1.3-2.9 s. Where workers are refused it falls
+  back to decoding on the page.
+
+Checks (all run here, headless Chromium with SwiftShader)
+- Unit tests: damage 78, quests 55, fishing 38, weather 50, comps 91, wildlife 57, sun 45, geo 139, aus 73,
+  places 72, roads 56 (new) all pass. one-shot-check exit 0.
+- Browser run (run19.js, no page errors): title shows "Start anywhere in Australia"; T opens the map in pick
+  mode; Coober Pedy start: day 1, 07:00 ACDT (UTC+10.5), $1,500, 90 L, no jobs, roadhouse built with 12 solid
+  parts, wagon at the pump 0.86 m above the ground. Fill 45 L for $102 ($2.27/L). Garage with the body, radiator
+  and a shock damaged and a flat with no spare: "fix 4 things for $1,563 (5 h)", condition 60% to 100%, flat
+  fixed, spare back. Stuart Highway 1.5 km on: bitumen at the centre, red dirt 40 m off, 13 road pieces drawn,
+  about 60 m driven from rest to 63 km/h in third staying on the centre line. Oodnadatta Track: gravel; Gunbarrel:
+  red-dirt track; no plants on either. Trip to Alice Springs: "Pulled up: At the service station", 23 m from it;
+  low-fuel goal line names it. Tow from 24.6 S: to Alice Springs ($423), wagon at the garage door. Map at home:
+  Australia view, whole country; loading state shows the coast and the loading tab, then switches. Yardie
+  Creek junction: bitumen 40 m and 160 m past the map's edge.
+- Roadhouse spots for all 285 towns, cities, capitals and localities: 154 beside a road, 131 on flat ground
+  nearby (too far from the 37 approximate routes), 0 with nowhere to go.
+- Physics regressions unchanged from iteration 18: leg1 73 s, dunes 84 s, Breakaway 228 s, condition 100.
+
+Known limits (said in the game where it matters)
+- Routes are straight lines between towns and waypoints, not traced from maps, so a road can cut a corner the
+  real one goes round; 131 towns are off the network and their roadhouse sits on open ground.
+- Fuel and repair prices are simulated, not real prices.
+- Towns are only a roadhouse and a name board so far; streets, houses, shops and city towers are next.
+- Load times are from a headless test browser here, not a phone.
+
+Screenshots: iteration-19-1 title, -2 start anywhere, -3 at the roadhouse, -4 roadhouse from the road,
+-5 garage done, -6 Stuart Highway driving, -7 Stuart Highway, -8 gravel road, -9 4WD track, -10 map at home,
+-11 Yardie Creek junction, -12 arriving at Alice Springs, -13 towed to the garage.

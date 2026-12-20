@@ -221,6 +221,19 @@ window.CONFIG = {
   gpsFarKm: { value: 24, min: 6, max: 80, step: 2 },              // out on the continent the GPS shows this many km across
   gpsFarPx: { value: 144, min: 64, max: 256, step: 16 },          // and draws its ground this many pixels square, redrawn as you drive
   ausSeaKm: { value: 40, min: 5, max: 200, step: 5 },              // the sea plane shows within this many km of the coast
+  // ---- Roads and roadhouses across the continent (roads.js): prices are simulated ----
+  roadDrawM: { value: 1600, min: 200, max: 6000, step: 100 },      // m of highway, gravel road and track drawn around the player
+  roadStep: { value: 6, min: 2, max: 20, step: 1 },                // m between the road ribbon's cross-sections (less: smoother corners)
+  roadBudget: { value: 1.5, min: 0.2, max: 8, step: 0.1 },         // ms a frame for building road pieces
+  stopKm: { value: 4, min: 0, max: 12, step: 0.5 },                // a town's roadhouse is built once you are this close (km; 0: none)
+  stopRoadM: { value: 1500, min: 100, max: 1500, step: 50 },       // look this far from a town's point for its road (m)
+  stopBack: { value: 30, min: 16, max: 80, step: 1 },              // the roadhouse stands this far off the road's centre line (m)
+  stopMarkCity: { value: 1, min: 0.8, max: 2, step: 0.01 },        // fuel and repairs in a capital or city cost this x the base price
+  stopMarkTown: { value: 1.08, min: 0.8, max: 2, step: 0.01 },     // in a town
+  stopMarkRemote: { value: 1.25, min: 0.8, max: 2.5, step: 0.01 }, // at a locality or a remote community
+  stopFuelHintL: { value: 25, min: 0, max: 80, step: 1 },          // out on the continent, below this many litres the goal line points to the nearest roadhouse
+  stopGarageHourMin: { value: 30, min: 0, max: 120, step: 5 },     // the garage's least time on a job (min)
+  startAnywhereCash: { value: 1500, min: 0, max: 20000, step: 100 },// a trip started at a town of your choosing begins with this much cash
   // ---- Chassis extras (vehicle.js) ----
   antiRollFront: { value: 26000, min: 0, max: 80000, step: 1000 },   // N/m between left and right compression
   antiRollRear: { value: 14000, min: 0, max: 80000, step: 1000 },

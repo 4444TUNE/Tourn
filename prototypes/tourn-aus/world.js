@@ -455,6 +455,7 @@ const World = (function () {
       heroSample(x, z);
       S.h = lerp(S.h, g.h, t);
       if (t > 0.5) Object.assign(S, { surf: g.surf, water: g.water, road: '', roadD: Infinity, rock: g.rock, dune: g.dune, s: g.sea ? -1 : 999 });
+      else if (g.roadOn && !S.road) S.surf = g.surf;   // a continent road running in to meet the map's own drives on its own surface
       return S;
     }
     return Object.assign(S, { h: g.h, surf: g.surf, water: g.water, road: '', roadD: Infinity, dune: g.dune, s: g.sea ? -1 : 999, rock: g.rock, gc: 0, chop: 0, lane: 0, bh: 0 });
@@ -1867,6 +1868,6 @@ const World = (function () {
     mapStep, get mapCanvas() { return mapCanvas; }, get root() { return root; }, get vegGeo() { return vegGeo; },
     get vegMat() { return vegMat; }, get vegMats() { return vegMats; }, indexAtAlong, setQuality(q) { quality = q; setTerrainQuality(q); },
     rebuildAll() { for (const [, c] of cells) disposeCell(c); cells.clear(); queue.length = 0; },
-    get farMesh() { return farMesh; }, farU, hazeFog, setContinent, CONT_BAND, colorAt, tiledTerrainMaterial, isCovered, get layerMeans() { return layerMeans; }, get rockMat() { return rockMat; }, get quality() { return quality; },
+    get farMesh() { return farMesh; }, farU, hazeFog, setContinent, CONT_BAND, roadMaterial: (id) => roadMats && roadMats[id], colorAt, tiledTerrainMaterial, isCovered, get layerMeans() { return layerMeans; }, get rockMat() { return rockMat; }, get quality() { return quality; },
   };
 })();

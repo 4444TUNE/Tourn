@@ -1,0 +1,204 @@
+{
+ "load": {
+  "aus": true,
+  "loadMs": 1306,
+  "fetchMs": 985,
+  "worker": true,
+  "decode": [
+   [
+    9,
+    149,
+    98
+   ],
+   [
+    2,
+    17,
+    9
+   ]
+  ],
+  "roads": 368,
+  "routes": 38,
+  "ids": [
+   "yardie_creek_road:71939",
+   "yardie_creek_road_south:4828"
+  ]
+ },
+ "title": {
+  "buttons": [
+   "Start the trip Enter",
+   "Start anywhere in Australia T",
+   "Controls I",
+   "Graphics MEDIUM auto G",
+   "Credits K"
+  ]
+ },
+ "pick": {
+  "scene": "map",
+  "pick": true,
+  "view": "aus",
+  "side": "START ANYWHERE\nTap any town on the map, or pick one here. Drag to move, wheel or pinch to zoom. Esc goes back.\nPerth\nWestern Australia\nBroome\nWestern Australia\nExmouth\nWestern Australia\nDarwin\nNorthern Territory\nAlice Springs\nNorthern Territory\nCoober Pedy\nSouth Australia\nCairns\nQueensland\nBrisbane\nQueensland\nSydney\nNew South Wales\nMelbourne\nVictoria\nAdelaide\nSouth Australia\nHobart\nTasmania\nA new "
+ },
+ "pickSel": {
+  "side": "START HERE . SOUTH AUSTRALIA\nCoober Pedy\nOpal mining town with underground homes.\nYou start at the Coober Pedy roadhouse: fuel at $2.27/L and a garage.\nEnter Start the trip here\nEsc Back to the list\nA new trip: day 1, $1,500 cash, a full tank and the old wagon. The Pindan Coast jobs stay on the map to drive to. Prices and distances are simulated."
+ },
+ "start": {
+  "scene": "play",
+  "day": 1,
+  "hour": 7.01,
+  "tz": 10.5,
+  "cash": 1500,
+  "fuel": 90,
+  "quests": [],
+  "stop": true,
+  "stopAt": "pump",
+  "cols": 12,
+  "above": 0.86,
+  "nan": false,
+  "where": "Coober Pedy, SA",
+  "msgs": [
+   "Day 1 at the Coober Pedy roadhouse, South Australia. Full tank, $1,500. Pick a road, or M for the map."
+  ]
+ },
+ "view": {},
+ "pump": {
+  "text": "fill up: 45 L for $102 ($2.27/L)",
+  "cash0": 1500,
+  "cash": 1398,
+  "f0": 45,
+  "fuel": 90,
+  "price": 2.268
+ },
+ "garage": {
+  "at": "garage",
+  "text": "garage: fix 4 things for $1,563 (5 h)",
+  "cond0": 60,
+  "cond": 100,
+  "cash0": 4398,
+  "cash": 2835,
+  "flat": -1,
+  "spares": 1,
+  "msg": "Tank full: 90 L at Coober Pedy."
+ },
+ "hwy": {
+  "route": "Stuart Hwy: Darwin to Port Augusta",
+  "surf": "bitumen",
+  "surfOff": "dirt",
+  "h": 223.57,
+  "pieces": 13,
+  "kmh": 63,
+  "moved": 59,
+  "surfNow": "bitumen",
+  "offCentre": 0,
+  "gear": 3,
+  "above": 0.86
+ },
+ "hwyView": {},
+ "others": {
+  "oodnadatta_track": {
+   "name": "Oodnadatta Track: Marree to Marla",
+   "cls": "gravel",
+   "surf": "gravel",
+   "road": 1,
+   "plant": null,
+   "pieces": 13
+  },
+  "gunbarrel_highway": {
+   "name": "Gunbarrel Hwy: Wiluna to Warakurna",
+   "cls": "track",
+   "surf": "dirt",
+   "road": 1,
+   "plant": null,
+   "pieces": 14
+  }
+ },
+ "travel": {
+  "ok": true,
+  "card": "Day 3 . 11:36 ACSTAlice SpringsRed Centre town midway along the Stuart Hwy. 2 nights in the swag on the way.By road, about1,437 kmAt the wheel18 h 25 minNights on the way2Fuel bought$453 (216 L)Cash left$5382Local time11:36 ACSTPulled upAt the service station: fuel and a garageEnter Drive on",
+  "stop": true,
+  "dist": 23,
+  "above": 0.86,
+  "goal": "Fuel is low: 12 L. Fill up at the Alice Springs service station, close by: stop under its canopy."
+ },
+ "tow": {
+  "bill": {
+   "to": "Alice Springs",
+   "total": 423
+  },
+  "at": "garage",
+  "stop": "Alice Springs",
+  "where": "Alice Springs, NT",
+  "msg": "Day 4. Morning at the garage in Alice Springs. Cash $4959."
+ },
+ "mapHome": {
+  "view": "aus",
+  "z": 1,
+  "tab": "Australia"
+ },
+ "mapLoading": {
+  "during": {
+   "view": "coast",
+   "tab": "Australia: loading…",
+   "disabled": true,
+   "want": true
+  },
+  "after": {
+   "view": "aus",
+   "tab": "Australia"
+  },
+  "choseCoast": "coast"
+ },
+ "yardie": {
+  "surf": "bitumen",
+  "surf2": "bitumen",
+  "pieces": 9
+ },
+ "spots": {
+  "road": 154,
+  "landing": 131,
+  "none": 0,
+  "list": [
+   "landing:fremantle",
+   "landing:busselton",
+   "landing:dunsborough",
+   "landing:margaret_river",
+   "landing:augusta",
+   "landing:pemberton",
+   "landing:hopetoun",
+   "landing:kalgoorlie",
+   "landing:lancelin",
+   "landing:cervantes",
+   "landing:jurien_bay",
+   "landing:kalbarri",
+   "landing:denham",
+   "landing:monkey_mia",
+   "landing:gascoyne_junction",
+   "landing:coral_bay",
+   "landing:ningaloo",
+   "landing:onslow",
+   "landing:tom_price",
+   "landing:broome",
+   "landing:kalumburu",
+   "landing:hermannsburg",
+   "landing:finke",
+   "landing:nhulunbuy",
+   "landing:toowoomba",
+   "landing:noosa_heads",
+   "landing:rainbow_beach",
+   "landing:hervey_bay",
+   "landing:tangalooma",
+   "landing:bulwer",
+   "landing:bundaberg",
+   "landing:agnes_water",
+   "landing:gladstone",
+   "landing:airlie_beach",
+   "landing:port_douglas",
+   "landing:daintree",
+   "landing:cooktown",
+   "landing:weipa",
+   "landing:karumba",
+   "landing:bedourie"
+  ],
+  "ms": 3
+ },
+ "errs": []
+}

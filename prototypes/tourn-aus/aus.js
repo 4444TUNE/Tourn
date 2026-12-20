@@ -19,7 +19,7 @@ const Aus = (() => {
   const grids = [];          // decoded grids, finest first: { id, w, h, lat0, lon0, step, scale, offset, v }
   let coastD = null;         // coarse distance to the sea in km, on an 1/8 degree grid (climate and beaches)
   const CD = { lat0: -9, lon0: 112, step: 0.125, w: 336, h: 280 };
-  const state = { ready: false, covered: false, error: '', loadMs: 0, tiles: 0, building: 0 };
+  const state = { ready: false, covered: false, error: '', loadMs: 0, tiles: 0, building: 0, phase: '', worker: null, workerWhy: '', fetchMs: 0, decodeMs: [] };
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -162,7 +162,12 @@ const Aus = (() => {
     return clamp(r, 0, 1);
   }
 
-  const P = { lat: 0, lon: 0, h: 0, base: 0, slope: 0, sea: false, rain: 0, dune: 0, ridge: 0, ckm: 0, surf: 'dirt', rock: 0, beach: 0, water: -Infinity };
+  const P = { lat: 0, lon: 0, h: 0, base: 0, slope: 0, sea: false, rain: 0, dune: 0, ridge: 0, ckm: 0, surf: 'dirt', rock: 0, beach: 0, water: -Infinity,
+    road: 0, roadOn: false, roadCls: '', roadD: Infinity };
+  // roads.js (set by setRoads): the highways and tracks flatten the ground under them and give it their surface
+  let roads = null;
+  /** Hands aus.js the road network (roads.js, already laid out in the continental frame), or null for none. */
+  function setRoads(r) { roads = r; }
   /** The ground at a point of the continental game frame (X east, Z south, metres): fills and returns P. */
   function groundAt(X, Z, needSurface = true) {
     const g = Geo.toGeo(X, Z), lat = g.lat, lon = g.lon;
@@ -174,16 +179,25 @@ const Aus = (() => {
     const ckm = coastKm(lat, lon), rain = rainAt(lat, lon, ckm), dune = dunefield(lat, lon) * (1 - smooth(0.3, 0.55, rain));
     // detail that follows the shape: rugged where the land is steep, gentle on the plains, none at the waterline
     const amp = (0.5 + 9 * smooth(0.02, 0.3, slope)) * smooth(0.4, 5, Math.abs(base));
-    let d = amp * (fbm(X / 260, Z / 260, 3) * 0.75 + fbm(X / 47, Z / 47, 2) * 0.25), ridge = 0;
+    let d = amp * (fbm(X / 260, Z / 260, 3) * 0.75 + fbm(X / 47, Z / 47, 2) * 0.25), ridge = 0, dd = 0;
     if (dune > 0) {   // linear dunes running about NNW-SSE, 350 m apart, about 15 m high with sharp crests that wander
       const a = (X * 0.94 + Z * 0.34) / 350 + 0.35 * fbm(X / 900, Z / 900, 2);
       ridge = Math.pow(1 - Math.abs(Math.sin(a * Math.PI)), 2);
-      d += dune * (15 * ridge - 4) * smooth(0.5, 3, base);
+      dd = dune * (15 * ridge - 4) * smooth(0.5, 3, base); d += dd;
     }
-    let h = base + d;
+    let h = base + d, road = 0, roadOn = false, roadCls = '', roadD = Infinity;
+    // a road: its bed follows the real shape (and the dunes, for a 4WD track) without the small bumps, and the
+    // ground eases back to the bush across its shoulders
+    if (roads && base > 0.4) {
+      const n = roads.nearest(X, Z, 24);
+      if (n) {
+        const C = n.route.C, b = roads.blend(n.d, C);
+        if (b > 0) { h += (base + (C.keepDunes ? dd : 0) + 0.12 - h) * b; road = b; roadOn = roads.onRoad(n.d, C); roadCls = n.route.cls; roadD = n.d; }
+      }
+    }
     const sea = h < 0 && ckm < 25;                  // a low spot far inland is a dry lake bed, not the sea
     if (!sea) h = Math.max(h, LAND_MIN);
-    Object.assign(P, { lat, lon, h, base, slope, rain, dune, ridge, ckm, sea, water: sea ? 0 : -Infinity, rock: smooth(0.32, 0.6, slope) });
+    Object.assign(P, { lat, lon, h, base, slope, rain, dune, ridge, ckm, sea, water: sea ? 0 : -Infinity, rock: smooth(0.32, 0.6, slope) * (1 - road), road, roadOn, roadCls, roadD });
     if (needSurface) {
       P.beach = P.sea ? 0 : (1 - smooth(1.2, 3.2, h)) * (1 - smooth(0.04, 0.12, slope)) * (ckm < 20 ? 1 : 0);
       P.surf = surfaceOf(P);
@@ -192,6 +206,12 @@ const Aus = (() => {
   }
   function surfaceOf(p) {
     if (p.sea) return 'water';
+    if (p.roadOn) {
+      if (p.roadCls === 'bitumen') return 'bitumen';
+      if (p.roadCls === 'gravel') return 'gravel';
+      if (p.beach > 0.5) return p.h < 0.8 ? 'wetsand' : 'sand';   // a 4WD track: the beach, the dunes, or red dirt
+      return p.dune > 0.35 ? 'sand' : 'dirt';
+    }
     if (p.beach > 0.5) return p.h < 0.8 ? 'wetsand' : 'sand';
     if (p.rock > 0.5) return 'rock';
     if (p.dune > 0.35) return 'sand';
@@ -243,6 +263,7 @@ const Aus = (() => {
       out[2] += sd * (1 - 0.6 * red); out[0] += sd * 0.6 * red;
     }
     if (p.rock > 0) { for (let k = 0; k < 8; k++) out[k] *= 1 - p.rock; out[1] += p.rock; }
+    if (p.road > 0 && p.roadCls !== 'track') { const r = p.road * 0.9; for (let k = 0; k < 8; k++) out[k] *= 1 - r; out[6] += r; }
     let sum = 0; for (let k = 0; k < 8; k++) sum += out[k];
     for (let k = 0; k < 8; k++) out[k] /= sum;
     return 0;
@@ -260,6 +281,7 @@ const Aus = (() => {
     // so this is a gentle-looking number that reads strongly on screen
     if (p.dune > 0) c = mixc(c, [1.0, 0.6, 0.4], p.dune * (0.3 + 0.7 * p.ridge) * (1 - smooth(-29, -32, p.lat)));
     if (p.h > 1100) c = mixc(c, [0.85, 0.98, 0.85], smooth(1100, 1600, p.h));
+    if (p.road > 0 && p.roadCls !== 'track') c = mixc(c, [1, 1, 1], p.road * 0.8);   // road gravel is not greened
     out[0] = c[0]; out[1] = c[1]; out[2] = c[2];
     return out;
   }
@@ -287,10 +309,45 @@ const Aus = (() => {
   function toHero(lat, lon) { const p = Geo.toGame(lat, lon); return { x: p.x - ANCHOR.x, z: p.z - ANCHOR.z }; }
 
   // ---- Part 2: loading and drawing (browser) --------------------------------------------------------
-  async function decodePack(pack) {
+  async function decodeHere(pack) {
     const blob = await (await fetch('data:application/octet-stream;base64,' + pack.data)).blob();
     const buf = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     return unpredict(new Uint16Array(buf), pack.meta.w, pack.meta.h);
+  }
+  // Decoding on the page's own thread runs as hundreds of small steps, each waiting behind a frame of the game, so a
+  // pack took minutes while the game drew. A worker (made from this source, so it also works from file://) does it
+  // in one go off the page; where workers are not allowed it falls back to decoding here.
+  let decoder = null;
+  function makeDecoder() {
+    const src = 'const unpredict = ' + unpredict.toString() + ';\n' +
+      'self.onmessage = async (e) => { const { id, data, w, h } = e.data; try {' +
+      ' const t0 = performance.now(); let u8;' +
+      ' if (Uint8Array.fromBase64) u8 = Uint8Array.fromBase64(data);' +
+      ' else { const bin = atob(data); u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); }' +
+      " const t1 = performance.now(), buf = await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();" +
+      ' const t2 = performance.now(), v = unpredict(new Uint16Array(buf), w, h), t3 = performance.now();' +
+      ' self.postMessage({ id, v, ms: [Math.round(t1 - t0), Math.round(t2 - t1), Math.round(t3 - t2)] }, [v.buffer]);' +
+      ' } catch (err) { self.postMessage({ id, error: String((err && err.message) || err) }); } };';
+    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+    const w = new Worker(url); URL.revokeObjectURL(url);
+    return w;
+  }
+  function decodeAway(pack) {
+    return new Promise((ok, no) => {
+      if (!decoder) decoder = makeDecoder();
+      const id = pack.meta.id;
+      const on = (e) => { if (e.data.id !== id) return; decoder.removeEventListener('message', on); if (e.data.error) no(new Error(e.data.error)); else { state.decodeMs.push(e.data.ms); ok(e.data.v); } };
+      decoder.addEventListener('message', on);
+      decoder.onerror = (e) => { e.preventDefault && e.preventDefault(); no(new Error('decoder worker failed')); };
+      decoder.postMessage({ id, data: pack.data, w: pack.meta.w, h: pack.meta.h });
+    });
+  }
+  async function decodePack(pack) {
+    if (typeof Worker !== 'undefined' && state.worker !== false) {
+      try { const v = await decodeAway(pack); state.worker = true; return v; }
+      catch (e) { state.worker = false; state.workerWhy = e.message || String(e); }
+    }
+    return decodeHere(pack);
   }
   /** The height packs, coarse first. Each is a script that adds itself to window.DEM_PACKS (file:// safe). */
   const PACKS = ['assets/dem-aus30.js', 'assets/dem-cape3.js'];
@@ -304,11 +361,14 @@ const Aus = (() => {
   async function load(srcs = PACKS) {
     const t0 = performance.now();
     try {
+      state.phase = 'download';
       for (const src of srcs) await addScript(src);
       const packs = Object.values(window.DEM_PACKS || {}).sort((a, b) => b.meta.step - a.meta.step);
       if (!packs.length) throw new Error('no height packs loaded');
+      state.phase = 'decode'; state.fetchMs = Math.round(performance.now() - t0);
       for (const p of packs) { addGrid(p.meta, await decodePack(p)); p.data = null; }
-      state.ready = true;
+      if (decoder) { decoder.terminate(); decoder = null; }
+      state.ready = true; state.phase = 'ready';
     } catch (e) { state.error = e.message || String(e); }
     state.loadMs = Math.round(performance.now() - t0);
     return state.ready;
@@ -478,6 +538,62 @@ const Aus = (() => {
     state.tiles = tiles.size; state.building = queue.length;
   }
 
+  // ---- Part 2b: the roads (browser) ---------------------------------------------------------------
+  // The highways, gravel roads and tracks near the player as ribbons laid on the ground: 256 m pieces of each route,
+  // sampled every few metres, built nearest first and dropped when far. Each piece sits at an origin snapped to the
+  // ground layers' 7168 m repeat, so the photographed gravel and ruts run on without a seam and the numbers stay small.
+  const RCHUNK = 256, rpieces = new Map();
+  let rqueue = [], rgroup = null;
+  function buildRoadPiece(q, world, step) {
+    const route = q.route, C = route.C, a0 = q.k * RCHUNK, a1 = Math.min(route.len, a0 + RCHUNK), H = world.HALF - 2;
+    const hw = C.mat === 'highway' ? C.w / 2 + 0.25 : C.mat === 'gravel' ? C.w / 2 + 1.4 : C.w / 2 + 0.8;
+    const lift = C.mat === 'highway' ? 0.06 : 0.04, div = C.mat === 'highway' ? 16 : 8;
+    const mid = roads.pointAt(route, (a0 + a1) / 2), ox = Math.round((mid.x - ANCHOR.x) / TP_WRAP) * TP_WRAP, oz = Math.round((mid.z - ANCHOR.z) / TP_WRAP) * TP_WRAP;
+    const pos = [], uv = [], mix = [], idx = [], n = Math.max(1, Math.ceil((a1 - a0) / step));
+    let prev = false;
+    for (let k = 0; k <= n; k++) {
+      const a = a0 + (a1 - a0) * k / n, p = roads.pointAt(route, a, 10), x = p.x - ANCHOR.x, z = p.z - ANCHOR.z;
+      if (Math.max(Math.abs(x), Math.abs(z)) < H) { prev = false; continue; }   // the map draws its own roads
+      const lx = x - p.uz * hw, lz = z + p.ux * hw, rx = x + p.uz * hw, rz = z - p.ux * hw;
+      const sl = world.sample(lx, lz), hl = sl.h, ml = sl.surf === 'sand' || sl.surf === 'wetsand' ? 1 : 0;
+      const sr = world.sample(rx, rz), hr = sr.h, mr = sr.surf === 'sand' || sr.surf === 'wetsand' ? 1 : 0;
+      const v = pos.length / 3, vv = ((a0 % 4096) + (a - a0)) / div;
+      pos.push(lx - ox, hl + lift, lz - oz, rx - ox, hr + lift, rz - oz); uv.push(0, vv, 1, vv); mix.push(ml, 0, mr, 0);
+      if (prev) idx.push(v - 2, v, v - 1, v - 1, v, v + 1);
+      prev = true;
+    }
+    if (!idx.length) return null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute('aMix', new THREE.Float32BufferAttribute(mix, 2)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, world.roadMaterial(C.mat)); m.position.set(ox, 0, oz); m.receiveShadow = true; m.renderOrder = 1; m.name = 'road ' + route.id + ' ' + q.k;
+    return m;
+  }
+  /** Keeps the road pieces within dist metres of (px, pz) (hero frame), building nearest first within budgetMs. */
+  function updateRoads(world, px, pz, budgetMs, dist, step = 6) {
+    if (!state.ready || !roads || !world.roadMaterial) return 0;
+    if (!rgroup) { rgroup = new THREE.Group(); rgroup.name = 'australia roads'; world.root.add(rgroup); }
+    const want = new Set();
+    for (const s of roads.stretches(px + ANCHOR.x, pz + ANCHOR.z, dist)) {
+      for (let k = Math.floor(s.a0 / RCHUNK); k <= Math.floor(Math.min(s.a1, s.route.len - 0.01) / RCHUNK); k++) {
+        const key = s.route.index + ':' + k; want.add(key);
+        if (!rpieces.has(key) && !rqueue.some(q => q.key === key)) rqueue.push({ key, route: s.route, k, d: 0 });
+      }
+    }
+    for (const [k, m] of rpieces) if (!want.has(k)) { if (m) { rgroup.remove(m); m.geometry.dispose(); } rpieces.delete(k); }
+    rqueue = rqueue.filter(q => want.has(q.key));
+    for (const q of rqueue) { const p = roads.pointAt(q.route, (q.k + 0.5) * RCHUNK); q.d = Math.hypot(p.x - ANCHOR.x - px, p.z - ANCHOR.z - pz); }
+    rqueue.sort((a, b) => a.d - b.d);
+    const t0 = performance.now();
+    while (rqueue.length && performance.now() - t0 < budgetMs) {
+      const q = rqueue.shift(), m = buildRoadPiece(q, world, step);
+      rpieces.set(q.key, m); if (m) rgroup.add(m);
+    }
+    return rpieces.size;
+  }
+  /** Drops every road piece (after the ground under them changed, or a jump across the country). */
+  function clearRoads() { for (const [, m] of rpieces) if (m && rgroup) { rgroup.remove(m); m.geometry.dispose(); } rpieces.clear(); rqueue = []; }
+
   // ---- Part 3: the bush (browser) -----------------------------------------------------------------
   // Spinifex, saltbush, shrubs, trees, gums, dune grass and boulders scattered over 128 m chunks around the player,
   // chosen by rainfall, dunes, rock and the coast. One instanced mesh a kind, refilled when the chunks change, sits
@@ -488,7 +604,7 @@ const Aus = (() => {
   let vqueue = [], vgen = null, vkey = '', vmeshes = null, vgroup = null, vdirty = false, vcentre = { x: NaN, z: NaN };
   /** What grows at the point groundAt last filled, for a uniform random r in 0..1 (null: nothing). Pure. */
   function plantOf(p, r) {
-    if (p.sea || p.h < 0.5) return null;
+    if (p.sea || p.h < 0.5 || p.road > 0.01) return null;   // nothing grows on a road or its shoulders
     if (p.beach > 0.5) return r < 0.05 ? 'duneGrass' : null;
     if (p.rock > 0.5) return r < 0.14 ? 'rock' : r < 0.3 ? 'spinifex' : r < 0.33 ? 'shrub' : null;
     if (p.dune > 0.3) {
@@ -507,6 +623,7 @@ const Aus = (() => {
     for (let k = 0; k < n; k++) {
       const x = c.x0 + hash2(c.i * 7919 + k, c.j * 104729 + 11) * VCHUNK, z = c.z0 + hash2(c.j * 3571 + k, c.i * 7727 + 13) * VCHUNK;
       if (Math.max(Math.abs(x), Math.abs(z)) < H + 4) continue;   // the map plants its own cells
+      if (vclear.length && vclear.some(q => (x - q.x) * (x - q.x) + (z - q.z) * (z - q.z) < q.r * q.r)) continue;   // a roadhouse's yard
       const s = world.sample(x, z); if (s.water > s.h - 0.1) continue;
       const r = hash2(k * 31 + c.i, k * 17 + c.j), kind = plantOf(P, r);
       if (!kind) continue;
@@ -551,6 +668,15 @@ const Aus = (() => {
     }
     for (const k of VKINDS) { const im = vmeshes[k]; if (!im) continue; im.count = cnt[k]; im.instanceMatrix.needsUpdate = true; }
   }
+  /** Keeps the bush off a circle (hero frame): a roadhouse's yard. The chunks it touches are replanted. */
+  const vclear = [];
+  function keepClear(x, z, r) {
+    vclear.push({ x, z, r }); if (vclear.length > 64) vclear.shift();
+    for (const [k, c] of vchunks) if (x + r > c.x0 && x - r < c.x0 + VCHUNK && z + r > c.z0 && z - r < c.z0 + VCHUNK) { vchunks.delete(k); vdirty = true; }
+    vkey = '';   // a chunk half built restarts with the yard in it
+  }
+  /** Lets the bush grow back over the circles near (x, z) (a roadhouse taken down). */
+  function unclear(x, z) { for (let i = vclear.length - 1; i >= 0; i--) if (Math.hypot(vclear[i].x - x, vclear[i].z - z) < 1) vclear.splice(i, 1); }
   /** Keeps the bush planted within dist metres of (px, pz), building chunks nearest first within budgetMs. */
   function updateVeg(world, px, pz, budgetMs, dist, density) {
     if (!state.ready || !world.vegGeo) return;
@@ -588,7 +714,7 @@ const Aus = (() => {
   }
 
   return {
-    updateVeg, collidersNear, plantOf,
+    updateVeg, keepClear, unclear, collidersNear, plantOf, setRoads, updateRoads, clearRoads, get roadPieces() { return rpieces.size; },
     ANCHOR, state, grids, unpredict, addGrid, sampleGrid, heightLL, seaLL, coastKm, rainAt, dunefield, groundAt, colorOf, surfaceOf,
     toGeoHero, toHero, load, update, leaves, weightsOf, tintOf, mixMeans, treeCover, wrapTP, LAYERS, get ready() { return state.ready; },
   };
