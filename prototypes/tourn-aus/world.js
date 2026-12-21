@@ -933,6 +933,26 @@ const World = (function () {
     roadMats.breakaway = roadMats.track;
     roadMats.highway.map.anisotropy = 8;
     roadMats.highway.onBeforeCompile = hazeFog;
+    // towns.js's streets: plain asphalt with no lines (the streets across the main road sit a hair lower, so where
+    // two cross neither flickers), and under them the kerbs, grass verges and concrete footpaths
+    const asphalt = canvasTex(128, 512, (g, w, h) => {
+      g.fillStyle = '#343538'; g.fillRect(0, 0, w, h);
+      speckle(g, w, h, 1500, ['#2c2d30', '#3e3f43', '#47484c', '#303134'], 0.5, 1.3, 11);
+      g.fillStyle = 'rgba(20,20,22,0.18)'; for (let y = 40; y < h; y += 173) g.fillRect(18 + (y % 37), y, 34, 22);   // patched potholes
+    }, true);
+    asphalt.anisotropy = 8;
+    const streetMat = (units) => { const m = new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0, map: asphalt, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: units }); m.onBeforeCompile = hazeFog; return m; };
+    roadMats.street = streetMat(-4); roadMats.streetX = streetMat(-3);
+    roadMats.footpath = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+      map: canvasTex(128, 128, (g, w, h) => {
+        // across 13.8 m: footpath, verge, kerb, (asphalt, hidden under the street), kerb, verge, footpath
+        const band = (x0, x1, col) => { g.fillStyle = col; g.fillRect(x0, 0, x1 - x0, h); };
+        band(0, w, '#343538'); band(0, 2, '#8d8b80'); band(2, 15, '#bdb9ae'); band(15, 27, '#7f8455'); band(27, 30, '#d3d0c8');
+        band(98, 101, '#d3d0c8'); band(101, 113, '#7f8455'); band(113, 126, '#bdb9ae'); band(126, 128, '#8d8b80');
+        g.fillStyle = 'rgba(70,70,64,0.5)'; for (let y = 0; y < h; y += 16) { g.fillRect(2, y, 13, 1); g.fillRect(113, y, 13, 1); }   // the slabs' joints
+        speckle(g, w, h, 300, ['#6f7448', '#8c9160', '#a39e7a'], 0.4, 1.2, 5);
+      }, true) });
+    roadMats.footpath.onBeforeCompile = hazeFog;
     setTerrainQuality(quality);
     buildVegetation(); rockMat = makeRockMaterial();
     for (const k in pendingModels) { vegGeo[k] = pendingModels[k].geo; vegMats[k] = pendingModels[k].mat; }

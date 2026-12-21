@@ -162,7 +162,7 @@ const Phys = (() => {
       if (!rocky && c.kind !== 'tree' && c.kind !== 'building') continue;
       _seen.add(c);
       if (statics.has(c)) continue;
-      const h = c.y !== undefined ? c.y : World.height(c.x, c.z);
+      const h = c.y !== undefined ? c.y : c.y0 !== undefined ? c.y0 : World.height(c.x, c.z);
       let shape, y = h, settings = null;
       const rh = rocky && c.sc ? (c.v !== undefined && World.vegGeo.rocks ? hullOf(World.vegGeo.rocks[c.v]) : hull) : null;
       if (rh) {
@@ -171,6 +171,11 @@ const Phys = (() => {
         if (c.q) tmp.q.Set(c.q[0], c.q[1], c.q[2], c.q[3]);
         else { const yaw = c.yaw || 0; tmp.q.Set(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)); }
       } else if (rocky) { const R = c.r * 1.02; settings = new J.SphereShapeSettings(R); y = h + c.r * 1.06 - R; }
+      else if (c.box) {   // a town's building: a box turned to its street grid, from below its lowest corner to its roof
+        tmp.v.Set(c.box[0], c.box[1], c.box[2]); settings = new J.BoxShapeSettings(tmp.v, 0.05);
+        y = (c.y0 !== undefined ? c.y0 : h - 0.5) + c.box[1];
+        const yaw = c.yaw || 0; tmp.q.Set(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2));
+      }
       else { const hh = c.kind === 'tree' ? 3 : 2.5; settings = new J.CylinderShapeSettings(hh, c.r, 0.05); y = h + hh - 0.4; }
       if (settings) shape = settings.Create().Get();
       tmp.r.Set(c.x - po.x, y, c.z - po.z);

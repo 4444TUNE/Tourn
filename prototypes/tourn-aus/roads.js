@@ -12,11 +12,13 @@
     bitumen: { w: 8.4, shoulder: 7, keepDunes: false, surf: 'bitumen', mat: 'highway' },
     gravel: { w: 7.5, shoulder: 6, keepDunes: false, surf: 'gravel', mat: 'gravel' },
     track: { w: 4.6, shoulder: 3, keepDunes: true, surf: 'gravel', mat: 'track' },
-    street: { w: 7.4, shoulder: 3, keepDunes: false, surf: 'bitumen', mat: 'street' },   // a town's streets (towns.js)
+    street: { w: 7.4, shoulder: 3.5, keepDunes: false, surf: 'bitumen', mat: 'street' },   // a town's streets (towns.js)
+    lane: { w: 6, shoulder: 2.5, keepDunes: false, surf: 'gravel', mat: 'lane' },          // a small place's gravel streets
   };
   /** The class of a route from assets/places.js. */
   function classOf(r) {
     if (r.kind === 'street') return 'street';
+    if (r.kind === 'lane') return 'lane';
     if (r.kind === '4wd_track') return 'track';
     return r.sealed ? 'bitumen' : 'gravel';
   }

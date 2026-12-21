@@ -1,0 +1,251 @@
+{
+ "errs": [
+  "warning: THREE.WebGLShadowMap: PCFSoftShadowMap has been removed. Using PCFShadowMap instead.",
+  "warning: [.WebGL-0x17f4003baa00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x17f4003baa00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x17f4003baa00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x17f4003baa00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+ ],
+ "load": {
+  "aus": true,
+  "loadMs": 1466,
+  "worker": true,
+  "towns": "object",
+  "home": {
+   "active": [],
+   "st": {
+    "planned": 0,
+    "active": 0,
+    "chunks": 0,
+    "building": 0,
+    "skylines": 0,
+    "planMs": 0,
+    "netSegs": 0,
+    "changed": 2
+   },
+   "streets": 0,
+   "roads": 0,
+   "stale": 0,
+   "tiles": 0
+  }
+ },
+ "cp": {
+  "okStart": true,
+  "ms": 1022,
+  "info": {
+   "active": [
+    "coober_pedy"
+   ],
+   "st": {
+    "planned": 1,
+    "active": 1,
+    "chunks": 16,
+    "building": 0,
+    "skylines": 1,
+    "planMs": 25.700000000186265,
+    "netSegs": 29,
+    "changed": 4
+   },
+   "streets": 117,
+   "roads": 13,
+   "stale": 0,
+   "tiles": 170
+  },
+  "plan": {
+   "hwy": true,
+   "streets": 29,
+   "blocks": 150,
+   "stop": true
+  },
+  "stopBuilt": true,
+  "stopAt": "pump",
+  "stopInBlock": true,
+  "above": 0.86,
+  "where": "Coober Pedy, SA",
+  "solidHere": false,
+  "statics": 15,
+  "cols": 0
+ },
+ "cpViews": {
+  "street": "Rosella Court",
+  "surf": "bitumen",
+  "roadCls": "street",
+  "info": {
+   "active": [
+    "coober_pedy"
+   ],
+   "st": {
+    "planned": 1,
+    "active": 1,
+    "chunks": 14,
+    "building": 0,
+    "skylines": 1,
+    "planMs": 25.700000000186265,
+    "netSegs": 29,
+    "changed": 4
+   },
+   "streets": 89,
+   "roads": 13,
+   "stale": 0,
+   "tiles": 163
+  }
+ },
+ "crash": {
+  "cols": 4,
+  "statics": 20,
+  "gap0": 9.01,
+  "minGap": 2.19,
+  "front": 2.19,
+  "inside": false,
+  "maxKmh": 12,
+  "kmh": 0,
+  "cond": 100,
+  "jolt": true
+ },
+ "walk": {
+  "inside": true,
+  "outside": false
+ },
+ "perth": {
+  "okStart": true,
+  "ms": 1236,
+  "info": {
+   "active": [
+    "perth"
+   ],
+   "st": {
+    "planned": 2,
+    "active": 1,
+    "chunks": 16,
+    "building": 0,
+    "skylines": 2,
+    "planMs": 89.8000000002794,
+    "netSegs": 133,
+    "changed": 6
+   },
+   "streets": 192,
+   "roads": 24,
+   "stale": 0,
+   "tiles": 179
+  },
+  "stopAt": "pump",
+  "skyline": true,
+  "skyN": 1608,
+  "towers": 570,
+  "tallest": 162,
+  "skyVerts": 66800,
+  "where": "Perth, WA",
+  "planMs": 90
+ },
+ "perthFrames": {
+  "msPerFrame": 0.8,
+  "calls": 336,
+  "tris": 3874566,
+  "noShadowCalls": 301,
+  "noShadowTris": 2150620,
+  "by": {
+   "Mesh": 14,
+   "world/creek": 1024,
+   "world/roadhouse": 1686,
+   "world/Group": 6041,
+   "world/Mesh": 37179,
+   "world/australia": 412416,
+   "world/australia roads": 2064,
+   "world/towns": 101160,
+   "world/town streets": 99072,
+   "world/australia bush": 1822676,
+   "world/roadhouse perth": 1384,
+   "world/sign perth": 78,
+   "person": 74330,
+   "brumby": 26262,
+   "Group": 52640,
+   "bot-ute": 10968
+  },
+  "info": {
+   "active": [
+    "perth"
+   ],
+   "st": {
+    "planned": 2,
+    "active": 1,
+    "chunks": 16,
+    "building": 0,
+    "skylines": 2,
+    "planMs": 89.8000000002794,
+    "netSegs": 133,
+    "changed": 6
+   },
+   "streets": 192,
+   "roads": 24,
+   "stale": 0,
+   "tiles": 179
+  }
+ },
+ "perthViews": {
+  "info": {
+   "active": [
+    "perth"
+   ],
+   "st": {
+    "planned": 2,
+    "active": 1,
+    "chunks": 13,
+    "building": 0,
+    "skylines": 2,
+    "planMs": 89.8000000002794,
+    "netSegs": 133,
+    "changed": 6
+   },
+   "streets": 119,
+   "roads": 0,
+   "stale": 0,
+   "tiles": 160
+  }
+ },
+ "street": {
+  "name": "Coolibah Avenue",
+  "where": "Coolibah Avenue, Perth",
+  "surf": "bitumen",
+  "day": "Day 19:00 AWST$1500Coolibah Avenue, PerthClear 13 km/h"
+ },
+ "sydney": {
+  "ok": true,
+  "info": {
+   "active": [
+    "sydney"
+   ],
+   "st": {
+    "planned": 3,
+    "active": 1,
+    "chunks": 16,
+    "building": 0,
+    "skylines": 3,
+    "planMs": 77.79999999981374,
+    "netSegs": 153,
+    "changed": 8
+   },
+   "streets": 197,
+   "roads": 0,
+   "stale": 0,
+   "tiles": 157
+  },
+  "skyN": 1211
+ },
+ "home": {
+  "active": [],
+  "st": {
+   "planned": 3,
+   "active": 0,
+   "chunks": 0,
+   "building": 0,
+   "skylines": 3,
+   "planMs": 77.79999999981374,
+   "netSegs": 0,
+   "changed": 9
+  },
+  "streets": 0,
+  "roads": 0,
+  "stale": 0,
+  "tiles": 158
+ }
+}

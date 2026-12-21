@@ -234,6 +234,20 @@ window.CONFIG = {
   stopFuelHintL: { value: 25, min: 0, max: 80, step: 1 },          // out on the continent, below this many litres the goal line points to the nearest roadhouse
   stopGarageHourMin: { value: 30, min: 0, max: 120, step: 5 },     // the garage's least time on a job (min)
   startAnywhereCash: { value: 1500, min: 0, max: 20000, step: 100 },// a trip started at a town of your choosing begins with this much cash
+  // ---- Towns and cities (towns.js): generated street grids, not traced from maps ----
+  townOn: { value: 1, min: 0, max: 1, step: 1 },                    // lay out the towns and cities near you (0: open country only)
+  townKm: { value: 5, min: 1, max: 20, step: 0.5 },                 // a town is laid out once you are this far beyond its edge (km; tall skylines sooner)
+  townCapitalR: { value: 3600, min: 1500, max: 6000, step: 100 },   // radius of a capital's street grid (m)
+  townCityR: { value: 1900, min: 800, max: 4000, step: 100 },       // radius of a city's (m)
+  townTownR: { value: 800, min: 300, max: 2000, step: 50 },         // radius of a town's (m)
+  townLocalityR: { value: 300, min: 120, max: 800, step: 20 },      // radius of a locality's gravel lanes (m)
+  townBlockScale: { value: 1, min: 0.7, max: 1.5, step: 0.05 },     // block size, street to street (1: 140 m capitals to 100 m localities)
+  townSkyScale: { value: 1, min: 0, max: 1.5, step: 0.05 },         // tower heights, times each city's approximate skyline
+  townParkShare: { value: 0.07, min: 0, max: 0.3, step: 0.01 },     // share of suburban blocks left as parks
+  townDrawM: { value: 900, min: 200, max: 2500, step: 50 },         // houses and shops are drawn this far (m); towers always while laid out
+  townDetailM: { value: 380, min: 0, max: 1200, step: 20 },         // fences, windows, carports and driveways this far (m)
+  townStreetDrawM: { value: 1000, min: 200, max: 3000, step: 50 },  // streets drawn this far (m)
+  townBudget: { value: 3, min: 0.5, max: 12, step: 0.5 },           // ms a frame for laying out towns and building their meshes
   // ---- Chassis extras (vehicle.js) ----
   antiRollFront: { value: 26000, min: 0, max: 80000, step: 1000 },   // N/m between left and right compression
   antiRollRear: { value: 14000, min: 0, max: 80000, step: 1000 },

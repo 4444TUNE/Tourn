@@ -321,6 +321,7 @@
 <script src="assets/places.js"></script>
 <script src="places.js"></script>
 <script src="roads.js"></script>
+<script src="towns.js"></script>
 <script src="vendor/jolt.js"></script>
 <script src="phys.js"></script>
 <script src="damage.js"></script>
@@ -671,6 +672,7 @@ function initWorld() {
   // the real continent around the hand-built map: its height packs load and decode in the background
   Places.init(window.AUS_PLACES || { places: [], routes: [] });   // towns, parks and routes (assets/places.js)
   Aus.setRoads(Roads.init(roadRoutes(), Geo.toGame) ? Roads : null);   // the routes as roads: flat, sealed or gravel, drawn (roads.js)
+  initTowns();   // every town and city laid out as you come near (towns.js)
   if (tune.ausOn) { World.setContinent(Aus); Aus.load().then(ok => { if (!ok) console.warn('Australia did not load:', Aus.state.error); }); }
   World.setWaterNormals(creekTex); if (env.rt) World.setWaterEnv(env.rt.texture);
   car = Vehicle.create(Vehicle.newBuild(), START.x, START.z, START.yaw);
@@ -1192,7 +1194,7 @@ function reset() {
     swagNights: 0, cabNights: 0, rooHits: 0, roos: 0, campAt: '', tz: tune.utcOffset, travels: 0, where: '' };
   newWeather(); wild = Wildlife.create(seed ^ 0x2007);
   hero.on = false; hintT = 0;
-  disc = {}; visited = {}; geoNow.st = 'WA'; geoNow.far = false; geoNow.where = ''; geoNow.fresh = true; amap.sel = null; amap.z = 1; amap.cu = AM.U / 2; amap.cv = AM.V / 2; for (const id of [...signs.keys()]) dropSign(id); for (const id of [...stops.keys()]) dropStop(id); towConfirm = 0; msgs.length = 0; msgsDirty = true; flags = {}; Quests.reset(); kit = newKit(); fish.on = false;
+  disc = {}; visited = {}; geoNow.st = 'WA'; geoNow.far = false; geoNow.where = ''; geoNow.fresh = true; amap.sel = null; amap.z = 1; amap.cu = AM.U / 2; amap.cv = AM.V / 2; for (const id of [...signs.keys()]) dropSign(id); for (const id of [...stops.keys()]) dropStop(id); Towns.reset(); towConfirm = 0; msgs.length = 0; msgsDirty = true; flags = {}; Quests.reset(); kit = newKit(); fish.on = false;
   boards = {}; if (worldReady) initComps();
   if (worldReady) {
     car.build = Vehicle.newBuild(); Vehicle.rebuild(car);
@@ -1594,9 +1596,10 @@ function finishTow() {
       if (L) { at = [L.x - Aus.ANCHOR.x, L.z - Aus.ANCHOR.z, Math.atan2(c.x - L.x, c.z - L.z)]; state.tz = Places.zoneOf(b.to.state, tripDoy()); }
     }
   }
+  if (b.to) { primeTowns(at[0], at[1]); at = clearOfBuildings(at[0], at[1], at[2]); }
   Vehicle.place(car, at[0], at[1], at[2]); car.events.length = 0;
   person.root.visible = false; state.onFoot = 0; cam.init = false;
-  if (b.to) { World.setOrigin(Math.round(at[0]), Math.round(at[1])); World.update(at[0], at[1], 60); Aus.update(World, at[0], at[1], 600, tune.ausView, tune.ausSplit); Aus.updateRoads(World, at[0], at[1], 400, tune.roadDrawM, tune.roadStep); geoNow.fresh = true; stepGeo(); stepStops(); }
+  if (b.to) { World.setOrigin(Math.round(at[0]), Math.round(at[1])); World.update(at[0], at[1], 60); Aus.update(World, at[0], at[1], 600, tune.ausView, tune.ausSplit); Aus.updateRoads(World, at[0], at[1], 400, tune.roadDrawM, tune.roadStep); buildTownsNow(at[0], at[1]); geoNow.fresh = true; stepGeo(); stepStops(); }
   save(); scene = 'play'; msg('Day ' + state.day + '. Morning at ' + (b.to ? 'the garage in ' + b.to.name : 'the roadhouse') + '. Cash $' + state.cash + '.', '', 6);
 }
 /** The driver's long day: a tip at dusk, a warning at tiredHour, and past sleepHour a night slumped in the cab. */
@@ -1986,7 +1989,7 @@ function campHere(x, z) {
   World.normalAt(x, z, _cn);
   if (Math.sqrt(Math.max(0, 1 - _cn.y * _cn.y)) / _cn.y > tune.campMaxSlope) return no('too steep for a swag');
   World.collidersNear(x, z, near);
-  for (const c of near.concat(extraColliders)) if (Math.hypot(c.x - x, c.z - z) < (c.r || 1) + 2.4) return no('too close to the ' + (c.kind === 'tree' ? 'trees' : c.kind === 'rock' || c.kind === 'stone' ? 'rocks' : 'gear'));
+  for (const c of near.concat(extraColliders)) if (Math.hypot(c.x - x, c.z - z) < (c.r || 1) + 2.4) return no('too close to the ' + (c.kind === 'tree' ? 'trees' : c.kind === 'rock' || c.kind === 'stone' ? 'rocks' : c.box ? 'buildings' : 'gear'));
   return { ok: true, x, z, yaw: Math.atan2(x - car.pos.x, z - car.pos.z), where: 'bush' };
 }
 function setUpCamp(spot) {
@@ -2073,7 +2076,7 @@ function buildPatch(cx, cz) {
   World.collidersNear(cx, cz, near);
   for (const c of near.concat(extraColliders)) {
     if (Math.abs(c.x - cx) > half + 2 || Math.abs(c.z - cz) > half + 2 || c.kind === 'person') continue;
-    const r = Math.max(0.3, c.r || 1), y = World.height(c.x, c.z) - 0.3, b = pos.length / 3;
+    const r = c.box ? Math.max(c.box[0], c.box[2]) : Math.max(0.3, c.r || 1), y = World.height(c.x, c.z) - 0.3, b = pos.length / 3;
     for (const [sx, sy, sz] of [[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1], [-1, 1, -1], [1, 1, -1], [1, 1, 1], [-1, 1, 1]]) pos.push(c.x + sx * r, y + sy * 2.8, c.z + sz * r);
     for (const f of [[4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]]) idx.push(b + f[0], b + f[2], b + f[1]);
   }
@@ -2255,8 +2258,15 @@ function collide() {
   for (const c of near) {
     if (c.kind === 'stone') continue; // small boulders: only Jolt makes them solid
     for (const oz of [-1.55, 0, 1.55]) {
-      const cx = car.pos.x + _v.x * oz, cz = car.pos.z + _v.z * oz, rr = 0.92 + c.r;
-      const dx = cx - c.x, dz = cz - c.z, d = Math.hypot(dx, dz);
+      const cx = car.pos.x + _v.x * oz, cz = car.pos.z + _v.z * oz;
+      let rr = 0.92 + c.r, dx = cx - c.x, dz = cz - c.z;
+      if (c.box) {   // a building: push off its nearest wall (the box in its own turned frame)
+        const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw), la = dx * cs - dz * sn, lb = dx * sn + dz * cs;
+        const qa = Math.max(-c.box[0], Math.min(c.box[0], la)), qb = Math.max(-c.box[2], Math.min(c.box[2], lb));
+        const ea = la - qa, eb = lb - qb; dx = ea * cs + eb * sn; dz = -ea * sn + eb * cs; rr = 0.92;
+        if (ea === 0 && eb === 0) { const pa = c.box[0] - Math.abs(la), pb = c.box[2] - Math.abs(lb); if (pa < pb) { dx = Math.sign(la) * (pa + 0.01) * cs; dz = -Math.sign(la) * (pa + 0.01) * sn; } else { dx = Math.sign(lb) * (pb + 0.01) * sn; dz = Math.sign(lb) * (pb + 0.01) * cs; } rr = 0.92 + Math.hypot(dx, dz) * 2; }
+      }
+      const d = Math.hypot(dx, dz);
       if (d < rr && d > 1e-4) {
         const nx = dx / d, nz = dz / d, pen = rr - d;
         car.pos.x += nx * pen; car.pos.z += nz * pen;
@@ -2559,7 +2569,7 @@ function stepPerson(dt) {
   if (m > 0.05) {
     const sp = tune.walkSpeed * Math.min(1, m) * (held('ShiftLeft') ? tune.runMul : 1);
     const nx = person.x + mx / m * sp * dt, nz = person.z + mz / m * sp * dt;
-    if (World.waterAt(nx, nz) < World.height(nx, nz) + tune.wadeDepth) { person.x = nx; person.z = nz; } // wade the wash, no deeper
+    if (World.waterAt(nx, nz) < World.height(nx, nz) + tune.wadeDepth && !Towns.solidAt(nx, nz)) { person.x = nx; person.z = nz; } // wade the wash, no deeper; not through walls
     person.yaw = Math.atan2(mx, mz); person.phase += dt * sp * 4.5; person.spd = sp;
   } else { person.phase *= 0.9; person.spd = 0; }
 }
@@ -2607,13 +2617,15 @@ function drawWorld(titleCam) {
     if (!(frameNo % 30)) { const g = Aus.toGeoHero(px, pz); seaNear = Aus.coastKm(g.lat, g.lon) < tune.ausSeaKm; stepGeo(); }   // no sea plane under the inland
     if (frameNo % 30 === 15) stepSigns();
     if (frameNo % 30 === 7) stepStops();
+    if (frameNo % 30 === 22) stepTowns();
     Aus.updateRoads(World, px, pz, tune.roadBudget, tune.roadDrawM, tune.roadStep);
+    if (tune.townOn) { Towns.update(World, px, pz, tune.townBudget, tune.townDrawM, tune.townDetailM); Aus.updateStreets(World, px, pz, tune.roadBudget, tune.townStreetDrawM, tune.roadStep); }
   }
   if (World.mapCanvas === null || !mapDone) mapDone = World.mapStep(2);
   else if (Aus.ready && amap.baseRow < 512 && scene === 'play') amBuildBase(1.5);   // the Australia map's ground, drawn ahead in the background
   if (titleCam && !hero.on) placeHero();
   const skyH = titleCam ? tune.titleHour : skyHour();
-  setTimeOfDay(skyH);
+  setTimeOfDay(skyH); Towns.setNight(nightness(skyH));   // city windows light up at dusk
   Vehicle.syncRig(rig, World.origin, scene === 'play' ? ALPHA : 1);
   if (scene === 'workshop') rig.root.position.y += 0.9;  // up on the hoist
   drawBot(ox, oz); drawGuide(ox, oz); if (state.onFoot) drawPerson(ox, oz);
@@ -3353,6 +3365,12 @@ function drawGpsFar() {
   g.save(); g.fillStyle = '#121416'; g.fillRect(0, 0, S, S);
   g.translate(S / 2, S / 2); g.rotate(yaw + Math.PI); g.scale(scale, scale); g.imageSmoothingEnabled = true;
   const [ox, oz] = m(farGps.lat, farGps.lon), W = side * 1000; g.drawImage(farGps.c, ox - W / 2, oz - W / 2, W, W);
+  if (tune.townOn) {   // the towns' streets, under the highways
+    const X0 = (state.onFoot ? person.x : car.pos.x) + Aus.ANCHOR.x, Z0 = (state.onFoot ? person.z : car.pos.z) + Aus.ANCHOR.z, lim = side * 700;
+    g.strokeStyle = 'rgba(170,170,165,0.75)'; g.lineWidth = 2.5 / scale; g.beginPath();
+    for (const [, t] of Towns.active) if (t && Math.hypot(t.pl.cx - X0, t.pl.cz - Z0) < t.pl.R + lim) for (const sr of t.pl.streets) { const a = sr.pts[0], b = sr.pts[sr.pts.length - 1]; g.moveTo(a[0] - X0, a[1] - Z0); g.lineTo(b[0] - X0, b[1] - Z0); }
+    g.stroke();
+  }
   for (const r of Places.routes) {
     g.beginPath(); r.pts.forEach((p, i) => { const [x, z] = m(p[0], p[1]); i ? g.lineTo(x, z) : g.moveTo(x, z); });
     g.setLineDash(r.sealed ? [] : [9 / scale, 7 / scale]); g.strokeStyle = r.sealed ? 'rgba(230,230,230,0.9)' : 'rgba(255,214,140,0.85)'; g.lineWidth = (r.sealed ? 5 : 3) / scale; g.stroke();
@@ -3413,7 +3431,8 @@ function stepGeo() {
   const px = state.onFoot ? person.x : car.pos.x, pz = state.onFoot ? person.z : car.pos.z, g = Aus.toGeoHero(px, pz);
   const far = Math.max(Math.abs(px), Math.abs(pz)) > World.HALF, st = Places.stateAt(g.lat, g.lon), was = geoNow.st, wasFar = geoNow.far;
   geoNow.lat = g.lat; geoNow.lon = g.lon; geoNow.st = st; geoNow.far = far;
-  geoNow.where = far ? Places.describe(g.lat, g.lon, tune.placeNearKm) : ''; state.where = geoNow.where;
+  const onSt = far && tune.townOn ? Towns.streetAt(px + Aus.ANCHOR.x, pz + Aus.ANCHOR.z) : null;   // in town: the street you are on
+  geoNow.where = far ? (onSt && onSt.town ? onSt.street + ', ' + onSt.town : Places.describe(g.lat, g.lon, tune.placeNearKm)) : ''; state.where = geoNow.where;
   const z = Places.zoneOf(st, tripDoy());
   if (geoNow.fresh || !['play', 'fish', 'camp'].includes(scene)) { geoNow.fresh = false; return; }
   if (far && !wasFar) msg('Past the edge of the Pindan Coast: from here on it is the real shape of Australia, with every town on the map (M, then Tab). The ground is approximate.', '', 9);
@@ -3474,6 +3493,43 @@ function stepSigns() {
     const x = L.x - Aus.ANCHOR.x, z = L.z - Aus.ANCHOR.z;
     signs.set(e.p.id, makeSign(e.p, x, z, Math.atan2(car.pos.x - x, car.pos.z - z)));
   }
+}
+
+// ---- Towns and cities: generated street grids, houses, shops and towers around every town (towns.js) -----------------
+/** The town knobs for towns.js. */
+function townOpt() {
+  return { on: tune.townOn, km: tune.townKm, radius: { capital: tune.townCapitalR, city: tune.townCityR, town: tune.townTownR, locality: tune.townLocalityR },
+    blockScale: tune.townBlockScale, skyScale: tune.townSkyScale, parkShare: tune.townParkShare };
+}
+/** True on and around the hand-built Pindan Coast map, which no town may cover (continental frame). */
+function townSkip(X, Z) { return Math.max(Math.abs(X - Aus.ANCHOR.x), Math.abs(Z - Aus.ANCHOR.z)) < World.HALF + World.CONT_BAND + 300; }
+function initTowns() {
+  const net = Towns.init({ Roads, Places, ground: (X, Z) => Aus.groundAt(X, Z, false), roadsNet: Roads, toGame: Geo.toGame, skip: townSkip, anchor: Aus.ANCHOR, opt: townOpt() });
+  Aus.setTowns(net, Towns.infoAt, Towns.vegAt, Towns.collidersNear);
+  // a town's streets reshape the ground: the tiles, bush and roads near the player over it are built again
+  Towns.onChange(pl => Aus.refreshNear(pl.ox - Aus.ANCHOR.x, pl.oz - Aus.ANCHOR.z, pl.R + 80));
+}
+/** Keeps the towns near the wagon (or you) laid out, every 30 frames; sync lays them out at once (after a jump). */
+function stepTowns(sync = false, x, z) {
+  if (!Aus.ready || !car) return;
+  if (x === undefined) { x = state.onFoot ? person.x : car.pos.x; z = state.onFoot ? person.z : car.pos.z; }
+  Towns.setOpt(townOpt());
+  const g = Aus.toGeoHero(x, z);
+  Towns.want(x + Aus.ANCHOR.x, z + Aus.ANCHOR.z, g.lat, g.lon, sync);
+}
+/** Before a jump lands at (x, z) (hero frame): the towns there laid out now, so the ground is built with them. */
+function primeTowns(x, z) { if (tune.townOn) stepTowns(true, x, z); }
+/** After a jump: the towers and the nearest houses and streets built at once rather than over the next frames. */
+function buildTownsNow(x, z) {
+  if (!tune.townOn) return;
+  Towns.update(World, x, z, 250, tune.townDrawM, tune.townDetailM);
+  Aus.updateStreets(World, x, z, 250, tune.townStreetDrawM, tune.roadStep);
+}
+/** A spot to put the wagon down at (hero frame) that is not inside a building: else the nearest street, along it. */
+function clearOfBuildings(x, z, yaw) {
+  if (!tune.townOn || !Towns.solidAt(x, z, 3)) return [x, z, yaw];
+  const n = Towns.streets.nearest(x + Aus.ANCHOR.x, z + Aus.ANCHOR.z, 400);
+  return n ? [n.x - Aus.ANCHOR.x, n.z - Aus.ANCHOR.z, Math.atan2(n.ux, n.uz)] : [x, z, yaw];
 }
 
 // ---- Roads and roadhouses: the routes as roads, and fuel and a garage at every town out on the continent -------------
@@ -3586,6 +3642,11 @@ function dropStop(id) {
 }
 /** Where a place's roadhouse goes (hero frame, facing the road): beside its nearest road, else on dry flat ground. */
 function stopSpot(p) {
+  if (tune.townOn && Towns.KINDS[p.kind]) {   // a town laid out: its roadhouse has a block of its own beside the main road
+    const pl = Towns.planOf(p);
+    if (pl && pl.stop) { const n = Roads.nearest(pl.stop.x, pl.stop.z, 60); return { x: pl.stop.x - Aus.ANCHOR.x, z: pl.stop.z - Aus.ANCHOR.z, yaw: pl.stop.yaw, road: n ? n.route.name : '' }; }
+    if (!pl && Towns.inBigger(p)) return null;   // a suburb of a bigger town: the town's own service station serves it
+  }
   const c = Geo.toGame(p.lat, p.lon), ok = (X, Z) => { const g = landGround(X, Z); return !g.sea && g.h > 1.5 && g.slope < 0.2 && !(g.water > g.h - 0.2); };
   const r = Roads.roadside(c.x, c.z, tune.stopRoadM, tune.stopBack);
   if (r) for (const off of [0, 250, -250, 500, -500, 900, -900, 1400, -1400]) {   // along the road from the town's point, until the ground suits
@@ -3821,10 +3882,11 @@ function doTravel(dest) {
   const { t, a, zTo } = r;
   state.cash -= t.cost; state.km += t.km; car.fuelUsed += t.litres; state.day = a.day; state.hour = a.hour; state.tz = zTo; state.travels++;
   if (dest.id !== 'home') visited[dest.id] = visited[dest.id] || state.day;
+  if (dest.id !== 'home') { primeTowns(x, z); [x, z, yaw] = clearOfBuildings(x, z, yaw); }
   Vehicle.place(car, x, z, yaw); car.events.length = 0; cam.init = false; car.gear = 1; car.low = false;
   World.setOrigin(Math.round(x), Math.round(z)); World.update(x, z, 60);
   Aus.update(World, x, z, 600, tune.ausView, tune.ausSplit);
-  Aus.updateRoads(World, x, z, 400, tune.roadDrawM, tune.roadStep);
+  Aus.updateRoads(World, x, z, 400, tune.roadDrawM, tune.roadStep); buildTownsNow(x, z);
   if (tune.ausVegDist > 0) Aus.updateVeg(World, x, z, 200, tune.ausVegDist, tune.ausVegDensity * (profile.vegDensity || 1));
   for (const k of [...nav.patches.keys()]) dropPatch(k);
   wild = Wildlife.create((seed ^ 0x2007) + state.travels * 7919);
@@ -3928,11 +3990,12 @@ function startAnywhere(dest) {
   amap.pick = false; amap.sel = null;
   state.cash = Math.round(tune.startAnywhereCash); state.tz = Places.zoneOf(dest.state, tripDoy()); visited[dest.id] = 1; flags.startAt = dest.id;
   car.fuel = tune.tankSize; state.fuel = car.fuel;
+  primeTowns(x, z); [x, z, yaw] = clearOfBuildings(x, z, yaw);
   Vehicle.place(car, x, z, yaw); car.events.length = 0; car.gear = 1; car.low = false;
   scene = 'play'; cam.init = false; hintT = 0;
   World.setOrigin(Math.round(x), Math.round(z)); World.update(x, z, 60);
   Aus.update(World, x, z, 600, tune.ausView, tune.ausSplit);
-  Aus.updateRoads(World, x, z, 400, tune.roadDrawM, tune.roadStep);
+  Aus.updateRoads(World, x, z, 400, tune.roadDrawM, tune.roadStep); buildTownsNow(x, z);
   for (const k of [...nav.patches.keys()]) dropPatch(k);
   geoNow.fresh = true; stepGeo(); stepStops(); stepSigns();
   if (tune.ausVegDist > 0) Aus.updateVeg(World, x, z, 200, tune.ausVegDist, tune.ausVegDensity * (profile.vegDensity || 1));

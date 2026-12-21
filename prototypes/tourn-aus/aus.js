@@ -163,11 +163,18 @@ const Aus = (() => {
   }
 
   const P = { lat: 0, lon: 0, h: 0, base: 0, slope: 0, sea: false, rain: 0, dune: 0, ridge: 0, ckm: 0, surf: 'dirt', rock: 0, beach: 0, water: -Infinity,
-    road: 0, roadOn: false, roadCls: '', roadD: Infinity };
+    road: 0, roadOn: false, roadCls: '', roadD: Infinity, built: 0, paved: 0 };
   // roads.js (set by setRoads): the highways and tracks flatten the ground under them and give it their surface
   let roads = null;
   /** Hands aus.js the road network (roads.js, already laid out in the continental frame), or null for none. */
   function setRoads(r) { roads = r; }
+  // towns.js (set by setTowns): their streets flatten and pave the ground like the roads; their blocks give lawns,
+  // paving, and say where the bush may grow
+  let streets = null, townInfo = null, townVeg = null, townCols = null;
+  /** Hands aus.js the towns' street network (a roads.js net), what the ground is like in town (X, Z -> { built,
+   *  paved } or null), where the bush may grow (X, Z -> 0 none, 1 a few trees, 2 as usual) and the buildings' solids
+   *  near a point (x, z, out in the hero frame, as collidersNear); nulls for none. */
+  function setTowns(net, info, veg, cols) { streets = net; townInfo = info; townVeg = veg; townCols = cols; }
   /** The ground at a point of the continental game frame (X east, Z south, metres): fills and returns P. */
   function groundAt(X, Z, needSurface = true) {
     const g = Geo.toGeo(X, Z), lat = g.lat, lon = g.lon;
@@ -195,9 +202,22 @@ const Aus = (() => {
         if (b > 0) { h += (base + (C.keepDunes ? dd : 0) + 0.12 - h) * b; road = b; roadOn = roads.onRoad(n.d, C); roadCls = n.route.cls; roadD = n.d; }
       }
     }
+    // a town's street: its bed level with the real shape too; its footpaths and verges count as the street
+    let built = 0, paved = 0;
+    if (streets && base > 0.4) {
+      const n = streets.nearest(X, Z, 12);
+      if (n) {
+        const C = n.route.C, b = streets.blend(n.d, C);
+        if (b > 0) {
+          h += (base + 0.12 - h) * b;
+          if (b > road) { road = b; roadCls = n.route.cls; roadD = n.d; roadOn = n.d <= C.w / 2 + (n.route.cls === 'street' ? 3.2 : 0.6); }
+        }
+      }
+    }
+    if (townInfo && base > 0.4) { const t = townInfo(X, Z); if (t) { built = t.built; paved = t.paved; } }
     const sea = h < 0 && ckm < 25;                  // a low spot far inland is a dry lake bed, not the sea
     if (!sea) h = Math.max(h, LAND_MIN);
-    Object.assign(P, { lat, lon, h, base, slope, rain, dune, ridge, ckm, sea, water: sea ? 0 : -Infinity, rock: smooth(0.32, 0.6, slope) * (1 - road), road, roadOn, roadCls, roadD });
+    Object.assign(P, { lat, lon, h, base, slope, rain, dune, ridge, ckm, sea, water: sea ? 0 : -Infinity, rock: smooth(0.32, 0.6, slope) * (1 - road) * (1 - built), road, roadOn, roadCls, roadD, built, paved });
     if (needSurface) {
       P.beach = P.sea ? 0 : (1 - smooth(1.2, 3.2, h)) * (1 - smooth(0.04, 0.12, slope)) * (ckm < 20 ? 1 : 0);
       P.surf = surfaceOf(P);
@@ -207,12 +227,14 @@ const Aus = (() => {
   function surfaceOf(p) {
     if (p.sea) return 'water';
     if (p.roadOn) {
-      if (p.roadCls === 'bitumen') return 'bitumen';
-      if (p.roadCls === 'gravel') return 'gravel';
+      if (p.roadCls === 'bitumen' || p.roadCls === 'street') return 'bitumen';
+      if (p.roadCls === 'gravel' || p.roadCls === 'lane') return 'gravel';
       if (p.beach > 0.5) return p.h < 0.8 ? 'wetsand' : 'sand';   // a 4WD track: the beach, the dunes, or red dirt
       return p.dune > 0.35 ? 'sand' : 'dirt';
     }
     if (p.beach > 0.5) return p.h < 0.8 ? 'wetsand' : 'sand';
+    if (p.paved > 0.7) return 'bitumen';                 // a city's plazas and car parks
+    if (p.built > 0.5 && p.rain > 0.2) return 'grass';    // lawns and gardens
     if (p.rock > 0.5) return 'rock';
     if (p.dune > 0.35) return 'sand';
     if (p.rain > 0.45) return 'grass';
@@ -264,6 +286,11 @@ const Aus = (() => {
     }
     if (p.rock > 0) { for (let k = 0; k < 8; k++) out[k] *= 1 - p.rock; out[1] += p.rock; }
     if (p.road > 0 && p.roadCls !== 'track') { const r = p.road * 0.9; for (let k = 0; k < 8; k++) out[k] *= 1 - r; out[6] += r; }
+    if (p.built > 0) {   // in town: lawns where it rains enough to water them, grey paving in the city
+      const lawn = p.built * (1 - p.paved) * (0.3 + 0.7 * smooth(0.15, 0.55, p.rain)) * (1 - p.road), pv = p.paved * (1 - p.road);
+      for (let k = 0; k < 8; k++) out[k] *= 1 - lawn - pv * 0.9;
+      out[4] += lawn; out[6] += pv * 0.9;
+    }
     let sum = 0; for (let k = 0; k < 8; k++) sum += out[k];
     for (let k = 0; k < 8; k++) out[k] /= sum;
     return 0;
@@ -282,6 +309,10 @@ const Aus = (() => {
     if (p.dune > 0) c = mixc(c, [1.0, 0.6, 0.4], p.dune * (0.3 + 0.7 * p.ridge) * (1 - smooth(-29, -32, p.lat)));
     if (p.h > 1100) c = mixc(c, [0.85, 0.98, 0.85], smooth(1100, 1600, p.h));
     if (p.road > 0 && p.roadCls !== 'track') c = mixc(c, [1, 1, 1], p.road * 0.8);   // road gravel is not greened
+    if (p.built > 0) {   // watered lawns are greener than the bush around them; paving is grey
+      c = mixc(c, [0.62, 0.92, 0.5], p.built * (1 - p.paved) * (1 - p.road) * (0.25 + 0.6 * smooth(0.15, 0.55, p.rain)));
+      c = mixc(c, [0.92, 0.92, 0.95], p.paved * (1 - p.road) * 0.8);
+    }
     out[0] = c[0]; out[1] = c[1]; out[2] = c[2];
     return out;
   }
@@ -379,6 +410,7 @@ const Aus = (() => {
   // sits at its corner), so the numbers stay small wherever in Australia it is.
   const ROOT = 32768, LEAF = 128, SEG = 32, SPLIT = 1.1;   // leaves near the player: 4 m between vertices
   const tiles = new Map();          // key -> { key, x0, z0, size, mesh, pending }
+  const stale = new Set();          // keys of tiles to build again: the ground under them changed (refreshNear)
   let queue = [], mat = null, nearMat = null, group = null, jobGen = null, jobKey = '';
   const uniforms = { uOrigin: { value: null }, tDetail: { value: null } };
   function tileKey(x0, z0, size) { return size + ':' + x0 + ':' + z0; }
@@ -520,7 +552,7 @@ const Aus = (() => {
     const want = leaves(px, pz, [], view, split), wantKeys = new Set();
     for (const w of want) {
       w.key = tileKey(w.x0, w.z0, w.size); wantKeys.add(w.key);
-      if (!tiles.has(w.key) && !queue.some(q => q.key === w.key)) queue.push(w);
+      if ((!tiles.has(w.key) || stale.has(w.key)) && !queue.some(q => q.key === w.key)) queue.push(w);
     }
     queue = queue.filter(q => wantKeys.has(q.key));
     for (const q of queue) q.d = Math.max(0, Math.hypot(q.x0 + q.size / 2 - px, q.z0 + q.size / 2 - pz) - q.size * 0.7);
@@ -529,10 +561,14 @@ const Aus = (() => {
     while (queue.length && performance.now() - t0 < budgetMs) {
       const job = queue[0];
       if (jobKey !== job.key) { jobGen = buildTile(job, world); jobKey = job.key; }
-      if (jobGen.next().done) { queue.shift(); jobKey = ''; group.add(job.mesh); tiles.set(job.key, job); }
+      if (jobGen.next().done) {
+        queue.shift(); jobKey = ''; group.add(job.mesh);
+        const old = tiles.get(job.key); if (old && old !== job) { group.remove(old.mesh); old.mesh.geometry.dispose(); }   // a rebuilt tile replaces the old
+        tiles.set(job.key, job); stale.delete(job.key);
+      }
     }
     // drop tiles no longer wanted once whatever replaces them is drawn (no holes while the queue catches up)
-    if (!queue.length) for (const [k, t] of tiles) if (!wantKeys.has(k)) { group.remove(t.mesh); t.mesh.geometry.dispose(); tiles.delete(k); }
+    if (!queue.length) for (const [k, t] of tiles) if (!wantKeys.has(k)) { group.remove(t.mesh); t.mesh.geometry.dispose(); tiles.delete(k); stale.delete(k); }
     for (const [, t] of tiles) t.mesh.visible = !world.isCovered(t.x0, t.z0, t.x0 + t.size, t.z0 + t.size);   // under the map's own cells
     if (!queue.length) state.covered = true;   // every wanted tile has been drawn once: the old far country can go
     state.tiles = tiles.size; state.building = queue.length;
@@ -542,57 +578,109 @@ const Aus = (() => {
   // The highways, gravel roads and tracks near the player as ribbons laid on the ground: 256 m pieces of each route,
   // sampled every few metres, built nearest first and dropped when far. Each piece sits at an origin snapped to the
   // ground layers' 7168 m repeat, so the photographed gravel and ruts run on without a seam and the numbers stay small.
-  const RCHUNK = 256, rpieces = new Map();
-  let rqueue = [], rgroup = null;
-  function buildRoadPiece(q, world, step) {
-    const route = q.route, C = route.C, a0 = q.k * RCHUNK, a1 = Math.min(route.len, a0 + RCHUNK), H = world.HALF - 2;
-    const hw = C.mat === 'highway' ? C.w / 2 + 0.25 : C.mat === 'gravel' ? C.w / 2 + 1.4 : C.w / 2 + 0.8;
-    const lift = C.mat === 'highway' ? 0.06 : 0.04, div = C.mat === 'highway' ? 16 : 8;
-    const mid = roads.pointAt(route, (a0 + a1) / 2), ox = Math.round((mid.x - ANCHOR.x) / TP_WRAP) * TP_WRAP, oz = Math.round((mid.z - ANCHOR.z) / TP_WRAP) * TP_WRAP;
+  const RCHUNK = 256;
+  /** One ribbon along a route from a0 to a1 (m along it), hw metres each side of its centre line, lifted over the
+   *  ground; null when all of it lies on the map (which draws its own roads). Built at an origin snapped to the
+   *  ground layers' repeat so the textures run on without a seam. */
+  const EDGES = [-1, 1], FOOT = [-1, -0.77, -0.54, 0.54, 0.77, 1];   // a footpath's: its kerbs and the verge's outer edge
+  function strip(world, route, a0, a1, hw, lift, step, mat, div, cols = EDGES) {
+    // cols: where the ribbon has vertices across it, -1 (left edge) to 1 (right edge); a wide ribbon over ground
+    // that is not flat across (a street's raised crown) needs some between its edges or the ground shows through
+    const nets = route.net, H = world.HALF - 2, C = cols.length;
+    const mid = nets.pointAt(route, (a0 + a1) / 2), ox = Math.round((mid.x - ANCHOR.x) / TP_WRAP) * TP_WRAP, oz = Math.round((mid.z - ANCHOR.z) / TP_WRAP) * TP_WRAP;
     const pos = [], uv = [], mix = [], idx = [], n = Math.max(1, Math.ceil((a1 - a0) / step));
     let prev = false;
     for (let k = 0; k <= n; k++) {
-      const a = a0 + (a1 - a0) * k / n, p = roads.pointAt(route, a, 10), x = p.x - ANCHOR.x, z = p.z - ANCHOR.z;
+      const a = a0 + (a1 - a0) * k / n, p = nets.pointAt(route, a, 10), x = p.x - ANCHOR.x, z = p.z - ANCHOR.z;
       if (Math.max(Math.abs(x), Math.abs(z)) < H) { prev = false; continue; }   // the map draws its own roads
-      const lx = x - p.uz * hw, lz = z + p.ux * hw, rx = x + p.uz * hw, rz = z - p.ux * hw;
-      const sl = world.sample(lx, lz), hl = sl.h, ml = sl.surf === 'sand' || sl.surf === 'wetsand' ? 1 : 0;
-      const sr = world.sample(rx, rz), hr = sr.h, mr = sr.surf === 'sand' || sr.surf === 'wetsand' ? 1 : 0;
       const v = pos.length / 3, vv = ((a0 % 4096) + (a - a0)) / div;
-      pos.push(lx - ox, hl + lift, lz - oz, rx - ox, hr + lift, rz - oz); uv.push(0, vv, 1, vv); mix.push(ml, 0, mr, 0);
-      if (prev) idx.push(v - 2, v, v - 1, v - 1, v, v + 1);
+      for (const f of cols) {
+        const px = x + f * p.uz * hw, pz = z - f * p.ux * hw, sp = world.sample(px, pz);
+        pos.push(px - ox, sp.h + lift, pz - oz); uv.push((f + 1) / 2, vv); mix.push(sp.surf === 'sand' || sp.surf === 'wetsand' ? 1 : 0, 0);
+      }
+      if (prev) for (let c = 0; c < C - 1; c++) { const q = v - C + c; idx.push(q, v + c, q + 1, q + 1, v + c, v + c + 1); }
       prev = true;
     }
-    if (!idx.length) return null;
+    if (!idx.length || !mat) return null;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.setAttribute('aMix', new THREE.Float32BufferAttribute(mix, 2)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, world.roadMaterial(C.mat)); m.position.set(ox, 0, oz); m.receiveShadow = true; m.renderOrder = 1; m.name = 'road ' + route.id + ' ' + q.k;
+    const m = new THREE.Mesh(g, mat); m.position.set(ox, 0, oz); m.receiveShadow = true; m.renderOrder = 1;
     return m;
   }
-  /** Keeps the road pieces within dist metres of (px, pz) (hero frame), building nearest first within budgetMs. */
-  function updateRoads(world, px, pz, budgetMs, dist, step = 6) {
-    if (!state.ready || !roads || !world.roadMaterial) return 0;
-    if (!rgroup) { rgroup = new THREE.Group(); rgroup.name = 'australia roads'; world.root.add(rgroup); }
-    const want = new Set();
-    for (const s of roads.stretches(px + ANCHOR.x, pz + ANCHOR.z, dist)) {
-      for (let k = Math.floor(s.a0 / RCHUNK); k <= Math.floor(Math.min(s.a1, s.route.len - 0.01) / RCHUNK); k++) {
-        const key = s.route.index + ':' + k; want.add(key);
-        if (!rpieces.has(key) && !rqueue.some(q => q.key === key)) rqueue.push({ key, route: s.route, k, d: 0 });
-      }
-    }
-    for (const [k, m] of rpieces) if (!want.has(k)) { if (m) { rgroup.remove(m); m.geometry.dispose(); } rpieces.delete(k); }
-    rqueue = rqueue.filter(q => want.has(q.key));
-    for (const q of rqueue) { const p = roads.pointAt(q.route, (q.k + 0.5) * RCHUNK); q.d = Math.hypot(p.x - ANCHOR.x - px, p.z - ANCHOR.z - pz); }
-    rqueue.sort((a, b) => a.d - b.d);
-    const t0 = performance.now();
-    while (rqueue.length && performance.now() - t0 < budgetMs) {
-      const q = rqueue.shift(), m = buildRoadPiece(q, world, step);
-      rpieces.set(q.key, m); if (m) rgroup.add(m);
-    }
-    return rpieces.size;
+  /** A highway, gravel road or track: one ribbon a little wider than its carriageway. */
+  function buildRoadPiece(q, world, step) {
+    const route = q.route, C = route.C, a0 = q.k * RCHUNK, a1 = Math.min(route.len, a0 + RCHUNK);
+    const hw = C.mat === 'highway' ? C.w / 2 + 0.25 : C.mat === 'gravel' ? C.w / 2 + 1.4 : C.w / 2 + 0.8;
+    const m = strip(world, route, a0, a1, hw, C.mat === 'highway' ? 0.06 : 0.04, step, world.roadMaterial(C.mat), C.mat === 'highway' ? 16 : 8);
+    if (m) m.name = 'road ' + route.id + ' ' + q.k;
+    return m;
   }
+  /** A town's street: the footpaths and verges under it, then the asphalt (streets across the main road a hair
+   *  lower than those along it, so where they cross neither flickers); a locality's lane is one gravel ribbon. */
+  function buildStreetPiece(q, world, step) {
+    const route = q.route, C = route.C, a0 = q.k * RCHUNK, a1 = Math.min(route.len, a0 + RCHUNK);
+    if (route.cls === 'lane') { const m = strip(world, route, a0, a1, C.w / 2 + 0.6, 0.04, step, world.roadMaterial('gravel'), 8); if (m) m.name = 'lane ' + route.id; return m; }
+    const g = new THREE.Group(); g.name = 'street ' + route.id + ' ' + q.k;
+    const foot = strip(world, route, a0, a1, C.w / 2 + 3.2, 0.05, step, world.roadMaterial('footpath'), 2 * (C.w / 2 + 3.2), FOOT);
+    const top = strip(world, route, a0, a1, C.w / 2, 0.08, step, world.roadMaterial(route.id.indexOf(':x') > 0 ? 'streetX' : 'street'), 8);
+    if (foot) g.add(foot); if (top) g.add(top);
+    return g.children.length ? g : null;
+  }
+  /** A set of ribbons kept around the player for one road network (the highways, or the towns' streets). */
+  function ribbons(name, netOf, build) {
+    const pieces = new Map();
+    let queue = [], grp = null;
+    const drop = (m) => { if (!m) return; grp.remove(m); m.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); };
+    /** Keeps the pieces within dist metres of (px, pz) (hero frame), building nearest first within budgetMs. */
+    function update(world, px, pz, budgetMs, dist, step = 6) {
+      const net = netOf();
+      if (!state.ready || !net || !world.roadMaterial) return 0;
+      if (!grp) { grp = new THREE.Group(); grp.name = name; world.root.add(grp); }
+      const want = new Set();
+      for (const s of net.stretches(px + ANCHOR.x, pz + ANCHOR.z, dist)) {
+        s.route.net = net;
+        for (let k = Math.floor(s.a0 / RCHUNK); k <= Math.floor(Math.min(s.a1, s.route.len - 0.01) / RCHUNK); k++) {
+          const key = s.route.id + ':' + k; want.add(key);
+          if (!pieces.has(key) && !queue.some(q => q.key === key)) queue.push({ key, route: s.route, k, d: 0 });
+        }
+      }
+      for (const [k, m] of pieces) if (!want.has(k)) { drop(m); pieces.delete(k); }
+      queue = queue.filter(q => want.has(q.key));
+      for (const q of queue) { const p = net.pointAt(q.route, (q.k + 0.5) * RCHUNK); q.d = Math.hypot(p.x - ANCHOR.x - px, p.z - ANCHOR.z - pz); }
+      queue.sort((a, b) => a.d - b.d);
+      const t0 = performance.now();
+      while (queue.length && performance.now() - t0 < budgetMs) {
+        const q = queue.shift(), m = build(q, world, step);
+        if (m) { const c = net.pointAt(q.route, (q.k + 0.5) * RCHUNK); m.userData.c = [c.x - ANCHOR.x, c.z - ANCHOR.z]; }
+        pieces.set(q.key, m); if (m) grp.add(m);
+      }
+      return pieces.size;
+    }
+    /** Drops every piece (the network changed, or a jump across the country). */
+    function clear() { for (const [, m] of pieces) if (grp) drop(m); pieces.clear(); queue = []; }
+    /** Drops the pieces within r metres of (x, z) (hero frame): the ground under them changed. */
+    function clearNear(x, z, r) {
+      for (const [k, m] of pieces) if (m && m.userData.c && Math.hypot(m.userData.c[0] - x, m.userData.c[1] - z) < r + RCHUNK) { drop(m); pieces.delete(k); }
+    }
+    return { update, clear, clearNear, get size() { return pieces.size; } };
+  }
+  const roadRibbons = ribbons('australia roads', () => roads, buildRoadPiece), streetRibbons = ribbons('town streets', () => streets, buildStreetPiece);
+  /** Keeps the highway, gravel road and track pieces within dist metres of (px, pz) (hero frame). */
+  function updateRoads(world, px, pz, budgetMs, dist, step = 6) { return roadRibbons.update(world, px, pz, budgetMs, dist, step); }
+  /** Keeps the towns' street pieces within dist metres of (px, pz) (hero frame). */
+  function updateStreets(world, px, pz, budgetMs, dist, step = 6) { return streetRibbons.update(world, px, pz, budgetMs, dist, step); }
   /** Drops every road piece (after the ground under them changed, or a jump across the country). */
-  function clearRoads() { for (const [, m] of rpieces) if (m && rgroup) { rgroup.remove(m); m.geometry.dispose(); } rpieces.clear(); rqueue = []; }
+  function clearRoads() { roadRibbons.clear(); streetRibbons.clear(); }
+  /** The ground within r metres of (x, z) (hero frame) changed (a town laid out over it): its near tiles are built
+   *  again (the old ones stay until the new are drawn), its bush replanted and the roads over it laid again. */
+  function refreshNear(x, z, r, maxSize = 1024) {
+    for (const [k, t] of tiles) if (t.size <= maxSize && x + r > t.x0 && x - r < t.x0 + t.size && z + r > t.z0 && z - r < t.z0 + t.size) stale.add(k);
+    if (jobKey && stale.has(jobKey)) jobKey = '';   // a tile half built over the old ground starts again
+    for (const [k, c] of vchunks) if (x + r > c.x0 && x - r < c.x0 + VCHUNK && z + r > c.z0 && z - r < c.z0 + VCHUNK) { vchunks.delete(k); vdirty = true; }
+    vkey = ''; roadRibbons.clearNear(x, z, r); streetRibbons.clearNear(x, z, r);
+    return stale.size;
+  }
 
   // ---- Part 3: the bush (browser) -----------------------------------------------------------------
   // Spinifex, saltbush, shrubs, trees, gums, dune grass and boulders scattered over 128 m chunks around the player,
@@ -627,6 +715,10 @@ const Aus = (() => {
       const s = world.sample(x, z); if (s.water > s.h - 0.1) continue;
       const r = hash2(k * 31 + c.i, k * 17 + c.j), kind = plantOf(P, r);
       if (!kind) continue;
+      if (townVeg && P.built > 0) {   // in town: nothing in the streets, the yards' fronts or the city; a few gums out the back
+        const tv = townVeg(x + ANCHOR.x, z + ANCHOR.z);
+        if (tv === 0 || (tv === 1 && ((kind !== 'gum' && kind !== 'tree') || hash2(k * 7 + c.j, c.i * 3 + k) > 0.45))) continue;
+      }
       world.normalAt(x, z, _n); if (_n.y < (kind === 'rock' ? 0.55 : 0.8)) continue;
       const u = hash2(k, c.i + c.j * 131);
       const sc = kind === 'rock' ? 0.5 + u * 1.5 : kind === 'tree' || kind === 'gum' ? 0.8 + u * 0.6 : 0.65 + u * 0.75;
@@ -710,11 +802,13 @@ const Aus = (() => {
       const c = vchunks.get(i + ':' + j); if (!c || !c.colliders) continue;
       for (const k of c.colliders) if (Math.abs(k.x - x) < 40 && Math.abs(k.z - z) < 40) out.push(k);
     }
+    if (townCols) townCols(x, z, out);   // the towns' houses, shops and towers
     return out;
   }
 
   return {
-    updateVeg, keepClear, unclear, collidersNear, plantOf, setRoads, updateRoads, clearRoads, get roadPieces() { return rpieces.size; },
+    updateVeg, keepClear, unclear, collidersNear, plantOf, setRoads, setTowns, updateRoads, updateStreets, clearRoads, refreshNear,
+    get roadPieces() { return roadRibbons.size; }, get streetPieces() { return streetRibbons.size; }, get staleTiles() { return stale.size; },
     ANCHOR, state, grids, unpredict, addGrid, sampleGrid, heightLL, seaLL, coastKm, rainAt, dunefield, groundAt, colorOf, surfaceOf,
     toGeoHero, toHero, load, update, leaves, weightsOf, tintOf, mixMeans, treeCover, wrapTP, LAYERS, get ready() { return state.ready; },
   };

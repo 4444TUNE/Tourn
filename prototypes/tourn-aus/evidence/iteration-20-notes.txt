@@ -1,0 +1,55 @@
+PROTOTYPE - NOT FOR PRODUCTION
+Iteration 20: full towns and cities across Australia (task #31)
+
+What is new
+- towns.js (new): every town, city and capital in places.js is laid out as you get near it (within its radius
+  plus 5 km, more for a tall skyline), in steps so no frame stalls, and dropped when you leave.
+  - The grid lines up with the nearest highway within 1.5 km (the highway is the main street); with no highway it
+    squares to north with a Main Street. Blocks 100-140 m, streets 7.4 m with kerbs, verges and footpaths; a
+    locality gets gravel lanes.
+  - Zones: a CBD of towers (tallest in the middle, up to the city's skyline height: Sydney 230 m, Melbourne 220 m,
+    Perth 180 m ...), a ring of offices, a main street of shops with verandahs and posts, suburbs of houses (hip
+    roofs, windows, door, driveway, carport or garage, Colorbond fences), parks, and the roadhouse or service
+    station in its own block beside the main road.
+  - Blocks only go on dry, gentle ground, clear of the highway; the sea, rivers and steep hills stay open.
+  - Streets are a road net of their own: named, flattened and paved under the wheels (bitumen; lanes gravel),
+    drawn near you as ribbons, and the top line names the street you are on ("Coolibah Avenue, Perth").
+  - Buildings are merged meshes per 4 x 4 blocks with a near detail version (windows, doors, posts, fences) and a
+    skyline mesh per city seen from far off; city blocks are paved; office and tower windows light up at night,
+    and so do about half the house windows and most shop windows.
+  - Houses, shops, offices, towers and garages are solid: Jolt box colliders for the wagon, and walls stop you on
+    foot. A start or tow never lands you inside a building.
+- aus.js: the ground under streets is raised and paved, lawns in town where it rains, no bush in streets, front
+  yards or the city, a few gums out the back; town ground is rebuilt when a town appears; street ribbons.
+- roads.js: street and lane classes. world.js: asphalt, footpath and verge materials. phys.js: box colliders with a
+  yaw. config.js: 13 town knobs (on, radii, block and skyline scale, park share, draw distances, budget).
+
+Checks
+- Unit: towns 59/59 (new), roads 56/56, aus 73/73, places 72/72, geo 139/139 and the other suites all pass.
+  The new "every city block is paved" test was watched failing without the paving (0 of 556 blocks) first.
+- Real places laid out in Node with the real height data: Perth 1770 blocks (93 ms), Sydney 1338, Melbourne 1861,
+  Canberra 1916, Hobart 1232, Darwin 645, Alice Springs 698, Kalgoorlie 732, Cairns 590, Coober Pedy 150,
+  Exmouth 149, Broome 141, Balladonia 21; every one has its roadhouse or service station.
+- Browser (run20.js, SwiftShader): see run20.json. Start anywhere at Coober Pedy (853 ms): the town is laid out,
+  the roadhouse stands in its plan block and you start at the pump on the ground; "Rosella Court" is bitumen.
+  Driving at a house from 9 m: the wagon stops 2.19 m (centre to wall, so bumper on the wall) at 12 km/h, not
+  inside, condition 100. On foot: inside a house is solid, in front of it is not. Perth: 570 towers up to 162 m,
+  skyline 1608 items in 66,800 vertices, start at the service station in 1.1 s. Sydney skyline 1211 items. Back
+  home on the Pindan Coast no town is active.
+- Driving regressions unchanged: leg 1 73 s, dunes 84 s, Breakaway 228 s, all condition 100.
+- Triangles in Perth: 3.85M a frame with shadows, 2.13M without. By group: bush 1.82M, terrain 412k, towns 101k,
+  town streets about 100k after the footpath fix, people 74k. The towns are a small part; the bush instancing is
+  the big number and is the thing to look at in a performance pass (pre-existing).
+
+Fixed during the iteration
+- Car ports overlapping houses; a block of red ground beside the CBD footpaths (the footpath ribbon had only two
+  vertices across 13.8 m, so it sagged below the street's raised crown; it now has six across); CBD ground looked
+  like red gravel (the ground layers are Pilbara photographs: city blocks are now paved with a slab); a stack
+  overflow risk building big meshes (typed arrays); a town ribbon refresh that flickered every road (now only the
+  ones near the town).
+
+Limits (say so)
+- The layouts are generated from each place's position and its highway. They are not traced from maps: street
+  names, block shapes and building heights are made up, and skyline heights are approximate.
+- Night in the suburbs is very dark apart from the windows: no street lights yet.
+- Not tested on a phone.
