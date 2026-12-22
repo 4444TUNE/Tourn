@@ -323,6 +323,7 @@
 <script src="places.js"></script>
 <script src="roads.js"></script>
 <script src="towns.js"></script>
+<script src="lamps.js"></script>
 <script src="vendor/jolt.js"></script>
 <script src="phys.js"></script>
 <script src="damage.js"></script>
@@ -697,6 +698,7 @@ function initWorld() {
   Places.init(window.AUS_PLACES || { places: [], routes: [] });   // towns, parks and routes (assets/places.js)
   Aus.setRoads(Roads.init(roadRoutes(), Geo.toGame) ? Roads : null);   // the routes as roads: flat, sealed or gravel, drawn (roads.js)
   initTowns();   // every town and city laid out as you come near (towns.js)
+  Lamps.init(THREE, World.root, Towns.LAMPS, lampLights());   // their street lights (lamps.js)
   if (tune.ausOn) { World.setContinent(Aus); Aus.load().then(ok => { if (!ok) console.warn('Australia did not load:', Aus.state.error); }); }
   World.setWaterNormals(creekTex); if (env.rt) World.setWaterEnv(env.rt.texture);
   car = Vehicle.create(Vehicle.newBuild(), START.x, START.z, START.yaw);
@@ -2013,7 +2015,7 @@ function campHere(x, z) {
   World.normalAt(x, z, _cn);
   if (Math.sqrt(Math.max(0, 1 - _cn.y * _cn.y)) / _cn.y > tune.campMaxSlope) return no('too steep for a swag');
   World.collidersNear(x, z, near);
-  for (const c of near.concat(extraColliders)) if (Math.hypot(c.x - x, c.z - z) < (c.r || 1) + 2.4) return no('too close to the ' + (c.kind === 'tree' ? 'trees' : c.kind === 'rock' || c.kind === 'stone' ? 'rocks' : c.box ? 'buildings' : 'gear'));
+  for (const c of near.concat(extraColliders)) if (Math.hypot(c.x - x, c.z - z) < (c.r || 1) + 2.4) return no('too close to the ' + (c.kind === 'tree' ? 'trees' : c.kind === 'rock' || c.kind === 'stone' ? 'rocks' : c.kind === 'pole' ? 'street lights' : c.box ? 'buildings' : 'gear'));
   return { ok: true, x, z, yaw: Math.atan2(x - car.pos.x, z - car.pos.z), where: 'bush' };
 }
 function setUpCamp(spot) {
@@ -2297,7 +2299,7 @@ function collide() {
         const vn = car.vel.x * nx + car.vel.z * nz;
         if (vn < 0) {
           car.vel.x -= 1.25 * vn * nx; car.vel.z -= 1.25 * vn * nz; car.angVel.multiplyScalar(0.7);
-          if (vn < -3) { Sound.clang(); msg('Hit a ' + (c.kind === 'tree' ? 'tree' : c.kind) + '.', 'warn', 2); }
+          if (vn < -3) { Sound.clang(); msg('Hit a ' + (c.kind === 'pole' ? 'street light' : c.kind) + '.', 'warn', 2); }
         }
       }
     }
@@ -2309,7 +2311,7 @@ let impactT = 0;
 function impactHit(v, kind) {
   if (impactT > 0) return;
   impactT = 1.2; Sound.clang();
-  const what = { rock: 'a rock', tree: 'a tree', building: 'a wall', ground: 'the ground' }[kind] || 'something';
+  const what = { rock: 'a rock', tree: 'a tree', building: 'a wall', pole: 'a street light', ground: 'the ground' }[kind] || 'something';
   const z = Damage.zone([car.impactN.x, car.impactN.y, car.impactN.z]);
   if (kind === 'ground' && z !== 'under') {   // the ground came up at the roof or a flank: a roll
     msg((z === 'roof' ? 'Over onto the roof' : 'Rolled onto its ' + z + ' side') + ' at ' + Math.round(v * 3.6) + ' km/h. Condition ' + Damage.condition(car.dmg) + '%.', 'warn', 5);
@@ -2569,7 +2571,7 @@ function cycleProfile() {
 function applyProfile(name, manual) {
   profileName = name; profile = PROFILES[name]; state.profile = name;
   if (manual) { store.set('tournaus.gfx', name); autoGfx = false; }
-  World.setQuality(profile); World.rebuildAll(); setShadows(); fit();
+  World.setQuality(profile); World.rebuildAll(); setShadows(); fit(); Lamps.setLights(lampLights());
   msg(manual ? 'Graphics: ' + name : 'Graphics lowered to ' + name + ' to hold the frame rate', '', 3);
 }
 function airTyres() {
@@ -2617,6 +2619,17 @@ function ausAir() {
   const e = Math.max(Math.abs(px), Math.abs(pz)) - World.HALF;
   return e <= 0 ? 0 : Math.min(1, e / tune.ausAirBand) ** 2 * (3 - 2 * Math.min(1, e / tune.ausAirBand));
 }
+// ---- Street lights ------------------------------------------------------------------------------------------------
+/** How many real lights follow you from street light to street light: none on the LOW profile (each costs every
+ *  lit pixel a little). */
+function lampLights() { return profileName === 'LOW' ? 0 : tune.lampLights; }
+const noLamps = (x, z, R, out) => out, lampKnobs = {};
+/** The street lights' knobs for lamps.js (config.js lamp*). */
+function lampOpt() {
+  return Object.assign(lampKnobs, { poleM: tune.lampPoleM, poolM: tune.lampPoolM, glowM: tune.lampGlowM, step: tune.lampStep, pool: tune.lampPool, glow: tune.lampGlow,
+    light: tune.lampLight, swap: tune.lampSwap, comp: tune.lampComp, minPx: tune.lampMinPx, glowSize: tune.lampGlowSize, heightMs: tune.lampHeightMs });
+}
+
 // ---- Drawing the world -------------------------------------------------------------------------------------------
 let frameT = 0, lastDraw = 0, fpsS = 60, slowT = 0, hudT = 0, frameNo = 0, seaNear = true;
 // the title screen's hero shot: the wagon parked on the coast track at golden hour
@@ -2651,6 +2664,10 @@ function drawWorld(titleCam) {
   if (titleCam && !hero.on) placeHero();
   const skyH = titleCam ? tune.titleHour : skyHour();
   setTimeOfDay(skyH); Towns.setNight(nightness(skyH));   // city windows light up at dusk
+  const lampsLit = tune.lampOn ? Lamps.lampOn(nightness(skyH), tune.lampDusk0, tune.lampDusk1) : 0;   // and the street lights, by their photocells (lampOn 0: none at all)
+  stopMats.canopyLit.emissiveIntensity = lampsLit * 1.5;
+  Lamps.update({ px, pz, fx: px, fz: pz, on: lampsLit, height: World.height, near: Aus.ready && tune.ausOn && tune.townOn && tune.lampOn ? Towns.lampsNear : noLamps,
+    changed: Towns.state.changed + (tune.lampOn ? 0 : 0.5), camera, renderer, opt: lampOpt() });
   Vehicle.syncRig(rig, World.origin, scene === 'play' ? ALPHA : 1);
   if (scene === 'workshop') rig.root.position.y += 0.9;  // up on the hoist
   drawBot(ox, oz); drawGuide(ox, oz); if (state.onFoot) drawPerson(ox, oz);
@@ -3524,7 +3541,7 @@ function stepSigns() {
 /** The town knobs for towns.js. */
 function townOpt() {
   return { on: tune.townOn, km: tune.townKm, radius: { capital: tune.townCapitalR, city: tune.townCityR, town: tune.townTownR, locality: tune.townLocalityR },
-    blockScale: tune.townBlockScale, skyScale: tune.townSkyScale, parkShare: tune.townParkShare };
+    blockScale: tune.townBlockScale, skyScale: tune.townSkyScale, parkShare: tune.townParkShare, lamps: tune.lampOn };
 }
 /** True on and around the hand-built Pindan Coast map, which no town may cover (continental frame). */
 function townSkip(X, Z) { return Math.max(Math.abs(X - Aus.ANCHOR.x), Math.abs(Z - Aus.ANCHOR.z)) < World.HALF + World.CONT_BAND + 300; }
@@ -3579,6 +3596,7 @@ const stops = new Map();
 const stopMats = {
   wall: new THREE.MeshStandardMaterial({ color: 0xd8cfbd, roughness: 0.8 }), roof: new THREE.MeshStandardMaterial({ color: 0xaeb3b6, roughness: 0.35, metalness: 0.75 }),
   canopy: new THREE.MeshStandardMaterial({ color: 0xf1f1ee, roughness: 0.55 }), band: new THREE.MeshStandardMaterial({ color: 0x1f6e4a, roughness: 0.5 }),
+  canopyLit: new THREE.MeshStandardMaterial({ color: 0xe8e9e6, roughness: 0.4, emissive: 0xeef2ff, emissiveIntensity: 0 }),   // the canopy's light panels, lit at dusk
   post: new THREE.MeshStandardMaterial({ color: 0xc9ccce, roughness: 0.4, metalness: 0.6 }), glass: new THREE.MeshStandardMaterial({ color: 0x1d2a33, roughness: 0.08, metalness: 0.6 }),
   door: new THREE.MeshStandardMaterial({ color: 0x9aa0a4, roughness: 0.45, metalness: 0.55 }), apron: new THREE.MeshStandardMaterial({ color: 0x9c978d, roughness: 0.92 }),
   bowser: new THREE.MeshStandardMaterial({ color: 0xe9e6df, roughness: 0.5 }), hose: new THREE.MeshStandardMaterial({ color: 0x18191a, roughness: 0.7 }),
@@ -3629,6 +3647,8 @@ function makeStop(p, x, z, yaw) {
   const ch = Math.max(hAt(-12, 8), hAt(4, 8), hAt(-12, 15), hAt(4, 15)) - gy + 5.2;
   part(stopBox, stopMats.canopy, -4, ch, 11.5, 17, 0.8, 9.5);
   part(stopBox, stopMats.band, -4, ch, 11.5, 17.04, 0.42, 9.54, false);
+  for (const [lx, lz] of [[-8.5, 9.5], [0.5, 9.5], [-8.5, 13.5], [0.5, 13.5]]) part(stopBox, stopMats.canopyLit, lx, ch - 0.42, lz, 2.4, 0.04, 0.9, false);   // its light panels
+  Lamps.setExtra('stop:' + p.id, [[-8.5, 9.5], [0.5, 9.5], [-8.5, 13.5], [0.5, 13.5]].map(([lx, lz]) => { const w = W(lx, lz); return { x: w[0], z: w[1], y: gy + ch - 0.45, kind: 'canopy' }; }));
   for (const [lx, lz] of [[-11, 8.5], [3, 8.5], [-11, 14.5], [3, 14.5]]) { const b = hAt(lx, lz) - gy; part(stopCyl, stopMats.post, lx, (b + ch) / 2, lz, 0.32, ch - b, 0.32); }
   for (const lx of [-7.5, -0.5]) {
     const b = hAt(lx, 11.5) - gy;
@@ -3659,7 +3679,7 @@ function makeStop(p, x, z, yaw) {
   return { p, g, x, z, yaw, cs, sn, clear: c, mats: [face.material] };
 }
 function dropStop(id) {
-  const s = stops.get(id); stops.delete(id); if (!s) return;
+  const s = stops.get(id); stops.delete(id); Lamps.setExtra('stop:' + id, null); if (!s) return;
   World.root.remove(s.g); for (const m of s.mats) { if (m.map) m.map.dispose(); m.dispose(); }
   s.g.traverse(o => { if (o.isMesh && o.geometry !== stopBox && o.geometry !== stopCyl) o.geometry.dispose(); });
   for (let i = extraColliders.length - 1; i >= 0; i--) if (extraColliders[i].stop === id) extraColliders.splice(i, 1);

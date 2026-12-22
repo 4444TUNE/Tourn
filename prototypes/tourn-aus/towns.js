@@ -64,6 +64,7 @@
     // the grid lines up with the nearest highway within 1.5 km, with its origin on the highway; else it squares to north
     let ox = cx, oz = cz, ux = 1, uz = 0, hwy = false;
     const n = env.roads && env.roads.nearest(cx, cz, 1500);
+    const hwyRoute = n ? n.route : null, hwyAlong = n ? n.along : 0;   // kept now: nearest() hands back one shared object
     if (n) { ox = n.x; oz = n.z; ux = n.ux; uz = n.uz; hwy = true; }
     const vx = -uz, vz = ux, R = S.R, B = S.B, sw = S.street;
     const P = (a, b) => [ox + a * ux + b * vx, oz + a * uz + b * vz];
@@ -148,6 +149,7 @@
       bl.zone = 'stop'; plan.stop = { x: X, z: Z, yaw, m: bl.m, k: bl.k };
       break;
     }
+    plan.hwyLamps = hwy && hwyRoute && env.roads.pointAt ? highwayLamps(plan, env.roads, hwyRoute, hwyAlong) : [];
     return plan;
   }
   /** Lays a town out in one go (planGen run to the end). */
@@ -267,6 +269,96 @@
   /** True for the items that are solid (a car stops against them). */
   const SOLID = { house: 1, shop: 1, office: 1, tower: 1, garage: 1 };
 
+  // ---- Street lights (pure) -----------------------------------------------------------------------------------
+  /** Street lights by kind. h: pole height (m); arm: how far its arm reaches out over the road (m); off: how far from
+   *  the road's centre line the pole stands (m: the middle of a street's grass verge, a lane's edge, a highway's
+   *  shoulder); r: the radius of its pool of light on the road (m); col: its light (sRGB): warm-white LED in the
+   *  suburbs (about 3000 K), neutral-white LED on main streets and in the city (about 4000 K), and orange
+   *  high-pressure sodium on a highway through town. */
+  const LAMPS = {
+    res: { h: 7.5, arm: 1.6, off: 4.6, r: 13, col: '#ffd6a0' },
+    main: { h: 10, arm: 2.4, off: 4.6, r: 16, col: '#fff0da' },
+    lane: { h: 7, arm: 1.2, off: 3.4, r: 12, col: '#ffd6a0' },
+    hwy: { h: 11, arm: 3, off: 7, r: 18, col: '#ffad55' },
+  };
+  /** Lamps a block along a street: one on each corner and two between (about 37 to 47 m apart); a locality's lanes
+   *  have a lamp on each corner only. */
+  const LAMP_EVERY = 3;
+  /** Zones whose streets take the taller lamps on both sides. */
+  const BRIGHT = { cbd: 1, mid: 1, main: 1 };
+  const lampRuns = new WeakMap();
+  /** A plan's street runs, by line: { a: Map(k -> [[a0, a1]]) for the streets along the main road at b = kB,
+   *  x: Map(m -> [[b0, b1]]) for those across it at a = mB } (plan-local metres). */
+  function runsOf(pl) {
+    let r = lampRuns.get(pl); if (r) return r;
+    r = { a: new Map(), x: new Map() };
+    for (const s of pl.streets) {
+      const mt = /:(a|x)(-?\d+):\d+$/.exec(s.id); if (!mt) continue;
+      const l0 = toLocal(pl, s.pts[0][0], s.pts[0][1]), l1 = toLocal(pl, s.pts[1][0], s.pts[1][1]);
+      const u0 = mt[1] === 'x' ? l0.b : l0.a, u1 = mt[1] === 'x' ? l1.b : l1.a, map = mt[1] === 'x' ? r.x : r.a, key = +mt[2];
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push([Math.min(u0, u1), Math.max(u0, u1)]);
+    }
+    lampRuns.set(pl, r);
+    return r;
+  }
+  const onRun = (runs, u) => !!runs && runs.some(r => u >= r[0] - 0.5 && u <= r[1] + 0.5);
+  /** The street lights on one block cell's two near edges, appended to out: the street along the main road at
+   *  b = kB (a from mB to (m + 1)B) and the street across it at a = mB (b from kB to (k + 1)B), so each lamp belongs
+   *  to exactly one cell. A lamp stands only on a street that runs there and beside a block; on the cell's corner
+   *  it stands on the verge of both streets. A suburban street has its lamps down one side; a main street or the
+   *  city's, down both sides in turn. Each: { X, Z (continental), dx, dz (the way its arm reaches: across to the
+   *  road's centre line), kind }. Pure and deterministic. */
+  function lampsIn(pl, m, k, out = []) {
+    const B = pl.B, runs = runsOf(pl), per = pl.lane ? 1 : LAMP_EVERY;
+    const zone = (mm, kk) => { const b = pl.blocks.get(mm + ':' + kk); return b ? b.zone : null; };
+    const kindOf = (z1, z2) => pl.lane ? 'lane' : BRIGHT[z1] || BRIGHT[z2] ? 'main' : 'res';
+    const put = (a, b, da, db, kind) => out.push({ X: pl.ox + a * pl.ux + b * pl.vx, Z: pl.oz + a * pl.uz + b * pl.vz,
+      dx: da * pl.ux + db * pl.vx, dz: da * pl.uz + db * pl.vz, kind });
+    // the side a lamp stands on: a suburban street's lamps keep to one side (chosen per street); a main street's
+    // alternate; and a lamp moves across when no block stands on its side
+    const side = (zp, zm, kind, line, i) => {
+      let s = kind === 'main' ? ((i % 2) + 2) % 2 ? -1 : 1 : hash2(pl.seed + line, 7) < 0.5 ? 1 : -1;
+      if ((s > 0 ? zp : zm) === null) s = -s;
+      return (s > 0 ? zp : zm) === null ? 0 : s;
+    };
+    // along the main road, b = kB: block (m, k) on its + side, (m, k - 1) on its - side
+    const ra = runs.a.get(k);
+    if (ra) for (let j = 0; j < per; j++) {
+      const zp = zone(m, k), zm = zone(m, k - 1), kind = kindOf(zp, zm), L = LAMPS[kind];
+      const a = m * B + (j === 0 ? L.off : j * B / per);
+      if (!onRun(ra, a)) continue;
+      const s = side(zp, zm, kind, k * 31 + 1, m * per + j); if (!s) continue;
+      put(a, k * B + s * L.off, 0, -s, kind);
+    }
+    // across it, a = mB: block (m, k) on its + side, (m - 1, k) on its - side; its corner lamp is the one above
+    const rx = runs.x.get(m);
+    if (rx) for (let j = 1; j < per; j++) {
+      const zp = zone(m, k), zm = zone(m - 1, k), kind = kindOf(zp, zm), L = LAMPS[kind];
+      const b = k * B + j * B / per;
+      if (!onRun(rx, b)) continue;
+      const s = side(zp, zm, kind, m * 37 + 2, k * per + j); if (!s) continue;
+      put(m * B + s * L.off, b, -s, 0, kind);
+    }
+    return out;
+  }
+  /** The street lights along a highway where it runs through a town: both sides in turn, a lamp every third of a
+   *  block, set 6 m along so the ones at a cross street stand on its corner, not in it; only beside the town's
+   *  blocks and within its radius. roads: roads.js net; route, along: the highway, and the distance along it of the
+   *  plan's origin. */
+  function highwayLamps(pl, roads, route, along) {
+    const out = [], L = LAMPS.hwy, step = pl.B / LAMP_EVERY, n = Math.ceil(pl.R / step);
+    for (let i = -n; i <= n; i++) {
+      const u = along + i * step + 6; if (u < 0 || u > route.len) continue;
+      const p = roads.pointAt(route, u, 10), nx = -p.uz, nz = p.ux, s = ((i % 2) + 2) % 2 ? -1 : 1;
+      const X = p.x + nx * s * L.off, Z = p.z + nz * s * L.off;
+      if (Math.hypot(X - pl.cx, Z - pl.cz) > pl.R) continue;
+      if (!blockAt(pl, p.x + nx * pl.B * 0.5, p.z + nz * pl.B * 0.5) && !blockAt(pl, p.x - nx * pl.B * 0.5, p.z - nz * pl.B * 0.5)) continue;
+      out.push({ X, Z, dx: -nx * s, dz: -nz * s, kind: 'hwy' });
+    }
+    return out;
+  }
+
   /** What the ground is like at a point inside a plan: { zone, built (0..1: lawns and gardens), paved (0..1), veg
    *  (0: nothing grows, 1: a few trees, 2: the bush as usual) } into a shared object, or null outside its blocks. */
   const GI = { zone: '', built: 0, paved: 0, veg: 2, plan: null };
@@ -362,6 +454,7 @@
     for (const [, c] of t.chunks) dropChunk(c);
     if (t.skyline) { t.skyline.parent && t.skyline.parent.remove(t.skyline); t.skyline.geometry.dispose(); }
     for (const k of [...itemCache.keys()]) if (k.startsWith(id + ':')) itemCache.delete(k);
+    for (const k of [...lampCache.keys()]) if (k.startsWith(id + ':')) lampCache.delete(k);
   }
   function dropAll() { for (const id of [...active.keys()]) deactivate(id); rebuildNet(); }
   function rebuildNet() {
@@ -371,7 +464,7 @@
     state.active = [...active.values()].filter(Boolean).length;
   }
   /** Drops every town (a new game). */
-  function reset() { for (const id of [...active.keys()]) deactivate(id); active.clear(); gens.clear(); itemCache.clear(); if (net) rebuildNet(); }
+  function reset() { for (const id of [...active.keys()]) deactivate(id); active.clear(); gens.clear(); itemCache.clear(); lampCache.clear(); if (net) rebuildNet(); }
 
   /** The plan whose blocks a point is in (continental frame), or null. */
   function planAt(X, Z) {
@@ -413,7 +506,8 @@
     return it;
   }
   /** The solid buildings within 40 m of (x, z) (hero frame) as box colliders, appended to out: { x, z, r, kind:
-   *  'building', box: [hw, hh, hd], yaw, y0 } (r: the radius of a circle the box fits in, for older checks). */
+   *  'building', box: [hw, hh, hd], yaw, y0 } (r: the radius of a circle the box fits in, for older checks); and the
+   *  street light poles (polesNear). */
   function collidersNear(x, z, out) {
     if (!active.size) return out;
     const X = x + A.x, Z = z + A.z;
@@ -434,6 +528,46 @@
         }
       }
     }
+    return polesNear(x, z, out);
+  }
+  const lampCache = new Map();
+  /** The street lights within R metres of (x, z) (hero frame), appended to out: each block cell's (cached) and the
+   *  highways' through town, each as towns.js's lamp with x, z (hero frame) added. The objects are kept, so a
+   *  drawing or a collider can hang off them. */
+  function lampsNear(x, z, R, out) {
+    if (!active.size) return out;
+    const X = x + A.x, Z = z + A.z, R2 = R * R;
+    for (const [, t] of active) {
+      if (!t) continue; const pl = t.pl;
+      if (Math.hypot(X - pl.cx, Z - pl.cz) > pl.R + R + pl.B) continue;
+      const l = toLocal(pl, X, Z), lim = Math.ceil(pl.R / pl.B) + 1;
+      const m0 = Math.max(-lim, Math.floor((l.a - R) / pl.B)), m1 = Math.min(lim, Math.floor((l.a + R) / pl.B));
+      const k0 = Math.max(-lim, Math.floor((l.b - R) / pl.B)), k1 = Math.min(lim, Math.floor((l.b + R) / pl.B));
+      for (let m = m0; m <= m1; m++) for (let k = k0; k <= k1; k++) {
+        const key = pl.id + ':' + m + ':' + k;
+        let c = lampCache.get(key);
+        if (!c) {
+          c = lampsIn(pl, m, k, []);
+          for (const o of c) { o.x = o.X - A.x; o.z = o.Z - A.z; }
+          lampCache.set(key, c);
+          if (lampCache.size > 20000) lampCache.delete(lampCache.keys().next().value);
+        }
+        for (const o of c) if ((o.x - x) * (o.x - x) + (o.z - z) * (o.z - z) < R2) out.push(o);
+      }
+      for (const o of pl.hwyLamps || []) {
+        if (o.x === undefined) { o.x = o.X - A.x; o.z = o.Z - A.z; }
+        if ((o.x - x) * (o.x - x) + (o.z - z) * (o.z - z) < R2) out.push(o);
+      }
+    }
+    return out;
+  }
+  const _poles = [];
+  /** The street light poles within 40 m of (x, z) (hero frame) as thin solid posts, appended to out: { x, z, r,
+   *  kind: 'pole' } (one object a pole, kept, so the physics keeps its body); none with the option lamps 0. */
+  function polesNear(x, z, out) {
+    if (env && env.opt.lamps === 0) return out;   // the street lights switched off: not there at all
+    _poles.length = 0; lampsNear(x, z, 40, _poles);
+    for (const o of _poles) out.push(o.col || (o.col = { x: o.x, z: o.z, r: 0.16, kind: 'pole' }));
     return out;
   }
   /** True when a point (hero frame) is inside a solid building's walls (for walking). */
@@ -734,8 +868,8 @@
   }
 
   const api = {
-    KINDS, SKYLINES, sizeOf, planGen, plan, toLocal, blockAt, blockItems, groundInfo, SOLID, hash2,
-    init, setOpt, planOf, inBigger, want, onChange, reset, planAt, infoAt, vegAt, collidersNear, solidAt, streetAt, update, setNight, state,
+    KINDS, SKYLINES, sizeOf, planGen, plan, toLocal, blockAt, blockItems, groundInfo, SOLID, hash2, LAMPS, LAMP_EVERY, lampsIn, highwayLamps,
+    init, setOpt, planOf, inBigger, want, onChange, reset, planAt, infoAt, vegAt, collidersNear, lampsNear, polesNear, solidAt, streetAt, update, setNight, state,
     get streets() { return net; }, get active() { return active; }, get plans() { return plans; },
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

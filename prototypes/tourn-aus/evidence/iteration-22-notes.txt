@@ -1,0 +1,80 @@
+PROTOTYPE - NOT FOR PRODUCTION
+Iteration 22: street lights in every town and city, and roadhouse canopy lights
+
+WHAT
+- Where they stand (towns.js, pure): each block cell's street lights, from the plan's own streets.
+  - res: suburban streets. 7.5 m pole, 1.6 m arm, warm white #ffd6a0, a pool of about 13 m. One side of a street, the side kept along its length, a lamp on every corner, 3 a block.
+  - main: main streets and the city centre (cbd, mid, main zones). 10 m, 2.4 m arm, white #fff0da, about 16 m, alternate sides.
+  - lane: locality lanes. 7 m, at the corners only.
+  - hwy: the highway through a town. 11 m, 3 m arm, sodium #ffad55, about 18 m, both sides 7 m from its centre, only where it runs between blocks.
+  - Every pole stands on its verge or footpath (4.6 m from a street's centre; 3.4 m on a lane), its arm reaching over the road, and none stands on a carriageway or in a cross street.
+- Drawn (lamps.js, new):
+  - The poles: galvanised, a tapered post on a footing, a rising arm and the light's housing. One instanced mesh a kind, within 350 m, casting shadows.
+  - A lens under each head: pale by day, lit at night.
+  - At night: a soft pool of light on the road under each lamp within 260 m, tilted to the street's slope.
+  - A glow round each lamp within 3 km: a soft halo near, a dot at least 2.2 px wide far off, so a town reads as a grid of lights from a hill.
+  - Two real lights handed from lamp to lamp nearest you (none on the LOW profile), so the wagon and the people are lit under them. A lamp's real light takes over 80% of its pool, so it is no brighter for it.
+- They come on by photocell at dusk (nightness 0.06 to 0.3) and go off at dawn. By day only the poles show.
+- Roadhouse canopies: four light panels under each canopy, lit at dusk, with their pools on the apron and the bowsers.
+- The poles are solid: a 0.16 m post in Jolt (UD_POLE).
+  - "Hit a street light" names it, as does the fallback check.
+  - You cannot pitch a camp hard against one.
+- Knobs in config.js, lamp*: lampOn, lampPoleM, lampPoolM, lampGlowM, lampStep, lampPool, lampGlow, lampLight, lampLights, lampSwap, lampComp, lampMinPx, lampGlowSize, lampHeightMs, lampDusk0, lampDusk1. lampOn 0 takes every lamp away, poles and canopy lights too.
+
+NUMBERS (browser, swiftshader 1280x720; probe scratchpad aus/lamps22.js, "off" = lampOn 0, the old game)
+- Perth has 8785 street lights within 6 km of its centre, all at different places. Coober Pedy has 43 highway lamps.
+- Cost with lamps on vs off:
+
+  | View | Draw calls | Triangles |
+  |---|---|---|
+  | Perth street by day | 157 vs 154 | 449k vs 439k |
+  | Perth street at night | 159 vs 155 | |
+  | Perth from 60 m up | 319 vs 315 | 565k vs 550k |
+  | Perth CBD | 237 vs 231 | |
+  | Coober Pedy main street | 296 vs 288 | 326k vs 303k |
+
+- Frame cost of the lamps (Lamps.update):
+  - A warm 900 m drive across Perth at 100 km/h: mean 0.02 ms, 99th percentile 0.1 ms, worst 1.6 ms, 7 regathers.
+  - The first night frames at Coober Pedy, cold: worst 3.9 ms.
+  - Before the far lamps' ground heights were spread over frames (0.6 ms a frame), the first gather took 17 to 28 ms. 11 ms of it was 3455 height lookups.
+- The real lights handed down a street (spot intensity sampled every 2 m): 30/30 ... 30/28.1, 30/18.1, 30/8.2, 30/1.8, 30/11.8, 30/21.8, 30/30. One fades out as the next lamp takes over, with no jump.
+- Drive along a suburban verge into a pole from 14 m:
+  - Lamps on: stopped 2.34 m short of it (front at the pole), "Hit a street light at 34 km/h. Condition 71%.", radiator holed.
+  - Lamps off: drove through to 131 m at 77 km/h.
+- run20 (the towns test) still passes:
+  - Into a house: stopped 2.19 m out, at the wall.
+  - On foot: a wall stops you.
+  - The Perth street name in the top line.
+  - No errors.
+
+TESTS
+- tests/towns.test.js: 80, 21 of them new for street lights.
+  - Counts, density 12-30 a km, each on its verge, none on a carriageway or kerb, arms over the road, each beside a block, no duplicates, deterministic.
+  - Suburbs one side, main lamps taller, a lamp on every suburban corner.
+  - Highway lamps: sodium, 7 m out, both sides, spanning the town, none in a cross street, the same when other road queries come between the planning steps.
+  - City main lamps on both sides; locality lamps only at corners.
+- tests/lamps.test.js (new): 22 tests.
+  - Off by day, on by dusk, smooth and never dimming.
+  - The nearest lamps picked in any list order.
+  - No real light pops while walking down a street.
+  - Heads at the arm's end; pools out over the road and longer along it.
+  - A pool takes the street's slope.
+- Watched fail before trusting:
+  - Each of these breaks was caught: the highway shift (+6 m) taken out, a corner lamp put at the block corner, the side flip taken out, suburban lamps alternating sides, and the highway read late from nearest()'s shared object (caught only by the new interleaved-query test; the other fixtures missed it).
+  - A pick without the fade is caught by the no-pop test.
+- All suites: damage 78, quests 55, fishing 38, weather 50, comps 91, wildlife 57, sun 45, geo 139, aus 73, places 72, roads 56, towns 80, lod 40, lamps 22.
+- Regressions: leg1dry (73 s), dunesdry (84 s) and bwdry are identical to iteration 21; condition 100 in all three.
+- one-shot-check: exit 0.
+
+BUGS FOUND BY RUNNING
+- lamps.js read its lamp finder from the knobs, not from the call. It crashed on the first frame in the browser; fixed.
+- The far glows drew but were 1-2 px and too dim to read: now a flat dot at small sizes, a halo near, and less dimming far off.
+- lampOn 0 left the canopy lights on: now everything is gated.
+- In the probe itself, the wagon was drawn in the wrong place after the origin moved, so the first day shot sat inside the cabin. Fixed in the probe; the game was not at fault.
+
+NOT DONE / LIMITS
+- No lamp casts a shadow, and only the two nearest are real lights. The rest are drawn pools on the ground: they light the road, not the side of a car or a wall.
+- Pools are added light: on a dark road they read the same as on a pale footpath.
+- No flicker, no failed lamps, no switching by suburb.
+- Layouts and lamp spacing are generated, not surveyed.
+- Phones: not tested on a real device; the LOW profile drops the real lights.

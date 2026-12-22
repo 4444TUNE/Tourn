@@ -11,8 +11,8 @@
 const Phys = (() => {
   let J = null, iface = null, sys = null, bi = null, npq = null;
   const L_OBST = 0, L_MOVING = 1, L_GROUND = 2;   // obstacles (rocks, trees, buildings), the wagon, the ground patch
-  const UD_ROCK = 1, UD_BUILDING = 2, UD_GROUND = 3, UD_TREE = 4;  // body user data: what a contact was with
-  const KIND = { [UD_ROCK]: 'rock', [UD_BUILDING]: 'building', [UD_GROUND]: 'ground', [UD_TREE]: 'tree' };
+  const UD_ROCK = 1, UD_BUILDING = 2, UD_GROUND = 3, UD_TREE = 4, UD_POLE = 5;  // body user data: what a contact was with
+  const KIND = { [UD_ROCK]: 'rock', [UD_BUILDING]: 'building', [UD_GROUND]: 'ground', [UD_TREE]: 'tree', [UD_POLE]: 'pole' };
   const stats = { ready: false, error: '', patches: 0, lastPatchMs: 0, statics: 0, casts: 0, stepMs: 0, origins: 0 };
   // The physics origin. Jolt works in 32-bit floats, which step 0.25 m apart two thousand km out, so it only ever sees
   // positions near this point: subtracted on the way in, added back on the way out. It follows the wagon (recentre).
@@ -159,7 +159,7 @@ const Phys = (() => {
     }
     for (const c of list) {
       const rocky = c.kind === 'rock' || c.kind === 'stone';
-      if (!rocky && c.kind !== 'tree' && c.kind !== 'building') continue;
+      if (!rocky && c.kind !== 'tree' && c.kind !== 'building' && c.kind !== 'pole') continue;
       _seen.add(c);
       if (statics.has(c)) continue;
       const h = c.y !== undefined ? c.y : c.y0 !== undefined ? c.y0 : World.height(c.x, c.z);
@@ -176,12 +176,12 @@ const Phys = (() => {
         y = (c.y0 !== undefined ? c.y0 : h - 0.5) + c.box[1];
         const yaw = c.yaw || 0; tmp.q.Set(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2));
       }
-      else { const hh = c.kind === 'tree' ? 3 : 2.5; settings = new J.CylinderShapeSettings(hh, c.r, 0.05); y = h + hh - 0.4; }
+      else { const hh = c.kind === 'tree' ? 3 : c.kind === 'pole' ? 4 : 2.5; settings = new J.CylinderShapeSettings(hh, c.r, 0.05); y = h + hh - 0.4; }   // a street light: a 0.16 m post
       if (settings) shape = settings.Create().Get();
       tmp.r.Set(c.x - po.x, y, c.z - po.z);
       const bcs = new J.BodyCreationSettings(shape, tmp.r, tmp.q, J.EMotionType_Static, L_OBST);
       tmp.q.Set(0, 0, 0, 1);
-      bcs.mFriction = rocky ? 0.95 : 0.5; bcs.mUserData = rocky ? UD_ROCK : c.kind === 'tree' ? UD_TREE : UD_BUILDING;
+      bcs.mFriction = rocky ? 0.95 : 0.5; bcs.mUserData = rocky ? UD_ROCK : c.kind === 'tree' ? UD_TREE : c.kind === 'pole' ? UD_POLE : UD_BUILDING;
       statics.set(c, keep(bi.CreateAndAddBody(bcs, J.EActivation_DontActivate)));
       J.destroy(bcs); if (settings) J.destroy(settings);
     }

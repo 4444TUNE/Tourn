@@ -255,6 +255,23 @@ window.CONFIG = {
   townDetailM: { value: 380, min: 0, max: 1200, step: 20 },         // fences, windows, carports and driveways this far (m)
   townStreetDrawM: { value: 1000, min: 200, max: 3000, step: 50 },  // streets drawn this far (m)
   townBudget: { value: 3, min: 0.5, max: 12, step: 0.5 },           // ms a frame for laying out towns and building their meshes
+  // street lights (lamps.js; where they stand: towns.js LAMPS)
+  lampOn: { value: 1, min: 0, max: 1, step: 1 },                    // the towns' street lights and the roadhouse canopy lights (0: none, the poles gone too)
+  lampPoleM: { value: 350, min: 60, max: 1200, step: 10 },          // poles drawn this far (m)
+  lampPoolM: { value: 260, min: 0, max: 1000, step: 10 },           // pools of light on the road this far (m)
+  lampGlowM: { value: 3000, min: 0, max: 6000, step: 100 },         // the lamps' glow seen this far at night (m): a town as a grid of lights
+  lampStep: { value: 24, min: 4, max: 120, step: 2 },               // how far you move before the lamps near you are gathered again (m)
+  lampPool: { value: 0.5, min: 0, max: 2, step: 0.02 },             // brightness of a pool of light on the road
+  lampGlow: { value: 1, min: 0, max: 3, step: 0.05 },               // brightness of a lamp's glow
+  lampLight: { value: 30, min: 0, max: 200, step: 1 },              // strength of a real lamp light on the wagon (candela, at a 7.5 m pole)
+  lampLights: { value: 2, min: 0, max: 4, step: 1 },                // real lights following you from lamp to lamp (none on LOW)
+  lampSwap: { value: 12, min: 1, max: 40, step: 1 },                // how far (m) a real light fades over as it is handed to the next lamp
+  lampComp: { value: 0.8, min: 0, max: 1, step: 0.05 },             // how much of a lamp's pool its real light takes over (so it is no brighter)
+  lampMinPx: { value: 2.2, min: 0.5, max: 6, step: 0.1 },           // a far lamp's glow is kept this many pixels wide
+  lampGlowSize: { value: 3, min: 0.5, max: 10, step: 0.1 },         // a near lamp's glow, metres across
+  lampHeightMs: { value: 0.6, min: 0.1, max: 5, step: 0.1 },        // ms a frame for finding the ground under far lamps (their glows wait for it)
+  lampDusk0: { value: 0.06, min: 0, max: 1, step: 0.01 },           // the street lights start coming on at this nightness (0 day, 1 night)
+  lampDusk1: { value: 0.3, min: 0, max: 1, step: 0.01 },            // and are fully on by this
   // ---- Chassis extras (vehicle.js) ----
   antiRollFront: { value: 26000, min: 0, max: 80000, step: 1000 },   // N/m between left and right compression
   antiRollRear: { value: 14000, min: 0, max: 80000, step: 1000 },

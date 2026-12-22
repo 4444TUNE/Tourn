@@ -168,5 +168,82 @@ function streetLocal(pl) { const out = []; for (const s of pl.streets) for (cons
   ok('a lane is gravel', Roads.CLASSES.lane.surf === 'gravel' && Roads.classOf({ kind: 'lane' }) === 'lane');
 }
 
+// ---- street lights -----------------------------------------------------------------------------------------
+/** Every street light of a plan: each block cell's lamps (a ring of cells past the blocks too), and the highway's. */
+function allLamps(pl) {
+  const out = []; let m0 = Infinity, m1 = -Infinity, k0 = Infinity, k1 = -Infinity;
+  for (const [, b] of pl.blocks) { m0 = Math.min(m0, b.m); m1 = Math.max(m1, b.m); k0 = Math.min(k0, b.k); k1 = Math.max(k1, b.k); }
+  for (let m = m0 - 1; m <= m1 + 1; m++) for (let k = k0 - 1; k <= k1 + 1; k++) T.lampsIn(pl, m, k, out);
+  return out.concat(pl.hwyLamps || []);
+}
+/** How far a plan-local point is from the centre line of each street that runs past it: the nearest. */
+function streetGap(pl, a, b) {
+  let d = Infinity;
+  for (const s of pl.streets) {
+    const l0 = T.toLocal(pl, s.pts[0][0], s.pts[0][1]), l1 = T.toLocal(pl, s.pts[1][0], s.pts[1][1]);
+    if (s.cross) { if (b >= Math.min(l0.b, l1.b) - 8 && b <= Math.max(l0.b, l1.b) + 8) d = Math.min(d, Math.abs(a - l0.a)); }
+    else if (a >= Math.min(l0.a, l1.a) - 8 && a <= Math.max(l0.a, l1.a) + 8) d = Math.min(d, Math.abs(b - l0.b));
+  }
+  return d;
+}
+{
+  const pl = T.plan(place('ridge', 'town', 0.1, 0), env()), lamps = allLamps(pl), street = lamps.filter(l => l.kind !== 'hwy'), hwyL = lamps.filter(l => l.kind === 'hwy');
+  ok('a town has street lights', street.length > 100, street.length);
+  // spacing: about one lamp each third of a block along every street that has blocks beside it
+  let len = 0; for (const s of pl.streets) len += Math.hypot(s.pts[1][0] - s.pts[0][0], s.pts[1][1] - s.pts[0][1]);
+  const perKm = street.length / (len / 1000);
+  ok('about one lamp every 37 m of street, down one side', perKm > 12 && perKm < 30, Math.round(perKm));
+  const loc = street.map(l => Object.assign(T.toLocal(pl, l.X, l.Z), { l, L: T.LAMPS[l.kind] }));
+  ok('every pole stands on a verge, at its kind\'s distance from the street\'s centre line', loc.every(p => Math.abs(streetGap(pl, p.a, p.b) - p.L.off) < 1e-6), loc.map(p => +streetGap(pl, p.a, p.b).toFixed(2)).filter((g, i) => Math.abs(g - loc[i].L.off) > 1e-6).slice(0, 5));
+  ok('no pole stands on a carriageway or its kerb', loc.every(p => streetGap(pl, p.a, p.b) > 3.7 + 0.25));
+  ok('every arm reaches out over the road, square to it', street.every(l => Math.abs(Math.hypot(l.dx, l.dz) - 1) < 1e-9) &&
+    loc.every(p => { const q = T.toLocal(pl, p.l.X + p.l.dx * p.L.off, p.l.Z + p.l.dz * p.L.off); return streetGap(pl, q.a, q.b) < 1e-6; }));
+  ok('every lamp stands beside a block', street.every(l => T.blockAt(pl, l.X - l.dx * 3, l.Z - l.dz * 3) !== null));
+  let dup = 0; for (let i = 0; i < lamps.length; i++) for (let j = i + 1; j < lamps.length; j++) if (Math.abs(lamps[i].X - lamps[j].X) < 1.5 && Math.abs(lamps[i].Z - lamps[j].Z) < 1.5) dup++;
+  ok('each lamp is placed once (each belongs to one block cell)', dup === 0, dup);
+  ok('the same town gets the same lamps', JSON.stringify(allLamps(T.plan(place('ridge', 'town', 0.1, 0), env()))) === JSON.stringify(lamps));
+  // which side: a suburban street keeps its lamps down one side; a main street has them down both
+  const res = loc.filter(p => p.l.kind === 'res' && Math.abs(p.l.dz) > 0.5), lines = new Map();
+  for (const p of res) { const k = Math.round(p.b / pl.B), sd = Math.sign(p.b - k * pl.B), bl = T.blockAt(pl, p.l.X - p.l.dx * 3, p.l.Z - p.l.dz * 3), other = T.blockAt(pl, p.l.X + p.l.dx * 12, p.l.Z + p.l.dz * 12);
+    if (!other) continue;   // a lamp moved across because no block stood on its street's side
+    if (!lines.has(k)) lines.set(k, new Set()); lines.get(k).add(sd); }
+  ok('a suburban street keeps its lamps down one side', lines.size > 3 && [...lines.values()].every(v => v.size === 1), [...lines].map(([k, v]) => [k, [...v]]));
+  ok('the main street has the taller lamps', street.some(l => l.kind === 'main') && street.every(l => l.kind !== 'main' || T.LAMPS.main.h > T.LAMPS.res.h));
+  // a lamp on each corner: every corner where two sealed streets meet beside a suburban block
+  const runs = (key, cross) => pl.streets.filter(s => s.cross === cross && s.id.split(':')[1] === key).map(s => { const l0 = T.toLocal(pl, s.pts[0][0], s.pts[0][1]), l1 = T.toLocal(pl, s.pts[1][0], s.pts[1][1]); return cross ? [Math.min(l0.b, l1.b), Math.max(l0.b, l1.b)] : [Math.min(l0.a, l1.a), Math.max(l0.a, l1.a)]; });
+  let corners = 0, lit = 0;
+  for (const [, bl] of pl.blocks) {
+    if (bl.zone !== 'suburb') continue;
+    const A0 = bl.m * pl.B, B0 = bl.k * pl.B;
+    if (!runs('a' + bl.k, false).some(r => A0 + 5 >= r[0] && A0 + 5 <= r[1]) || !runs('x' + bl.m, true).some(r => B0 >= r[0] && B0 <= r[1])) continue;
+    corners++; if (loc.some(p => Math.hypot(p.a - A0, p.b - B0) < 7)) lit++;
+  }
+  ok('a lamp on every street corner', corners > 10 && lit === corners, [lit, corners]);
+  // the highway through town
+  ok('the highway through town has its own lamps', hwyL.length > 10, hwyL.length);
+  ok('they are the highway\'s sodium lamps, taller than a street\'s', T.LAMPS.hwy.h > T.LAMPS.main.h && /^#ff[a-f0-9]{2}[0-6]/.test(T.LAMPS.hwy.col));
+  const hn = hwyL.map(l => { const n = pl.hwyRoad = env().roads.nearest(l.X, l.Z, 50); return { d: n ? n.d : Infinity, side: n ? n.side : 0, a: T.toLocal(pl, l.X, l.Z).a }; });
+  ok('each stands on the shoulder, 7 m from the highway\'s centre line', hn.every(h => Math.abs(h.d - T.LAMPS.hwy.off) < 1e-6), hn.slice(0, 3));
+  ok('down both sides of it', hn.some(h => h.side > 0) && hn.some(h => h.side < 0));
+  const span = Math.max(...hn.map(h => h.a)) - Math.min(...hn.map(h => h.a));
+  ok('they run the length of the town along it', span > pl.R * 1.2, [Math.round(span), pl.R]);
+  const crossA = pl.streets.filter(s => s.cross).map(s => T.toLocal(pl, s.pts[0][0], s.pts[0][1]).a);
+  ok('no highway lamp stands in a cross street', hn.every(h => crossA.every(a => Math.abs(h.a - a) > 3.7 + 0.25)), hn.filter(h => crossA.some(a => Math.abs(h.a - a) <= 3.95)).length);
+  // the game asks the road network about other places while a town is being laid out, a step a frame: the lamps
+  // must still follow this town's highway (nearest() hands back one shared object)
+  const e2 = env(), gen = T.planGen(place('ridge', 'town', 0.1, 0), e2);
+  let r = gen.next(); while (!r.done) { e2.roads.nearest(9000, 5, 1500); r = gen.next(); }
+  ok('the highway lamps are the same when other road queries come between the steps', JSON.stringify(r.value.hwyLamps) === JSON.stringify(pl.hwyLamps), r.value.hwyLamps.length);
+  // a city: the taller lamps on both sides of its streets in the centre
+  const city = T.plan(place('metro', 'city', 2, 2), env()), cl = allLamps(city).filter(l => l.kind === 'main').map(l => Object.assign(T.toLocal(city, l.X, l.Z), { l }));
+  const cbdAlong = cl.filter(p => Math.abs(p.l.dz) > 0.5 || Math.abs(p.l.dx) > 0.5);
+  ok('a city centre is lit by the taller lamps', cl.length > 200, cl.length);
+  const sides = new Map(); for (const p of cbdAlong) { const onA = Math.abs(p.b / city.B - Math.round(p.b / city.B)) * city.B < 5 && Math.abs(p.a / city.B - Math.round(p.a / city.B)) * city.B > 5; if (!onA) continue; const k = Math.round(p.b / city.B); if (!sides.has(k)) sides.set(k, new Set()); sides.get(k).add(Math.sign(p.b - k * city.B)); }
+  ok('down both sides of the city\'s streets', [...sides.values()].filter(v => v.size === 2).length > 3, sides.size);
+  // a locality: a lamp on its corners only
+  const dot = T.plan(place('dot', 'locality', 0.05, 3), env()), dl = allLamps(dot).filter(l => l.kind !== 'hwy').map(l => T.toLocal(dot, l.X, l.Z));
+  ok('a locality has a few lamps, all of them on corners', dl.length > 0 && dl.every(p => Math.hypot(p.a - Math.round(p.a / dot.B) * dot.B, p.b - Math.round(p.b / dot.B) * dot.B) < T.LAMPS.lane.off * 1.5), dl.length);
+}
+
 console.log((fails ? 'FAILED ' + fails + ' of ' : 'all ') + runs + ' towns tests' + (fails ? '' : ' pass'));
 process.exit(fails ? 1 : 0);
