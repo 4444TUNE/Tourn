@@ -654,6 +654,7 @@ const World = (function () {
   // =================================================================================================
   let scene, root, quality, terrainMat, roadMats, vegGeo, vegMat, landmarkColliders = [], anchors = [];
   const vegMats = {}; // per-kind material when a ForgeGUI model replaces the code-drawn one
+  const vegLod = {};  // per-kind cheaper stand-ins (lod.js): { mid: { geo, mat }, far: { geo, mat } }
   const cells = new Map(); // key -> cell
   const queue = [];
   const origin = { x: 0, z: 0 };
@@ -887,9 +888,11 @@ const World = (function () {
 
   // A ForgeGUI model for a vegetation kind: geometry already scaled to metres, base at y = 0.
   const pendingModels = {};
-  /** Use a ForgeGUI model for a vegetation kind; meshes already built swap to it in place (no rebuild, no hitch). */
-  function useModel(kind, geo, mat) {
+  /** Use a ForgeGUI model for a vegetation kind; meshes already built swap to it in place (no rebuild, no hitch).
+   *  lods: its mid and far stand-ins from lod.js (or none: the model is drawn at every distance). */
+  function useModel(kind, geo, mat, lods) {
     pendingModels[kind] = { geo, mat };
+    if (lods) vegLod[kind] = lods; else delete vegLod[kind];
     if (!vegGeo) return;
     vegGeo[kind] = geo; vegMats[kind] = mat;
     if (root) root.traverse(o => { if (o.isInstancedMesh && o.userData.kind === kind) { o.geometry = geo; o.material = mat; o.computeBoundingSphere(); } });
@@ -1629,6 +1632,7 @@ const World = (function () {
       const t1 = performance.now();
       while (farJob && performance.now() - t1 < Math.max(2, budgetMs - (t1 - t0))) if (farJob.next().done) farJob = null;
     }
+    sortVeg(px, pz);
     updateFarMask();
     if (farMesh) farMesh.visible = !(cont && cont.ready && cont.state.covered);   // the continent's tiles stand in for it
     stats.cells = cells.size; stats.building = queue.length;
@@ -1824,25 +1828,96 @@ const World = (function () {
       });
       im.castShadow = false; im.receiveShadow = false; im.computeBoundingSphere(); cell.group.add(im);
     }
+    cell.lodVeg = [];
     for (const kind in kinds) {
       const list = kinds[kind]; if (!list.length) continue;
       const im = new THREE.InstancedMesh(vegGeo[kind], vegMats[kind] || vegMat, list.length); im.userData.kind = kind;
+      const lodOk = !!LOD_SHARE[kind], mats = lodOk ? new Float32Array(list.length * 16) : null, pts = lodOk ? new Float32Array(list.length * 2) : null;
       list.forEach((p, n) => {
         const sc = kind === 'tree' || kind === 'gum' ? 0.85 + p[3] * 0.5 : 0.7 + p[3] * 0.7;
         _e.set(0, p[3] * 6.28, 0); _q.setFromEuler(_e); _m.compose(_v.set(p[0], p[1] - 0.05, p[2]), _q, _s.set(sc, sc, sc));
         im.setMatrixAt(n, _m);
+        if (lodOk) { _m.toArray(mats, n * 16); pts[n * 2] = p[0]; pts[n * 2 + 1] = p[2]; }
         if (kind === 'tree' || kind === 'gum') cell.colliders.push({ x: p[0], z: p[2], r: 0.35 * sc, kind: 'tree' });
       });
       im.castShadow = quality.shadows && kind !== 'duneGrass' && kind !== 'spinifex';
       im.receiveShadow = false;
       im.computeBoundingSphere();
       cell.group.add(im);
+      // sorted by distance into near, mid and far once the kind has stand-ins (see sortVeg); band -1: not yet
+      if (lodOk) cell.lodVeg.push({ kind, near: im, mid: null, far: null, src: null, mats, pts, band: -1, shadow: im.castShadow });
     }
+  }
+
+  // ---- the start map's plants by distance: each LOD kind's instances in a near mesh (the full model, shadows), a
+  // mid mesh (simplified) and a far mesh (crossed cards), from vegLod (lod.js via useModel). Like aus.js's bush.
+  const LOD_SHARE = { spinifex: 0.5, saltbush: 0.5, shrub: 0.7, tree: 1, gum: 1 };   // small plants change sooner
+  let lodBands = { near: 60, mid: 170, step: 16 }, lodAt = { x: NaN, z: NaN }, lodSeen = -1;
+  const lodStats = { sorts: 0, ms: 0 };
+  /** Sets the distance bands (metres): { near, mid, step }; the plants are sorted again at the next update. */
+  function setVegBands(b) {
+    if (!b || (b.near === lodBands.near && b.mid === lodBands.mid && b.step === lodBands.step)) return;
+    lodBands = { near: b.near, mid: b.mid, step: b.step }; lodAt.x = NaN;
+  }
+  const bandOf = (d2, n2, m2) => d2 < n2 ? 0 : d2 < m2 ? 1 : 2;
+  function sortCellVeg(c, v, px, pz, force) {
+    const L = vegLod[v.kind];
+    if (v.src !== L) {   // stand-ins arrived, changed or went: (re)make this cell's mid and far meshes
+      for (const im of [v.mid, v.far]) if (im) { c.group.remove(im); im.dispose(); }
+      v.mid = v.far = null; v.src = L; v.band = -1;
+      if (L) {
+        const n = v.pts.length / 2, mk = (part, name) => {
+          const im = new THREE.InstancedMesh(part.geo, part.mat, n); im.count = 0; im.userData.kind = v.kind + '/' + name; im.userData.lod = name;
+          im.castShadow = false; im.receiveShadow = false; c.group.add(im); return im;
+        };
+        v.mid = mk(L.mid, 'mid'); v.far = mk(L.far, 'far');
+      }
+    }
+    const n = v.pts.length / 2, ms = [v.near, v.mid, v.far];
+    let all;   // the band every instance falls in, if one does
+    if (!L) all = 0;
+    else {
+      const sh = LOD_SHARE[v.kind], n2 = (lodBands.near * sh) ** 2, m2 = (lodBands.mid * sh) ** 2;
+      const x0 = -HALF + c.i * CELL, z0 = -HALF + c.j * CELL;
+      const dxn = Math.max(0, x0 - px, px - x0 - CELL), dzn = Math.max(0, z0 - pz, pz - z0 - CELL);
+      const dxf = Math.max(Math.abs(px - x0), Math.abs(px - x0 - CELL)), dzf = Math.max(Math.abs(pz - z0), Math.abs(pz - z0 - CELL));
+      const b0 = bandOf(dxn * dxn + dzn * dzn, n2, m2), b1 = bandOf(dxf * dxf + dzf * dzf, n2, m2);
+      if (b0 === b1) all = b0;
+      else {
+        const cnt = [0, 0, 0];
+        for (let k = 0; k < n; k++) {
+          const dx = v.pts[k * 2] - px, dz = v.pts[k * 2 + 1] - pz, b = bandOf(dx * dx + dz * dz, n2, m2);
+          ms[b].instanceMatrix.array.set(v.mats.subarray(k * 16, k * 16 + 16), cnt[b]++ * 16);
+        }
+        for (let b = 0; b < 3; b++) { ms[b].count = cnt[b]; ms[b].instanceMatrix.needsUpdate = true; if (cnt[b]) ms[b].computeBoundingSphere(); }
+        v.band = 3; return;
+      }
+    }
+    if (v.band === all && !force) return;   // already all in that band
+    for (let b = 0; b < 3; b++) {
+      const im = ms[b]; if (!im) continue;
+      if (b === all) { im.instanceMatrix.array.set(v.mats); im.count = n; im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); }
+      else im.count = 0;
+    }
+    v.band = all;
+  }
+  /** Sorts the start map's plants into their distance bands when you have moved a step, when stand-ins arrive,
+   *  and for cells just built. */
+  function sortVeg(px, pz) {
+    const nl = Object.keys(vegLod).length;
+    let force = false;
+    if (nl !== lodSeen) { lodSeen = nl; force = true; }
+    const st = Math.max(4, lodBands.step || 16), moved = force || !(Math.abs(px - lodAt.x) < st && Math.abs(pz - lodAt.z) < st);
+    if (moved) { lodAt.x = px; lodAt.z = pz; }
+    const t0 = performance.now(); let any = false;
+    for (const [, c] of cells) if (c.lodVeg) for (const v of c.lodVeg) if (moved || v.band === -1 || v.src !== vegLod[v.kind]) { sortCellVeg(c, v, lodAt.x, lodAt.z, force); any = true; }
+    if (any) { lodStats.sorts++; lodStats.ms = performance.now() - t0; }
   }
 
   function disposeCell(c) {
     root.remove(c.group);
-    c.group.traverse(o => { if (o.geometry && !Object.values(vegGeo).includes(o.geometry) && !vegGeo.rocks.includes(o.geometry)) o.geometry.dispose(); });
+    // the mid and far meshes share their geometry with every cell (vegLod): not this cell's to throw away
+    c.group.traverse(o => { if (o.geometry && !(o.userData && o.userData.lod) && !Object.values(vegGeo).includes(o.geometry) && !vegGeo.rocks.includes(o.geometry)) o.geometry.dispose(); });
     c.group.traverse(o => { if (o.isInstancedMesh) o.dispose(); });
   }
 
@@ -1888,6 +1963,6 @@ const World = (function () {
     mapStep, get mapCanvas() { return mapCanvas; }, get root() { return root; }, get vegGeo() { return vegGeo; },
     get vegMat() { return vegMat; }, get vegMats() { return vegMats; }, indexAtAlong, setQuality(q) { quality = q; setTerrainQuality(q); },
     rebuildAll() { for (const [, c] of cells) disposeCell(c); cells.clear(); queue.length = 0; },
-    get farMesh() { return farMesh; }, farU, hazeFog, setContinent, CONT_BAND, roadMaterial: (id) => roadMats && roadMats[id], colorAt, tiledTerrainMaterial, isCovered, get layerMeans() { return layerMeans; }, get rockMat() { return rockMat; }, get quality() { return quality; },
+    get farMesh() { return farMesh; }, farU, hazeFog, setContinent, CONT_BAND, roadMaterial: (id) => roadMats && roadMats[id], colorAt, tiledTerrainMaterial, isCovered, get layerMeans() { return layerMeans; }, get rockMat() { return rockMat; }, vegLod, setVegBands, lodStats, get quality() { return quality; },
   };
 })();

@@ -1,0 +1,63 @@
+PROTOTYPE - NOT FOR PRODUCTION
+Iteration 21: a faster bush (task #32)
+
+What is new
+- lod.js (new): every plant kind (gum, tree, shrub, saltbush, spinifex) gets two cheaper versions, made in the
+  browser from the ForgeGUI model when the game loads.
+  - Mid: thin() keeps the trunk and branches (simplified by vertex clustering, the bottom layer kept on the ground)
+    and a hashed share of the loose leaves and blades, grown to cover what was dropped. Leaves grow about their own
+    middle; tall blades widen across their own axis so they keep their lean; a mound or disc counts as structure
+    and is not grown. About 18% of the model's triangles (tree 2119 to 381, gum 3199 to 576).
+  - Far: two crossed cards, 8 triangles, carrying a picture of the plant from the front and from the side, baked
+    once on the GPU: the colours, and a normal map of the model, so a card lights like the model under any sun.
+    Behind the cut-out lies the plant's own mean colour, so the picture's edges fade into leaf colour, not black,
+    as it is filtered down with distance.
+  - Close up the plant is the full model and the only version that casts a shadow.
+- aus.js (whole continent) and world.js (the start map) draw each plant as near, mid or far by its distance:
+  near within vegNearM (60 m), mid within vegMidM (170 m), far beyond, scaled per kind (spinifex and saltbush 0.5,
+  shrub 0.7, trees 1). The continent's bush re-sorts in its refill; the start map's cells sort whole when they lie
+  in one band, plant by plant only when they straddle one, on each 16 m (vegLodStep) you move.
+- index.html builds the stand-ins one plant a tick once the models are in, so no frame waits on all five; until
+  its turn a plant is its full model everywhere.
+- config.js: vegLod (on/off), vegNearM, vegMidM, vegMidShare, vegMidShade, vegCardShade, vegLodStep.
+
+Checks
+- Unit: lod 40/40 (new). Every regression test in it was watched failing against the code before its fix: plants
+  floating off the ground after clustering, a thin trunk collapsing, interleaved glTF attributes read as garbage,
+  UV islands welded across the atlas, a spinifex mound grown 2.4 times, blades widened about their middle, card
+  normals leaning. The other suites all pass: damage 78, quests 55, fishing 38, weather 50, comps 91, wildlife 57,
+  sun 45, geo 139, aus 73, places 72, roads 56, towns 59.
+- Browser, SwiftShader, full density, 1280 x 720 at eye height, every plant a full model vs near, mid and far:
+    Cairns rainforest edge   22.68M to 1.04M triangles a frame (bush 12.14M to 0.62M)
+    Perth Hills              22.52M to 1.00M
+    Blue Mountains           22.63M to 1.02M
+    Spinifex near Alice      6.97M to 0.29M
+  Refill while driving: median 0.7 ms, longest 1.6 ms (48 refills).
+- Same at 0.3 density (no cap reached either way, so the same plants are drawn): Cairns 10.44M to 0.44M, Perth
+  9.46M to 0.40M. Mean brightness, after/before: far band from 40 m up 0.95 to 0.96 in forest (1.00 at Alice),
+  mid band 0.99 to 1.00, eye level 0.98 to 0.99.
+- Start map, MEDIUM profile: 6.49M to 0.69M at the start, 6.17M to 0.76M at the roadhouse, 6.27M to 0.86M at the
+  creek; screenshots match within 0.3% brightness; re-sorts median 0.3 ms, longest 2.7 ms.
+- Perth in the full browser test (run20.js): 3.87M to 0.63M triangles a frame, the bush 1.82M to 0.15M. All its
+  other results unchanged (towns, crash into a house, walking, start points), no errors.
+- Load: assets ready in 3.6 to 3.9 s either way; the stand-ins ready 0.45 s after that, 125 to 220 ms a plant;
+  the longest main-thread stall while loading 601 to 868 ms with them, 796 to 829 ms without.
+- Driving regressions unchanged: leg 1 73 s, dunes 84 s, Breakaway 228 s, all condition 100.
+
+Fixed during the iteration
+- Interleaved model attributes read raw, so the tree and spinifex barely simplified (NaN bounds warning).
+- A shared instance cap that could drop near plants in dense forest; each band now has its own.
+- Stale stand-ins kept after turning the feature off.
+- Facing-keyed clustering that made mid trees look like crumpled chrome, and plain clustering that stripped their
+  leaves (pale skeletons from above): replaced by thin(). The brightness numbers had hidden both; the pictures
+  showed them.
+- Far cards dark: a three.js clear colour is multiplied by its alpha, so the baked backgrounds were black and bled
+  into the pictures as they shrank. Backgrounds are now drawn by an unblended full-picture quad.
+
+Limits (say so)
+- Mid plants are coarser: bigger leaf blocks on a simpler trunk. They are drawn from 30 to 170 m by kind, where a
+  leaf is a few pixels; closer than that it is the full model.
+- Far pictures are two flat cards: from straight above they show an X. They cast no shadow (the sun's shadow only
+  reaches 45 m, so nothing that far cast one before either).
+- From 40 m up over forest the far band is about 5% darker than the full models were.
+- Triangle counts are exact; frame times were measured in software rendering, not on a real GPU or phone.

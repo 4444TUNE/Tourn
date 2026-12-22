@@ -690,6 +690,12 @@ const Aus = (() => {
   const VCAP = { spinifex: 9000, saltbush: 3000, shrub: 3000, tree: 1600, gum: 3000, duneGrass: 3000, rock: 2000 };
   const vchunks = new Map();
   let vqueue = [], vgen = null, vkey = '', vmeshes = null, vgroup = null, vdirty = false, vcentre = { x: NaN, z: NaN };
+  // distance bands: each plant within near m is its full model (and casts shadows), to mid m its simplified
+  // model, beyond that its picture on crossed cards (lod.js); small plants change sooner (x their share). step:
+  // how far you move before the plants are sorted again
+  let vlod = { near: 60, mid: 170, step: 16 }, vlodSeen = -1, vlodMeshes = {};
+  const VNEAR = { spinifex: 0.5, saltbush: 0.5, shrub: 0.7, tree: 1, gum: 1 };   // kinds with stand-ins, and their share
+  const VFARX = 4;   // a far card costs 8 triangles: its band may hold this many times a kind's cap
   /** What grows at the point groundAt last filled, for a uniform random r in 0..1 (null: nothing). Pure. */
   function plantOf(p, r) {
     if (p.sea || p.h < 0.5 || p.road > 0.01) return null;   // nothing grows on a road or its shoulders
@@ -740,26 +746,60 @@ const Aus = (() => {
       im.frustumCulled = false; im.castShadow = !!q.shadows && (k === 'tree' || k === 'gum' || k === 'rock'); im.receiveShadow = k === 'rock';
       vgroup.add(im); vmeshes[k] = im;
     }
+    vlodMeshes = {};
+  }
+  /** The mid and far meshes of a kind, made once its stand-ins exist (null until then: all of it drawn near). */
+  function lodMeshesOf(world, k) {
+    const L = world.vegLod && world.vegLod[k], had = vlodMeshes[k];
+    if (had && had.src === L) return had;
+    if (had) { for (const im of [had.mid, had.far]) { vgroup.remove(im); im.dispose(); } delete vlodMeshes[k]; }   // gone, or new ones
+    if (!L || !VNEAR[k] || !vmeshes[k]) return null;
+    const mk = (part, name) => {
+      const im = new THREE.InstancedMesh(part.geo, part.mat, VCAP[k] * (name === 'far' ? VFARX : 1)); im.count = 0; im.frustumCulled = false;
+      im.userData.kind = k + '/' + name; im.userData.lod = name;   // not the plain kind: a new model swaps only the near mesh
+      im.castShadow = false; im.receiveShadow = false; vgroup.add(im); return im;
+    };
+    return (vlodMeshes[k] = { mid: mk(L.mid, 'mid'), far: mk(L.far, 'far'), src: L });
   }
   const _m4 = typeof THREE !== 'undefined' ? new THREE.Matrix4() : null, _q4 = typeof THREE !== 'undefined' ? new THREE.Quaternion() : null;
   const _p3 = typeof THREE !== 'undefined' ? new THREE.Vector3() : null, _s3 = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
   const _up = typeof THREE !== 'undefined' ? new THREE.Vector3(0, 1, 0) : null;
-  function refillVeg(cx, cz) {
+  /** Lays every planted chunk's plants into the meshes, around (cx, cz) (the group's origin), each in the mesh for
+   *  its distance from the player at (px, pz): near, mid or far (hero frame). Returns the counts, for the tests. */
+  function refillVeg(world, cx, cz, px, pz) {
     vgroup.position.set(cx, 0, cz);
-    const cnt = {}; for (const k of VKINDS) cnt[k] = 0;
+    const cnt = {}, total = {};
+    for (const k of VKINDS) { cnt[k] = [0, 0, 0]; total[k] = 0; }
+    const meshes = {}, bands = {}, caps = {};
+    for (const k of VKINDS) {
+      const L = lodMeshesOf(world, k), sh = VNEAR[k] || 1;
+      meshes[k] = [vmeshes[k], L && L.mid, L && L.far];
+      bands[k] = L ? [(vlod.near * sh) ** 2, (vlod.mid * sh) ** 2] : [Infinity, Infinity];
+      // each band its own cap, so a dense forest's far cards cannot crowd out the trees beside the road
+      caps[k] = L ? [VCAP[k], VCAP[k], VCAP[k] * VFARX] : [VCAP[k], 0, 0];
+    }
     for (const [, c] of vchunks) {
       if (!c.items) continue;
       for (const k of VKINDS) {
-        const im = vmeshes[k], a = c.items[k]; if (!im) continue;
-        for (let o = 0; o < a.length && cnt[k] < VCAP[k]; o += 5) {
+        const ms = meshes[k], a = c.items[k], bd = bands[k], cp = caps[k], n = cnt[k]; if (!ms[0]) continue;
+        for (let o = 0; o < a.length; o += 5) {
+          const wx = c.x0 + a[o], wz = c.z0 + a[o + 2], d2 = (wx - px) * (wx - px) + (wz - pz) * (wz - pz);
+          const b = d2 < bd[0] ? 0 : d2 < bd[1] ? 1 : 2;
+          if (n[b] >= cp[b]) continue;
           _q4.setFromAxisAngle(_up, a[o + 4]); _s3.set(a[o + 3], a[o + 3], a[o + 3]);
-          _p3.set(c.x0 + a[o] - cx, a[o + 1] - (k === 'rock' ? 0.1 * a[o + 3] : 0.05), c.z0 + a[o + 2] - cz);
-          _m4.compose(_p3, _q4, _s3); im.setMatrixAt(cnt[k]++, _m4);
+          _p3.set(wx - cx, a[o + 1] - (k === 'rock' ? 0.1 * a[o + 3] : 0.05), wz - cz);
+          _m4.compose(_p3, _q4, _s3); ms[b].setMatrixAt(cnt[k][b]++, _m4); total[k]++;
         }
       }
     }
-    for (const k of VKINDS) { const im = vmeshes[k]; if (!im) continue; im.count = cnt[k]; im.instanceMatrix.needsUpdate = true; }
+    for (const k of VKINDS) for (let b = 0; b < 3; b++) {
+      const im = meshes[k][b]; if (!im) continue;
+      im.count = cnt[k][b]; im.instanceMatrix.needsUpdate = true;
+    }
+    vstats.refills++; vstats.counts = cnt;
+    return cnt;
   }
+  const vstats = { refills: 0, counts: null, ms: 0 };
   /** Keeps the bush off a circle (hero frame): a roadhouse's yard. The chunks it touches are replanted. */
   const vclear = [];
   function keepClear(x, z, r) {
@@ -769,10 +809,14 @@ const Aus = (() => {
   }
   /** Lets the bush grow back over the circles near (x, z) (a roadhouse taken down). */
   function unclear(x, z) { for (let i = vclear.length - 1; i >= 0; i--) if (Math.hypot(vclear[i].x - x, vclear[i].z - z) < 1) vclear.splice(i, 1); }
-  /** Keeps the bush planted within dist metres of (px, pz), building chunks nearest first within budgetMs. */
-  function updateVeg(world, px, pz, budgetMs, dist, density) {
+  /** Keeps the bush planted within dist metres of (px, pz), building chunks nearest first within budgetMs. lod:
+   *  { near, mid, step } (metres; see vlod), or leave it out to keep the last. */
+  function updateVeg(world, px, pz, budgetMs, dist, density, lod) {
     if (!state.ready || !world.vegGeo) return;
     if (!vmeshes) vegMeshes(world);
+    if (lod && (lod.near !== vlod.near || lod.mid !== vlod.mid || lod.step !== vlod.step)) { vlod = Object.assign({}, lod); vdirty = true; }
+    const nl = world.vegLod ? Object.keys(world.vegLod).length : 0;
+    if (nl !== vlodSeen) { vlodSeen = nl; vdirty = true; }   // stand-ins arrived (or went): sort the plants again
     const ci = Math.floor(px / VCHUNK), cj = Math.floor(pz / VCHUNK), span = Math.ceil(dist / VCHUNK) + 1, want = new Set(), H = world.HALF;
     for (let i = ci - span; i <= ci + span; i++) for (let j = cj - span; j <= cj + span; j++) {
       const x0 = i * VCHUNK, z0 = j * VCHUNK;
@@ -792,8 +836,11 @@ const Aus = (() => {
       if (vkey !== job.key) { vgen = buildChunk(job, world, density); vkey = job.key; }
       if (vgen.next().done) { vqueue.shift(); vkey = ''; vchunks.set(job.key, job); vdirty = true; }
     }
-    const sx = Math.round(px / 64) * 64, sz = Math.round(pz / 64) * 64;
-    if (vdirty || sx !== vcentre.x || sz !== vcentre.z) { vcentre.x = sx; vcentre.z = sz; vdirty = false; refillVeg(sx, sz); }
+    const st = Math.max(4, vlod.step || 16), sx = Math.round(px / st) * st, sz = Math.round(pz / st) * st;
+    if (vdirty || sx !== vcentre.x || sz !== vcentre.z) {
+      vcentre.x = sx; vcentre.z = sz; vdirty = false;
+      const t1 = performance.now(); refillVeg(world, sx, sz, sx, sz); vstats.ms = performance.now() - t1;
+    }
   }
   /** The continent's solid trees and boulders within 40 m of (x, z) (hero frame), appended to out. */
   function collidersNear(x, z, out) {
@@ -807,7 +854,7 @@ const Aus = (() => {
   }
 
   return {
-    updateVeg, keepClear, unclear, collidersNear, plantOf, setRoads, setTowns, updateRoads, updateStreets, clearRoads, refreshNear,
+    updateVeg, keepClear, unclear, collidersNear, vstats, plantOf, setRoads, setTowns, updateRoads, updateStreets, clearRoads, refreshNear,
     get roadPieces() { return roadRibbons.size; }, get streetPieces() { return streetRibbons.size; }, get staleTiles() { return stale.size; },
     ANCHOR, state, grids, unpredict, addGrid, sampleGrid, heightLL, seaLL, coastKm, rainAt, dunefield, groundAt, colorOf, surfaceOf,
     toGeoHero, toHero, load, update, leaves, weightsOf, tintOf, mixMeans, treeCover, wrapTP, LAYERS, get ready() { return state.ready; },

@@ -207,6 +207,13 @@ window.CONFIG = {
   ausAirBand: { value: 1500, min: 100, max: 6000, step: 100 },     // m past the map's edge over which the air clears
   ausVegDist: { value: 420, min: 0, max: 1200, step: 20 },         // m of bush planted around the player out on the continent (0: none)
   ausVegDensity: { value: 1, min: 0, max: 3, step: 0.1 },          // tries a chunk, x 320 (then rainfall decides what grows)
+  vegLod: { value: 1, min: 0, max: 1, step: 1 },                   // 1: plants far off are drawn as simpler stand-ins (lod.js); 0: the full model everywhere
+  vegNearM: { value: 60, min: 10, max: 400, step: 5 },              // m within which a tree is its full model (and casts a shadow); small plants x0.5
+  vegMidM: { value: 170, min: 20, max: 800, step: 10 },             // m within which it is the simplified model; beyond, a picture on crossed cards
+  vegMidShare: { value: 0.18, min: 0.03, max: 0.6, step: 0.01 },    // share of the model's triangles the simplified one keeps
+  vegMidShade: { value: 0.97, min: 0.6, max: 1, step: 0.01 },      // brightness of the simplified plants (their merged leaves catch a little more light)
+  vegCardShade: { value: 0.97, min: 0.4, max: 1, step: 0.01 },      // brightness trim on the far plants' pictures (they miss the shadows a model's leaves cast on each other)
+  vegLodStep: { value: 16, min: 4, max: 64, step: 4 },              // m you move before the plants are sorted into their distance bands again
   // ---- Places and driving between them (places.js): all trip figures are simulated ----
   travelRoadFactor: { value: 1.3, min: 1, max: 2, step: 0.05 },   // road km for each km as the crow flies (roads wander)
   travelKmh: { value: 78, min: 40, max: 110, step: 1 },           // average speed between places, stops included (km/h)

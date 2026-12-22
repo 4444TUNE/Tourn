@@ -316,6 +316,7 @@
 <script src="data.js"></script>
 <script src="assets/packed.js"></script>
 <script src="world.js"></script>
+<script src="lod.js"></script>
 <script src="geo.js"></script>
 <script src="aus.js"></script>
 <script src="assets/places.js"></script>
@@ -547,11 +548,34 @@ function usePeople() {
   if (figs) { figs.items.forEach(it => it.el.remove()); figs = null; } // the lineup is drawn again with the figures
   peopleReady = true;
 }
+/** A plant model's cheaper stand-ins for the distance (lod.js): a simplified model and a picture on crossed cards.
+ *  null when they are switched off or cannot be made (then the model is drawn at every distance, as before). */
+const plantLodInfo = {};
+function plantLods(kind, v) {
+  if (!tune.vegLod || typeof Lod === 'undefined') return null;
+  try {
+    const t0 = performance.now(), l = Lod.make(THREE, renderer, v.geo, v.mat, { midFrac: tune.vegMidShare, size: profile.vegCard || 256, shade: tune.vegCardShade, midShade: tune.vegMidShade });
+    if (l) plantLodInfo[kind] = Object.assign({ ms: Math.round(performance.now() - t0) }, l.tris, l.thin);
+    return l;
+  }
+  catch (e) { plantLodInfo[kind] = 'failed: ' + e.message; return null; }
+}
+/** Builds the plants' stand-ins one plant a tick (each takes a moment: simplifying, two pictures and a read back),
+ *  so loading them never stalls a frame for long; until its turn a plant is its full model at every distance. */
+const plantLodQueue = [];
+function queuePlantLods(kind, v) { plantLodQueue.push([kind, v]); if (plantLodQueue.length === 1) setTimeout(nextPlantLods, 0); }
+function nextPlantLods() {
+  const job = plantLodQueue[0]; if (!job) return;
+  const l = plantLods(job[0], job[1]); if (l) World.useModel(job[0], job[1].geo, job[1].mat, l);
+  plantLodQueue.shift(); if (plantLodQueue.length) setTimeout(nextPlantLods, 30);
+}
+/** The bush's distance bands for aus.js (metres). */
+const vegBands = () => ({ near: tune.vegNearM, mid: tune.vegMidM, step: tune.vegLodStep });
 /** Background asset loading: once the ForgeGUI models are decoded they replace the code-drawn stand-ins in place. */
 function useModels() {
   const vegs = [['coastal_gum', 'tree', 7.2], ['spinifex', 'spinifex', 0.75],   // rocks are made in world.js now (varied, fractured)
     ['wattle', 'shrub', 1.7], ['saltbush', 'saltbush', 1.0], ['redgum', 'gum', 12.5]];
-  for (const [file, kind, h] of vegs) if (models[file]) { const v = vegFromModel(models[file], h); if (v) World.useModel(kind, v.geo, v.mat); }
+  for (const [file, kind, h] of vegs) if (models[file]) { const v = vegFromModel(models[file], h); if (v) { World.useModel(kind, v.geo, v.mat); queuePlantLods(kind, v); } }
   addStore();
   if (models.brumby_body || models.wheel_at) {
     const old = rig; scene3.remove(old.root); scene3.remove(old.line);
@@ -2610,10 +2634,11 @@ function drawWorld(titleCam) {
   const px = state.onFoot ? person.x : car.pos.x, pz = state.onFoot ? person.z : car.pos.z;
   if (Math.hypot(px - World.origin.x, pz - World.origin.z) > 200) { World.setOrigin(Math.round(px), Math.round(pz)); cam.init = false; }
   const ox = World.origin.x, oz = World.origin.z;
+  World.setVegBands(vegBands());   // the start map's plants share the bush's distance bands
   World.update(px, pz, 4);
   if (Aus.ready && tune.ausOn) {
     Aus.update(World, px, pz, tune.ausBudget, tune.ausView, tune.ausSplit);
-    if (tune.ausVegDist > 0) Aus.updateVeg(World, px, pz, tune.ausBudget * 0.5, tune.ausVegDist, tune.ausVegDensity * (profile.vegDensity || 1));
+    if (tune.ausVegDist > 0) Aus.updateVeg(World, px, pz, tune.ausBudget * 0.5, tune.ausVegDist, tune.ausVegDensity * (profile.vegDensity || 1), vegBands());
     if (!(frameNo % 30)) { const g = Aus.toGeoHero(px, pz); seaNear = Aus.coastKm(g.lat, g.lon) < tune.ausSeaKm; stepGeo(); }   // no sea plane under the inland
     if (frameNo % 30 === 15) stepSigns();
     if (frameNo % 30 === 7) stepStops();
@@ -3887,7 +3912,7 @@ function doTravel(dest) {
   World.setOrigin(Math.round(x), Math.round(z)); World.update(x, z, 60);
   Aus.update(World, x, z, 600, tune.ausView, tune.ausSplit);
   Aus.updateRoads(World, x, z, 400, tune.roadDrawM, tune.roadStep); buildTownsNow(x, z);
-  if (tune.ausVegDist > 0) Aus.updateVeg(World, x, z, 200, tune.ausVegDist, tune.ausVegDensity * (profile.vegDensity || 1));
+  if (tune.ausVegDist > 0) Aus.updateVeg(World, x, z, 200, tune.ausVegDist, tune.ausVegDensity * (profile.vegDensity || 1), vegBands());
   for (const k of [...nav.patches.keys()]) dropPatch(k);
   wild = Wildlife.create((seed ^ 0x2007) + state.travels * 7919);
   msgs.length = 0; msgsDirty = true;                       // the coast's old notes do not follow you across the country
@@ -3998,7 +4023,7 @@ function startAnywhere(dest) {
   Aus.updateRoads(World, x, z, 400, tune.roadDrawM, tune.roadStep); buildTownsNow(x, z);
   for (const k of [...nav.patches.keys()]) dropPatch(k);
   geoNow.fresh = true; stepGeo(); stepStops(); stepSigns();
-  if (tune.ausVegDist > 0) Aus.updateVeg(World, x, z, 200, tune.ausVegDist, tune.ausVegDensity * (profile.vegDensity || 1));
+  if (tune.ausVegDist > 0) Aus.updateVeg(World, x, z, 200, tune.ausVegDist, tune.ausVegDensity * (profile.vegDensity || 1), vegBands());
   msg('Day 1 at ' + (at ? 'the ' + dest.name + ' ' + at : dest.name) + ', ' + (Places.STATES[dest.state] || dest.state) + '. Full tank, $' + state.cash.toLocaleString('en-AU') + '. Pick a road, or M for the map.', '', 9);
   events.push({ start: 'anywhere', at: dest.id }); save();
   return true;
