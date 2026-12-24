@@ -149,6 +149,22 @@
       bl.zone = 'stop'; plan.stop = { x: X, z: Z, yaw, m: bl.m, k: bl.k };
       break;
     }
+    // the car yard (a town, city or capital): the next block along the main road the same way, its lot facing the
+    // road like the roadhouse's forecourt, 30 m back from its centre line
+    plan.sale = env.opt.sale === undefined ? 0.04 : env.opt.sale;
+    if (place.kind !== 'locality') for (const bl of cands) {
+      if (bl.zone === 'stop' || bl.zone === 'cbd') continue;
+      const side = bl.k === 0 ? 1 : -1, ac = bl.a0 + B / 2, yaw = Math.atan2(-side * vx, -side * vz), [X, Z] = P(ac, side * 30);
+      const cs = Math.cos(yaw), sn = Math.sin(yaw);
+      let fine = true;
+      for (const [lx, lz] of YARD_CORNERS) {
+        const wx = X + lx * cs + lz * sn, wz = Z - lx * sn + lz * cs;
+        if (!ok(wx, wz) || (env.roads && lz < 10 && !hwyClear(wx, wz, 9))) { fine = false; break; }
+      }
+      if (!fine) continue;
+      bl.zone = 'yard'; plan.yard = { x: X, z: Z, yaw, m: bl.m, k: bl.k, a: ac, side, name: plan.name + ' Motors' };
+      break;
+    }
     plan.hwyLamps = hwy && hwyRoute && env.roads.pointAt ? highwayLamps(plan, env.roads, hwyRoute, hwyAlong) : [];
     return plan;
   }
@@ -182,6 +198,7 @@
     const a0 = bl.a0 + e, a1 = bl.a0 + B - e, b0 = bl.b0 + e, b1 = bl.b0 + B - e, L = B - 2 * e;
     const z = bl.zone;
     if (z === 'park' || z === 'stop') return out;
+    if (z === 'yard') return yardItems(pl, bl, out);
     if (z === 'cbd' || z === 'mid') {
       // four quarters: towers in the centre falling away to the edge of the CBD; offices and flats around it
       const d = Math.hypot(bl.a0 + B / 2, bl.b0 + B / 2), half = L / 2;
@@ -245,13 +262,18 @@
         };
         const swap = !alongA, hc = at(mid - dside * shift, set + d / 2);
         const roof = pick(ROOFS, r(i + 100)), wall = dry && r(i + 115) < 0.5 ? '#c9c4b8' : pick(WALLS, r(i + 110));
-        out.push({ t: 'house', a: hc[0], b: hc[1], w: swap ? d : w, d: swap ? w : d, h: 2.7 + 0.3 * r(i + 120), roof, wall, face: sd, pitch: 0.36 + 0.12 * r(i + 125) });
+        const hs = { t: 'house', a: hc[0], b: hc[1], w: swap ? d : w, d: swap ? w : d, h: 2.7 + 0.3 * r(i + 120), roof, wall, face: sd, pitch: 0.36 + 0.12 * r(i + 125),
+          id: bl.m + ':' + bl.k + ':' + i, F, D, gar: '' };
+        out.push(hs);
+        // for sale: a share of the houses, a board on the front boundary on the other side from the driveway
+        if (r(i + 200) < (pl.sale || 0)) { const sg = at(mid - dside * (F / 2 - 1.2), 0.6); hs.sale = true; hs.sa = sg[0]; hs.sb = sg[1]; }
+        const dr = at(mid + dside * (F / 2 - 1.9), set + 1.5); hs.da = dr[0]; hs.db = dr[1];   // the driveway, where a car parks
         // the driveway, and a carport or a garage over it beside the house
         const dw = at(mid + dside * (F / 2 - 1.9), set / 2 + 1.5);
         out.push({ t: 'slab', a: dw[0], b: dw[1], w: swap ? set + 3 : 3, d: swap ? 3 : set + 3, col: '#b9b4aa', thin: true });
         const kind = r(i + 130);
-        if (F - w < 4.4) { /* no room beside the house */ } else if (kind < 0.35) { const g = at(mid + dside * (F / 2 - 1.9), set + 3); out.push({ t: 'carport', a: g[0], b: g[1], w: swap ? 6 : 3.2, d: swap ? 3.2 : 6, h: 2.4, col: roof, face: sd }); }
-        else if (kind < 0.6) { const g = at(mid + dside * (F / 2 - 1.9), set + 3); out.push({ t: 'garage', a: g[0], b: g[1], w: swap ? 6 : 3.2, d: swap ? 3.2 : 6, h: 2.6, col: wall, roof, face: sd }); }
+        if (F - w < 4.4) { /* no room beside the house */ } else if (kind < 0.35) { const g = at(mid + dside * (F / 2 - 1.9), set + 3); out.push({ t: 'carport', a: g[0], b: g[1], w: swap ? 6 : 3.2, d: swap ? 3.2 : 6, h: 2.4, col: roof, face: sd }); hs.gar = 'carport'; }
+        else if (kind < 0.6) { const g = at(mid + dside * (F / 2 - 1.9), set + 3); out.push({ t: 'garage', a: g[0], b: g[1], w: swap ? 6 : 3.2, d: swap ? 3.2 : 6, h: 2.6, col: wall, roof, face: sd }); hs.gar = 'garage'; }
         // the back fence and the side fences of the back yard
         if (!dry || r(i + 140) < 0.5) {
           const yb = set + d + 1, depth = D - yb;
@@ -264,6 +286,18 @@
         }
       }
     }
+    return out;
+  }
+  /** The car yard lot's corners in its own frame (x along the road, z back from it; m), checked for good ground. */
+  const YARD_CORNERS = [[-23, -14], [21, -14], [-23, 23], [21, 23], [0, 5]];
+  /** The car yard's lot: paving, the sales office at the back with its verandah facing the road, a fence on three
+   *  sides. Its vehicles and signs are the game's (they change as stock sells). */
+  function yardItems(pl, bl, out) {
+    const y = pl.yard, s = y.side, ac = y.a;
+    out.push({ t: 'slab', a: ac, b: s * 34.5, w: 44, d: 37, col: '#8e8c87', lift: 0.12 });
+    out.push({ t: 'shop', a: ac + 13, b: s * 48, w: 13, d: 8, h: 4.2, wall: '#e9e4d6', face: s > 0 ? 'n' : 's', verandah: 2.6, two: false, yard: true });
+    out.push({ t: 'fence', a: ac, b: s * 53, w: 44, d: 0.06, h: 1.4, col: '#8b9196' });
+    for (const ea of [-22, 22]) out.push({ t: 'fence', a: ac + ea, b: s * 34.5, w: 0.06, d: 37, h: 1.4, col: '#8b9196' });
     return out;
   }
   /** True for the items that are solid (a car stops against them). */
@@ -371,6 +405,7 @@
       case 'cbd': case 'mid': GI.built = 1; GI.paved = 0.85; GI.veg = 0; break;
       case 'main': GI.built = 1; GI.paved = 0.6; GI.veg = 0; break;
       case 'stop': GI.built = 0.4; GI.paved = 0.3; GI.veg = 0; break;
+      case 'yard': GI.built = 0.6; GI.paved = 0.6; GI.veg = 0; break;
       case 'park': GI.built = 1; GI.paved = 0; GI.veg = 1; break;
       default: GI.built = pl.lane ? 0.45 : 1; GI.paved = 0; GI.veg = edge > pl.edge + 24 ? 1 : 0;   // gums in the back yards
     }
@@ -558,6 +593,67 @@
         if (o.x === undefined) { o.x = o.X - A.x; o.z = o.Z - A.z; }
         if ((o.x - x) * (o.x - x) + (o.z - z) * (o.z - z) < R2) out.push(o);
       }
+    }
+    return out;
+  }
+  /** A house's listing for the game: where it is (hero frame), its board and driveway, its lot, and its town. */
+  function listingOf(pl, o) {
+    const W = (a, b) => [pl.ox + a * pl.ux + b * pl.vx - A.x, pl.oz + a * pl.uz + b * pl.vz - A.z];
+    const [x, z] = W(o.a, o.b), dw = W(o.da, o.db), sg = o.sale ? W(o.sa, o.sb) : dw;
+    // the yaw a car on the driveway faces: out toward the street (the front boundary's side)
+    const f = o.face, nb = f === 's' ? -1 : f === 'n' ? 1 : 0, na = f === 'w' ? -1 : f === 'e' ? 1 : 0;
+    const ox = na * pl.ux + nb * pl.vx, oz = na * pl.uz + nb * pl.vz;
+    return { id: pl.id + ':' + o.id, town: pl.name, place: pl.id, kind: pl.kind, state: pl.state, x, z, signX: sg[0], signZ: sg[1], driveX: dw[0], driveZ: dw[1],
+      yaw: Math.atan2(ox, oz), w: o.w, d: o.d, F: o.F, D: o.D, gar: o.gar, sale: !!o.sale, address: addressOf(pl, o) };
+  }
+  /** A house's street address: its number along the street it fronts (odd one side, even the other) and the street. */
+  function addressOf(pl, o) {
+    const [m, k] = o.id.split(':').map(Number), alongA = o.face === 'n' || o.face === 's', high = o.face === 'n' || o.face === 'e';
+    const line = (alongA ? 'a' + (high ? k + 1 : k) : 'x' + (high ? m + 1 : m)), pre = pl.id + ':' + line + ':';
+    const st = pl.streets.find(s => s.id.startsWith(pre));
+    return (Math.floor(((alongA ? o.a : o.b) + pl.R) / 10) * 2 + (high ? 1 : 2)) + ' ' + (st ? st.name : 'Main Road');
+  }
+  /** The houses for sale within R metres of (x, z) (hero frame), appended to out as listingOf's. */
+  function listingsNear(x, z, R, out = []) {   // only houses with a road past the gate: a few on a town's ragged edge have none
+    if (!active.size) return out;
+    const X = x + A.x, Z = z + A.z;
+    for (const [, t] of active) {
+      if (!t) continue; const pl = t.pl;
+      if (Math.hypot(X - pl.cx, Z - pl.cz) > pl.R + R + pl.B) continue;
+      const l = toLocal(pl, X, Z);
+      for (let m = Math.floor((l.a - R) / pl.B); m <= Math.floor((l.a + R) / pl.B); m++) for (let k = Math.floor((l.b - R) / pl.B); k <= Math.floor((l.b + R) / pl.B); k++) {
+        const bl = pl.blocks.get(m + ':' + k); if (!bl || (bl.zone !== 'suburb' && bl.zone !== 'main')) continue;
+        for (const o of itemsOf(pl, bl)) if (o.t === 'house' && o.sale && Math.hypot(o.X - X, o.Z - Z) < R) { const h = listingOf(pl, o); if (roadBy(h.signX, h.signZ, FRONT)) out.push(h); }
+      }
+    }
+    return out;
+  }
+  const FRONT = 12;   // m: a house fronts a road when one passes this close to its boundary
+  /** The nearest of several road nets' roads within R of (X, Z), as the nets give it (a fresh copy), or null. Pure. */
+  function nearestRoad(nets, X, Z, R) {
+    let best = null; for (const n of nets) { const q = n && n.nearest(X, Z, best ? best.d : R); if (q) { const d = Math.hypot(q.x - X, q.z - Z); if (d < (best ? best.d : R)) best = { x: q.x, z: q.z, ux: q.ux, uz: q.uz, d }; } }
+    return best;
+  }
+  /** The street or highway passing within R of (x, z) (hero frame): { x, z, yaw, d } on its centre line, or null. */
+  function roadBy(x, z, R) {
+    const n = env ? nearestRoad([net, env.roadsNet], x + A.x, z + A.z, R) : null;
+    return n && { x: n.x - A.x, z: n.z - A.z, yaw: Math.atan2(n.ux, n.uz), d: n.d };
+  }
+  /** A house by its listing id ('place:m:k:i') if its town is laid out, sale or not, else null. */
+  function houseById(id) {
+    const p = id.split(':'), t = active.get(p[0]); if (!t || p.length !== 4) return null;
+    const bl = t.pl.blocks.get(p[1] + ':' + p[2]); if (!bl) return null;
+    const o = itemsOf(t.pl, bl).find(q => q.t === 'house' && q.id === p[1] + ':' + p[2] + ':' + p[3]);
+    return o ? listingOf(t.pl, o) : null;
+  }
+  /** The car yards of the towns laid out within R metres of (x, z) (hero frame): { id, name, town, kind, x, z, yaw, office }
+   *  with the lot's centre 30 m back from the road, yaw facing out of the lot toward it, and office +1 or -1 for
+   *  the side of the lot (its own x) the sales office is on. */
+  function yardsNear(x, z, R, out = []) {
+    const X = x + A.x, Z = z + A.z;
+    for (const [, t] of active) {
+      if (!t || !t.pl.yard) continue; const y = t.pl.yard;
+      if (Math.hypot(y.x - X, y.z - Z) < R) out.push({ id: t.pl.id, name: y.name, town: t.pl.name, kind: t.pl.kind, state: t.pl.state, x: y.x - A.x, z: y.z - A.z, yaw: y.yaw, office: Math.sign(t.pl.ux * Math.cos(y.yaw) - t.pl.uz * Math.sin(y.yaw)) || 1 });
     }
     return out;
   }
@@ -868,8 +964,8 @@
   }
 
   const api = {
-    KINDS, SKYLINES, sizeOf, planGen, plan, toLocal, blockAt, blockItems, groundInfo, SOLID, hash2, LAMPS, LAMP_EVERY, lampsIn, highwayLamps,
-    init, setOpt, planOf, inBigger, want, onChange, reset, planAt, infoAt, vegAt, collidersNear, lampsNear, polesNear, solidAt, streetAt, update, setNight, state,
+    KINDS, SKYLINES, sizeOf, planGen, plan, toLocal, blockAt, blockItems, groundInfo, SOLID, hash2, LAMPS, LAMP_EVERY, lampsIn, highwayLamps, YARD_CORNERS,
+    init, setOpt, planOf, inBigger, want, onChange, reset, planAt, infoAt, vegAt, collidersNear, lampsNear, polesNear, listingOf, listingsNear, nearestRoad, roadBy, houseById, yardsNear, solidAt, streetAt, update, setNight, state,
     get streets() { return net; }, get active() { return active; }, get plans() { return plans; },
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

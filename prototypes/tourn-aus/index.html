@@ -113,24 +113,33 @@
   #pause .kgrid { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; font-size: 13.5px; margin-top: 12px; align-items: center; }
   #pause .kgrid .k { justify-self: end; margin: 0; white-space: nowrap; }
   /* workshop */
-  #shop { align-items: stretch; justify-content: flex-end; padding: 16px; box-sizing: border-box; }
-  #shop .side { width: min(560px, 52vw); display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
-  #shop .head { padding: 14px 18px; display: flex; justify-content: space-between; align-items: baseline; }
-  #shop .head b { font-size: 21px; }
-  #shop .head span { font-size: 15px; color: var(--dim); }
-  #shop .body { padding: 12px 14px; overflow-y: auto; flex: 1; font-size: 15px; }
-  #shop h3 { margin: 10px 4px 8px; font-size: 14px; letter-spacing: 0.16em; color: var(--ochre2); font-weight: 600; }
-  #shop .item { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 12px; margin-bottom: 6px; width: 100%; box-sizing: border-box; }
-  #shop .item .nm { font-weight: 600; }
-  #shop .item .px { text-align: right; color: var(--ochre2); }
-  #shop .item .fx { grid-column: 1 / 3; font-size: 14px; color: var(--dim); }
-  #shop .sheet { display: grid; grid-template-columns: 1fr auto; gap: 3px 14px; padding: 6px 6px 4px; font-size: 14px; }
-  #shop .sheet span:nth-child(odd) { color: var(--dim); }
-  #shop .warnline { color: #ffc2b2; font-size: 14px; margin: 4px 6px; }
-  #shop .steps { margin: 4px 4px 8px; font-size: 14px; line-height: 22px; }
-  #shop .steps .done { color: var(--good); }
-  #shop .steps .now { color: var(--ochre2); font-weight: 600; }
-  #shop .foot { padding: 10px 14px; display: flex; gap: 10px; justify-content: space-between; align-items: center; font-size: 14px; color: var(--dim); }
+  :is(#shop, #deal) { align-items: stretch; justify-content: flex-end; padding: 16px; box-sizing: border-box; }
+  :is(#shop, #deal) { pointer-events: none; } :is(#shop, #deal) > * { pointer-events: auto; }   /* drag the view beside the panels to look round */
+  .sw { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.55); margin-right: 8px; vertical-align: -1px; }
+  #deal .side { width: min(500px, 46vw); } #deal .body { flex: 0 1 auto; }
+  #deal .item { padding: 8px 12px; margin-bottom: 5px; } #deal .item .fx { font-size: 13.5px; }
+  #deal .item.car { grid-template-columns: 1fr auto 74px; align-items: baseline; padding: 6px 12px; } #deal .item.car .fx { grid-column: 2; grid-row: 1; } #deal .item.car .px { grid-column: 3; grid-row: 1; }
+  #dealspec { position: absolute; left: 16px; bottom: 16px; width: min(440px, calc(54vw - 64px)); box-sizing: border-box; padding: 12px 18px 14px; }
+  #deal .head { gap: 14px; } #dealclock { white-space: nowrap; } #deal.touch .k { display: none; } #dealspec .sheet span:nth-child(odd), #deal .inspec .sheet span:nth-child(odd), #dealx { white-space: nowrap; }
+  #dealspec b { font-size: 17px; } #dealspec .sheet { grid-template-columns: auto 1fr; font-size: 13.5px; padding: 6px 0 0; } #dealspec .steps { margin: 8px 0 0; font-size: 13px; line-height: 18px; color: var(--dim); }
+  #deal .inspec { display: none; }
+  :is(#shop, #deal) .side { width: min(560px, 52vw); display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+  :is(#shop, #deal) .head { padding: 14px 18px; display: flex; justify-content: space-between; align-items: baseline; }
+  :is(#shop, #deal) .head b { font-size: 21px; }
+  :is(#shop, #deal) .head span { font-size: 15px; color: var(--dim); }
+  :is(#shop, #deal) .body { padding: 12px 14px; overflow-y: auto; flex: 1; font-size: 15px; }
+  :is(#shop, #deal) h3 { margin: 10px 4px 8px; font-size: 14px; letter-spacing: 0.16em; color: var(--ochre2); font-weight: 600; }
+  :is(#shop, #deal) .item { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 12px; margin-bottom: 6px; width: 100%; box-sizing: border-box; }
+  :is(#shop, #deal) .item .nm { font-weight: 600; }
+  :is(#shop, #deal) .item .px { text-align: right; color: var(--ochre2); }
+  :is(#shop, #deal) .item .fx { grid-column: 1 / 3; font-size: 14px; color: var(--dim); }
+  :is(#shop, #deal) .sheet { display: grid; grid-template-columns: 1fr auto; gap: 3px 14px; padding: 6px 6px 4px; font-size: 14px; }
+  :is(#shop, #deal) .sheet span:nth-child(odd) { color: var(--dim); }
+  :is(#shop, #deal) .warnline { color: #ffc2b2; font-size: 14px; margin: 4px 6px; }
+  :is(#shop, #deal) .steps { margin: 4px 4px 8px; font-size: 14px; line-height: 22px; }
+  :is(#shop, #deal) .steps .done { color: var(--good); }
+  :is(#shop, #deal) .steps .now { color: var(--ochre2); font-weight: 600; }
+  :is(#shop, #deal) .foot { padding: 10px 14px; display: flex; gap: 10px; justify-content: space-between; align-items: center; font-size: 14px; color: var(--dim); }
   #weld { position: absolute; left: 3vw; bottom: 4vh; width: min(520px, 40vw); padding: 16px 18px; pointer-events: auto; }
   #weld canvas { width: 100%; height: 150px; display: block; border-radius: 8px; }
   #weld .t { font-size: 17px; margin-bottom: 8px; }
@@ -245,8 +254,15 @@
     .card .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 8px 0 2px; } .card .grid .tile { padding: 5px 9px; } .card .grid .tile b { font-size: 14px; } .card .row { margin-top: 10px; }
     #talk .say { font-size: 16px; } #talk .who { font-size: 20px; }
     #touch .btns button { min-width: 54px; padding: 7px 5px; font-size: 13px; }
-    #shop .side { width: 100%; }
+    :is(#shop, #deal) .side { width: 100%; }
+    #deal { padding: 8px; } #deal .side { width: min(430px, 56vw); gap: 6px; } #deal .head { padding: 8px 14px; } #deal .head b { font-size: 17px; } #deal .body { padding: 6px 10px; font-size: 14px; } #deal .foot { padding: 6px 12px; font-size: 13px; }
+    #dealspec { display: none; } #deal .inspec { display: block; } #deal .eyebrow { font-size: 11px; letter-spacing: 0.08em; } #deal #dealclock { font-size: 13px; } #deal .item.car { grid-template-columns: 1fr auto 58px; column-gap: 8px; } #deal .item.car .nm { white-space: nowrap; } #deal .item.car .fx { font-size: 12.5px; }
+    #hud.touch #prompt { left: 37%; max-width: 46vw; font-size: 14px; white-space: normal; border-radius: 18px; }   /* between the messages and the buttons */
     #journal .clog { grid-template-columns: 1fr; } #fish { padding: 10px 12px; } #fish #fstate { font-size: 15px; margin: 4px 0; } #fish .row { margin-top: 6px; gap: 6px; } #fish .row button { padding: 7px 11px; font-size: 14px; } #fish .fbait { font-size: 13px; } #fish #fcatch canvas { max-width: 340px; }
+  }
+  @media (orientation: portrait) {   /* the panel under the view, not beside it */
+    #deal .item.car { grid-template-columns: 1fr auto; } #deal .item.car .fx { grid-column: 1; grid-row: 2; } #deal .item.car .px { grid-column: 2; grid-row: 1; }
+    #deal { align-items: flex-end; padding: 8px; } #deal .side { width: 100%; height: 62%; } #dealspec { display: none; } #deal .inspec { display: block; }
   }
 </style>
 </head>
@@ -283,7 +299,7 @@
   </div>
   <div id="pause" class="screen dim hide"><div class="pwrap">
     <div class="pside panel"><div class="eyebrow">Paused</div><h1 id="pauseday"></h1><div class="sub" id="pauseinfo"></div><div class="pmenu" id="pausemenu"></div><div class="fine">Fictional vehicles and brands; every figure simulated. The trip saves in this browser.</div></div>
-    <div class="pmain panel"><div><div class="eyebrow">Your wagon</div><div class="sheet" id="pwagon"></div></div><div><div class="eyebrow">Controls</div><div class="kgrid" id="pausekeys"></div></div></div>
+    <div class="pmain panel"><div><div class="eyebrow" id="pwname">Your wagon</div><div class="sheet" id="pwagon"></div></div><div><div class="eyebrow">Controls</div><div class="kgrid" id="pausekeys"></div></div></div>
   </div></div>
   <div id="towed" class="screen dim hide"><div class="card panel"><div class="eyebrow">Towed</div><h1 id="towt">Towed</h1><h2 id="towh"></h2><div class="grid" id="towg"></div><div class="row"><button class="primary" id="towgo"><span class="k">Enter</span> Next morning at the roadhouse</button></div></div></div>
   <div id="over" class="screen dim hide"><div class="card panel"><div class="eyebrow">Trip over</div><h1>Stranded</h1><h2 id="overh"></h2><div class="grid" id="overg"></div><div class="row"><button class="primary" id="overgo"><span class="k">R</span> Start a new trip</button></div></div></div>
@@ -301,6 +317,14 @@
       <div class="foot panel"><span id="shopmsg">Click a job, or press its number.</span><button id="shopleave"><span class="k">Esc</span> Drive out</button></div>
     </div>
     <div id="weld" class="panel hide"><div class="t" id="weldt"></div><canvas id="weldc" width="1040" height="300"></canvas><div class="s">Strike when the arc is in the green: <span class="k">Space</span> or tap. A miss is ground out and costs shop time.</div></div>
+  </div>
+  <div id="deal" class="screen hide">
+    <div id="dealspec" class="panel"></div>
+    <div class="side">
+      <div class="head panel"><div><div class="eyebrow" id="dealeb"></div><b id="dealt"></b></div><span id="dealclock"></span></div>
+      <div class="body panel" id="dealbody"></div>
+      <div class="foot panel"><span id="dealmsg"></span><button id="dealx"><span class="k">Esc</span> Back</button></div>
+    </div>
   </div>
   <div id="touch" class="hide">
     <div class="wheel" id="twheel"><div class="mark"></div></div>
@@ -323,10 +347,12 @@
 <script src="places.js"></script>
 <script src="roads.js"></script>
 <script src="towns.js"></script>
+<script src="garage.js"></script>
 <script src="lamps.js"></script>
 <script src="vendor/jolt.js"></script>
 <script src="phys.js"></script>
 <script src="damage.js"></script>
+<script src="bodies.js"></script>
 <script src="vehicle.js"></script>
 <script src="audio.js"></script>
 <script src="quests.js"></script>
@@ -336,6 +362,7 @@
 <script src="chars.js"></script>
 <script src="vendor/recast.js"></script>
 <script src="wildlife.js"></script>
+<script src="trade.js"></script>
 <script>
 'use strict';
 // Tour'n Aus: the game. Scenes, input (keys, gamepad, touch), camera, HUD, workshop and welding,
@@ -572,19 +599,26 @@ function nextPlantLods() {
 }
 /** The bush's distance bands for aus.js (metres). */
 const vegBands = () => ({ near: tune.vegNearM, mid: tune.vegMidM, step: tune.vegLodStep });
+/** Draws the vehicle you are in from its build: made again when it is a different vehicle or colour (a car yard, a swap,
+ *  a load) or when the models land (force), else only refitted. */
+function fitRig(force) {
+  const b = car.build, key = (b.vehicle || 'brumby') + ' ' + (b.paint || '');
+  if (force || rig.key !== key) {
+    const old = rig; scene3.remove(old.root); scene3.remove(old.line);
+    rig = Vehicle.buildRig(car, { body: models.brumby_body, wheel: models.wheel_at }, { cheap: CHEAP }); rig.key = key;
+    scene3.add(rig.root); scene3.add(rig.line);
+  }
+  Vehicle.applyBuild(rig); rig.engineOut = false; Vehicle.setCutaway(rig, false);
+}
+/** What people call the vehicle you are in: 'wagon' or 'ute'. */
+function ride() { return car && car.d.v.kind === 'ute' ? 'ute' : 'wagon'; }
 /** Background asset loading: once the ForgeGUI models are decoded they replace the code-drawn stand-ins in place. */
 function useModels() {
   const vegs = [['coastal_gum', 'tree', 7.2], ['spinifex', 'spinifex', 0.75],   // rocks are made in world.js now (varied, fractured)
     ['wattle', 'shrub', 1.7], ['saltbush', 'saltbush', 1.0], ['redgum', 'gum', 12.5]];
   for (const [file, kind, h] of vegs) if (models[file]) { const v = vegFromModel(models[file], h); if (v) { World.useModel(kind, v.geo, v.mat); queuePlantLods(kind, v); } }
   addStore();
-  if (models.brumby_body || models.wheel_at) {
-    const old = rig; scene3.remove(old.root); scene3.remove(old.line);
-    rig = Vehicle.buildRig(car, { body: models.brumby_body, wheel: models.wheel_at }, { cheap: CHEAP });
-    scene3.add(rig.root); scene3.add(rig.line);
-    Vehicle.applyBuild(rig); rig.engineOut = old.engineOut; Vehicle.setCutaway(rig, old.cut);
-  }
-  if (models.brumby_body || models.wheel_at) makeParked();
+  if (models.brumby_body || models.wheel_at) { const old = rig; fitRig(true); rig.engineOut = old.engineOut; Vehicle.setCutaway(rig, old.cut); makeParked(); Trade.drop(); }
   if (models.wheel_at && bot) { // Dazza's ute gets the ForgeGUI wheels too
     scene3.remove(bot.root); bot.root = Vehicle.buildUte({ wheel: models.wheel_at }); scene3.add(bot.root);
     bot.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
@@ -702,7 +736,7 @@ function initWorld() {
   if (tune.ausOn) { World.setContinent(Aus); Aus.load().then(ok => { if (!ok) console.warn('Australia did not load:', Aus.state.error); }); }
   World.setWaterNormals(creekTex); if (env.rt) World.setWaterEnv(env.rt.texture);
   car = Vehicle.create(Vehicle.newBuild(), START.x, START.z, START.yaw);
-  rig = Vehicle.buildRig(car, {}, { cheap: CHEAP }); // code-drawn until the ForgeGUI models arrive
+  rig = Vehicle.buildRig(car, {}, { cheap: CHEAP }); rig.key = 'brumby '; // code-drawn until the ForgeGUI models arrive
   scene3.add(rig.root); scene3.add(rig.line);
   bot = makeBot(); person = makePerson(); scene3.add(person.root); person.root.visible = false; attachRod();
   makeNpcs(); crate = makeCrate(); marker = makeMarker();
@@ -901,6 +935,7 @@ const questEnv = {
     if (key.startsWith('pickup:')) { const p = PICK[key.slice(7)]; return p ? { x: p.x, z: p.z, r: 4, name: p.name } : null; }
     if (key === 'nextDiscovery') { const me = questEnv.pos(), d = nearestUnfound(me.x, me.z); return d ? { x: d.x, z: d.z, r: d.r, name: d.name } : null; }
     if (key === 'ford') return { x: World.FORD_X, z: World.FORD_Z, r: 30, name: 'the creek crossing' };
+    if (key === 'yard' || key === 'sale') return Trade.spot(key);
     if (key === 'sign') return { x: P.sign.x, z: P.sign.z, r: 45, name: 'the beach track sign' };
     if (key === 'bowser') return { x: P.bowser.x, z: P.bowser.z, r: P.bowser.r, name: 'the bowser' };
     if (key === 'bay') return { x: P.bay.x, z: P.bay.z, r: P.bay.r, name: 'the workshop bay' };
@@ -918,6 +953,8 @@ const questEnv = {
     foundAll: () => Object.keys(disc).length >= World.DISCOVERIES.length,
     eskyKgAtLeast: s => eskyKg() >= s.value,
     lowRange: () => car.drive4 && car.low,
+    hasHome: () => Trade.G.props.length > 0,
+    twoVehicles: () => Trade.G.cars.length > 1,
   },
   pay(rw) {
     const out = [];
@@ -1225,8 +1262,8 @@ function reset() {
   if (worldReady) {
     car.build = Vehicle.newBuild(); Vehicle.rebuild(car);
     Object.assign(car, { fuel: tune.startFuel, fuelUsed: 0, psi: tune.roadPsi, failure: '', running: true, temp: 84, engineWear: 0, gearboxWear: 0, flat: -1, spares: 1, tyreHeat: 0, dust: 0, gear: 1, drive4: false, low: false, auto: tune.autoShift > 0.5, lights: false, events: [],
-      dmg: Damage.create(), dmgMsgs: [], dentGen: car.dentGen + 1, oilLost: 0 });
-    Vehicle.place(car, START.x, START.z, START.yaw); Vehicle.applyBuild(rig); rig.engineOut = false; Vehicle.setCutaway(rig, false);
+      dmg: Damage.create(), dmgMsgs: [], dentGen: car.dentGen + 1, oilLost: 0, odo: 0 });
+    Vehicle.place(car, START.x, START.z, START.yaw); fitRig(); Trade.reset();
     bot.s = SIGN_S - 8; bot.v = 0; bot.said = {}; routeHint = 0;
     camp.up = false; camp.lit = false; if (camp.root) camp.root.visible = false;
     for (const k of [...nav.patches.keys()]) dropPatch(k);
@@ -1245,7 +1282,7 @@ const SAVE_KEY = 'tournaus.save';
 function save() {
   const sv = k => (stuckV[k] ? { x: stuckV[k].x, z: stuckV[k].z, yaw: stuckV[k].yaw, moved: stuckV[k].moved, freed: stuckV[k].freed } : null);
   try {
-    store.set(SAVE_KEY, JSON.stringify({ v: 2, day: state.day, cash: state.cash, build: car.build, fuel: car.fuel, psi: car.psi, tows: state.tows, lost: state.lostDays, swag: state.swagNights, cab: state.cabNights, roos: state.rooHits, disc, used: car.fuelUsed, km: state.km,
+    store.set(SAVE_KEY, JSON.stringify({ v: 3, gar: Trade.save(), day: state.day, cash: state.cash, build: car.build, fuel: car.fuel, psi: car.psi, tows: state.tows, lost: state.lostDays, swag: state.swagNights, cab: state.cabNights, roos: state.rooHits, disc, used: car.fuelUsed, km: state.km,
       q: Quests.save(), flags, carry: state.carry, pos: [car.pos.x, car.pos.z, Vehicle.yawOf(car)], van: sv('van'), ute: sv('ute'), kit, dmg: Damage.save(car.dmg), oil: car.oilLost, wx, boards, tz: state.tz, vis: visited, travels: state.travels }));
   } catch (e) { /* storage may be off */ }
 }
@@ -1255,10 +1292,12 @@ function continueSave() {
   reset(); state.day = s.day; state.cash = s.cash; state.tows = s.tows || 0; state.lostDays = s.lost || 0; state.km = s.km || 0;
   for (const [k, f] of [['swag', 'swagNights'], ['cab', 'cabNights'], ['roos', 'rooHits']]) state[f] = Number.isFinite(s[k]) ? s[k] : 0; disc = s.disc || {};
   state.tz = Number.isFinite(s.tz) ? s.tz : tune.utcOffset; visited = s.vis && typeof s.vis === 'object' ? s.vis : {}; state.travels = s.travels || 0;
-  car.build = Object.assign(Vehicle.newBuild(), s.build); Vehicle.rebuild(car); car.fuel = s.fuel; car.psi = s.psi; car.fuelUsed = s.used || 0;
+  car.odo = Math.max(0, state.km) * 1000; car.build = Trade.load(s); Vehicle.rebuild(car); car.fuel = Math.min(car.d.tank, s.fuel); car.psi = s.psi; car.fuelUsed = s.used || 0;
   car.dmg = Damage.load(s.dmg); car.oilLost = Number.isFinite(s.oil) ? s.oil : 0; car.dentGen++;  // old saves load a whole wagon
   const at = s.pos && s.pos.every(Number.isFinite) ? s.pos : [START.x, START.z, START.yaw];
-  Vehicle.place(car, at[0], at[1], at[2]); Vehicle.applyBuild(rig);
+  const was = Trade.current.st || {};   // what the garage's own record adds (saves from before the yards have none)
+  for (const [k, f, d] of [['flat', 'flat', -1], ['spares', 'spares', 1], ['gbw', 'gearboxWear', 0], ['ew', 'engineWear', 0]]) car[f] = Number.isFinite(was[k]) ? was[k] : d;
+  Vehicle.place(car, at[0], at[1], at[2]); fitRig();
   Quests.load(s.q); flags = s.flags || {}; state.carry = s.carry || ''; state.rep = Quests.rep; state.jobs = Quests.doneIds().length;
   for (const k of ['van', 'ute']) if (s[k]) Object.assign(makeStuck(k, s[k].x, s[k].z, s[k].yaw), { moved: s[k].moved, freed: s[k].freed });
   if (!s.ute && Quests.isActive('recovery')) HOOKS.spawnUte();
@@ -1571,7 +1610,9 @@ function updateCamera(dt, ox, oz) {
   }
   const r = rig.root;
   if (cam.bonnet && !orbit.dragging && Math.abs(orbit.yaw) < 0.01) {
-    _v.set(0, 1.5 + car.d.liftH + (car.d.r - 0.394) - car.d.cgH, 0.5).applyQuaternion(r.quaternion).add(r.position);
+    const up = car.d.liftH + (car.d.r - car.d.shape.tyreR0) - car.d.cgH, eye = rig.anchors && rig.anchors.eye;   // a code-drawn body says where; the wagon's glass is clear, so from inside
+    if (eye) _v.set(eye[0], eye[1] + up, eye[2] - car.d.cgZ); else _v.set(0, car.d.shape.beltY + 0.55 + up, 0.5);
+    _v.applyQuaternion(r.quaternion).add(r.position);
     camera.position.copy(_v); _v2.set(0, -0.06, 1).applyQuaternion(r.quaternion); camera.lookAt(_v.add(_v2.multiplyScalar(10))); camera.fov = 70; camera.updateProjectionMatrix(); return;
   }
   if (camera.fov !== 62) { camera.fov = 62; camera.updateProjectionMatrix(); }
@@ -1600,13 +1641,14 @@ function startTow(why) {
   const tow = Math.round(tune.towBase + (to ? tune.towFarPerKm : tune.towPerKm) * km), rep = REPAIR[why] ? Math.round(tune[REPAIR[why]]) : 0;
   const fuel = why === 'empty' ? Math.round(10 * tune.fuelPrice) : 0;
   towBill = { why, km, tow, rep, fuel, total: tow + rep + fuel, to };
+  towBill.owed = Trade.credit() ? Math.max(0, towBill.total - state.cash) : 0;   // someone with a place or another vehicle can owe the rest
   state.failure = why; events.push({ fail: why, cost: towBill.total });
   Sound.fail();
-  if (towBill.total > state.cash) { scene = 'over'; state.gained = 'Stranded on day ' + state.day; showOver(); store.del(SAVE_KEY); }
+  if (towBill.total - towBill.owed > state.cash) { scene = 'over'; state.gained = 'Stranded on day ' + state.day; showOver(); store.del(SAVE_KEY); }
   else { scene = 'towed'; showTowed(); }
 }
 function finishTow() {
-  const b = towBill; state.cash -= b.total; state.tows++; state.day++; state.lostDays++; state.hour = tune.dayStartHour; state.failure = '';
+  const b = towBill; state.cash -= b.total - b.owed; Trade.owe(b.owed); state.tows++; state.day++; state.lostDays++; state.hour = tune.dayStartHour; state.failure = '';
   Object.assign(car, { failure: '', running: true, temp: 84, engineWear: 0, winch: null, flat: b.why === 'flat' ? -1 : car.flat });
   if (b.why === 'gearbox') car.gearboxWear = 0;
   if (b.why === 'oil') { Damage.repair(car.dmg, 'sump'); car.oilLost = 0; }   // the rebuild includes welding the sump
@@ -1626,7 +1668,7 @@ function finishTow() {
   Vehicle.place(car, at[0], at[1], at[2]); car.events.length = 0;
   person.root.visible = false; state.onFoot = 0; cam.init = false;
   if (b.to) { World.setOrigin(Math.round(at[0]), Math.round(at[1])); World.update(at[0], at[1], 60); Aus.update(World, at[0], at[1], 600, tune.ausView, tune.ausSplit); Aus.updateRoads(World, at[0], at[1], 400, tune.roadDrawM, tune.roadStep); buildTownsNow(at[0], at[1]); geoNow.fresh = true; stepGeo(); stepStops(); }
-  save(); scene = 'play'; msg('Day ' + state.day + '. Morning at ' + (b.to ? 'the garage in ' + b.to.name : 'the roadhouse') + '. Cash $' + state.cash + '.', '', 6);
+  save(); scene = 'play'; msg('Day ' + state.day + '. Morning at ' + (b.to ? 'the garage in ' + b.to.name : 'the roadhouse') + '. Cash ' + dollars(state.cash) + '.', '', 6);
 }
 /** The driver's long day: a tip at dusk, a warning at tiredHour, and past sleepHour a night slumped in the cab. */
 function fatigue() {
@@ -1657,7 +1699,7 @@ function partCost(key) { return key ? Math.round(tune[key] * (Quests.rep >= tune
 function sellPrice(key) { return Math.round(tune[key]); }
 /** A swap step's price: its own parts, or the bellhousing adapter (free once Kev has yours). */
 function stepCost(s) {
-  if (s.adapter) { const ad = CATALOGUE.adapters.find(a => a.from === s.adapter); return flags.freeAdapter ? 0 : partCost(ad && ad.cost); }
+  if (s.adapter) { const ad = CATALOGUE.adapters.find(a => a.from === s.adapter && a.to === car.d.gb.bellPattern); return flags.freeAdapter ? 0 : partCost(ad && ad.cost); }
   return partCost(s.cost);
 }
 function shopTime(hours) { state.hour += hours; }
@@ -1673,7 +1715,7 @@ function shopList() {
     const p = C.parts[id], key = id === 'lift50' ? 'lift' : id;
     add({ id, name: p.name, cost: partCost(p.cost), hours: p.hours, fx: p.effect, done: !!b[key], act: () => { b[key] = true; } });
   }
-  if (b.engine === 'ironbark59') add({ id: 'screw', name: b.fuelScrew ? 'Wind the fuel screw back up (full power)' : 'Wind the injection pump fuel screw back', cost: 0, hours: 0.25, fx: 'Detunes the diesel by ' + Math.round((1 - tune.fuelScrewDetune) * 100) + '% so it stays under the 5-speed\'s ' + C.gearboxes.brumby5.torqueRating + ' N m rating. Less pull, no gearbox wear.', done: false, act: () => { b.fuelScrew = !b.fuelScrew; } });
+  if (b.engine === 'ironbark59') add({ id: 'screw', name: b.fuelScrew ? 'Wind the fuel screw back up (full power)' : 'Wind the injection pump fuel screw back', cost: 0, hours: 0.25, fx: 'Detunes the diesel by ' + Math.round((1 - tune.fuelScrewDetune) * 100) + '% so it stays under the gearbox\'s ' + car.d.gb.torqueRating + ' N m rating. Less pull, no gearbox wear.', done: false, act: () => { b.fuelScrew = !b.fuelScrew; } });
   return items;
 }
 /** What a repair puts right, in a line, for the shop. */
@@ -1691,11 +1733,11 @@ function repairFx(id) {
   }[id] || '';
 }
 function swapCheck(id) { // compatibility, from the catalogue: mounts, bellhousing, cooling, fuel
-  const C = CATALOGUE, v = C.vehicles.brumby, e = C.engines[id], gb = C.gearboxes[v.gearbox];
+  const C = CATALOGUE, v = car.d.v, e = C.engines[id], gb = car.d.gb;
   const lines = [];
   lines.push(['Mounts', e.mountPattern === v.mountPattern ? 'bolt-in' : e.mountPattern + ' on ' + v.mountPattern + ' rails: fabricate brackets']);
   const ad = e.bellPattern === gb.bellPattern ? { stocked: true, name: 'direct' } : C.adapters.find(a => a.from === e.bellPattern && a.to === gb.bellPattern);
-  lines.push(['Gearbox', !ad ? 'no adapter exists' : ad.stocked ? (ad.name === 'direct' ? 'bolts to the 5-speed' : ad.name) : 'not possible here: ' + ad.why]);
+  lines.push(['Gearbox', !ad ? 'no adapter exists' : ad.stocked ? (ad.name === 'direct' ? 'bolts to the ' + gb.name : ad.name) : 'not possible here: ' + ad.why]);
   lines.push(['Cooling', e.coolingNeed > 1.2 ? 'needs about ' + Math.round((e.coolingNeed - 1) * 100) + '% more radiator than stock' : 'stock radiator copes']);
   lines.push(['Fuel and ECU', e.fuel === 'diesel' ? 'diesel lift pump and filters; ' + e.ecu : e.ecu]);
   const peak = Math.max(...e.torque.map(p => p[1])) * (e.boost ? 1 + e.boost.torqueGain : 1);
@@ -1705,21 +1747,21 @@ function swapCheck(id) { // compatibility, from the catalogue: mounts, bellhousi
 function renderShop() {
   const C = CATALOGUE, b = car.build, d = car.d;
   shopItems = [];
-  let h = (Quests.rep >= tune.repDiscountAt ? '<div class="steps ochre">Locals\' discount: ' + Math.round(tune.repDiscount * 100) + '% off parts and jobs (reputation ' + Quests.rep + ').</div>' : '') + '<h3>YOUR WAGON</h3><div class="sheet">';
+  let h = (Quests.rep >= tune.repDiscountAt ? '<div class="steps ochre">Locals\' discount: ' + Math.round(tune.repDiscount * 100) + '% off parts and jobs (reputation ' + Quests.rep + ').</div>' : '') + '<h3>' + d.v.name.toUpperCase() + '</h3><div class="sheet">';
   const row = (k, v) => { h += '<span>' + k + '</span><span>' + v + '</span>'; };
   row('Engine', C.engines[b.engine].name + (b.fuelScrew ? ' (detuned)' : ''));
-  row('Gearbox', C.gearboxes.brumby5.name + ', wear ' + Math.round(car.gearboxWear * 100) + '%');
+  row('Gearbox', d.gb.name + ', wear ' + Math.round(car.gearboxWear * 100) + '%');
   row('Tyres', C.tyres[b.tyres].name + ' at ' + car.psi + ' psi');
   row('Mass', Math.round(d.mass) + ' kg');
   row('Axle loads', 'front ' + Math.round(d.frontAxleKg) + ' kg (' + Math.round(d.frontShare * 100) + '%), rear ' + Math.round(d.rearAxleKg) + ' kg');
   row('Centre of gravity', Math.round(d.cgH * 1000) + ' mm high, ' + Math.round(d.cgZ * 1000) + ' mm forward');
-  row('Clearance', 'body ' + Math.round((0.30 + d.liftH + d.r - 0.394) * 1000) + ' mm, diffs ' + Math.round((d.r - d.diffDrop) * 1000) + ' mm');
-  row('Air intake', Math.round((b.snorkel ? tune.intakeSnorkel : tune.intakeStock) * 1000) + ' mm off the ground');
+  row('Clearance', 'body ' + Math.round((d.shape.bellyY + d.liftH + d.r - d.shape.tyreR0) * 1000) + ' mm, diffs ' + Math.round((d.r - d.diffDrop) * 1000) + ' mm');
+  row('Air intake', Math.round((d.intake.y + d.cgH) * 1000) + ' mm off the ground');
   row('Peak torque', Math.round(d.peakTorque) + ' N m (simulated)');
   const fl = Damage.faults(car.dmg);
   row('Condition', Damage.condition(car.dmg) + '%' + (fl.length ? ': ' + fl.slice(0, 3).map(f => f.name.toLowerCase() + ' ' + f.grade).join(', ') : ', nothing wrong'));
   h += '</div>';
-  if (d.peakTorque > C.gearboxes.brumby5.torqueRating) h += '<div class="warnline">Peak torque is over the gearbox rating: hard work in low gears will wear it out. Wind the fuel screw back, or drive gently.</div>';
+  if (d.peakTorque > d.gb.torqueRating) h += '<div class="warnline">Peak torque is over the gearbox rating: hard work in low gears will wear it out. ' + (b.engine === 'ironbark59' ? 'Wind the fuel screw back, or drive gently.' : 'Drive gently.') + '</div>';
   if (b.engine === 'ironbark59' && !b.radiatorHD) h += '<div class="warnline">The diesel makes more heat than the stock radiator can shed working hard at low speed.</div>';
   let n = 0;
   if (!swap.on) {
@@ -1733,7 +1775,7 @@ function renderShop() {
     }
   }
   h += '<h3>ENGINE CONVERSIONS</h3>';
-  if (b.engine === 'coastline42' && !swap.on) {
+  if (b.engine === d.v.stockEngine && !swap.on) {
     for (const id of ['ironbark59', 'redline60']) {
       const e = C.engines[id], chk = swapCheck(id), job = C.swapJobs[id];
       const cost = job ? partCost(job.price) : 0, total = job ? cost + job.steps.reduce((a, s) => a + stepCost(s), 0) - sellPrice('price_sellOldEngine') : 0;
@@ -1749,7 +1791,7 @@ function renderShop() {
     h += `<button class="item sel" data-i="${n - 1}" ${it.can ? '' : 'disabled'}><span class="nm"><span class="k">${n}</span>${s.kind === 'weld' ? 'Fabricate: ' : 'Do it: '}${s.name}</span><span class="px">${stepCost(s) ? '$' + stepCost(s) + ', ' : ''}${s.hours} h</span><span class="fx">${s.kind === 'weld' ? 'A fabrication job: ' + s.welds + ' welds on the bench.' : s.kind === 'check' ? 'Bleed the injection pump and crank it.' : 'Labour and parts.'}</span></button>`;
   } else h += '<div class="steps">' + C.engines[b.engine].name + ' fitted. Simulated values throughout, not factory figures.</div>';
   $('shopbody').innerHTML = h;
-  $('shopclock').textContent = 'Day ' + state.day + ', ' + fmtHour(state.hour) + ' . $' + state.cash;
+  $('shopclock').textContent = 'Day ' + state.day + ', ' + fmtHour(state.hour) + ' . ' + dollars(state.cash);
   $('shopbody').querySelectorAll('button.item').forEach(el => el.addEventListener('click', () => { shopSel = +el.dataset.i; shopAct(); }));
 }
 function shopAct() {
@@ -1773,7 +1815,7 @@ function doStep() {
 }
 function completeStep(s) {
   const job = CATALOGUE.swapJobs[swap.id];
-  if (s.sellOld) { state.cash += sellPrice(s.sellOld); rig.engineOut = true; Vehicle.setCutaway(rig, true); $('shopmsg').textContent = 'Old petrol six out and sold for $' + sellPrice(s.sellOld) + '.'; }
+  if (s.sellOld) { state.cash += sellPrice(s.sellOld); rig.engineOut = true; Vehicle.setCutaway(rig, true); $('shopmsg').textContent = 'The old engine is out and sold for $' + sellPrice(s.sellOld) + '.'; }
   if (s.id === 'install') { car.build.engine = swap.id; rig.engineOut = false; Vehicle.rebuild(car); placeInBay(); Vehicle.applyBuild(rig); Vehicle.setCutaway(rig, true); car.running = false; }
   Sound.clang(); swap.i++; events.push({ swapStep: s.id });
   if (swap.i >= job.steps.length) { swap.on = false; car.running = true; car.rpm = car.d.e.idle; $('shopmsg').textContent = 'It fires, clatters and settles to a diesel idle. The swap is done.'; msg('Ironbark 5.9 conversion complete.', '', 6); save(); }
@@ -2006,7 +2048,7 @@ function campHere(x, z) {
     return { ok: true, x: bx, z: bz, yaw: Math.atan2(bx - car.pos.x, bz - car.pos.z), where: 'beach' };
   }
   const no = why => ({ ok: false, why });
-  if (Math.hypot(x - car.pos.x, z - car.pos.z) < tune.campCarGap) return no('right beside the wagon: step a few metres away');
+  if (Math.hypot(x - car.pos.x, z - car.pos.z) < tune.campCarGap) return no('right beside the ' + ride() + ': step a few metres away');
   if (Math.hypot(x - P.roadhouse.x, z - P.roadhouse.z) < P.roadhouse.r + 40) return no('not in the roadhouse yard');
   const S = World.sample(x, z);
   if (S.surf === 'water' || S.surf === 'wetsand' || S.water > S.h - 0.3) return no('too close to the water');
@@ -2038,7 +2080,7 @@ function setUpCamp(spot) {
     events.push({ dinner: Math.round(dkg * 100) / 100 });
   }
   const score = Math.round(state.cash + 400 * state.found + 10 * Quests.rep - 600 * (state.day - 1) + dkg * tune.dinnerScore);
-  state.score = score; state.gained = 'Camp made on day ' + state.day + ' at ' + fmtHour(hour) + ' with $' + state.cash;
+  state.score = score; state.gained = 'Camp made on day ' + state.day + ' at ' + fmtHour(hour) + ' with ' + dollars(state.cash);
   events.push({ camp: state.day, where }); save();
   // the evening passes by the fire: the sky goes from now into full night while the card waits
   camp.h0 = state.hour; camp.h1 = Math.max(state.hour + 1, sunDay().dark + 2);
@@ -2244,6 +2286,7 @@ function context() {
     if (atKit) return { text: 'pack up camp (' + tune.campPackMin + ' min)', act: () => packCamp(false) };
     if (!camp.up && Math.hypot(person.x - P.camp.x, person.z - P.camp.z) < P.camp.r && !state.camp && dc < 30) return { text: 'set up camp: swag, chairs, a fire', act: () => setUpCamp(campHere(P.camp.x, P.camp.z)) };
     if (dc < 3.5) return { text: 'get back in', act: () => { state.onFoot = 0; person.root.visible = false; cam.init = false; } };
+    const tc = Trade.context(person.x, person.z, true); if (tc) return tc;
     const fs = fishSpot(person.x, person.z);
     if (fs) return { text: 'fish here: ' + HABITAT_NAME[fs.habitat].toLowerCase() + ' (' + Object.keys(BAITS).filter(id => baitLeft(id)).map(id => BAITS[id].short.toLowerCase() + ' ' + baitLeft(id)).join(', ') + ')', act: () => startFishing(fs) };
     if (!camp.up && !state.camp && dc < 30 && state.hour >= tune.campFromHour) {   // camp anywhere: where you stand, the wagon close by
@@ -2257,18 +2300,20 @@ function context() {
   if (talkCtx && npcHas(n.id)) return talkCtx; // someone with a job for you comes before the pump
   if (car.flat >= 0 && car.spares > 0) return { text: 'fit the spare (' + Math.round(tune.spareChangeMin) + ' min)', act: () => { car.dmg.rim[car.flat] = 0; car.flat = -1; car.spares--; state.hour += tune.spareChangeMin / 60; msg('Spare on. No spare left now: go easy.', '', 5); } };
   if (at(P.bowser, P.bowser.r + 3)) { const f = fillCtx(tune.fuelPrice, ''); if (f) return f; }
-  const rh = stopAt(car.pos.x, car.pos.z);
+  const rh = stopAt(car.pos.x, car.pos.z), tc = Trade.context(car.pos.x, car.pos.z, false);
   if (rh && rh.part === 'pump') { const f = fillCtx(tune.fuelPrice * stopMark(rh.stop.p), rh.stop.p.name); if (f) return f; }
   if (rh && rh.part === 'garage') return garageCtx(rh.stop);
   if (at(P.bay, P.bay.r + 1.5)) return { text: 'into the workshop', act: enterShop };
+  if (tc) return tc;
   if (talkCtx) return talkCtx;
   if (at(P.camp, P.camp.r) && !state.camp && !camp.up) return { text: 'set up camp here', act: () => setUpCamp(campHere(P.camp.x, P.camp.z)) };
   if (camp.up && !state.camp && at(camp, 15)) return { text: 'pack up camp (' + tune.campPackMin + ' min)', act: () => packCamp(false) };
   if (comp.run && comp.run.phase === 'staged') { const cp = CATALOGUE.comps[comp.id]; return { text: cp.name + ': the rules', act: () => msg(cp.rules, '', 8) }; }
-  return { text: 'get out and walk', act: () => {
-    state.onFoot = 1; _v.set(1.6, 0, 0.4).applyQuaternion(car.quat); person.x = car.pos.x + _v.x; person.z = car.pos.z + _v.z; person.camYaw = Vehicle.yawOf(car); person.yaw = person.camYaw; person.root.visible = true;
-    car.throttle = 0; cam.init = false;
-  } };
+  return { text: 'get out and walk', act: getOut };
+}
+function getOut() {
+  state.onFoot = 1; _v.set(1.6, 0, 0.4).applyQuaternion(car.quat); person.x = car.pos.x + _v.x; person.z = car.pos.z + _v.z; person.camYaw = Vehicle.yawOf(car); person.yaw = person.camYaw; person.root.visible = true;
+  car.throttle = 0; cam.init = false;
 }
 
 // ---- Collisions with trees, rocks, buildings --------------------------------------------------------------------
@@ -2280,10 +2325,10 @@ function collide() {
     Phys.syncStatics(near); near.length = 0;
     for (const c of extraColliders) if (c.kind !== 'building') near.push(c);
   } else for (const c of extraColliders) near.push(c);
-  _v.set(0, 0, 1).applyQuaternion(car.quat);
+  _v.set(0, 0, 1).applyQuaternion(car.quat); const pz = car.d.shape.pushZ;
   for (const c of near) {
     if (c.kind === 'stone') continue; // small boulders: only Jolt makes them solid
-    for (const oz of [-1.55, 0, 1.55]) {
+    for (const oz of [-pz, 0, pz]) {
       const cx = car.pos.x + _v.x * oz, cz = car.pos.z + _v.z * oz;
       let rr = 0.92 + c.r, dx = cx - c.x, dz = cz - c.z;
       if (c.box) {   // a building: push off its nearest wall (the box in its own turned frame)
@@ -2324,6 +2369,8 @@ function impactHit(v, kind) {
 }
 
 // ---- Scenes ---------------------------------------------------------------------------------------------------------
+/** Money as shown: $24,800. */
+function dollars(n) { return (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toLocaleString('en-AU'); }
 function fmtHour(h) { const hh = Math.floor(h), mm = Math.floor((h - hh) * 60); return (hh % 24) + ':' + String(mm).padStart(2, '0'); }
 function steerIn() { return clamp((held('KeyA', 'ArrowLeft') ? 1 : 0) - (held('KeyD', 'ArrowRight') ? 1 : 0) + pad.steer + touch.steer, -1, 1); }
 function upIn() { return Math.max(held('KeyW', 'ArrowUp') ? 1 : 0, pad.gas, touch.gas); }
@@ -2361,6 +2408,7 @@ const scenes = {
       state.t += dt;
       state.hour += dt * tune.timeScale / 3600;
       fatigue(); if (scene !== 'play') return;
+      Trade.bills();
       if (pressed('KeyH')) car.lights = !car.lights;
       if (pressed('KeyC')) { cam.bonnet = !cam.bonnet; orbit.yaw = 0; orbit.pitch = 0; }
       const ctx = context();
@@ -2422,7 +2470,7 @@ const scenes = {
       if (car.tyreHeat < 0.2) warned.tyre = 0;
       if (car.fuel < 6 && !warned.fuel) { warned.fuel = 1; msg('Fuel low: ' + car.fuel.toFixed(1) + ' L.', 'warn', 5); }
       if (car.fuel > 8) warned.fuel = 0;
-      if (car.waterDepth > 0.3 && !warned.water) { warned.water = 1; msg('Water ' + Math.round(car.waterDepth * 100) + ' cm deep. Intake at ' + Math.round((car.build.snorkel ? tune.intakeSnorkel : tune.intakeStock) * 100) + ' cm. Keep it slow and steady.', 'warn', 6); }
+      if (car.waterDepth > 0.3 && !warned.water) { warned.water = 1; msg('Water ' + Math.round(car.waterDepth * 100) + ' cm deep. Intake at ' + Math.round((car.d.intake.y + car.d.cgH) * 100) + ' cm. Keep it slow and steady.', 'warn', 6); }
       if (car.waterDepth < 0.1) warned.water = 0;
       // the route, the bot, places, particles
       const rp = routeProject(car.pos.x, car.pos.z); state.onRoute = rp.d < 40 ? 1 : 0; if (state.onRoute) state.routeS = rp.s;
@@ -2530,6 +2578,10 @@ const scenes = {
       Vehicle.control(car, { up: 0, down: 0, steer: 0, hand: true }, dt);
     },
     draw() { drawWorld(false); if (weld.on) drawWeld(); },
+  },
+  deal: {   // a car yard, a house for sale, or your own place (trade.js)
+    update(dt) { state.t += dt; Trade.update(); if (scene === 'deal') { Vehicle.control(car, { up: 0, down: 0, steer: 0, hand: true }, dt); Vehicle.step(car, dt); car.events.length = 0; } },
+    draw() { drawWorld(false); },
   },
   towed: {
     update() { if (pressed('Enter') || pressed('Space')) finishTow(); },
@@ -2656,6 +2708,7 @@ function drawWorld(titleCam) {
     if (frameNo % 30 === 15) stepSigns();
     if (frameNo % 30 === 7) stepStops();
     if (frameNo % 30 === 22) stepTowns();
+    if (frameNo % 15 === 11) Trade.step(px, pz);
     Aus.updateRoads(World, px, pz, tune.roadBudget, tune.roadDrawM, tune.roadStep);
     if (tune.townOn) { Towns.update(World, px, pz, tune.townBudget, tune.townDrawM, tune.townDetailM); Aus.updateStreets(World, px, pz, tune.roadBudget, tune.townStreetDrawM, tune.roadStep); }
   }
@@ -2686,7 +2739,8 @@ function drawWorld(titleCam) {
     const cx = car.pos.x - ox, cz = car.pos.z - oz, rr = asp > 1 ? r : r * 1.35;
     camera.position.set(cx + Math.sin(a) * rr, car.pos.y + 1.5 + Math.sin(state.t * 0.031) * 0.3, cz + Math.cos(a) * rr);
     camera.lookAt(cx - Math.cos(a) * k, car.pos.y + (asp > 1 ? 1.15 : -2.2), cz + Math.sin(a) * k);
-  } else if (scene === 'workshop') {
+  } else if (scene === 'deal') Trade.camera(dt, ox, oz);
+  else if (scene === 'workshop') {
     const a = 2.3 + orbit.yaw, r = 7.5;
     camera.position.set(car.pos.x - ox + Math.sin(a) * r, car.pos.y + 2.2 + orbit.pitch * 4, car.pos.z - oz + Math.cos(a) * r);
     camera.lookAt(car.pos.x - ox, car.pos.y + 1.0, car.pos.z - oz);
@@ -2710,7 +2764,7 @@ function drawWorld(titleCam) {
   if (autoGfx && !CHEAP && scene === 'play') { slowT = fpsS < 38 ? slowT + dt : 0; if (slowT > 5 && profileName !== 'LOW') { slowT = 0; applyProfile(PROFILE_ORDER[PROFILE_ORDER.indexOf(profileName) - 1], false); } }
   // sound follows the engine, the ground and the wind; menus over the world go quiet but the camp fire keeps crackling
   if (audio) {
-    const heard = scene === 'play' || scene === 'title' || scene === 'workshop' || scene === 'talk' ? car : null;
+    const heard = scene === 'play' || scene === 'title' || scene === 'workshop' || scene === 'talk' || scene === 'deal' ? car : null;
     const sx = px - World.coastX(pz), f = fish.on ? fish.fight : null;
     const gust = Weather.windAt(wx, state.t) * (scene === 'workshop' ? 0.2 : 1);
     Sound.update(heard, { wind: Math.hypot(scene === 'play' && !state.onFoot ? car.speed : 1.5, gust * 0.8), rain: scene === 'workshop' ? wx.rain * 0.5 : wx.rain, onFoot: !!state.onFoot, fire: camp.lit && Math.hypot(px - camp.x, pz - camp.z) < 30, night: scene === 'workshop' || titleCam ? 0 : nightness(skyH), surf: sx > -40 ? clamp(1 - (sx - 15) / 220, 0, 1) : 0,
@@ -3159,7 +3213,7 @@ function openCounter(note) {
   if (kit.rod !== 'heavy') acts.push([String(acts.length + 1), RODS.heavy.name + ' . $' + Math.round(tune[RODS.heavy.price]) + ' <span class="dim">(' + RODS.heavy.lineKg + ' kg line, ' + RODS.heavy.castMax + ' m cast)</span>', buyRod]);
   if (n) acts.push([String(acts.length + 1), 'Sell the esky: ' + n + ' fish, ' + kg.toFixed(1) + ' kg . $' + worth, sellEsky]);
   acts.push(['Esc', 'Done', closeTalk]);
-  talk = { id: 'shaz', counter: true, job: 'Pindan Roadhouse counter . $' + state.cash, lines: [note || "Bait's in the freezer, lures on the rack. I'll take fresh fish off you for the fryer: day-old for less."], actions: acts };
+  talk = { id: 'shaz', counter: true, job: 'Pindan Roadhouse counter . ' + dollars(state.cash), lines: [note || "Bait's in the freezer, lures on the rack. I'll take fresh fish off you for the fryer: day-old for less."], actions: acts };
   scene = 'talk'; renderTalk();
 }
 function buyBait(id) {
@@ -3187,14 +3241,15 @@ function goalText() {
   if (state.hour >= tune.tiredHour && !state.onFoot) return 'Tired: stop off the track, get out (Enter) and make camp before you nod off.';
   if (car.flat >= 0 && !state.onFoot) return 'Flat tyre: stop, then Enter to fit the spare.';
   if (car.bogged && !state.onFoot) return 'Bogged: reverse out, air down (T), 4WD low (F then L), winch (G) or tow (K).';
-  if (geoNow.far && !state.onFoot && car.fuel < tune.stopFuelHintL) {
+  if (geoNow.far && !state.onFoot && car.fuel < Math.min(tune.stopFuelHintL, car.d.tank * 0.3)) {
     const t = Places.nearest(geoNow.lat, geoNow.lon, 1, p => STOP_KINDS[p.kind])[0];
     if (t) return 'Fuel is low: ' + Math.round(car.fuel) + ' L. ' + (t.km < tune.stopKm ? 'Fill up at the ' + t.p.name + ' ' + stopWord(t.p) + ', close by: stop under its canopy.' : 'The nearest ' + stopWord(t.p) + ' is at ' + t.p.name + ', ' + fmtKm(t.km * tune.travelRoadFactor) + ' away.');
   }
-  if (geoNow.far) return state.onFoot ? 'On foot. Walk with W A S D; Enter by the wagon to get back in.' : 'Touring. The Pindan Coast jobs are ' + fmtKm(Places.distKm(geoNow.lat, geoNow.lon, homePlace().lat, homePlace().lon) * tune.travelRoadFactor) + ' away: M for the map.';
+  if (geoNow.far && Quests.tracked && Quests.defs[Quests.tracked].anywhere) return Quests.stepOf(Quests.tracked).text;   // a job for any town
+  if (geoNow.far) return state.onFoot ? 'On foot. Walk with W A S D; Enter by the ' + ride() + ' to get back in.' : 'Touring. The Pindan Coast jobs are ' + fmtKm(Places.distKm(geoNow.lat, geoNow.lon, homePlace().lat, homePlace().lon) * tune.travelRoadFactor) + ' away: M for the map.';
   const tq = Quests.tracked && Quests.stepOf(Quests.tracked);
   if (tq) return tq.text;
-  if (state.onFoot) return 'On foot. Walk with W A S D; Enter by the wagon to get back in.';
+  if (state.onFoot) return 'On foot. Walk with W A S D; Enter by the ' + ride() + ' to get back in.';
   if (car.fuel < 25 && at(P.roadhouse, 80) && !state.filled) return 'Fill up at the bowser: stop beside it and press Enter. Fuel is ' + Math.round(car.fuel) + ' L.';
   if (at(P.roadhouse, 90)) return 'Shed (the open bay) for tyres, a lift, a snorkel or the diesel swap. Or head south on the highway, then west on the gravel.';
   if (state.routeS < SIGN_S - 30) return 'West along the gravel to the beach track sign.';
@@ -3226,16 +3281,16 @@ function drawHud() {
   $('journal').classList.toggle('hide', scene !== 'journal');
   $('fish').classList.toggle('hide', scene !== 'fish'); $('hud').classList.toggle('fishing', scene === 'fish');
   if (scene === 'fish') renderFishUI();
-  $('shop').classList.toggle('hide', scene !== 'workshop');
+  $('shop').classList.toggle('hide', scene !== 'workshop'); $('deal').classList.toggle('hide', scene !== 'deal');
   $('touch').classList.toggle('hide', !(touch.on && scene === 'play'));
   $('rotate').classList.toggle('hide', !(isTouch && innerHeight > innerWidth && scene === 'play'));
   if (scene === 'title' || booting) drawTitle();
   if (scene === 'pause') drawPause();
-  if (scene === 'workshop') $('shopclock').innerHTML = 'Day ' + state.day + ', ' + fmtHour(state.hour) + SEP + '$' + state.cash;
+  if (scene === 'workshop') $('shopclock').innerHTML = 'Day ' + state.day + ', ' + fmtHour(state.hour) + SEP + dollars(state.cash);
   if (!playing) return;
   state.filled = state.filled || car.fuel > 40;
   $('hud').classList.toggle('touch', touch.on);
-  $('dayline').innerHTML = 'Day <b>' + state.day + '</b>' + SEP + '<b>' + fmtHour(state.hour) + '</b>' + (geoNow.far ? ' ' + Places.zoneName(geoNow.st, tripDoy()) : '') + SEP + '$<b>' + state.cash + '</b>' + dayPart() +
+  $('dayline').innerHTML = 'Day <b>' + state.day + '</b>' + SEP + '<b>' + fmtHour(state.hour) + '</b>' + (geoNow.far ? ' ' + Places.zoneName(geoNow.st, tripDoy()) : '') + SEP + '$<b>' + state.cash.toLocaleString('en-AU') + '</b>' + dayPart() +
     (geoNow.far && geoNow.where ? SEP + '<span class="ochre">' + geoNow.where + '</span>' : '') +
     SEP + '<span class="wx">' + Weather.describe(wx, CATALOGUE.weather.kinds, true) + '</span>';
   const goal = goalText();
@@ -3325,7 +3380,7 @@ function hudChips() {
   if (state.condition < 100 || car.oilLost > 0.05) c('Damage ' + hudDamage(), state.condition < 60 ? 'warn' : 'amber');
   return out.join('');
 }
-function rangeKm() { const lps = car.fuelUsed > 0.2 && car.odo > 200 ? car.fuelUsed / (car.odo / 1000) : 1.2; return car.fuel / lps; }
+function rangeKm() { const d0 = 20; return car.fuel * (car.odo / 1000 + d0) / (car.fuelUsed + d0 * tune.travelLper100 / 100); }   // your own average, settling in from a typical one over the first kilometres
 /** One line of key hints for what you are doing now; every key is in the pause menu. */
 function keyStrip() {
   const k = (key, what) => '<span><span class="k">' + key + '</span>' + what + '</span>';
@@ -3354,7 +3409,7 @@ function drawCluster() {
     g.font = '600 11px system-ui, sans-serif'; g.fillStyle = col === '#ff6b4a' ? '#ffb4a0' : '#f2ede4'; g.textAlign = 'right'; g.fillText(val, W - 14, y - 4);
     g.fillStyle = 'rgba(255,255,255,0.1)'; g.fillRect(152, y, W - 166, 4); g.fillStyle = col; g.fillRect(152, y, (W - 166) * clamp(f, 0, 1), 4);
   };
-  bar(112, 'FUEL', Math.round(car.fuel) + ' L  ' + Math.round(rangeKm()) + ' km', car.fuel / tune.tankSize, car.fuel < 6 ? '#ff6b4a' : '#d9902f');
+  bar(112, 'FUEL', Math.round(car.fuel) + ' L  ' + Math.round(rangeKm()) + ' km', car.fuel / car.d.tank, car.fuel < 6 ? '#ff6b4a' : '#d9902f');
   bar(136, 'TEMP', Math.round(car.temp) + ' C', (car.temp - 60) / (tune.seizeTemp - 60), car.temp > tune.warnTemp ? '#ff6b4a' : '#8fc7d9');
 }
 function drawGps() {
@@ -3419,6 +3474,11 @@ function drawGpsFar() {
   }
   g.setLineDash([]);
   for (const e of Places.within(lat, lon, KM)) { const [x, z] = m(e.p.lat, e.p.lon); g.beginPath(); g.arc(x, z, 8 / scale, 0, Math.PI * 2); g.fillStyle = AM_KIND_COL[e.p.kind] || '#d8c7a0'; g.fill(); g.strokeStyle = '#111'; g.lineWidth = 2 / scale; g.stroke(); }
+  // car yards (a blue tag) and your places (a house), upright whichever way you face
+  { const px = state.onFoot ? person.x : car.pos.x, pz = state.onFoot ? person.z : car.pos.z, turn = -(yaw + Math.PI);
+    const up = (x, z, fn) => { if (Math.hypot(x, z) > KM * 520) return; g.save(); g.translate(x, z); g.rotate(turn); g.scale(1 / scale, 1 / scale); fn(); g.restore(); };
+    if (tune.townOn) for (const y of Towns.yardsNear(px, pz, KM * 520)) up(y.x - px, y.z - pz, () => { g.fillStyle = '#2f6db5'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.rect(-9, -9, 18, 18); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.font = 'bold 15px Arial, Helvetica, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$', 0, 1); });
+    for (const p of Trade.G.props) up(p.x - px, p.z - pz, () => houseMark(g, 0, 0, 13)); }
   // the way home: a diamond on the rim
   const hm = homePlace(); let [hx, hz] = m(hm.lat, hm.lon); const hd = Math.hypot(hx, hz), lim = KM * 1000 * 0.455;
   if (hd > lim) { hx *= lim / hd; hz *= lim / hd; }
@@ -3735,7 +3795,7 @@ function stopAt(x, z) {
 }
 /** Fill up at a pump at this price a litre ('' for the home roadhouse); null when the tank is full or you are broke. */
 function fillCtx(price, where) {
-  const want = Math.max(0, Math.min(tune.tankSize - car.fuel, Math.floor(state.cash / price)));
+  const want = Math.max(0, Math.min(car.d.tank - car.fuel, Math.floor(state.cash / price)));
   if (want < 1) return null;
   const cost = Math.round(want * price);
   return { text: 'fill up: ' + Math.round(want) + ' L for $' + cost + (where ? ' ($' + price.toFixed(2) + '/L)' : ''), act: () => {
@@ -3747,7 +3807,7 @@ function garageCtx(s) {
   const k = stopMark(s.p), list = Damage.repairs(car.dmg, tune), tyre = car.flat >= 0 || car.spares < 1;
   const cost = Math.round((list.reduce((a, r) => a + r.cost, 0) + (tyre ? tune.repairTyre : 0)) * k);
   const hours = Math.max(tune.stopGarageHourMin / 60, list.reduce((a, r) => a + r.hours, 0) + (tyre ? 0.5 : 0)), n = list.length + (tyre ? 1 : 0);
-  if (!n) return { text: s.p.name + ' garage: nothing to fix', act: () => msg('The mechanic walks round the wagon: nothing needs doing. Condition ' + Damage.condition(car.dmg) + '%.', '', 5) };
+  if (!n) return { text: s.p.name + ' garage: nothing to fix', act: () => msg('The mechanic walks round the ' + ride() + ': nothing needs doing. Condition ' + Damage.condition(car.dmg) + '%.', '', 5) };
   if (cost > state.cash) return { text: 'garage: $' + cost.toLocaleString('en-AU') + ' to fix (you have $' + Math.round(state.cash) + ')', act: () => msg('Not enough cash for the lot: $' + cost.toLocaleString('en-AU') + '. Jobs pay; the bank is back at the Pindan Coast.', 'warn', 5) };
   return { text: 'garage: fix ' + n + ' thing' + (n > 1 ? 's' : '') + ' for $' + cost.toLocaleString('en-AU') + ' (' + fmtSpan(hours) + ')', act: () => {
     for (const r of list) { Damage.repair(car.dmg, r.id); if (r.id === 'panel') car.dentGen++; if (r.id === 'sump') car.oilLost = 0; }
@@ -3830,8 +3890,13 @@ function homePlace() { if (Aus.ready) { const g = Aus.toGeoHero(P.roadhouse.x, P
 /** The place nearest a canvas point, within 16 px, or null. */
 function amPick(x, y) {
   let best = null, bd = 16;
-  for (const p of Places.places.concat([homePlace()])) { const [px, py] = amScreen(p.lat, p.lon), d = Math.hypot(px - x, py - y); if (d < bd) { bd = d; best = p; } }
+  for (const p of Places.places.concat([homePlace()], Trade.dests())) { const [px, py] = amScreen(p.lat, p.lon), d = Math.hypot(px - x, py - y); if (d < bd) { bd = d; best = p; } }
   return best;
+}
+/** A small house: one of your places, on the map and the GPS. */
+function houseMark(g, x, y, r) {
+  g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y - r * 0.1); g.lineTo(x + r * 0.7, y - r * 0.1); g.lineTo(x + r * 0.7, y + r * 0.8); g.lineTo(x - r * 0.7, y + r * 0.8); g.lineTo(x - r * 0.7, y - r * 0.1); g.lineTo(x - r, y - r * 0.1); g.closePath();
+  g.fillStyle = '#ffd28a'; g.fill(); g.strokeStyle = '#111'; g.lineWidth = r * 0.16; g.stroke();
 }
 function amXY(e) { const r = $('mapc').getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 1024, (e.clientY - r.top) / r.height * 1024]; }
 /** Mouse, touch and pen on the Australia map: drag to pan, wheel or pinch to zoom, tap a place to see the trip there. */
@@ -3893,9 +3958,9 @@ function travelOpts() { return { roadFactor: tune.travelRoadFactor, kmh: tune.tr
 function travelBlock() {
   if (!Aus.ready) return 'Australia is still loading.';
   if (Quests.isActive('convoy')) return 'Finish the convoy to camp with Dazza first.';
-  if (state.onFoot) return 'Get back in the wagon first.';
+  if (state.onFoot) return 'Get back in the ' + ride() + ' first.';
   if (state.camp) return 'Pack up camp first.';
-  if (car.failure || state.failure) return 'The wagon needs fixing first.';
+  if (car.failure || state.failure) return 'The ' + ride() + ' needs fixing first.';
   if (comp.run && comp.run.phase !== 'idle' && comp.run.phase !== 'done') return 'Finish your run first.';
   return '';
 }
@@ -3903,7 +3968,7 @@ function travelBlock() {
 function tripTo(dest) {
   const t = Places.trip(geoNow.lat, geoNow.lon, dest.lat, dest.lon, travelOpts()), zTo = Places.zoneOf(dest.state, tripDoy());
   const a = Places.arrive(state.day, state.hour, t.totalH, sunTz(), zTo);
-  const here = dest.id === 'home' ? !geoNow.far : t.km / tune.travelRoadFactor < Math.max(2, tune.placeNearKm * 0.5);
+  const here = dest.id === 'home' ? !geoNow.far : dest.prop ? t.km / tune.travelRoadFactor < 0.3 : t.km / tune.travelRoadFactor < Math.max(2, tune.placeNearKm * 0.5);
   const why = here ? 'You are here.' : travelBlock() || (t.cost > state.cash ? 'Not enough cash for the fuel: $' + t.cost + ' needed.' : '');
   return { t, a, zTo, why };
 }
@@ -3914,6 +3979,7 @@ function doTravel(dest) {
   let x, z, yaw = Vehicle.yawOf(car), off = 0;
   const sp = dest.id !== 'home' && STOP_KINDS[dest.kind] ? stopSpot(dest) : null;
   if (dest.id === 'home') { x = START.x; z = START.z; yaw = START.yaw; }
+  else if (dest.prop) { primeTowns(dest.prop.x, dest.prop.z); [x, z, yaw] = Trade.outside(dest.prop); }   // your own street
   else if (sp) {   // a town: pull up on its roadhouse's apron, in front of the bowsers
     const c = Math.cos(sp.yaw), s = Math.sin(sp.yaw), g = Geo.toGame(dest.lat, dest.lon);
     x = sp.x - 4 * c + 23 * s; z = sp.z + 4 * s + 23 * c; yaw = sp.yaw + Math.PI;
@@ -3925,8 +3991,8 @@ function doTravel(dest) {
     yaw = Math.atan2(c.x - L.x, c.z - L.z);   // pulled up just short of the place, facing it (and its name board)
   }
   const { t, a, zTo } = r;
-  state.cash -= t.cost; state.km += t.km; car.fuelUsed += t.litres; state.day = a.day; state.hour = a.hour; state.tz = zTo; state.travels++;
-  if (dest.id !== 'home') visited[dest.id] = visited[dest.id] || state.day;
+  state.cash -= t.cost; car.odo += t.km * 1000; state.km = car.odo / 1000; car.fuelUsed += t.litres; state.day = a.day; state.hour = a.hour; state.tz = zTo; state.travels++;
+  if (dest.id !== 'home' && !dest.prop) visited[dest.id] = visited[dest.id] || state.day;
   if (dest.id !== 'home') { primeTowns(x, z); [x, z, yaw] = clearOfBuildings(x, z, yaw); }
   Vehicle.place(car, x, z, yaw); car.events.length = 0; cam.init = false; car.gear = 1; car.low = false;
   World.setOrigin(Math.round(x), Math.round(z)); World.update(x, z, 60);
@@ -3943,7 +4009,7 @@ function doTravel(dest) {
   $('tript').textContent = dest.name;
   $('triph').textContent = (dest.note ? dest.note + '. ' : '') + (t.nights ? t.nights + (t.nights > 1 ? ' nights' : ' night') + ' in the swag on the way.' : 'There the same day.');
   $('tripg').innerHTML = tiles([['By road, about', fmtKm(t.km)], ['At the wheel', fmtSpan(t.driveH)], ['Nights on the way', t.nights], ['Fuel bought', '$' + t.cost + ' (' + Math.round(t.litres) + ' L)'],
-    ['Cash left', '$' + state.cash], ['Local time', fmtHour(state.hour) + ' ' + zone]].concat(sp ? [['Pulled up', 'At the ' + stopWord(dest) + ': fuel and a garage']] : off > 400 ? [['Pulled up', (off / 1000).toFixed(1) + ' km out, on the nearest dry, level ground']] : []), ['Local time']);
+    ['Cash left', dollars(state.cash)], ['Local time', fmtHour(state.hour) + ' ' + zone]].concat(dest.prop ? [['Pulled up', 'Outside your place']] : sp ? [['Pulled up', 'At the ' + stopWord(dest) + ': fuel and a garage']] : off > 400 ? [['Pulled up', (off / 1000).toFixed(1) + ' km out, on the nearest dry, level ground']] : []), ['Local time']);
   $('tripgo').onclick = () => { scene = 'play'; };
   amap.sel = null; scene = 'trip';
   return true;
@@ -3977,6 +4043,7 @@ function drawAusMap(dt) {
   const show = (p, x, y) => x > -40 && x < 1064 && y > -20 && y < 1044;
   if (amap.sel) { const [x, y] = amScreen(amap.sel.lat, amap.sel.lon); label(amap.sel.name, x, y, true, '#ffd28a'); }
   label('Pindan Coast', hx, hy, true, '#f0b25a');
+  for (const p of Trade.dests()) { const [x, y] = amScreen(p.lat, p.lon); if (show(p, x, y)) { houseMark(g, x, y, 8 + zl); if (zl > 1.5) label(p.name, x, y, true, '#ffd28a'); } }
   for (const p of order) {
     const [x, y] = amScreen(p.lat, p.lon); if (!show(p, x, y)) continue;
     const st = Places.kindStyle(p.kind), r = st.r * (0.85 + 0.18 * zl);
@@ -4034,7 +4101,7 @@ function startAnywhere(dest) {
   }
   amap.pick = false; amap.sel = null;
   state.cash = Math.round(tune.startAnywhereCash); state.tz = Places.zoneOf(dest.state, tripDoy()); visited[dest.id] = 1; flags.startAt = dest.id;
-  car.fuel = tune.tankSize; state.fuel = car.fuel;
+  car.fuel = car.d.tank; state.fuel = car.fuel;
   primeTowns(x, z); [x, z, yaw] = clearOfBuildings(x, z, yaw);
   Vehicle.place(car, x, z, yaw); car.events.length = 0; car.gear = 1; car.low = false;
   scene = 'play'; cam.init = false; hintT = 0;
@@ -4066,9 +4133,9 @@ function drawAusSide() {
       '<button class="primary" id="msgo"' + (r.why ? ' disabled' : '') + '><span class="k">Enter</span> Drive there</button><button id="msclear"><span class="k">Esc</span> Back to the list</button>' + fine;
     $('msgo').onclick = () => doTravel(sel); $('msclear').onclick = () => amSelect(null);
   } else {
-    const list = [homePlace()].concat(Places.nearest(geoNow.lat, geoNow.lon, 7).map(e => e.p)).filter((p, i) => i || geoNow.far);
+    const mine = Trade.dests(), list = [homePlace()].concat(mine, Places.nearest(geoNow.lat, geoNow.lon, Math.max(3, 7 - mine.length)).map(e => e.p)).filter((p, i) => i || geoNow.far);
     side.innerHTML = '<div class="kind">Drive somewhere</div><div class="note">Tap a town, park or track on the map for the trip there, or pick one near you. Drag to move, wheel or pinch to zoom.</div>' +
-      list.map((p, i) => '<button class="pick" data-i="' + i + '"><span>' + p.name + '</span><i>' + fmtKm(Places.distKm(geoNow.lat, geoNow.lon, p.lat, p.lon) * tune.travelRoadFactor) + '</i></button>').join('') + fine;
+      list.map((p, i) => '<button class="pick" data-i="' + i + '"><span>' + p.name + (p.prop ? ' <b class="ochre">home</b>' : '') + '</span><i>' + fmtKm(Places.distKm(geoNow.lat, geoNow.lon, p.lat, p.lon) * tune.travelRoadFactor) + '</i></button>').join('') + fine;
     side.querySelectorAll('.pick').forEach(b => { b.onclick = () => { const p = list[+b.dataset.i]; amSelect(p); amCentreOn(p.lat, p.lon, Math.max(amap.z, 4)); }; });
   }
 }
@@ -4139,7 +4206,8 @@ function showControls(on) {
 }
 function drawPause() {
   $('pauseday').textContent = 'Day ' + state.day + ', ' + fmtHour(state.hour);
-  $('pauseinfo').innerHTML = '$' + state.cash + SEP + CATALOGUE.engines[car.build.engine].name + '<br>' + Weather.describe(wx, CATALOGUE.weather.kinds, true);
+  $('pauseinfo').innerHTML = dollars(state.cash) + SEP + CATALOGUE.engines[car.build.engine].name + '<br>' + Weather.describe(wx, CATALOGUE.weather.kinds, true);
+  $('pwname').textContent = car.d.v.name;
   $('pwagon').innerHTML = wagonRows().map(r => '<span>' + r[0] + '</span><span' + (r[2] === 'warn' ? ' style="color:var(--bad)"' : r[2] === 'amber' ? ' style="color:var(--ochre2)"' : '') + '>' + r[1] + '</span>').join('');
   const kg = $('pausekeys'); if (!kg.dataset.ready) { kg.dataset.ready = 1; kg.innerHTML = CONTROLS.map(c => '<span class="k">' + c[0] + '</span><span>' + c[1] + '</span>').join(''); }
   const m = $('pausemenu');
@@ -4164,12 +4232,12 @@ function showTowed() {
   const b = towBill;
   $('towt').textContent = FAIL_TEXT[b.why] || 'Towed';
   $('towh').textContent = b.to ? 'A paid tow to the garage in ' + b.to.name + ', and the day is gone.' : 'A paid tow back to Pindan Roadhouse, and the day is gone.';
-  $('towg').innerHTML = tiles([['Tow, ' + b.km.toFixed(1) + ' km', '$' + b.tow], ['Repairs', '$' + b.rep], ['Fuel put in', '$' + b.fuel], ['Total', '$' + b.total], ['Cash after', '$' + (state.cash - b.total)], ['Next', 'Day ' + (state.day + 1) + ', ' + fmtHour(tune.dayStartHour)]], ['Total']);
+  $('towg').innerHTML = tiles([['Tow, ' + b.km.toFixed(1) + ' km', dollars(b.tow)], ['Repairs', dollars(b.rep)], ['Fuel put in', dollars(b.fuel)], ['Total', dollars(b.total)], ...(b.owed ? [['On your account', dollars(b.owed)]] : []), ['Cash after', dollars(state.cash - b.total + b.owed)], ['Next', 'Day ' + (state.day + 1) + ', ' + fmtHour(tune.dayStartHour)]], ['Total']);
   $('towgo').innerHTML = '<span class="k">Enter</span> Next morning ' + (b.to ? 'in ' + b.to.name : 'at the roadhouse'); $('towgo').onclick = finishTow;
 }
 function showOver() {
   const b = towBill;
-  $('overh').textContent = (FAIL_TEXT[b.why] || 'Stuck') + '. The tow costs $' + b.total + ' and you have $' + state.cash + '. The trip is over.';
+  $('overh').textContent = (FAIL_TEXT[b.why] || 'Stuck') + '. The tow costs ' + dollars(b.total) + ' and you have ' + dollars(state.cash) + '. The trip is over.';
   $('overg').innerHTML = tiles([['Days', state.day], ['Tows', state.tows], ['Fuel used', car.fuelUsed.toFixed(1) + ' L'], ['Distance', state.km.toFixed(1) + ' km'], ['Found', state.found + ' of 3 places']]);
   $('overgo').onclick = () => { reset(); startTrip(false); };
 }
@@ -4178,7 +4246,7 @@ function showResults() {
   $('resh').textContent = state.gained + '. ' + (camp.where === 'beach' ? 'A swag, two chairs and a fire on the hidden beach.' : 'A swag, two chairs and a fire in the scrub, roos thumping about out past the light.');
   const parts = [b.tyres === 'at33' ? '33s' : '31s at ' + car.psi + ' psi', b.lift ? 'lift' : '', b.snorkel ? 'snorkel' : '', b.radiatorHD ? 'HD radiator' : '', b.compressor ? 'compressor' : ''].filter(Boolean).join(', ');
   $('reseb').innerHTML = 'Day ' + state.day + SEP + (camp.where === 'beach' ? 'the hidden beach' : 'bush camp');
-  $('resg').innerHTML = tiles([['Trip score', state.score], ['Cash left', '$' + state.cash], ['Days taken', state.day + (state.lostDays ? ' (' + state.lostDays + ' lost)' : '')],
+  $('resg').innerHTML = tiles([['Trip score', state.score], ['Cash left', dollars(state.cash)], ['Days taken', state.day + (state.lostDays ? ' (' + state.lostDays + ' lost)' : '')],
     ['Distance', state.km.toFixed(1) + ' km'], ['Fuel used', car.fuelUsed.toFixed(1) + ' L'], ['Tows', state.tows],
     ['Places found', state.found + ' of 3'], ['Jobs done', Quests.doneIds().length + ', rep ' + Quests.rep + ' (' + Quests.title() + ')'], ['Fish caught', kit.caught + ' (' + Object.keys(kit.log).length + ' of ' + Object.keys(FISH).length + ' species)'],
     ['Nights', state.swagNights + ' in the swag' + (state.cabNights ? ', ' + state.cabNights + ' in the cab' : '')], ['Roos hit', state.rooHits], ['Engine', C.engines[b.engine].name],
@@ -4221,7 +4289,7 @@ function drawFigures() {
     _v2.set(it.x, -0.25, 0).project(figs.cam);
     it.el.style.left = ((_v2.x + 1) / 2 * innerWidth) + 'px'; it.el.style.top = ((1 - _v2.y) / 2 * innerHeight + (figs.items.indexOf(it) % 3) * 30) + 'px';
   }
-  ['hud', 'title', 'pause', 'towed', 'over', 'results', 'map', 'arrive', 'credits', 'shop', 'talk', 'journal', 'fish'].forEach(id => $(id).classList.add('hide'));
+  ['hud', 'title', 'pause', 'towed', 'over', 'results', 'map', 'arrive', 'credits', 'shop', 'deal', 'talk', 'journal', 'fish'].forEach(id => $(id).classList.add('hide'));
 }
 
 // ---- Loop: fixed step, frame time clamped ---------------------------------------------
@@ -4271,7 +4339,7 @@ window.game = {
   },
 };
 
-$('shopleave').addEventListener('click', leaveShop);
+$('shopleave').addEventListener('click', leaveShop); $('dealx').addEventListener('click', () => Trade.close());
 $('weld').addEventListener('pointerdown', () => { if (weld.on) hit.add('Space'); });
 reset();
 scene = params.get('scene') || 'title';

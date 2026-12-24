@@ -245,5 +245,52 @@ function streetGap(pl, a, b) {
   ok('a locality has a few lamps, all of them on corners', dl.length > 0 && dl.every(p => Math.hypot(p.a - Math.round(p.a / dot.B) * dot.B, p.b - Math.round(p.b / dot.B) * dot.B) < T.LAMPS.lane.off * 1.5), dl.length);
 }
 
+// ---- which road a house fronts --------------------------------------------------------------------------------
+{
+  const line = (id, z) => { const n = Roads.create(4000, 1500); n.init([{ id, name: id, kind: 'highway', sealed: true, pts: [[-z / 1000, -2], [-z / 1000, 2]] }], toGame); return n; };
+  const st = line('street', 0), hy = line('highway', 30);
+  near('a house fronts its street', T.nearestRoad([st, hy], 100, 8, 12).d, 8, 0.01);
+  near('or the highway when that is the nearer', T.nearestRoad([st, hy], 100, 24, 12).z, 30, 0.01);
+  ok('whichever net is asked first', T.nearestRoad([hy, st], 100, 8, 12).z === 0);
+  ok('a house with no road past its gate fronts none', T.nearestRoad([st, hy], 100, 15, 12) === null);
+  ok('a net not laid out yet is passed over', T.nearestRoad([null, hy], 100, 24, 12).d === 6);
+}
+
+// ---- houses for sale and the car yard ----------------------------------------------------------------------
+{
+  const e = env({ opt: { sale: 0.2 } }), pl = T.plan(place('ridge', 'town', 0.1, 0), e), all = [];
+  for (const [, b] of pl.blocks) for (const o of T.blockItems(pl, b)) if (o.t === 'house') all.push({ o, h: T.listingOf(pl, o) });
+  const sale = all.filter(q => q.h.sale);
+  ok('about the asked share of the houses is for sale', Math.abs(sale.length / all.length - 0.2) < 0.06, [sale.length, all.length]);
+  // out of a house's lot toward its street: from the house's centre to the board on the front boundary
+  const out = q => { const dx = q.h.signX - q.h.x, dz = q.h.signZ - q.h.z; return dx * Math.sin(q.h.yaw) + dz * Math.cos(q.h.yaw); };
+  ok('a car on the driveway faces out to the street', sale.every(q => out(q) > 5), sale.filter(q => out(q) <= 5).length);
+  ok('and stands between the house and the street, beside the house', sale.every(q => { const dx = q.h.driveX - q.h.x, dz = q.h.driveZ - q.h.z, f = dx * Math.sin(q.h.yaw) + dz * Math.cos(q.h.yaw); return f > 0 && f < out(q); }));
+  // a vehicle left at home, the longest there is: clear of its garage door, inside the lot, on its driveway
+  const Park = require('../garage.js'), LEN = 5.33; let garages = 0, inDoor = 0, overFront = 0, offDrive = 0;
+  for (const [, b] of pl.blocks) { const its = T.blockItems(pl, b); for (const o of its) { if (o.t !== 'house') continue; const h = T.listingOf(pl, o), at = Park.parkAt(h, LEN), fx = Math.sin(h.yaw), fz = Math.cos(h.yaw), f = (x, z) => x * fx + z * fz;
+    if (o.gar !== 'garage') { if (at[0] !== h.driveX || at[1] !== h.driveZ) offDrive++; continue; }
+    const g = its.filter(q => q.t === 'garage').map(q => ({ q, X: pl.ox + q.a * pl.ux + q.b * pl.vx, Z: pl.oz + q.a * pl.uz + q.b * pl.vz })).sort((m, n) => Math.hypot(m.X - h.driveX, m.Z - h.driveZ) - Math.hypot(n.X - h.driveX, n.Z - h.driveZ))[0]; garages++;
+    if (f(at[0], at[1]) - LEN / 2 < f(g.X, g.Z) + 3 + 0.3) inDoor++;   // garages are 6 m deep
+    if (o.sale && f(at[0], at[1]) + LEN / 2 > f(h.signX, h.signZ) + 0.6) overFront++; } }
+  ok('there are garages to park at', garages > 20, garages);
+  ok('a parked vehicle stands clear of the garage door', inDoor === 0, inDoor);
+  ok('and does not hang over the footpath', overFront === 0, overFront);
+  ok('with a carport or none, it stands at the driveway point', offDrive === 0, offDrive);
+  const ids = new Set(all.map(q => q.h.id)), adr = new Set(all.map(q => q.h.address));
+  ok('every house has its own id', ids.size === all.length, [ids.size, all.length]);
+  ok('and its own street address', adr.size === all.length, [adr.size, all.length]);
+  const names = new Set(pl.streets.map(s => s.name));
+  const onStreet = q => { const st = pl.streets.filter(s => s.name === q.h.address.replace(/^\d+ /, '')); return st.some(s => s.pts.some(p => { const l = T.toLocal(pl, p[0], p[1]), f = T.toLocal(pl, q.h.signX, q.h.signZ); return s.cross ? Math.abs(l.a - f.a) < 14 : Math.abs(l.b - f.b) < 14; })); };
+  ok('the address names the street the house fronts', sale.filter(q => names.has(q.h.address.replace(/^\d+ /, ''))).length > sale.length * 0.8 && sale.filter(q => names.has(q.h.address.replace(/^\d+ /, ''))).every(onStreet));
+  // the car yard
+  const y = pl.yard; ok('a town has a car yard', !!y);
+  const l = T.toLocal(pl, y.x, y.z), tw = -Math.sign(l.b);
+  near('its lot faces the main road', Math.sin(y.yaw) * pl.vx * tw + Math.cos(y.yaw) * pl.vz * tw, 1, 1e-9);
+  ok('on a block of its own, not the roadhouse\'s', !(y.m === pl.stop.m && y.k === pl.stop.k));
+  ok('a locality has none', !T.plan(place('dot', 'locality', 0.05, 3), env()).yard);
+  ok('a capital has one too', !!T.plan(place('big', 'capital', 3, 3), env()).yard);
+}
+
 console.log((fails ? 'FAILED ' + fails + ' of ' : 'all ') + runs + ' towns tests' + (fails ? '' : ' pass'));
 process.exit(fails ? 1 : 0);

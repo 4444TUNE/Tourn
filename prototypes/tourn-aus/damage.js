@@ -98,6 +98,19 @@ const Damage = (() => {
     const worst = Math.max(...parts), mean = parts.reduce((a, b) => a + b, 0) / parts.length;
     return Math.round(100 * (1 - 0.6 * worst - 0.4 * mean));
   }
+  // how a used vehicle's wear is spread: panels and glass first, then shocks and rims, the running gear least
+  const WORN = { body: 1, windscreen: 0.35, lightL: 0.3, lightR: 0.3, radiator: 0.2, sump: 0.1, steering: 0.1, shock: 0.55, rim: 0.3 };
+  /** The damage of a used vehicle in this condition (percent): worn all over, tired panels most, so its advertised
+   *  condition is what the workshop finds. id varies which corner is worst. */
+  function worn(cond, id = 0) {
+    const D = create(), share = Object.keys(WORN).reduce((a, k) => a + (k === 'lightL' || k === 'lightR' ? WORN[k] / 2 : WORN[k] * (Array.isArray(D[k]) ? 4 : 1)), 0) / 14;
+    const w = clamp01((1 - Math.max(0, Math.min(100, cond)) / 100) / (0.6 + 0.4 * share));
+    for (const k of Object.keys(WORN)) if (!Array.isArray(D[k])) D[k] = WORN[k] * w;
+    const tilt = [1.25, 0.75, 1.1, 0.9];
+    for (let i = 0; i < 4; i++) { const t = tilt[(i + Math.abs(id | 0)) % 4]; D.shock[i] = WORN.shock * w * t; D.rim[i] = WORN.rim * w * t; }
+    if (D.steering > 0) D.pull = id % 2 ? 1 : -1;
+    return D;
+  }
   /** The worst things wrong, as short words, for the HUD. */
   function faults(D) {
     const f = [];
@@ -148,6 +161,6 @@ const Damage = (() => {
   /** Plain data for the save. */
   function save(D) { return JSON.parse(JSON.stringify(D)); }
   function load(o) { const D = create(); if (o && typeof o === 'object') for (const k of Object.keys(D)) if (k in o) D[k] = o[k]; return D; }
-  return { create, zone, grade, hit, wheelHit, effects, condition, faults, repairs, repair, dent, save, load };
+  return { create, worn, zone, grade, hit, wheelHit, effects, condition, faults, repairs, repair, dent, save, load };
 })();
 if (typeof module !== 'undefined') module.exports = Damage;

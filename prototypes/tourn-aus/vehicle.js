@@ -23,19 +23,44 @@ const Vehicle = (() => {
     return t[t.length - 1][1];
   }
 
-  /** What is fitted to the wagon. The workshop changes this; derive() turns it into numbers. */
-  function newBuild() {
-    return { engine: 'coastline42', tyres: 'at31', lift: false, snorkel: false, compressor: false, radiatorHD: false, fuelScrew: false };
+  /** What is fitted to a vehicle. The workshop changes this; derive() turns it into numbers. vehicle: its catalogue
+   *  id (data.js vehicles; the Gibber Wagon when left out, as in every save before the car yards); paint: its colour. */
+  function newBuild(vehicle = 'brumby', paint) {
+    const v = CATALOGUE.vehicles[vehicle] || CATALOGUE.vehicles.brumby;
+    const b = { engine: v.stockEngine, tyres: 'at31', lift: false, snorkel: false, compressor: false, radiatorHD: false, fuelScrew: false };
+    if (vehicle !== 'brumby') { b.vehicle = vehicle; b.paint = paint || (v.colours || ['#e8e2d2'])[0]; }
+    return b;
   }
+
+  /** Where a body is, for its contact points and its collision boxes (heights from the ground at stock ride height,
+   *  lengths from the middle of the wheelbase, half-widths from the centre line; m). The Gibber Wagon's numbers are
+   *  the defaults; a vehicle's data.js `shape` overrides any of them. roofZ and cab are [rear, front] spans. */
+  const SHAPE0 = {
+    bellyY: 0.30, bellyX: 0.72, bellyZ: 1.45,          // the sprung belly's clearance and its corners
+    bumpX: 0.62, bumpDY: 0.12,                         // bumper corners: how far out, how far above the belly
+    roofY: 1.86, roofX: 0.78, roofZ: [-1.4, 1.4],      // roof corners
+    beltY: 0.95, beltX: 0.95,                          // the door belt line, at the middle of each flank
+    sill: 0.44, bumpF: 0.54, bumpR: 0.50,              // collision boxes: sills, front and rear bar heights
+    halfW: 0.86, railW: 0.42, cabHalfW: 0.78, cab: [-1.6, 1.0],
+    trayY: 0,                                          // a ute's tray rail height (0: no tray)
+    intakeX: 0.55, intakeZ: 1.75, intakeDY: 0,         // the stock air intake (its height is tune.intakeStock + intakeDY)
+    snorkelX: -0.86, snorkelZ: 0.9,
+    winchY: 0.55, diffDrop: 0.174, tyreR0: 0.394,      // winch on the bar; diff below the axle; the stock tyre's radius
+    pushZ: 1.55,                                       // the push-out circles along the body (people, stuck vehicles)
+  };
+  function shapeOf(v) { return v.shape ? Object.assign({}, SHAPE0, v.shape) : SHAPE0; }
+
+  /** The vehicle a build is for (data.js). */
+  function vehicleOf(build) { return CATALOGUE.vehicles[build.vehicle || 'brumby'] || CATALOGUE.vehicles.brumby; }
 
   /** Everything the physics needs, from the catalogue and the build: mass, CG, axle loads, springs. */
   function derive(build) {
-    const C = CATALOGUE, v = C.vehicles.brumby, e = C.engines[build.engine], gb = C.gearboxes[v.gearbox], t = C.tyres[build.tyres];
+    const C = CATALOGUE, v = vehicleOf(build), S = shapeOf(v), e = C.engines[build.engine], gb = C.gearboxes[build.gearbox || v.gearbox], t = C.tyres[build.tyres];
     const wheelMass = t.mass + 16;
     const mass = v.chassisMass + e.mass + 4 * wheelMass;
     const cgZ = (e.mass * v.engineBayZ) / mass;                 // engine mass pulls the CG forward
-    const r = t.radius, liftH = build.lift ? 0.05 : 0;
-    const cgH = v.cgHeightBase + (build.lift ? 0.045 : 0) + (r - 0.394) + (e.dims.height - 0.72) * 0.12;
+    const r = t.radius, liftH = build.lift ? 0.05 : 0, R0 = S.tyreR0;
+    const cgH = v.cgHeightBase + (build.lift ? 0.045 : 0) + (r - R0) + (e.dims.height - C.engines[v.stockEngine].dims.height) * 0.12;   // a taller engine than stock sits the weight higher
     const frontShare = 0.5 + cgZ / v.wheelbase;
     const kS = tune.springScale * (build.lift ? 1.22 : 1), cS = tune.damperScale * (build.lift ? 1.3 : 1);
     const k = [v.springFront * kS, v.springFront * kS, v.springRear * kS, v.springRear * kS];
@@ -50,26 +75,46 @@ const Vehicle = (() => {
     });
     const L = v.dims.length, W = v.dims.width, H = v.dims.height;
     const inertia = new THREE.Vector3(mass / 12 * (H * H + L * L) * 0.8, mass / 12 * (W * W + L * L) * 0.8, mass / 12 * (W * W + H * H) * 0.8);
-    const bellyY = 0.30 + liftH + (r - 0.394) - cgH;          // sprung belly clearance 0.30 m stock
+    const bellyY = S.bellyY + liftH + (r - R0) - cgH;         // sprung belly clearance (the wagon's: 0.30 m stock)
     const contacts = [];
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
-        contacts.push(new THREE.Vector3(sx * 0.72, bellyY, sz * 1.45 - cgZ));                 // belly corners
-        contacts.push(new THREE.Vector3(sx * 0.62, bellyY + 0.12, sz * (L / 2 - 0.1) - cgZ)); // bumpers
-        contacts.push(new THREE.Vector3(sx * 0.78, 1.86 + liftH - cgH, sz * 1.4 - cgZ));       // roof corners
+        contacts.push(new THREE.Vector3(sx * S.bellyX, bellyY, sz * S.bellyZ - cgZ));                      // belly corners
+        contacts.push(new THREE.Vector3(sx * S.bumpX, bellyY + S.bumpDY, sz * (L / 2 - 0.1) - cgZ));         // bumpers
+        contacts.push(new THREE.Vector3(sx * S.roofX, S.roofY + liftH - cgH, S.roofZ[sz < 0 ? 0 : 1] - cgZ)); // roof corners
       }
-      contacts.push(new THREE.Vector3(sx * 0.95, 0.95 + liftH - cgH, -cgZ));                   // door belt line
+      contacts.push(new THREE.Vector3(sx * S.beltX, S.beltY + liftH - cgH, -cgZ));                          // door belt line
     }
+    if (S.trayY) for (const sx of [-1, 1]) contacts.push(new THREE.Vector3(sx * S.halfW, S.trayY + liftH - cgH, -(L / 2 - 0.15) - cgZ));   // a ute's tray corners
     return {
-      v, e, gb, t, mass, cgZ, cgH, r, liftH, frontShare, wheels, inertia, contacts,
+      v, e, gb, t, mass, cgZ, cgH, r, liftH, frontShare, wheels, inertia, contacts, shape: S, gears: gb.ratios.length,
+      tank: v.tank || tune.tankSize,
       frontAxleKg: mass * frontShare, rearAxleKg: mass * (1 - frontShare),
-      Iw: v.wheelInertia * (wheelMass / 40) * (r / 0.394) * (r / 0.394),
-      intake: new THREE.Vector3(build.snorkel ? -0.86 : 0.55, (build.snorkel ? tune.intakeSnorkel : tune.intakeStock) + liftH + (r - 0.394) - cgH, build.snorkel ? 0.9 - cgZ : 1.75 - cgZ),
-      winchPt: new THREE.Vector3(0, 0.55 + liftH - cgH, L / 2 - cgZ),
+      Iw: v.wheelInertia * (wheelMass / 40) * (r / R0) * (r / R0),
+      intake: new THREE.Vector3(build.snorkel ? S.snorkelX : S.intakeX, (build.snorkel ? tune.intakeSnorkel : tune.intakeStock + S.intakeDY) + liftH + (r - R0) - cgH, build.snorkel ? S.snorkelZ - cgZ : S.intakeZ - cgZ),
+      winchPt: new THREE.Vector3(0, S.winchY + liftH - cgH, L / 2 - cgZ),
       radiator: build.radiatorHD ? tune.radiatorHD : tune.radiatorStock,
-      diffDrop: 0.174,                                         // diff pumpkin below the axle centre: solid axles, so a lift does not raise it
+      diffDrop: S.diffDrop,                                    // diff pumpkin below the axle centre: solid axles, so a lift does not raise it
       peakTorque: Math.max(...e.torque.map(p => p[1])) * (e.boost ? 1 + e.boost.torqueGain : 1) * (build.fuelScrew && e.boost ? tune.fuelScrewDetune : 1),
     };
+  }
+
+  /** The body's collision boxes for Jolt (phys.js addCar), in the CG's frame: [half x, half y, half z, x, y, z] each.
+   *  Rails and floor pan between the axles; sills to the belt line; the front and rear overhangs (approach and
+   *  departure angles); the cabin to the roof; a ute's tray rails behind the cab. */
+  function bodyBoxes(d) {
+    const v = d.v, S = d.shape, L = v.dims.length, lift = d.liftH, cgZ = d.cgZ, out = [];
+    const up = lift + (d.r - S.tyreR0) - d.cgH, belly = S.bellyY + up, sill = S.sill + up, bumpF = S.bumpF + up, bumpR = S.bumpR + up;
+    const belt = S.beltY + lift - d.cgH, roof = S.roofY + lift - d.cgH;
+    const zF = v.wheelbase / 2 - cgZ, zR = -v.wheelbase / 2 - cgZ, zNose = L / 2 - 0.06 - cgZ, zTail = -(L / 2 - 0.06) - cgZ;
+    const span = (y0, y1, z0, z1, hx) => out.push([hx, (y1 - y0) / 2, (z1 - z0) / 2, 0, (y0 + y1) / 2, (z0 + z1) / 2]);
+    span(belly, belly + 0.2, zR + 0.25, zF - 0.25, S.railW);
+    span(sill, belt, zR, zF, S.halfW);
+    span(bumpF, belt, zF, zNose, S.halfW);
+    span(bumpR, belt, zTail, zR, S.halfW);
+    span(belt, roof, S.cab[0] - cgZ, S.cab[1] - cgZ, S.cabHalfW);
+    if (S.trayY) span(belt, S.trayY + lift - d.cgH, zTail, S.cab[0] - cgZ, S.halfW);
+    return out;
   }
 
   // ---- scratch vectors (no allocation in the step) ----
@@ -119,7 +164,11 @@ const Vehicle = (() => {
   }
 
   /** Re-derive after the workshop changes the build; keeps fuel, cash-side state and position. */
-  function rebuild(car) { car.d = derive(car.build); car.rpm = car.d.e.idle; car.boost = 0; if (car.jb) Phys.addCar(car); }
+  function rebuild(car) {
+    car.d = derive(car.build); car.rpm = car.d.e.idle; car.boost = 0;
+    if (car.cgh.length !== car.d.contacts.length) car.cgh = car.d.contacts.map(() => -1e9);   // a ute has more contact points than a wagon
+    if (car.jb) Phys.addCar(car);
+  }
 
   function yawOf(car) { _fw.set(0, 0, 1).applyQuaternion(car.quat); return Math.atan2(_fw.x, _fw.z); }
 
@@ -147,7 +196,7 @@ const Vehicle = (() => {
   /** Q/E in manual. Low range and 4WD: F and L, with the rules a part-time 4WD has. */
   function shift(car, dir) {
     if (car.auto) { car.auto = false; }
-    car.gear = clamp(car.gear + dir, -1, 5); car.shiftT = tune.shiftTime;
+    car.gear = clamp(car.gear + dir, -1, car.d.gears); car.shiftT = tune.shiftTime;
   }
   function toggle4wd(car) {
     if (car.drive4 && car.low) return 'Shift out of low range first';
@@ -451,8 +500,8 @@ const Vehicle = (() => {
       const kickDown = car.gear > 1 && climbing && rpmAt(car.gear) < kick && rpmAt(car.gear - 1) < e.shiftUp * 0.95;
       if (car._drv.locked) {
         // in low range, up only when the wagon's own speed (not a spinning wheel) would still hold the next gear off the clutch
-        const rpmNext = car.gear < 5 ? rpmAt(car.gear + 1) : 0;
-        if (car.rpm > e.shiftUp && car.gear < 5 && car.throttle > 0.15 && !climbing && (!car.low || rpmNext > e.launch * 1.1)) { car.gear++; car.shiftT = tune.shiftTime; }
+        const rpmNext = car.gear < d.gears ? rpmAt(car.gear + 1) : 0;
+        if (car.rpm > e.shiftUp && car.gear < d.gears && car.throttle > 0.15 && !climbing && (!car.low || rpmNext > e.launch * 1.1)) { car.gear++; car.shiftT = tune.shiftTime; }
         else if (car.gear > 1 && (car.rpm < e.shiftDown || kickDown)) { car.gear--; car.shiftT = tune.shiftTime * 0.7; }
       } else if (car.gear > 1 && (car.speed < 1.2 || rpmAt(car.gear) < e.shiftDown || kickDown)) {
         // clutch slipping (lugging up a climb, or stopped): judge the gear by the road, not the engine
@@ -655,7 +704,11 @@ const Vehicle = (() => {
     const rig = { root, car, wheels: [], dust: { value: 0 }, bodyMats: [], cut: false };
     // body
     const bodyG = new THREE.Group(); root.add(bodyG); rig.bodyG = bodyG;
-    if (models && models.body) {
+    if (!v.model3d && v.body && typeof Bodies !== 'undefined') {   // a code-drawn body (bodies.js), in the build's paint
+      const B = Bodies.build(v, d.shape, car.build.paint, opts);
+      for (const m of B.paintMats) dustMaterial(m, rig.dust, 0.42, 0.82);
+      rig.bodyModel = B.group; rig.anchors = B.anchors; bodyG.add(B.group); rig.bodyMats.push(...B.mats);
+    } else if (models && models.body) {
       const b = models.body.clone(true), M = v.model;
       b.scale.setScalar(M.scale); b.rotation.y = M.rotY;
       b.traverse(o => {
@@ -689,7 +742,7 @@ const Vehicle = (() => {
     bodyG.add(snork); rig.snorkel = snork;
     // engine (seen in the cutaway)
     rig.engines = {};
-    for (const id of ['coastline42', 'ironbark59']) { const eg = buildEngine(id); eg.visible = false; root.add(eg); rig.engines[id] = eg; }
+    for (const id of new Set([v.stockEngine, car.build.engine, 'ironbark59'])) { const eg = buildEngine(id); eg.visible = false; root.add(eg); rig.engines[id] = eg; }
     // axles: solid beam axles with diff pumpkins
     rig.axles = [0, 1].map(() => {
       const g = new THREE.Group(), steel = mat('#2a2826', 0.6, 0.5);
@@ -724,6 +777,7 @@ const Vehicle = (() => {
    */
   function bodyAt(d, out) {
     const M = d.v.model;
+    if (!d.v.model3d || !M) return out.set(0, (d.r - d.shape.tyreR0) + d.liftH - d.cgH, -d.cgZ);   // a code body: its origin on the ground at stock ride height
     return out.set(0, (d.r - d.cgH) + d.liftH - M.wheelY * M.scale, -d.cgZ + M.axleMidX * M.scale);
   }
 
@@ -796,6 +850,19 @@ const Vehicle = (() => {
   function applyBuild(rig) {
     const car = rig.car, d = car.d, v = d.v, M = v.model;
     const bodyY = bodyAt(d, _a).y;
+    if (rig.anchors) {   // a code body: its lamps, beams and snorkel where bodies.js says, the body on its origin
+      rig.bodyModel.position.copy(_a);
+      const A = rig.anchors, put = (p, o, sx) => o.set(sx * p[0], bodyY + p[1], -d.cgZ + p[2]);
+      rig.bodyG.children.filter(o => o.userData.front).forEach(o => put(A.head, o.position, o.userData.sx));
+      rig.bodyG.children.filter(o => o.userData.rear).forEach((o, i) => { put(A.tail, o.position, i ? 1 : -1); o.position.z -= 0.01; o.rotation.y = Math.PI; });
+      rig.beams.forEach(b => { put(A.beam, b.s.position, b.sx); b.tgt.position.copy(b.s.position).add(_a.set(b.sx * 0.5, -1.2, 18)); });
+      rig.snorkel.visible = car.build.snorkel; put(A.snork, rig.snorkel.position, 1);
+      for (const id in rig.engines) rig.engines[id].position.set(0, 0.62 + d.liftH + (d.r - d.shape.tyreR0) - d.cgH, v.engineBayZ - d.cgZ);
+      const ty = d.t, ws = (2 * ty.radius) / 0.9526, wz = ty.width / 0.265;
+      rig.wheels.forEach(w => { const m = w.spin.userData.model; if (m.isMesh && !m.geometry.parameters.depth) { m.scale.set(ty.radius, ty.width, ty.radius); } else m.scale.set(ws, ws, ws * wz * 0.95); });
+      setCutaway(rig, rig.cut);
+      return;
+    }
     if (rig.bodyModel && rig.bodyModel.name !== 'body-placeholder') rig.bodyModel.position.copy(_a);
     else if (rig.bodyModel) rig.bodyModel.position.set(0, d.liftH + d.r - d.cgH - 0.394 + 0.05, -d.cgZ);
     const modelTo = (mx, my, mz, out) => out.set(mz * M.scale, bodyY + my * M.scale, -d.cgZ + M.axleMidX * M.scale - mx * M.scale);
@@ -883,5 +950,5 @@ const Vehicle = (() => {
     return root;
   }
 
-  return { newBuild, derive, create, place, rebuild, control, step, shift, toggle4wd, toggleLow, winchHook, buildRig, applyBuild, setCutaway, syncRig, buildEngine, buildUte, yawOf, curve, hitAt };
+  return { newBuild, vehicleOf, shapeOf, bodyBoxes, derive, create, place, rebuild, control, step, shift, toggle4wd, toggleLow, winchHook, buildRig, applyBuild, setCutaway, syncRig, buildEngine, buildUte, yawOf, curve, hitAt };
 })();

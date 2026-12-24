@@ -1,0 +1,48 @@
+PROTOTYPE - NOT FOR PRODUCTION
+Iteration 23: car yards, five vehicles to own, and houses to rent or buy
+
+WHAT
+- Vehicles (data.js, vehicle.js, phys.js, bodies.js new): the physics is now read from each vehicle's own data.
+  Four new ones beside the Gibber Wagon '91, all fictional, all figures simulated:
+  Banjo Single-Cab '98 (petrol four, steel tray), Mulga Troopy '04 (diesel six, leaf springs, 180 L),
+  Kestrel Dual-Cab '19 (2.8 turbo-diesel, 6-speed auto), Monarch V8 Wagon '16 (4.5 twin-turbo V8, 2,660 kg).
+  Their bodies are drawn in code (ForgeGUI is out of credits), each in its own colours.
+- Car yards: one on the main road of every laid-out town (not localities). Five used vehicles a week with km, condition
+  and price; bunting, price boards, a sign, lamps. Pull onto the lot and stop (or walk on): look each one over, trade
+  yours in, pay cash or finance it, or keep yours if you have somewhere to park it. Signing asks for a second press.
+- Houses: 4% of suburban houses have a For Sale or Lease board. Rent (bond, then a daily rent), a home loan (10%
+  deposit and duty, 365 days) or cash. A place gives a bed, parking (1 to 3 vehicles), and a marker on the maps you can
+  drive home to. The last vehicle left there stands on the driveway.
+- Money: rent and instalments go out each morning. What you cannot cover is overdue, with a $25 late fee, and there is no
+  finance or lease till it is paid. Paying a loan out early costs what you borrowed and have not paid back, not the charge
+  on the days to come. A tow you cannot pay goes on your account if you have a place or a second vehicle; before, it
+  ended the trip (it still does if you own neither).
+- Job "Somewhere to park it": see a yard, get a place, keep two vehicles. +20 reputation.
+- Saves: version 3 keeps the garage. Saves from before load as the Gibber Wagon with its parts; damaged ones load clean.
+- The workshop works on whichever vehicle you drive. The Ironbark fits the wagon and the Troopy; the others have no
+  adapter and say so.
+- Knobs in config.js: price_v_*, yard*, finance*, home*, house*, sale*, rent*, stampDuty, lateFee, dealHours.
+
+FOUND AND FIXED BY PLAYING IT
+- For Sale houses faced into their own lot. About one board in twenty stood where no road was laid: those are no longer listed.
+  All 1,110 boards near the Perth, Broome and Sydney yards can now be reached from the road.
+- The bonnet camera sat behind the new bodies' dark glass. The vehicle left at home stood through the garage door.
+- Selling a house the day you bought it charged the whole year's interest.
+- Phones: names, header and prompt overlapped; the job text said "press Enter".
+- Fuel range read 75 km on a full tank at the start of a trip.
+
+NUMBERS (browser, swiftshader, 1280x720)
+- Driven on the hand-built map, stock (0-100 km/h s; km/h after 25 s; stop from there, g):
+  Banjo 14.8, 128, 0.85; Gibber Wagon 16.1, 124, 0.82; Kestrel 23.1, 107, 0.82; Monarch 13.2, 145, 0.83; Troopy 24.3, 100, 0.81.
+  All crossed 350 m of the beach track's sand and climbed 120 m of the Breakaway. The Monarch hung up on a rock when held
+  flat on one line; backing off and taking another line got it up (leaning hard on the way).
+- A yard in view: 351 draw calls and 543k triangles, against 233 and 371k with it hidden. Each car costs one 6 to 17 ms tick to
+  put up, one a tick. The far For Sale search takes about 21 ms, once.
+- Not measured: a real phone, or how the prices feel over a long game.
+
+CHECKS
+- Unit tests, all passing: damage 245, quests 55, fishing 38, weather 50, comps 91, wildlife 57, sun 45, geo 139, aus 73,
+  places 72, roads 56, towns 100, lod 40, lamps 22, vehicles 129 (new), garage 89 (new). 18 deliberate breaks tried:
+  16 caught. One changes nothing (the search is already bounded); one, which side of the lot the office is on, only shows in the browser.
+- The Gibber Wagon's derived numbers equal iteration 22's (fixtures), and the three driving regressions match exactly.
+- Probes (scratchpad aus/): trade23, home23, fin23, tow23, phone23, boards23, drive23, climb23b, bon23, ev23.

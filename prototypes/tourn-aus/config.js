@@ -81,6 +81,42 @@ window.CONFIG = {
   price_wiring: { value: 70, min: 0, max: 1000, step: 5 },
   price_intake: { value: 90, min: 0, max: 1000, step: 5 },
   price_exhaust: { value: 260, min: 0, max: 2000, step: 10 },
+  // ---- car yards and property (iteration 23, garage.js). Every figure is simulated, not a quote or a real price ----
+  price_v_brumby: { value: 11500, min: 1000, max: 120000, step: 250 },   // $ a typical example (typical km, 90% condition)
+  price_v_banjo: { value: 6900, min: 1000, max: 120000, step: 250 },
+  price_v_troopy: { value: 32000, min: 1000, max: 120000, step: 250 },
+  price_v_kestrel: { value: 41000, min: 1000, max: 120000, step: 250 },
+  price_v_monarch: { value: 58000, min: 1000, max: 120000, step: 250 },
+  gameYear: { value: 2026, min: 2000, max: 2040, step: 1 },              // the year on the calendar, for a vehicle's age
+  yardKmPerYear: { value: 12500, min: 5000, max: 30000, step: 500 },     // km a typical vehicle does a year
+  yardKmLoss: { value: 0.12, min: 0, max: 0.5, step: 0.01 },             // share of its value lost per 100,000 km over typical
+  modResale: { value: 0.5, min: 0, max: 1, step: 0.05 },                 // share of the upgrades' cost a buyer pays for
+  yardTradeIn: { value: 0.78, min: 0.4, max: 1, step: 0.01 },            // share of market value a yard gives you
+  yardMargin: { value: 0.12, min: 0, max: 0.5, step: 0.01 },             // the yard's mark-up on market value
+  yardStock: { value: 5, min: 2, max: 8, step: 1 },                      // vehicles on a yard's lot each week
+  financeDeposit: { value: 0.15, min: 0, max: 1, step: 0.05 },           // yard finance: share down
+  financeRate: { value: 0.08, min: 0, max: 0.5, step: 0.01 },            // flat charge on what is borrowed
+  financeDays: { value: 60, min: 7, max: 365, step: 1 },                 // repaid each morning over this many days
+  house_locality: { value: 62000, min: 10000, max: 2000000, step: 1000 },// $ a typical house, by the size of the town
+  house_town: { value: 165000, min: 10000, max: 2000000, step: 1000 },
+  house_city: { value: 420000, min: 10000, max: 3000000, step: 1000 },
+  house_capital: { value: 640000, min: 10000, max: 3000000, step: 1000 },
+  rent_locality: { value: 34, min: 5, max: 500, step: 1 },               // $ a day to rent a typical house
+  rent_town: { value: 52, min: 5, max: 500, step: 1 },
+  rent_city: { value: 74, min: 5, max: 500, step: 1 },
+  rent_capital: { value: 96, min: 5, max: 500, step: 1 },
+  rentBondDays: { value: 28, min: 0, max: 60, step: 1 },                 // the bond: this many days' rent, back at the end
+  homeDeposit: { value: 0.1, min: 0, max: 1, step: 0.05 },               // home loan: share down
+  stampDuty: { value: 0.035, min: 0, max: 0.1, step: 0.005 },            // transfer duty on a purchase (flat, simulated)
+  homeRate: { value: 0.06, min: 0, max: 0.5, step: 0.01 },               // flat charge on what is borrowed
+  homeDays: { value: 365, min: 30, max: 3650, step: 5 },                 // repaid each morning over this many days
+  homeSell: { value: 0.94, min: 0.5, max: 1.2, step: 0.01 },             // share of the price a sale brings back
+  lateFee: { value: 25, min: 0, max: 500, step: 5 },                     // $ added each morning bills are overdue
+  houseSaleShare: { value: 0.04, min: 0, max: 0.3, step: 0.01 },         // share of suburban houses with a For Sale board
+  yardDrawM: { value: 360, min: 100, max: 1500, step: 10 },              // m: a yard's cars are drawn within this
+  saleDrawM: { value: 220, min: 50, max: 800, step: 10 },                // m: For Sale boards are drawn within this
+  yardFuel: { value: 0.35, min: 0.05, max: 1, step: 0.05 },              // share of a tank a yard leaves in what it sells
+  dealHours: { value: 0.5, min: 0, max: 6, step: 0.25 },                 // hours the paperwork takes
   weldMissHours: { value: 0.25, min: 0, max: 2, step: 0.05 },  // in-game hours a missed weld costs
   weldZone: { value: 0.16, min: 0.04, max: 0.5, step: 0.01 },  // width of the good-weld zone (0-1 of the bar)
   weldSpeed: { value: 0.9, min: 0.2, max: 3, step: 0.05 },     // sweeps per second of the weld marker

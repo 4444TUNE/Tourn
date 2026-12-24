@@ -214,19 +214,12 @@ const Phys = (() => {
   /** Builds the chassis from boxes placed relative to the centre of gravity the sim uses, and adds it. */
   function addCar(car) {
     if (car.jb) removeCar(car);
-    const d = car.d, v = d.v, L = v.dims.length, lift = d.liftH, cgZ = d.cgZ;
-    // heights above the ground at rest (stock), lifted by the kit and the tyres, in the CG's frame
-    const up = lift + (d.r - 0.394) - d.cgH, belly = 0.30 + up, sill = 0.44 + up, bumpF = 0.54 + up, bumpR = 0.50 + up;
-    const belt = 0.95 + lift - d.cgH, roof = 1.86 + lift - d.cgH;
-    const zF = v.wheelbase / 2 - cgZ, zR = -v.wheelbase / 2 - cgZ, zNose = L / 2 - 0.06 - cgZ, zTail = -(L / 2 - 0.06) - cgZ;
+    const d = car.d;
+    // the body as boxes (vehicle.js bodyBoxes: rails, sills, both overhangs, the cabin, a ute's tray), each vehicle its
+    // own, lifted by the kit and the tyres, in the CG's frame
     const comp = new J.StaticCompoundShapeSettings();
     const box = (hx, hy, hz, x, y, z) => { tmp.v.Set(hx, hy, hz); const b = new J.BoxShapeSettings(tmp.v, 0.05); tmp.v2.Set(x, y, z); comp.AddShape(tmp.v2, tmp.q, b, 0); };
-    const span = (y0, y1, z0, z1, hx) => box(hx, (y1 - y0) / 2, (z1 - z0) / 2, 0, (y0 + y1) / 2, (z0 + z1) / 2);
-    span(belly, belly + 0.2, zR + 0.25, zF - 0.25, 0.42);   // rails, floor pan and transfer case between the axles
-    span(sill, belt, zR, zF, 0.86);                         // sills to the belt line between the axles
-    span(bumpF, belt, zF, zNose, 0.86);                     // front overhang: bar and bumper (approach angle)
-    span(bumpR, belt, zTail, zR, 0.86);                     // rear overhang: bar and spare (departure angle)
-    span(belt, roof, -cgZ - 1.6, -cgZ + 1.0, 0.78);         // cabin and roof
+    for (const b of Vehicle.bodyBoxes(d)) box(b[0], b[1], b[2], b[3], b[4], b[5]);
     const inner = comp.Create().Get(), com = inner.GetCenterOfMass();
     tmp.v.Set(-com.GetX(), -com.GetY(), -com.GetZ());
     const off = new J.OffsetCenterOfMassShapeSettings(tmp.v, comp);                                // centre of mass on the sim's CG

@@ -144,5 +144,14 @@ const under = (speed, z) => ({ speed, p: [0, 0.2, z], n: [0, 1, 0], ...AX });
   eq('a missing save is a whole wagon', D.load(null), D.create());
   eq('an old save without damage keys loads clean', D.load({ body: 0.2 }).radiator, 0);
 }
+{ // a used vehicle's wear matches the condition it is sold with, and nothing on it is broken
+  for (const id of [0, 1, 2, 3, 7]) for (let c = 60; c <= 100; c += 4) {
+    const W = D.worn(c, id); ok('worn to ' + c + '% (id ' + id + ') is what the workshop finds, got ' + D.condition(W), Math.abs(D.condition(W) - c) <= 2.5);
+    ok('nothing holed or bent at ' + c + '%', Math.max(W.radiator, W.sump, W.steering, W.lightL, W.lightR, ...W.rim) < 0.35);
+    ok('no part outside 0 to 1 at ' + c + '%', [W.body, W.windscreen, ...W.shock, ...W.rim].every(v => v >= 0 && v <= 1));
+  }
+  eq('a perfect one has nothing wrong', D.worn(100, 3), D.create());
+  ok('a tired one costs money to put right', D.repairs(D.worn(75, 1), TUNE).reduce((a, r) => a + r.cost, 0) > 200);
+}
 console.log(fails ? `${fails} of ${runs} FAILED` : `all ${runs} passed`);
 process.exit(fails ? 1 : 0);
