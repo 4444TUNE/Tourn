@@ -680,7 +680,9 @@ const Vehicle = (() => {
 
   /** The red-dust cake: the body's lower panels shift toward pindan red as car.dust rises. */
   function dustMaterial(m, u, lo, hi) {
+    const own = m.userData.shine ? m.onBeforeCompile : null;   // a code-drawn body's paint reflects the sky more (bodies.js shine)
     m.onBeforeCompile = sh => {
+      if (own) own(sh);
       sh.uniforms.uDust = u;
       // aDent (applyDents): how crumpled this vertex is; the paint there is scraped back to grey primer and bare steel
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vDustY;\nattribute float aDent;\nvarying float vDent;')
@@ -692,7 +694,7 @@ const Vehicle = (() => {
           float sc = clamp(vDent, 0.0, 1.0);
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.46, 0.46, 0.44), vec3(0.62, 0.61, 0.58), step(0.75, sc)), sc * 0.7); }`);
     };
-    m.customProgramCacheKey = () => 'dust' + lo + hi;
+    m.customProgramCacheKey = () => 'dust' + lo + hi + (m.userData.shine || '');
   }
 
   /**
@@ -703,11 +705,11 @@ const Vehicle = (() => {
     const d = car.d, v = d.v, root = new THREE.Group(); root.name = 'brumby';
     const rig = { root, car, wheels: [], dust: { value: 0 }, bodyMats: [], cut: false };
     // body
-    const bodyG = new THREE.Group(); root.add(bodyG); rig.bodyG = bodyG;
+    const bodyG = new THREE.Group(); root.add(bodyG); rig.bodyG = bodyG; let code = null;
     if (!v.model3d && v.body && typeof Bodies !== 'undefined') {   // a code-drawn body (bodies.js), in the build's paint
       const B = Bodies.build(v, d.shape, car.build.paint, opts);
       for (const m of B.paintMats) dustMaterial(m, rig.dust, 0.42, 0.82);
-      rig.bodyModel = B.group; rig.anchors = B.anchors; bodyG.add(B.group); rig.bodyMats.push(...B.mats);
+      rig.bodyModel = B.group; rig.anchors = B.anchors; rig.driver = B.driver; bodyG.add(B.group); rig.bodyMats.push(...B.mats); code = B;
     } else if (models && models.body) {
       const b = models.body.clone(true), M = v.model;
       b.scale.setScalar(M.scale); b.rotation.y = M.rotY;
@@ -726,9 +728,10 @@ const Vehicle = (() => {
     const tail = new THREE.MeshStandardMaterial({ color: '#5a0d0a', emissive: '#ff2010', emissiveIntensity: 0.1 });
     rig.lens = lens; rig.tail = tail;
     for (const sx of [-1, 1]) {
-      const l = mesh(new THREE.CircleGeometry(0.1, 18), rig.lensSide[sx], sx * 0.58, 0, 0); bodyG.add(l); l.userData.front = true; l.userData.sx = sx;
-      const t = mesh(box(0.12, 0.2, 0.03), tail, sx * 0.79, 0, 0); bodyG.add(t); t.userData.rear = true;
+      const l = mesh(code ? code.lampGeo[sx] : new THREE.CircleGeometry(0.1, 18), rig.lensSide[sx], sx * 0.58, 0, 0); bodyG.add(l); l.userData.front = true; l.userData.sx = sx;
+      if (!code) { const t = mesh(box(0.12, 0.2, 0.03), tail, sx * 0.79, 0, 0); bodyG.add(t); t.userData.rear = true; }
     }
+    if (code) { tail.color.set('#8e1410'); tail.roughness = 0.18; const t = mesh(code.tailGeo, tail, 0, 0, 0); t.castShadow = false; bodyG.add(t); t.userData.rear = true; }   // both tail lamps, shaped to the body
     rig.beams = [];
     for (const sx of [-1, 1]) {
       const s = new THREE.SpotLight('#ffeccc', 0, 70, 0.42, 0.5, 1.4); s.castShadow = false;
@@ -781,6 +784,19 @@ const Vehicle = (() => {
     return out.set(0, (d.r - d.cgH) + d.liftH - M.wheelY * M.scale, -d.cgZ + M.axleMidX * M.scale);
   }
 
+  /** One direction for all the corners that share a point (panels meeting at an edge have their own normals there), so
+   *  that a dent moves them together and no edge tears open. P, N: flat arrays of positions and normals. */
+  function weldNormals(P, N) {
+    let R = 1e-6; for (const q of P) R = Math.max(R, Math.abs(q));
+    const st = R / 8000, first = new Map(), to = new Uint32Array(P.length / 3), W = new Float32Array(N.length), q = (v) => Math.round(v / st) + 9000;
+    for (let k = 0, j = 0; j < P.length; k++, j += 3) {
+      const key = (q(P[j]) * 20000 + q(P[j + 1])) * 20000 + q(P[j + 2]); let f = first.get(key); if (f === undefined) first.set(key, f = k); to[k] = f;
+      W[f * 3] += N[j]; W[f * 3 + 1] += N[j + 1]; W[f * 3 + 2] += N[j + 2];
+    }
+    for (let k = 0, j = 0; j < P.length; k++, j += 3) { const f = to[k] * 3; if (to[k] === k) { const l = Math.hypot(W[f], W[f + 1], W[f + 2]) || 1; W[f] /= l; W[f + 1] /= l; W[f + 2] /= l; } W[j] = W[f]; W[j + 1] = W[f + 1]; W[j + 2] = W[f + 2]; }
+    return W;
+  }
+
   /**
    * Press the damage's dents into the body mesh. The first time, each body mesh gets its own copy of the geometry (the
    * GLB's is shared) and keeps its original positions and normals; every call starts again from those and applies all
@@ -807,7 +823,7 @@ const Vehicle = (() => {
         const N0 = g.attributes.normal.array.slice(), P0 = g.attributes.position.array.slice();
         g.computeVertexNormals(); const C0 = g.attributes.normal.array.slice(); g.attributes.normal.array.set(N0);
         g.setAttribute('aDent', new THREE.BufferAttribute(new Float32Array(P0.length / 3), 1));
-        rig.dentMeshes.push({ o, g, P0, N0, C0 });
+        rig.dentMeshes.push({ o, g, P0, N0, C0, W0: weldNormals(P0, N0) });
       });
     }
     // mesh space -> the body frame (wagon axes, origin at the body model's origin) and back
@@ -823,10 +839,10 @@ const Vehicle = (() => {
         for (let i = 0; i < nd; i++) {
           const t = dents[i], p = t.p, ex = v.x - p[0], ey = v.y - p[1], ez = v.z - p[2], d2 = ex * ex + ey * ey + ez * ez, r2 = t.r * t.r;
           if (d2 >= r2) continue;
-          if (!nbSet) { nb.set(m.N0[j], m.N0[j + 1], m.N0[j + 2]).applyMatrix3(nm).normalize(); nbSet = true; }
+          if (!nbSet) { nb.set(m.W0[j], m.W0[j + 1], m.W0[j + 2]).applyMatrix3(nm).normalize(); nbSet = true; }
           const u = 1 - d2 / r2, f = u * u * (0.72 + 0.28 * Math.sin(v.x * 23.1 + v.y * 17.7) * Math.sin(v.z * 19.3 - v.y * 11.9));
           // pushed in along the hit, and buckled in and out along the panel's own normal: crumpled steel, not a dimple
-          const wr = t.depth * u * 0.35 * Math.sin(v.x * 41 + v.z * 37) * Math.sin(v.y * 43 - v.x * 29);
+          const wr = m.o.userData.keepNormals ? 0 : t.depth * u * 0.35 * Math.sin(v.x * 41 + v.z * 37) * Math.sin(v.y * 43 - v.x * 29);
           dx += t.n[0] * t.depth * f + nb.x * wr; dy += t.n[1] * t.depth * f + nb.y * wr; dz += t.n[2] * t.depth * f + nb.z * wr;
           sc += u * u * (0.4 + 1.2 * t.depth / dmax);
         }
@@ -835,9 +851,9 @@ const Vehicle = (() => {
         v.x += dx; v.y += dy; v.z += dz; v.applyMatrix4(inv);
         pos[j] = v.x; pos[j + 1] = v.y; pos[j + 2] = v.z;
       }
-      const g = m.g, N = g.attributes.normal.array;
-      g.computeVertexNormals();
-      for (let j = 0; j < N.length; j += 3) {     // the model's normal, turned by what the dents changed
+      const g = m.g, N = g.attributes.normal.array, keep = m.o.userData.keepNormals;   // a shut line's normals are not directions the paint faces (bodies.js)
+      if (!keep) g.computeVertexNormals();
+      for (let j = 0; j < N.length && !keep; j += 3) {     // the model's normal, turned by what the dents changed
         const x = m.N0[j] + N[j] - m.C0[j], y = m.N0[j + 1] + N[j + 1] - m.C0[j + 1], z = m.N0[j + 2] + N[j + 2] - m.C0[j + 2], l = Math.hypot(x, y, z) || 1;
         N[j] = x / l; N[j + 1] = y / l; N[j + 2] = z / l;
       }
@@ -853,8 +869,7 @@ const Vehicle = (() => {
     if (rig.anchors) {   // a code body: its lamps, beams and snorkel where bodies.js says, the body on its origin
       rig.bodyModel.position.copy(_a);
       const A = rig.anchors, put = (p, o, sx) => o.set(sx * p[0], bodyY + p[1], -d.cgZ + p[2]);
-      rig.bodyG.children.filter(o => o.userData.front).forEach(o => put(A.head, o.position, o.userData.sx));
-      rig.bodyG.children.filter(o => o.userData.rear).forEach((o, i) => { put(A.tail, o.position, i ? 1 : -1); o.position.z -= 0.01; o.rotation.y = Math.PI; });
+      rig.bodyG.children.filter(o => o.userData.front || o.userData.rear).forEach(o => o.position.copy(_a));   // drawn in the body's own frame
       rig.beams.forEach(b => { put(A.beam, b.s.position, b.sx); b.tgt.position.copy(b.s.position).add(_a.set(b.sx * 0.5, -1.2, 18)); });
       rig.snorkel.visible = car.build.snorkel; put(A.snork, rig.snorkel.position, 1);
       for (const id in rig.engines) rig.engines[id].position.set(0, 0.62 + d.liftH + (d.r - d.shape.tyreR0) - d.cgH, v.engineBayZ - d.cgZ);
@@ -882,7 +897,7 @@ const Vehicle = (() => {
   /** Workshop X-ray: the body goes see-through so the engine, axles and mounts show. */
   function setCutaway(rig, on) {
     rig.cut = on;
-    for (const m of rig.bodyMats) { m.transparent = on; m.opacity = on ? 0.16 : 1; m.depthWrite = !on; m.needsUpdate = true; }
+    for (const m of rig.bodyMats) { const see = m.userData.see; m.transparent = on || !!see; m.opacity = on ? Math.min(0.16, see || 1) : see || 1; m.depthWrite = !on && !(see < 1); m.needsUpdate = true; }   // see: glass is always see-through
     for (const id in rig.engines) rig.engines[id].visible = on && rig.car.build.engine === id && !rig.engineOut;
   }
 
@@ -925,30 +940,23 @@ const Vehicle = (() => {
     } else rig.line.visible = false;
   }
 
-  /** The convoy bot's ute: single cab, tray, roll bar; same ForgeGUI wheels. A different silhouette. */
-  function buildUte(models, colour = '#b8562c') {
-    const root = new THREE.Group(); root.name = 'bot-ute';
-    const paint = mat(colour, 0.45, 0.2), dark = mat('#1e1e1e', 0.7), glass = mat('#1b2630', 0.1, 0.4), tray = mat('#8d9093', 0.5, 0.6);
-    root.add(mesh(box(1.76, 0.5, 1.9), paint, 0, 0.88, 1.2));
-    root.add(mesh(box(1.66, 0.55, 1.15), glass, 0, 1.4, 0.45));
-    root.add(mesh(box(1.7, 0.07, 1.2), paint, 0, 1.7, 0.45));
-    root.add(mesh(box(1.86, 0.1, 2.0), tray, 0, 0.95, -1.3));
-    root.add(mesh(box(1.86, 0.32, 0.06), tray, 0, 1.15, -2.28));
-    for (const sx of [-1, 1]) root.add(mesh(box(0.06, 0.32, 2.0), tray, sx * 0.9, 1.15, -1.3));
-    root.add(mesh(box(1.7, 0.08, 0.08), dark, 0, 1.75, -0.32));
-    for (const sx of [-1, 1]) root.add(mesh(box(0.08, 0.75, 0.08), dark, sx * 0.8, 1.38, -0.32));
-    root.add(mesh(box(1.9, 0.28, 0.16), dark, 0, 0.62, 2.2));
-    root.add(mesh(box(1.7, 0.04, 2.0), dark, 0, 0.6, -1.3));
-    const wheels = [];
-    for (const [x, z] of [[0.8, 1.55], [-0.8, 1.55], [0.8, -1.45], [-0.8, -1.45]]) {
-      const g = new THREE.Group(); g.position.set(x, 0.39, z);
-      if (models && models.wheel) { const m = models.wheel.clone(true); m.scale.setScalar(0.788 / 0.9526); m.rotation.y = x > 0 ? Math.PI / 2 : -Math.PI / 2; g.add(m); }
-      else g.add(mesh(new THREE.CylinderGeometry(0.39, 0.39, 0.26, 20), dark, 0, 0, 0, 0, 0, Math.PI / 2));
+  /** Somebody else's ute (Dazza's, a parked one, one that is stuck): the Banjo's body in a colour, on the ForgeGUI
+   *  wheels. opts.driver: someone is at the wheel. userData.wheels: the four wheel groups, to spin. */
+  function buildUte(models, colour = '#b8562c', opts = {}) {
+    const v = CATALOGUE.vehicles.banjo, root = new THREE.Group(), wheels = [], x = v.track / 2, z = v.wheelbase / 2; root.name = 'bot-ute';
+    const B = Bodies.build(v, shapeOf(v), colour, { cheap: !opts.driver }), lens = mat('#e9e4d4', 0.15, 0.1), tail = mat('#8e1410', 0.18, 0);
+    if (B.driver) B.driver.visible = true; root.add(B.group);
+    for (const [g, m] of [[B.lampGeo['1'], lens], [B.lampGeo['-1'], lens], [B.tailGeo, tail]]) if (g) root.add(mesh(g, m, 0, 0, 0));
+    for (const [wx, wz] of [[x, z], [-x, z], [x, -z], [-x, -z]]) {
+      const g = new THREE.Group(); g.position.set(wx, 0.39, wz);
+      if (models && models.wheel) { const m = models.wheel.clone(true); m.scale.setScalar(0.788 / 0.9526); m.rotation.y = wx > 0 ? Math.PI / 2 : -Math.PI / 2; g.add(m); }
+      else g.add(mesh(new THREE.CylinderGeometry(0.39, 0.39, 0.26, 20), mat('#1e1e1e', 0.7), 0, 0, 0, 0, 0, Math.PI / 2));
       root.add(g); wheels.push(g);
     }
+    root.traverse(o => { if (o.isMesh) o.castShadow = !/^(glass|lens|seam|art|glow)$/.test(o.name); });
     root.userData.wheels = wheels;
     return root;
   }
 
-  return { newBuild, vehicleOf, shapeOf, bodyBoxes, derive, create, place, rebuild, control, step, shift, toggle4wd, toggleLow, winchHook, buildRig, applyBuild, setCutaway, syncRig, buildEngine, buildUte, yawOf, curve, hitAt };
+  return { newBuild, vehicleOf, shapeOf, bodyBoxes, derive, create, place, rebuild, control, step, shift, toggle4wd, toggleLow, winchHook, buildRig, applyBuild, setCutaway, syncRig, buildEngine, buildUte, yawOf, curve, hitAt, weldNormals, applyDents };
 })();

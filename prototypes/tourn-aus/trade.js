@@ -81,10 +81,10 @@ const Trade = (() => {
     const walk = o => {
       if (!o.visible) return;
       if (o.isMesh && !Array.isArray(o.material)) {
-        const g = o.geometry, P = g.attributes.position, Q = g.attributes.normal, U = g.attributes.uv; M.multiplyMatrices(inv, o.matrixWorld); N.getNormalMatrix(M);
-        let b = by.get(o.material); if (!b) by.set(o.material, b = { p: [], n: [], u: [], i: [], cast: false }); b.cast = b.cast || o.castShadow;
+        const g = o.geometry, P = g.attributes.position, Q = g.attributes.normal, U = g.attributes.uv, C = g.attributes.color; M.multiplyMatrices(inv, o.matrixWorld); N.getNormalMatrix(M);
+        let b = by.get(o.material); if (!b) by.set(o.material, b = { p: [], n: [], u: [], c: C ? [] : null, i: [], cast: false, order: o.renderOrder }); b.cast = b.cast || o.castShadow;
         const at = b.p.length / 3, flip = M.determinant() < 0;
-        for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(M); b.p.push(v.x, v.y, v.z); if (Q) v.fromBufferAttribute(Q, i).applyMatrix3(N).normalize(); else v.set(0, 1, 0); b.n.push(v.x, v.y, v.z); b.u.push(U ? U.getX(i) : 0, U ? U.getY(i) : 0); }
+        for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(M); b.p.push(v.x, v.y, v.z); if (Q) v.fromBufferAttribute(Q, i).applyMatrix3(N).normalize(); else v.set(0, 1, 0); b.n.push(v.x, v.y, v.z); b.u.push(U ? U.getX(i) : 0, U ? U.getY(i) : 0); if (b.c) b.c.push(C ? C.getX(i) : 1, C ? C.getY(i) : 1, C ? C.getZ(i) : 1); }
         const n = g.index ? g.index.count : P.count;
         for (let i = 0; i + 2 < n; i += 3) { const q = [0, 1, 2].map(k => at + (g.index ? g.index.getX(i + k) : i + k)); if (flip) b.i.push(q[0], q[2], q[1]); else b.i.push(q[0], q[1], q[2]); }
       }
@@ -93,8 +93,8 @@ const Trade = (() => {
     walk(root);
     const out = new THREE.Group();
     for (const [m, b] of by) {
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); g.setIndex(b.i);
-      const o = new THREE.Mesh(g, m); o.castShadow = b.cast; o.receiveShadow = true; out.add(o);
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); if (b.c) g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); g.setIndex(b.i);
+      const o = new THREE.Mesh(g, m); o.renderOrder = b.order; o.castShadow = b.cast; o.receiveShadow = true; out.add(o);
     }
     return out;
   }

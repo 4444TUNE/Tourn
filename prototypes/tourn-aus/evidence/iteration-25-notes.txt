@@ -1,0 +1,40 @@
+PROTOTYPE - NOT FOR PRODUCTION
+Iteration 25: better bodies for the four new vehicles, and a real ute for Dazza
+
+WHAT
+- Bodies (bodies.js rewritten): the Banjo, Mulga Troopy, Kestrel and Monarch are drawn in code as shaped shells with real
+  window openings, crowned bonnets, guards, flares, shut lines, door handles, hinges, mirrors, gutters, wipers and an
+  aerial. Inside: floor, dash, steering wheel, seats, door cards and a driver with a hat and sunnies.
+- Each has its own face: grilles, round, square or LED lamps, bullbars with spotlights, badges and number plates.
+  Tray, tub with tonneau and sports bar, spare wheel, roof rack, roof rails, side steps, tow bar.
+- Glass you can see through. Chrome and paint that reflect the sky; every paint colour reads as itself.
+- Dazza's ute, the ute stuck on the beach and the one parked at Beer Hill use the same body in their own colours. Dazza is
+  at the wheel. They were stacks of boxes.
+- The driver goes when you get out. Car yard, driveway and shed views use the same bodies.
+- What hits the ground matches what is drawn: the Kestrel had a single-cab's roof under a dual-cab's body (data.js).
+
+FOUND AND FIXED
+- The two rigs parked at Beer Hill did not move with the world's floating origin: players could hit cars they could not see
+  while the visible ones stood hundreds of metres away. Older than this iteration.
+- Dents tore panels open where two of them met; corners at one point now move together. On every vehicle.
+- Chrome and glass were near black for players, because the game keeps sky reflections low.
+- A slit along the bonnet's front edge, mirrored badges, lamp bowls inside out, shut lines breaking into dashes.
+
+NUMBERS (browser, swiftshader), before to after
+- Whole vehicle, draw calls and triangles: Banjo 69 and 16.1k, to 23 and 25.5k. Troopy 84 and 20.1k, to 23 and 31.6k.
+  Kestrel 66 and 19.1k, to 25 and 29.6k. Monarch 70 and 19.6k, to 24 and 30.1k. Dazza's ute: 20 meshes, 25.0k.
+- Phone-sized window on LOW, on the highway: 309 to 311 draw calls and 638k to 644k triangles in the four; 297 and 639k in the Gibber Wagon.
+- Not measured: a real phone, or a real graphics card's frame rate.
+
+CHECKS
+- Unit tests, all passing: bodies 87 (new) and the 17 other files unchanged. 16 deliberate breaks: 14 caught at once; two
+  showed weak tests (the slit, the inside-out lamp), which were fixed and then caught them.
+- Troopy, Kestrel and Monarch each drove the highway, 399 m of sand and 120 m of the Breakaway: no bogging, no damage.
+- The three driving regressions match iteration 24 exactly; the one-shot check exits 0.
+- Probes (scratchpad aus/): body25, ctx25, bot25, paint25, phone25, dent25; trade23 again. No errors.
+
+LIMITS
+- Drawn in code because the ForgeGUI account is out of credits. The names and shapes are fictional: real makes need licences.
+- Doors and bonnets do not open. All vehicles of one kind wear the same number plate, Dazza's ute included.
+- The Gibber Wagon keeps its ForgeGUI body: no driver inside, painted-on windows.
+- The phone layout is crowded: eleven buttons, and the dash sits over the vehicle. That is next.

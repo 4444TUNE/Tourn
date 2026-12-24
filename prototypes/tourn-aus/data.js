@@ -65,7 +65,7 @@ window.CATALOGUE = {
       springFront: 52000, springRear: 60000, damperFront: 3800, damperRear: 4200,   // leaves all round: stiff, carries a tonne
       brakeTorque: 3800, handbrakeTorque: 2600, wheelInertia: 1.6, clearanceStock: 0.24,
       stockEngine: 'redgum42', gearbox: 'troopy5', mountPattern: 'mulga-diesel6', bellPattern: 'mulga-5spd',
-      shape: { bellyY: 0.32, bellyZ: 1.6, roofY: 2.02, roofX: 0.82, roofZ: [-2.15, 0.5], beltY: 1.05, sill: 0.47, bumpF: 0.56, bumpR: 0.55, halfW: 0.88, cabHalfW: 0.84, cab: [-2.3, 0.88], intakeDY: 0.12, intakeZ: 1.8, pushZ: 1.65 },
+      shape: { bellyY: 0.32, bellyZ: 1.6, roofY: 2.02, roofX: 0.82, roofZ: [-2.35, 0.5], beltY: 1.05, sill: 0.47, bumpF: 0.56, bumpR: 0.55, halfW: 0.88, cabHalfW: 0.84, cab: [-2.42, 0.88], intakeDY: 0.12, intakeZ: 1.8, pushZ: 1.65 },
       body: { style: 'troopy' },
       year: 2004, price: 'price_v_troopy', tank: 180, kind: 'wagon',
       colours: ['#efece4', '#c9b48a', '#6d7a5e', '#a43a2a', '#8a8f8c'],
@@ -80,7 +80,7 @@ window.CATALOGUE = {
       springFront: 48000, springRear: 52000, damperFront: 3400, damperRear: 3800,   // coils up front, leaves under the tub
       brakeTorque: 4200, handbrakeTorque: 2600, wheelInertia: 1.6, clearanceStock: 0.23,
       stockEngine: 'kestrel28', gearbox: 'kestrel6', mountPattern: 'kestrel-4', bellPattern: 'kestrel-6at',
-      shape: { bellyY: 0.30, bellyZ: 1.6, roofY: 1.82, roofX: 0.76, roofZ: [-0.5, 0.55], beltY: 1.02, sill: 0.45, bumpF: 0.55, bumpR: 0.58, halfW: 0.9, cabHalfW: 0.82, cab: [-0.6, 1.2], trayY: 1.3, intakeZ: 1.95, snorkelZ: 1.1, pushZ: 1.8 },
+      shape: { bellyY: 0.30, bellyZ: 1.6, roofY: 1.82, roofX: 0.76, roofZ: [-1.02, 0.42], beltY: 1.02, sill: 0.45, bumpF: 0.55, bumpR: 0.58, halfW: 0.9, cabHalfW: 0.82, cab: [-1.1, 1.15], trayY: 1.3, intakeZ: 1.95, snorkelZ: 1.1, pushZ: 1.8 },
       body: { style: 'dual' },
       year: 2019, price: 'price_v_kestrel', tank: 80, kind: 'ute',
       colours: ['#f3f3f1', '#1f2124', '#8e9396', '#7a1f1c', '#2a4f6e', '#c47a1c'],
@@ -95,7 +95,7 @@ window.CATALOGUE = {
       springFront: 56000, springRear: 54000, damperFront: 4200, damperRear: 4200,
       brakeTorque: 5200, handbrakeTorque: 3000, wheelInertia: 1.6, clearanceStock: 0.23,
       stockEngine: 'monarch45', gearbox: 'monarch6', mountPattern: 'monarch-v8', bellPattern: 'monarch-6at',
-      shape: { bellyY: 0.31, bellyX: 0.76, bellyZ: 1.55, roofY: 1.9, roofX: 0.82, roofZ: [-2.0, 0.25], beltY: 1.05, beltX: 0.99, sill: 0.47, bumpF: 0.56, bumpR: 0.56, halfW: 0.94, cabHalfW: 0.86, cab: [-2.25, 0.95], intakeZ: 1.8, pushZ: 1.6 },
+      shape: { bellyY: 0.31, bellyX: 0.76, bellyZ: 1.55, roofY: 1.9, roofX: 0.82, roofZ: [-2.1, 0.25], beltY: 1.05, beltX: 0.99, sill: 0.47, bumpF: 0.56, bumpR: 0.56, halfW: 0.94, cabHalfW: 0.86, cab: [-2.4, 0.95], intakeZ: 1.8, pushZ: 1.6 },
       body: { style: 'luxwagon' },
       year: 2016, price: 'price_v_monarch', tank: 138, kind: 'wagon',
       colours: ['#f1f1ef', '#2b2d30', '#a7aaab', '#5c4a3a', '#33465a'],

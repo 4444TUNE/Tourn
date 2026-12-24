@@ -621,8 +621,7 @@ function useModels() {
   addStore();
   if (models.brumby_body || models.wheel_at) { const old = rig; fitRig(true); rig.engineOut = old.engineOut; Vehicle.setCutaway(rig, old.cut); makeParked(); Trade.drop(); }
   if (models.wheel_at && bot) { // Dazza's ute gets the ForgeGUI wheels too
-    scene3.remove(bot.root); bot.root = Vehicle.buildUte({ wheel: models.wheel_at }); scene3.add(bot.root);
-    bot.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    scene3.remove(bot.root); bot.root = Vehicle.buildUte({ wheel: models.wheel_at }, undefined, { driver: true }); scene3.add(bot.root);
   }
   if (models.campervan && stuckV.van) { const s = stuckV.van; scene3.remove(s.root); s.root = vanModel(); scene3.add(s.root); }
   if (models.swag) setSwag();
@@ -795,7 +794,7 @@ function vanModel() { // the ForgeGUI campervan, or a code-drawn box van until i
 /** Rigs parked at Beer Hill's pits for company: one of the wagons in another paint, and a ute. Looks and colliders only. */
 let parked = [];
 function makeParked() {
-  for (const p of parked) { scene3.remove(p.root); for (const c of p.cols) { const i = extraColliders.indexOf(c); if (i >= 0) extraColliders.splice(i, 1); } }
+  for (const p of parked) { p.root.removeFromParent(); for (const c of p.cols) { const i = extraColliders.indexOf(c); if (i >= 0) extraColliders.splice(i, 1); } }
   parked = [];
   const B = World.BEER_HILL;
   for (const sp of [{ u: -31, v: 41, yaw: 2.5, kind: 'wagon', paint: '#e4e1d8' }, { u: -13, v: 45, yaw: -2.3, kind: 'ute', paint: '#2f5b7c' }]) {
@@ -808,9 +807,9 @@ function makeParked() {
       for (const m of r.bodyMats) if (m.color && !m.map) m.color.set(sp.paint); else if (m.color) m.color.lerp(new THREE.Color(sp.paint), 0.55);
       root.add(r.root);
     }
-    const lights = []; root.traverse(o => { if (o.isMesh) o.castShadow = true; if (o.isLight) lights.push(o); });
+    const lights = []; root.traverse(o => { if (o.isMesh && sp.kind !== 'ute') o.castShadow = true; if (o.isLight) lights.push(o); });
     for (const l of lights) l.parent.remove(l); // parked: no headlight beams, so the scene's light count stays the same
-    root.position.set(x, World.height(x, z), z); root.rotation.y = yaw; scene3.add(root);
+    root.position.set(x, World.height(x, z), z); root.rotation.y = yaw; World.root.add(root);   // under World.root, which moves with the floating origin
     const fx = Math.sin(yaw), fz = Math.cos(yaw), cols = [{ x: x + fx * 1.2, z: z + fz * 1.2, r: 1.3, kind: 'parked' }, { x: x - fx * 1.2, z: z - fz * 1.2, r: 1.3, kind: 'parked' }];
     extraColliders.push(...cols); parked.push({ root, cols });
   }
@@ -818,7 +817,7 @@ function makeParked() {
 function makeStuck(kind, x, z, yaw) {
   removeStuck(kind);
   const d = STUCK[kind], root = kind === 'van' ? vanModel() : Vehicle.buildUte({ wheel: models.wheel_at });
-  root.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene3.add(root);
+  if (kind === 'van') root.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene3.add(root);
   const cols = [{ x, z, r: 1.35, kind: d.what }, { x, z, r: 1.35, kind: d.what }]; extraColliders.push(...cols);
   stuckV[kind] = { kind, what: d.what, name: d.name, root, x, z, yaw, moved: 0, freed: false, cols };
   return stuckV[kind];
@@ -1083,8 +1082,7 @@ function routeProject(x, z) { // nearest distance-along, searched near the last 
 }
 const SIGN_S = routeProject(P.sign.x, P.sign.z).s, FORD_S = routeProject(World.FORD_X, World.FORD_Z).s; routeHint = 0;
 function makeBot() {
-  const root = Vehicle.buildUte({ wheel: models.wheel_at }); scene3.add(root);
-  root.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  const root = Vehicle.buildUte({ wheel: models.wheel_at }, undefined, { driver: true }); scene3.add(root);
   const tag = document.createElement('div'); tag.className = 'tag'; tag.textContent = 'Dazza (bot)'; $('tags').appendChild(tag);
   return { root, tag, s: SIGN_S - 8, v: 0, said: {}, x: 0, z: 0, y: 0, yaw: 0, wheelSpin: 0 };
 }
@@ -2723,6 +2721,7 @@ function drawWorld(titleCam) {
   Lamps.update({ px, pz, fx: px, fz: pz, on: lampsLit, height: World.height, near: Aus.ready && tune.ausOn && tune.townOn && tune.lampOn ? Towns.lampsNear : noLamps,
     changed: Towns.state.changed + (tune.lampOn ? 0 : 0.5), camera, renderer, opt: lampOpt() });
   Vehicle.syncRig(rig, World.origin, scene === 'play' ? ALPHA : 1);
+  if (rig.driver) rig.driver.visible = scene === 'play' && !state.onFoot && !rig.cut;   // someone at the wheel, seen through the glass
   if (scene === 'workshop') rig.root.position.y += 0.9;  // up on the hoist
   drawBot(ox, oz); drawGuide(ox, oz); if (state.onFoot) drawPerson(ox, oz);
   if (fish.on) drawFishing(ox, oz);
