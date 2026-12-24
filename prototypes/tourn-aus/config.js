@@ -288,7 +288,9 @@ window.CONFIG = {
   townSkyScale: { value: 1, min: 0, max: 1.5, step: 0.05 },         // tower heights, times each city's approximate skyline
   townParkShare: { value: 0.07, min: 0, max: 0.3, step: 0.01 },     // share of suburban blocks left as parks
   townDrawM: { value: 900, min: 200, max: 2500, step: 50 },         // houses and shops are drawn this far (m); towers always while laid out
-  townDetailM: { value: 380, min: 0, max: 1200, step: 20 },         // fences, windows, carports and driveways this far (m)
+  townDetailM: { value: 300, min: 0, max: 1200, step: 20 },         // fences, windows, carports and driveways this far (m)
+  townNearM: { value: 140, min: 0, max: 400, step: 10 },            // letterboxes, bins, garden beds and side windows this far (m; 0: none)
+  townTexPx: { value: 512, min: 128, max: 1024, step: 128 },        // pixels a side of each painted wall and roof (halved on phones and LOW)
   townStreetDrawM: { value: 1000, min: 200, max: 3000, step: 50 },  // streets drawn this far (m)
   townBudget: { value: 3, min: 0.5, max: 12, step: 0.5 },           // ms a frame for laying out towns and building their meshes
   // street lights (lamps.js; where they stand: towns.js LAMPS)

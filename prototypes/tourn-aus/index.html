@@ -346,6 +346,7 @@
 <script src="assets/places.js"></script>
 <script src="places.js"></script>
 <script src="roads.js"></script>
+<script src="facades.js"></script>
 <script src="towns.js"></script>
 <script src="garage.js"></script>
 <script src="lamps.js"></script>
@@ -2710,7 +2711,7 @@ function drawWorld(titleCam) {
     if (frameNo % 30 === 22) stepTowns();
     if (frameNo % 15 === 11) Trade.step(px, pz);
     Aus.updateRoads(World, px, pz, tune.roadBudget, tune.roadDrawM, tune.roadStep);
-    if (tune.townOn) { Towns.update(World, px, pz, tune.townBudget, tune.townDrawM, tune.townDetailM); Aus.updateStreets(World, px, pz, tune.roadBudget, tune.townStreetDrawM, tune.roadStep); }
+    if (tune.townOn) { Towns.update(World, px, pz, tune.townBudget, tune.townDrawM, townDetail()); Aus.updateStreets(World, px, pz, tune.roadBudget, tune.townStreetDrawM, tune.roadStep); }
   }
   if (World.mapCanvas === null || !mapDone) mapDone = World.mapStep(2);
   else if (Aus.ready && amap.baseRow < 512 && scene === 'play') amBuildBase(1.5);   // the Australia map's ground, drawn ahead in the background
@@ -3598,10 +3599,13 @@ function stepSigns() {
 }
 
 // ---- Towns and cities: generated street grids, houses, shops and towers around every town (towns.js) -----------------
+/** How far houses keep their windows and gutters (m): less on phones and LOW. */
+function townDetail() { return tune.townDetailM * (profileName === 'LOW' ? 0.65 : 1); }
 /** The town knobs for towns.js. */
 function townOpt() {
   return { on: tune.townOn, km: tune.townKm, radius: { capital: tune.townCapitalR, city: tune.townCityR, town: tune.townTownR, locality: tune.townLocalityR },
-    blockScale: tune.townBlockScale, skyScale: tune.townSkyScale, parkShare: tune.townParkShare, lamps: tune.lampOn };
+    blockScale: tune.townBlockScale, skyScale: tune.townSkyScale, parkShare: tune.townParkShare, lamps: tune.lampOn, sale: tune.houseSaleShare,
+    nearM: tune.townNearM * (profileName === 'LOW' ? 0.6 : 1), texPx: tune.townTexPx / (profileName === 'LOW' ? 2 : 1) };
 }
 /** True on and around the hand-built Pindan Coast map, which no town may cover (continental frame). */
 function townSkip(X, Z) { return Math.max(Math.abs(X - Aus.ANCHOR.x), Math.abs(Z - Aus.ANCHOR.z)) < World.HALF + World.CONT_BAND + 300; }
@@ -3624,7 +3628,7 @@ function primeTowns(x, z) { if (tune.townOn) stepTowns(true, x, z); }
 /** After a jump: the towers and the nearest houses and streets built at once rather than over the next frames. */
 function buildTownsNow(x, z) {
   if (!tune.townOn) return;
-  Towns.update(World, x, z, 250, tune.townDrawM, tune.townDetailM);
+  Towns.update(World, x, z, 250, tune.townDrawM, townDetail());
   Aus.updateStreets(World, x, z, 250, tune.townStreetDrawM, tune.roadStep);
 }
 /** A spot to put the wagon down at (hero frame) that is not inside a building: else the nearest street, along it. */

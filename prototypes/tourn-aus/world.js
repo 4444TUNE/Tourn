@@ -947,14 +947,20 @@ const World = (function () {
     const streetMat = (units) => { const m = new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0, map: asphalt, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: units }); m.onBeforeCompile = hazeFog; return m; };
     roadMats.street = streetMat(-4); roadMats.streetX = streetMat(-3);
     roadMats.footpath = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
-      map: canvasTex(128, 128, (g, w, h) => {
-        // across 13.8 m: footpath, verge, kerb, (asphalt, hidden under the street), kerb, verge, footpath
+      map: canvasTex(512, 512, (g, W, H) => {
+        // across 13.8 m, on a plan 128 wide: footpath, verge, kerb, (asphalt, hidden under the street), kerb, verge, footpath
+        const w = 128, h = 128; g.save(); g.scale(W / w, H / h);
         const band = (x0, x1, col) => { g.fillStyle = col; g.fillRect(x0, 0, x1 - x0, h); };
         band(0, w, '#343538'); band(0, 2, '#8d8b80'); band(2, 15, '#bdb9ae'); band(15, 27, '#7f8455'); band(27, 30, '#d3d0c8');
         band(98, 101, '#d3d0c8'); band(101, 113, '#7f8455'); band(113, 126, '#bdb9ae'); band(126, 128, '#8d8b80');
-        g.fillStyle = 'rgba(70,70,64,0.5)'; for (let y = 0; y < h; y += 16) { g.fillRect(2, y, 13, 1); g.fillRect(113, y, 13, 1); }   // the slabs' joints
-        speckle(g, w, h, 300, ['#6f7448', '#8c9160', '#a39e7a'], 0.4, 1.2, 5);
+        g.fillStyle = 'rgba(70,70,64,0.5)'; for (let y = 0; y < h; y += 16) { g.fillRect(2, y, 13, 0.4); g.fillRect(113, y, 13, 0.4); }   // the slabs' joints
+        let q = 4711; const r = () => { q = (q * 16807) % 2147483647; return q / 2147483647; };
+        for (const x0 of [2, 113]) for (let i = 0; i < 260; i++) { g.fillStyle = r() < 0.6 ? 'rgba(70,64,54,0.10)' : 'rgba(255,252,240,0.12)'; const s = 0.2 + 1.1 * r(); g.fillRect(x0 + r() * (13 - s), r() * h, s, s * 0.7); }
+        for (const x0 of [15, 101]) for (let i = 0; i < 3800; i++) { const v = r(); g.strokeStyle = v < 0.45 ? 'rgba(70,78,40,0.6)' : v < 0.75 ? 'rgba(168,168,104,0.55)' : 'rgba(178,152,98,0.5)'; g.lineWidth = 0.16; const x = x0 + r() * 12, y = r() * h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 0.9, y - 0.3 - 1.1 * r()); g.stroke(); }   // grass, a little of it dead
+        for (const x0 of [15, 101]) for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(150,104,70,0.16)'; g.beginPath(); g.ellipse(x0 + 2 + r() * 8, 8 + r() * (h - 16), 1.8 * r() + 0.6, 4 * r() + 1, 0, 0, 7); g.fill(); }
+        g.restore();
       }, true) });
+    roadMats.footpath.map.anisotropy = 8;
     roadMats.footpath.onBeforeCompile = hazeFog;
     setTerrainQuality(quality);
     buildVegetation(); rockMat = makeRockMaterial();

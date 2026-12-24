@@ -120,7 +120,7 @@ function streetLocal(pl) { const out = []; for (const s of pl.streets) for (cons
     const it = T.blockItems(pl, b), L = pl.B - 2 * pl.edge;
     const pave = it.find(o => o.t === 'slab' && o.w >= L && o.w <= L + 1 && o.d >= L && o.d <= L + 1 && Math.abs(o.a - (b.a0 + pl.B / 2)) < 0.01 && Math.abs(o.b - (b.b0 + pl.B / 2)) < 0.01);
     if (pave) paved++;
-    for (const o of it) if (o.t === 'slab' && o !== pave && !((o.lift || 0.14) > (pave ? pave.lift : 0) + 0.05)) under = false;
+    for (const o of it) if (o.t === 'slab' && o !== pave && !o.apron && !((o.lift || 0.14) > (pave ? pave.lift : 0) + 0.05)) under = false;
   }
   ok('every city block is paved edge to edge', cityBlocks > 40 && paved === cityBlocks, [paved, cityBlocks]);
   ok('a city block\'s car parks lie above its paving', under);
@@ -283,6 +283,27 @@ function streetGap(pl, a, b) {
   const names = new Set(pl.streets.map(s => s.name));
   const onStreet = q => { const st = pl.streets.filter(s => s.name === q.h.address.replace(/^\d+ /, '')); return st.some(s => s.pts.some(p => { const l = T.toLocal(pl, p[0], p[1]), f = T.toLocal(pl, q.h.signX, q.h.signZ); return s.cross ? Math.abs(l.a - f.a) < 14 : Math.abs(l.b - f.b) < 14; })); };
   ok('the address names the street the house fronts', sale.filter(q => names.has(q.h.address.replace(/^\d+ /, ''))).length > sale.length * 0.8 && sale.filter(q => names.has(q.h.address.replace(/^\d+ /, ''))).every(onStreet));
+  // solid things a car can hit: garages and sheds as well as houses (their paint once hid them from the collision list)
+  T.init({ Roads, ground: flatGround(), anchor: { x: 0, z: 0 }, opt: {} }); T.active.set(pl.id, { pl, chunks: new Map() });
+  const missing = {}; for (const [, b] of pl.blocks) for (const o of T.blockItems(pl, b)) { if (!T.SOLID[o.t]) continue; const X = pl.ox + o.a * pl.ux + o.b * pl.vx, Z = pl.oz + o.a * pl.uz + o.b * pl.vz; if (!T.collidersNear(X, Z, []).some(c => c && Math.hypot(c.x - X, c.z - Z) < 0.01 && c.box)) missing[o.t] = (missing[o.t] || 0) + 1; }
+  ok('every house, garage, shed and shop can be driven into, not through', Object.keys(missing).length === 0, missing);
+  // the bush keeps off what stands in the yards
+  let grown = 0, gums = 0; for (const [, b] of pl.blocks) { if (b.zone !== 'suburb') continue; for (const o of T.blockItems(pl, b)) if (T.SOLID[o.t]) { for (const [sa, sb] of [[0, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const a = o.a + sa * (o.w / 2 + 1), bb = o.b + sb * (o.d / 2 + 1); if (T.vegAt(pl.ox + a * pl.ux + bb * pl.vx, pl.oz + a * pl.uz + bb * pl.vz) === 1) grown++; } }
+    for (let a = 5; a < pl.B; a += 5) for (let q = 5; q < pl.B; q += 5) if (T.vegAt(pl.ox + (b.a0 + a) * pl.ux + (b.b0 + q) * pl.vx, pl.oz + (b.a0 + a) * pl.uz + (b.b0 + q) * pl.vz) === 1) gums++; }
+  ok('no gum grows through a shed or against a house', grown === 0, grown);
+  ok('but gums do grow in the back yards', gums > 100, gums);
+  // garden sheds
+  const sheds = []; for (const [, b] of pl.blocks) for (const o of T.blockItems(pl, b)) if (o.t === 'shed') sheds.push(o);
+  ok('a share of the yards has a shed', sheds.length > all.length * 0.05 && sheds.length < all.length * 0.5, [sheds.length, all.length]);
+  // the main road's sides are sealed between the highway and the kerb, on a straight road and a bent one
+  const bent = (() => { const n = Roads.create(4000, 1500), pts = []; for (let x = -20; x <= 20; x += 0.05) pts.push([0.005 * Math.sin(x * 3), x]); n.init([{ id: 'h', name: 'Bent Hwy', kind: 'highway', sealed: true, pts }], toGame); return n; })();
+  for (const [name, roads] of [['straight', highway()], ['bent', bent]]) {
+    const p = T.plan(place('ridge', 'town', 0.1, 0), env({ roads })); let n = 0, off = 0, past = 0;
+    for (const [, b] of p.blocks) { const it = T.blockItems(p, b), ap = it.filter(o => o.apron); if (b.zone === 'main') n += ap.length === 1 ? 0 : 1;
+      for (const o of ap) for (let i = 0; i < o.inner.length; i++) { if (o.inner[i] === null) continue; const a = o.a - o.w / 2 + o.w * i / (o.inner.length - 1), X = p.ox + a * p.ux + o.inner[i] * p.vx, Z = p.oz + a * p.uz + o.inner[i] * p.vz, h = roads.nearest(X, Z, 30), d = h ? h.d : 99;
+        if (o.side * (o.kerb - o.inner[i]) < -1e-6) past++; else if (Math.abs(o.kerb - o.inner[i]) > 0.01 && d > 4.2) off++; } }
+    ok('every main street block is sealed out to a ' + name + ' highway', n === 0, n); ok('the seal starts under the edge of a ' + name + ' highway', off === 0, off); ok('and never crosses the kerb (' + name + ')', past === 0, past);
+  }
   // the car yard
   const y = pl.yard; ok('a town has a car yard', !!y);
   const l = T.toLocal(pl, y.x, y.z), tw = -Math.sign(l.b);

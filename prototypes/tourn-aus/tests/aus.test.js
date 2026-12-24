@@ -105,6 +105,12 @@ function pt(over) { return Object.assign({ lat: -25, lon: 133, h: 300, base: 300
   A.weightsOf(pt({ dune: 1, ridge: 1, lat: -25.9 }), 10, 10, w); ok('an inland dune crest is all sand: pale sand and red pindan', w[0] + w[2] > 0.99 && w[0] > 0.5 && w[2] > 0.3, Array.from(w));
   A.weightsOf(pt({ dune: 1, ridge: 1, lat: -35 }), 10, 10, w); ok('a southern dune crest is pale sand', w[2] > 0.9, Array.from(w));
   A.weightsOf(pt({ rain: 0.95 }), 10, 10, w); ok('wet ground hides most of the red soil', w[0] < 0.35 && w[4] > 0.6, Array.from(w));
+  // under a city's paving and along a main street: grey crushed rock, right up to the asphalt; in the suburbs, not
+  const G = [0.34, 0.134, 0.07];   // the gravel photograph's average, linear
+  for (const [name, over, grey] of [['between a city\'s paving', { built: 1, paved: 0.85, road: 0 }, true], ['on a main street\'s road shoulder', { built: 1, paved: 0.6, road: 1, roadCls: 'bitumen' }, true], ['on a highway shoulder out of town', { built: 0, paved: 0, road: 1, roadCls: 'bitumen' }, false]]) {
+    A.weightsOf(pt(over), 10, 10, w); const k = A.tintOf(pt(over), [0, 0, 0]), c = G.map((v, i) => v * k[i]), sat = (Math.max(...c) - Math.min(...c)) / Math.max(...c);
+    ok('the gravel ' + name + (grey ? ' is grey' : ' stays red'), w[6] > 0.6 && (grey ? w[6] > 0.95 && sat < 0.15 : sat > 0.5), [w[6], c]);
+  }
   const wetSea = A.weightsOf(pt({ sea: true, h: -5 }), 10, 10, w); ok('the sea floor is sand and wet sand, and wet', wetSea === 1 && Math.abs(w[2] - 0.6) < 1e-6 && Math.abs(w[3] - 0.4) < 1e-6);
   const t = A.tintOf(pt({}), [0, 0, 0]); ok('dry red country is untinted', t.every(v => Math.abs(v - 1) < 1e-9), t);
   const tw = A.tintOf(pt({ rain: 0.95 }), [0, 0, 0]); ok('the wet country is tinted green', tw[1] > tw[0] && tw[1] > tw[2], tw);

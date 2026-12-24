@@ -1,0 +1,43 @@
+PROTOTYPE - NOT FOR PRODUCTION
+Iteration 24: towns that look lived in
+
+WHAT
+- Buildings (facades.js new; towns.js keeps the plans): 21 materials painted in code into one array texture, so a street
+  of different houses is still one draw. Brick with mortar, weatherboard, render, corrugated iron, roof tiles, panelled
+  garage doors, windows with curtains or blinds, front doors, sheet steel fences, concrete, lawn, shopfronts, 16 trade
+  signs (generic words, no real businesses), solar panels, office windows. Bumps come from the same texture (not on LOW).
+- Houses: brick, boards or render; hip or gable roofs; lined eaves and gutters; a verandah, a porch or a plain front;
+  chimneys, solar panels, front lawns. In deep back yards, garden sheds. Close by (townNearM, 140 m): letterboxes,
+  wheelie bins, garden beds, downpipes, air conditioners, side and back windows, clothes lines with washing on them.
+- Main streets: shopfronts with stock in the window, names on the parapet and under the verandah, benches, bins, tubs,
+  pavement boards; angled parking bays, sealed from the highway to the kerb, following the road where it bends.
+- Cities: glass and punched-window towers over a lit ground floor, street trees, asphalt up to the paving.
+- Night: a third of office windows lit, warm or cool; most shops and about half the houses.
+- Footpaths and verges drawn four times finer. Ground between paving is grey crushed rock, not red dirt.
+- Roof, wall, shop and glass colours toned down.
+- Knobs in config.js: townNearM, townTexPx; townDetailM is 300 (was 380), and 0.65 of that on LOW.
+
+FOUND AND FIXED
+- Garages were never solid: their paint colour sat where the collision list kept its shape, so you could drive through
+  all of them. Garages and sheds now stop you.
+- Gums could grow through a shed or hard up against a house. The bush now keeps 1.8 m off both.
+- Sky showed in dashes under the eaves; a 1 cm strip on the shops' parapets showed as a dotted line.
+- 13 houses in the test town had shrubs on the driveway (caught by a new test before it shipped).
+
+NUMBERS (browser, swiftshader, 1280x720, MEDIUM), before to after
+- Perth street 295 draw calls and 771k triangles, to 296 and 868k. From above 313 and 803k, to 315 and 907k.
+- Perth city 269 and 332k, to 286 and 448k. Coober Pedy shops 259 and 263k, to 278 and 340k.
+- Phone-sized window on LOW: Perth 300 and 786k, to 302 and 838k; Coober Pedy 249 and 270k, to 251 and 318k.
+- Skyline 33k triangles, to 30k. A 1.2 km drive through the suburbs: slowest building tick 4.7 ms, to 6.7 and 8.0 (two runs).
+- Not measured: a real phone, or a real graphics card's frame rate.
+
+CHECKS
+- Unit tests, all passing: facades 30 (new), towns 110 (10 new), aus 76 (3 new) and the 14 other files unchanged.
+  14 deliberate breaks tried, 14 caught.
+- The three driving regressions match iteration 22 exactly; the one-shot check exits 0.
+- Probes (scratchpad aus/): look24, pace24, tri24, phone24; run20, lamps22 and trade23 again, no errors.
+
+LIMITS
+- House and shop fronts are drawn on flat walls. You cannot go inside, and people do not walk the streets yet.
+- Street layouts are made up, not real streets. Side walls of shops are blank.
+- A little gravel can still show through a footpath where a street meets a highway on a slope.

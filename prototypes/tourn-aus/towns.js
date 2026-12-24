@@ -165,6 +165,8 @@
       bl.zone = 'yard'; plan.yard = { x: X, z: Z, yaw, m: bl.m, k: bl.k, a: ac, side, name: plan.name + ' Motors' };
       break;
     }
+    // how far the highway wanders off the plan's own line, every 10 m along it (null where it leaves town)
+    if (hwy) { plan.hwyB = []; for (let i = -Math.ceil(R / 10); i <= Math.ceil(R / 10); i++) { const X = ox + i * 10 * ux, Z = oz + i * 10 * uz, n = env.roads.nearest(X, Z, 34); plan.hwyB.push(n && n.route.cls === 'bitumen' && Math.abs(n.ux * ux + n.uz * uz) > 0.75 ? (n.x - ox) * plan.vx + (n.z - oz) * plan.vz : null); } }
     plan.hwyLamps = hwy && hwyRoute && env.roads.pointAt ? highwayLamps(plan, env.roads, hwyRoute, hwyAlong) : [];
     return plan;
   }
@@ -181,11 +183,11 @@
 
   // ---- What stands on a block (pure) ----------------------------------------------------------------------------
   // Palettes, sRGB hex: Colorbond-like roof and fence colours, brick and render walls, shopfront paint, tower glass.
-  const ROOFS = ['#3c3d3f', '#4c4f53', '#5b6066', '#e5e4dc', '#d5ccb7', '#92897d', '#7a3b2e', '#a34a33', '#9c5a3b', '#2e3d4f', '#5f7064', '#b9b2a3'];
-  const WALLS = ['#b8865b', '#9e5a3d', '#c9a27a', '#e3d8c4', '#f0ece2', '#d7cdb9', '#a4927a', '#c47e5a', '#8c4b35', '#ddd5c4', '#bfb4a2'];
+  const ROOFS = ['#3c3d3f', '#4c4f53', '#5b6066', '#d3d1c8', '#cbc1ab', '#8f867a', '#6e443a', '#8f5442', '#93604a', '#3a434c', '#5f6e64', '#b2ab9c'];
+  const WALLS = ['#b98f68', '#9f6a50', '#c8a681', '#dcd2be', '#e6e1d6', '#d0c6b2', '#a4947e', '#b98264', '#8b5b49', '#d6cebd', '#bbb09e'];
   const FENCES = ['#5d5f5c', '#b7ab90', '#6f7c67', '#4d5157', '#8c8a83'];
   const SHOPS = ['#e8dcc0', '#c25b3c', '#9db7a4', '#e7d38f', '#d8a46e', '#f1ede3', '#7f9fb5', '#b9473b', '#cdb89b'];
-  const GLASS = ['#55728a', '#4d6a66', '#6b7f8f', '#7d6c55', '#8ea1ae', '#3f566d', '#a9b4b8', '#c8c3b6'];
+  const GLASS = ['#6d7a84', '#66736f', '#7d868d', '#84796a', '#9aa4aa', '#5b6873', '#adb3b4', '#c4c0b5'];
   const pick = (arr, r) => arr[Math.floor(r * arr.length) % arr.length];
 
   /** The buildings and yard details of a block, in plan-local coordinates (a, b, metres), deterministic from the
@@ -193,6 +195,26 @@
    *   house { roof, wall, face ('n'|'s'|'e'|'w': the side the front door looks out of), pitch, carport/garage side }
    *   shop { wall, h, verandah: depth toward the road, face }, office { wall, h, floors }, tower { wall, h, crown },
    *   park (nothing built), slab { col } (a car park or driveway), fence { col }, carport, garage. */
+  /** The strip between the highway's edge and a block that fronts it, from the road out to b = kerb: angled parking
+   *  outside the shops, plain asphalt in the city. It lies under the highway's own surface where the road bends. */
+  function apron(pl, bl, kerb, bays) {
+    const side = bl.k === 0 ? 1 : -1, d = kerb - ROADSIDE, w = pl.B - 2 * pl.edge + 0.3, n = Math.max(2, Math.round(w / 8)), inner = [];   // from side street to side street
+    for (let i = 0; i <= n; i++) { const h = hwyAt(pl, bl.a0 + pl.B / 2 - w / 2 + w * i / n); inner.push(h === null ? null : side * Math.min(kerb, side * h + ROADSIDE)); }
+    return { t: 'slab', a: bl.a0 + pl.B / 2, b: side * (ROADSIDE + d / 2), w, d, col: '#3a3b3e', lift: 0.045, side, kerb: side * kerb, inner, bays: !!bays, apron: true };
+  }
+  /** Where the highway's middle runs at a along the plan (its b), or null where it has left. */
+  function hwyAt(pl, a) {
+    const L = pl.hwyB; if (!L) return null;
+    const f = clamp(a / 10 + (L.length - 1) / 2, 0, L.length - 1), i = Math.min(L.length - 2, Math.floor(f)), p = L[i], q = L[i + 1];
+    return p === null || q === null ? null : p + (q - p) * (f - i);
+  }
+  /** Street trees round a block's edge, about every 18 m, wherever nothing stands within 2.6 m of them. */
+  function streetTrees(out, r, a0, a1, b0, b1, sides, inset) {
+    const solid = out.filter(o => SOLID[o.t]), L = a1 - a0, n = Math.max(1, Math.floor((L - 10) / 18)), W = b1 - b0, nw = Math.max(1, Math.floor((W - 10) / 18)); let i = 0;
+    const put = (a, b) => { i++; if (r(i + 700) < 0.2 || solid.some(o => Math.abs(a - o.a) < o.w / 2 + 2.6 && Math.abs(b - o.b) < o.d / 2 + 2.6)) return; out.push({ t: 'tree', a, b, w: 0.4, d: 0.4, h: 3.4 + 2.2 * r(i + 760), pick: r(i + 820) }); };
+    for (const s of sides) for (let k = 0; k < (s === 'e' || s === 'w' ? nw : n); k++) { const f = (k + 0.5) / (s === 'e' || s === 'w' ? nw : n); if (s === 's') put(a0 + L * f, b0 + inset); else if (s === 'n') put(a0 + L * f, b1 - inset); else if (s === 'w') put(a0 + inset, b0 + W * f); else put(a1 - inset, b0 + W * f); }
+  }
+  const ROADSIDE = 3.6;   // m from the highway's middle to where an apron starts, tucked under its edge
   function blockItems(pl, bl) {
     const out = [], B = pl.B, e = pl.edge, r = (i) => hash2(bl.seed + i * 7919, i * 31 + 5);
     const a0 = bl.a0 + e, a1 = bl.a0 + B - e, b0 = bl.b0 + e, b1 = bl.b0 + B - e, L = B - 2 * e;
@@ -217,6 +239,8 @@
           out.push({ t: 'office', a: qa, b: qb, w, d: dd, h, floors, wall: pick(rs < 0.5 ? GLASS : WALLS, r(q + 41)) });
         }
       }
+      streetTrees(out, r, a0, a1, b0, b1, ['n', 's', 'e', 'w'], 1.1);
+      if (pl.hwy && (bl.k === 0 || bl.k === -1)) out.push(apron(pl, bl, e, false));
       return out;
     }
     const lots = (sides, b0r, b1r, a0r, a1r) => lotsOn(pl, bl, out, sides, b0r, b1r, a0r, a1r);
@@ -231,7 +255,8 @@
         out.push({ t: 'shop', a: a + w / 2, b: bFront + side * dep / 2, w: w - 0.2, d: dep, h, wall: pick(SHOPS, r(i + 120)), face, verandah: front - kerb, two });
         a += w;
       }
-      out.push({ t: 'slab', a: (a0 + a1) / 2, b: bFront + side * 27, w: L / 2 - 4, d: 8, col: '#47494b' });   // the car park behind
+      out.push({ t: 'slab', a: (a0 + a1) / 2, b: bFront + side * 27, w: L / 2 - 4, d: 7.4, col: '#3f4043', bays: true });   // the car park behind
+      if (pl.hwy) out.push(apron(pl, bl, kerb, true));
       if (side > 0) lots(['n'], b0 + L * 0.55, b1, a0, a1); else lots(['s'], b0, b1 - L * 0.55, a0, a1);
       return out;
     }
@@ -263,7 +288,7 @@
         const swap = !alongA, hc = at(mid - dside * shift, set + d / 2);
         const roof = pick(ROOFS, r(i + 100)), wall = dry && r(i + 115) < 0.5 ? '#c9c4b8' : pick(WALLS, r(i + 110));
         const hs = { t: 'house', a: hc[0], b: hc[1], w: swap ? d : w, d: swap ? w : d, h: 2.7 + 0.3 * r(i + 120), roof, wall, face: sd, pitch: 0.36 + 0.12 * r(i + 125),
-          id: bl.m + ':' + bl.k + ':' + i, F, D, gar: '' };
+          id: bl.m + ':' + bl.k + ':' + i, F, D, set, lane: !!pl.lane, gar: '' };
         out.push(hs);
         // for sale: a share of the houses, a board on the front boundary on the other side from the driveway
         if (r(i + 200) < (pl.sale || 0)) { const sg = at(mid - dside * (F / 2 - 1.2), 0.6); hs.sale = true; hs.sa = sg[0]; hs.sb = sg[1]; }
@@ -274,6 +299,8 @@
         const kind = r(i + 130);
         if (F - w < 4.4) { /* no room beside the house */ } else if (kind < 0.35) { const g = at(mid + dside * (F / 2 - 1.9), set + 3); out.push({ t: 'carport', a: g[0], b: g[1], w: swap ? 6 : 3.2, d: swap ? 3.2 : 6, h: 2.4, col: roof, face: sd }); hs.gar = 'carport'; }
         else if (kind < 0.6) { const g = at(mid + dside * (F / 2 - 1.9), set + 3); out.push({ t: 'garage', a: g[0], b: g[1], w: swap ? 6 : 3.2, d: swap ? 3.2 : 6, h: 2.6, col: wall, roof, face: sd }); hs.gar = 'garage'; }
+        // a garden shed in the back corner of the deeper yards, on the side away from the driveway
+        if (D - (set + d) > 6.5 && F > 12 && r(i + 150) < 0.4) { const g = at(mid - dside * (F / 2 - 2.1), D - 1.9); out.push({ t: 'shed', a: g[0], b: g[1], w: swap ? 2.4 : 3, d: swap ? 3 : 2.4, h: 2.0, col: pick(FENCES, r(i + 155)), face: sd }); }
         // the back fence and the side fences of the back yard
         if (!dry || r(i + 140) < 0.5) {
           const yb = set + d + 1, depth = D - yb;
@@ -301,7 +328,7 @@
     return out;
   }
   /** True for the items that are solid (a car stops against them). */
-  const SOLID = { house: 1, shop: 1, office: 1, tower: 1, garage: 1 };
+  const SOLID = { house: 1, shop: 1, office: 1, tower: 1, garage: 1, shed: 1, tree: 1 };
 
   // ---- Street lights (pure) -----------------------------------------------------------------------------------
   /** Street lights by kind. h: pole height (m); arm: how far its arm reaches out over the road (m); off: how far from
@@ -415,7 +442,7 @@
   // ---- Part 2: drawing the towns near the player (browser) ------------------------------------------------------
   let env = null, net = null, A = { x: 0, z: 0 };
   const plans = new Map(), gens = new Map(), active = new Map(), cache = new Map(), itemCache = new Map();
-  const state = { planned: 0, active: 0, chunks: 0, building: 0, skylines: 0, planMs: 0, netSegs: 0, changed: 0 };
+  const state = { planned: 0, active: 0, chunks: 0, near: 0, building: 0, skylines: 0, planMs: 0, netSegs: 0, changed: 0 };
   /** Starts the towns: e: { Roads, Places, ground, roadsNet, toGame, skip, anchor: { x, z }, opt }. Returns the
    *  street network (a roads.js net of its own) for aus.js. */
   function init(e) {
@@ -487,6 +514,7 @@
     const t = active.get(id); active.delete(id);
     if (!t) return;
     for (const [, c] of t.chunks) dropChunk(c);
+    if (t.near) for (const [, c] of t.near) dropChunk(c);
     if (t.skyline) { t.skyline.parent && t.skyline.parent.remove(t.skyline); t.skyline.geometry.dispose(); }
     for (const k of [...itemCache.keys()]) if (k.startsWith(id + ':')) itemCache.delete(k);
     for (const k of [...lampCache.keys()]) if (k.startsWith(id + ':')) lampCache.delete(k);
@@ -516,7 +544,14 @@
     return null;
   }
   /** How much bush may grow at a point (continental frame): 0 none, 1 a few trees, 2 as usual. For aus.js. */
-  function vegAt(X, Z) { const g = infoAt(X, Z); return g ? g.veg : 2; }
+  function vegAt(X, Z) {
+    const g = infoAt(X, Z); if (!g) return 2; if (g.veg !== 1 || g.zone === 'park') return g.veg;
+    // a gum in a back yard: not through the shed, nor hard up against the house
+    const pl = g.plan, l = toLocal(pl, X, Z), bl = pl.blocks.get(Math.floor(l.a / pl.B) + ':' + Math.floor(l.b / pl.B));
+    if (!bl.solids) bl.solids = blockItems(pl, bl).filter(o => SOLID[o.t]).map(o => [o.a, o.b, o.w / 2 + 1.8, o.d / 2 + 1.8]);
+    for (const s of bl.solids) if (Math.abs(l.a - s[0]) < s[2] && Math.abs(l.b - s[1]) < s[3]) return 0;
+    return g.veg;
+  }
   /** The items of a block, cached (they need the ground under them, so this is the browser's cache). */
   function itemsOf(pl, bl) {
     const key = pl.id + ':' + bl.m + ':' + bl.k;
@@ -554,11 +589,11 @@
         const bl = pl.blocks.get(m + ':' + k); if (!bl) continue;
         for (const o of itemsOf(pl, bl)) {
           if (!SOLID[o.t]) continue;
-          if (!o.col) {
+          if (!o.hit) {   // not o.col: that is a garage's or shed's paint
             const hh = (o.hi - o.lo + o.h + 1) / 2;
-            o.col = { x: o.X - A.x, z: o.Z - A.z, r: Math.min(o.w, o.d) / 2, kind: 'building', box: [o.w / 2, hh, o.d / 2], yaw: Math.atan2(-pl.uz, pl.ux), y0: o.lo - 0.5, town: pl.id };
+            o.hit = { x: o.X - A.x, z: o.Z - A.z, r: Math.min(o.w, o.d) / 2, kind: 'building', box: [o.w / 2, hh, o.d / 2], yaw: Math.atan2(-pl.uz, pl.ux), y0: o.lo - 0.5, town: pl.id };
           }
-          const c = o.col, ext = Math.max(o.w, o.d) / 2 + 40;
+          const c = o.hit, ext = Math.max(o.w, o.d) / 2 + 40;
           if (Math.abs(c.x - x) < ext && Math.abs(c.z - z) < ext) out.push(c);
         }
       }
@@ -685,229 +720,80 @@
   let mats = null, group = null, night = 0;
   const CHUNK = 4;   // blocks a side per chunk of houses
   function makeMats(world) {
-    const T = THREE, cv = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return c; };
-    // windows: 8 x 8 cells a tile (one cell is a window 3.2 m wide and a floor 3.4 m tall); the frame white so the
-    // vertex colour tints it, the glass dark; lit at night by the emissive map, about a third of them
-    const win = cv(256, 256, (g, w, h) => {
-      g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
-        const x = i * 32, y = j * 32; g.fillStyle = hash2(i * 9 + 1, j * 5 + 2) < 0.5 ? '#2c3a46' : '#33424f'; g.fillRect(x + 3, y + 5, 26, 22);
-        g.fillStyle = 'rgba(255,255,255,0.10)'; g.fillRect(x + 3, y + 5, 26, 4);
-      }
-    });
-    const lit = cv(256, 256, (g, w, h) => {
-      g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
-        const r = hash2(i * 17 + 3, j * 29 + 7); if (r > 0.36) continue;
-        g.fillStyle = r < 0.12 ? '#fff2cf' : r < 0.24 ? '#ffd890' : '#cfe3ff'; g.fillRect(i * 32 + 3, j * 32 + 5, 26, 22);
-      }
-    });
-    const tex = (c) => { const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
-    const plain = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.05 });
-    const glass = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.3, map: tex(win), emissiveMap: tex(lit), emissive: 0xffffff, emissiveIntensity: 0 });
+    const T = THREE, size = (env.opt && env.opt.texPx) || 512, tex = Facades.makeTexture(size), bump = size >= 512;
+    const solid = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.05, emissive: 0x000000 });
     const slab = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-    // house and shop windows: dark glass by day, a warm lamp-lit glow at night (setNight)
-    const lamp = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.2, emissive: 0xffc77a, emissiveIntensity: 0 });
-    for (const m of [plain, glass, slab, lamp]) if (world.hazeFog) m.onBeforeCompile = world.hazeFog;
-    mats = [plain, glass, slab, lamp];
+    mats = [solid, slab].map(m => Facades.patch(m, tex, bump, world.hazeFog));
   }
   /** Lights the windows: n is how dark it is, 0 by day to 1 at night. */
-  function setNight(n) { night = n; if (mats) { mats[1].emissiveIntensity = n * 1.1; mats[3].emissiveIntensity = n * 0.9; } }
+  function setNight(n) { night = n; if (typeof Facades !== 'undefined') Facades.setNight(n); }
+  const groundH = (X, Z) => env.ground(X, Z).h;
 
-  /** Collects triangles for one merged mesh with four material groups (plain, windows, ground slabs, house and shop
-   *  windows that light up at night). */
-  function Buf(ox, oz) {
-    const g = [0, 1, 2, 3].map(() => ({ pos: [], nor: [], col: [], uv: [], idx: [] }));
-    const C = new THREE.Color();
-    function quad(gi, p, n, col, uvs) {   // p: four [x, y, z] corners in order round the face, n: its outward normal
-      const G = g[gi], v = G.pos.length / 3;
-      C.setStyle(col);
-      for (let i = 0; i < 4; i++) { G.pos.push(p[i][0] - ox, p[i][1], p[i][2] - oz); G.nor.push(n[0], n[1], n[2]); G.col.push(C.r, C.g, C.b); G.uv.push(uvs ? uvs[i][0] : 0, uvs ? uvs[i][1] : 0); }
-      const e1 = [p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]], e2 = [p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]];
-      const cx = e1[1] * e2[2] - e1[2] * e2[1], cy = e1[2] * e2[0] - e1[0] * e2[2], cz = e1[0] * e2[1] - e1[1] * e2[0];
-      if (cx * n[0] + cy * n[1] + cz * n[2] >= 0) G.idx.push(v, v + 1, v + 2, v, v + 2, v + 3); else G.idx.push(v, v + 2, v + 1, v, v + 3, v + 2);
-    }
-    function tri(gi, p, col) {
-      const G = g[gi], v = G.pos.length / 3; C.setStyle(col);
-      const e1 = [p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]], e2 = [p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]];
-      let nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0];
-      const flip = ny < 0; if (flip) { nx = -nx; ny = -ny; nz = -nz; }
-      const l = Math.hypot(nx, ny, nz) || 1;
-      for (let i = 0; i < 3; i++) { G.pos.push(p[i][0] - ox, p[i][1], p[i][2] - oz); G.nor.push(nx / l, ny / l, nz / l); G.col.push(C.r, C.g, C.b); G.uv.push(0, 0); }
-      if (flip) G.idx.push(v, v + 2, v + 1); else G.idx.push(v, v + 1, v + 2);
-    }
-    function mesh(name) {
-      let nv = 0, ni = 0; for (const G of g) { nv += G.pos.length / 3; ni += G.idx.length; }
-      if (!nv) return null;
-      // typed arrays filled in place: a big city's chunk has too many numbers to spread into one push
-      const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), uv = new Float32Array(nv * 2);
-      const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), geo = new THREE.BufferGeometry();
-      let base = 0, start = 0;
-      g.forEach((G, gi) => {
-        pos.set(G.pos, base * 3); nor.set(G.nor, base * 3); col.set(G.col, base * 3); uv.set(G.uv, base * 2);
-        for (let i = 0; i < G.idx.length; i++) idx[start + i] = G.idx[i] + base;
-        if (G.idx.length) geo.addGroup(start, G.idx.length, gi);
-        start += G.idx.length; base += G.pos.length / 3;
-      });
-      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-      geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-      geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeBoundingSphere();
-      const m = new THREE.Mesh(geo, mats); m.name = name; m.position.set(ox - A.x, 0, oz - A.z); m.castShadow = true; m.receiveShadow = true;
-      return m;
-    }
-    return { quad, tri, mesh };
-  }
-  /** Adds one item to a buffer: walls, roof, windows, verandah. Plan-local axes u (a) and v (b). */
+  /** Adds one item to a buffer (facades.js draws it). detail: its windows, gutters, verandah, fences and driveway too. */
   function addItem(buf, pl, o, detail) {
-    const ux = pl.ux, uz = pl.uz, vx = pl.vx, vz = pl.vz;
-    const W = (a, b) => [pl.ox + a * ux + b * vx, pl.oz + a * uz + b * vz];
-    const corner = (sa, sb, y, hw = o.w / 2, hd = o.d / 2) => { const p = W(o.a + sa * hw, o.b + sb * hd); return [p[0], y, p[1]]; };
-    const nU = [ux, 0, uz], nV = [vx, 0, vz], nUm = [-ux, 0, -uz], nVm = [-vx, 0, -vz], UP = [0, 1, 0];
-    // a box from y0 to y1: its four walls (and its top when cap), windows on the glass group when win
-    const box = (y0, y1, hw, hd, col, gi, cap, capCol, floorH = 3.4) => {
-      const faces = [[[1, -1], [1, 1], nU, hd], [[-1, 1], [-1, -1], nUm, hd], [[1, 1], [-1, 1], nV, hw], [[-1, -1], [1, -1], nVm, hw]];
-      for (const [p, q, n, len] of faces) {
-        const u1 = gi === 1 ? (2 * len) / 3.2 / 8 : 0, v1 = gi === 1 ? (y1 - y0) / floorH / 8 : 0;
-        buf.quad(gi, [corner(p[0], p[1], y0, hw, hd), corner(q[0], q[1], y0, hw, hd), corner(q[0], q[1], y1, hw, hd), corner(p[0], p[1], y1, hw, hd)], n, col,
-          [[0, 0], [u1, 0], [u1, v1], [0, v1]]);
-      }
-      if (cap) buf.quad(0, [corner(-1, -1, y1, hw, hd), corner(1, -1, y1, hw, hd), corner(1, 1, y1, hw, hd), corner(-1, 1, y1, hw, hd)], UP, capCol || col);
-    };
-    const fl = o.hi + 0.15, base = o.lo - 0.4;
     switch (o.t) {
-      case 'house': {
-        const top = fl + o.h; box(base, top, o.w / 2, o.d / 2, o.wall, 0, false);
-        // a hip roof, its ridge along the longer side, eaves 0.45 m out
-        const oh = 0.45, hw = o.w / 2 + oh, hd = o.d / 2 + oh, rise = o.pitch * Math.min(hw, hd), ry = top + rise;
-        const c0 = corner(-1, -1, top, hw, hd), c1 = corner(1, -1, top, hw, hd), c2 = corner(1, 1, top, hw, hd), c3 = corner(-1, 1, top, hw, hd);
-        let r0, r1;
-        if (hw >= hd) { const p = W(o.a - (hw - hd), o.b), q = W(o.a + (hw - hd), o.b); r0 = [p[0], ry, p[1]]; r1 = [q[0], ry, q[1]]; buf.tri(0, [c0, c1, r1], o.roof); buf.tri(0, [c3, r0, r1], o.roof); buf.tri(0, [c3, r1, c2], o.roof); buf.tri(0, [c0, r1, r0], o.roof); buf.tri(0, [c0, r0, c3], o.roof); buf.tri(0, [c1, c2, r1], o.roof); }
-        else { const p = W(o.a, o.b - (hd - hw)), q = W(o.a, o.b + (hd - hw)); r0 = [p[0], ry, p[1]]; r1 = [q[0], ry, q[1]]; buf.tri(0, [c0, c1, r0], o.roof); buf.tri(0, [c1, r1, r0], o.roof); buf.tri(0, [c1, c2, r1], o.roof); buf.tri(0, [c2, c3, r1], o.roof); buf.tri(0, [c3, r0, r1], o.roof); buf.tri(0, [c3, c0, r0], o.roof); }
-        if (detail) {   // the front windows and door, on the side facing the street
-          const f = o.face, sgn = f === 'n' || f === 'e' ? 1 : -1, alongU = f === 'n' || f === 's', half = alongU ? o.w / 2 : o.d / 2, out = 0.03;
-          const n = alongU ? (sgn > 0 ? nV : nVm) : (sgn > 0 ? nU : nUm);
-          const pane = (c, wdt, y0, y1, col) => {
-            const pts = [[c - wdt / 2, y0], [c + wdt / 2, y0], [c + wdt / 2, y1], [c - wdt / 2, y1]].map(([s, y]) => {
-              const p = alongU ? W(o.a + s, o.b + sgn * (o.d / 2 + out)) : W(o.a + sgn * (o.w / 2 + out), o.b + s); return [p[0], y, p[1]];
-            });
-            buf.quad(col === '#26323a' && hash2(o.X * 0.37 + c, o.Z * 0.29) < 0.55 ? 3 : 0, pts, n, col);   // about half the windows light up at night
-          };
-          pane(-half * 0.55, Math.min(2.6, half * 0.6), fl + 0.9, fl + 2.1, '#26323a'); pane(half * 0.5, Math.min(2.2, half * 0.5), fl + 0.9, fl + 2.1, '#26323a');
-          pane(0, 1.0, fl, fl + 2.1, '#5a3d2b');
-        }
-        break;
-      }
-      case 'shop': {
-        const top = fl + o.h; box(base, top, o.w / 2, o.d / 2, o.wall, 0, true, '#8d8f90');
-        const sgn = o.face === 'n' ? -1 : 1;   // toward the road: shops on the k = 0 side face -b
-        // the parapet above the front, the shop window, and the verandah out over the footpath on posts
-        const fb = o.b + sgn * o.d / 2;
-        const strip = (b, y0, y1, col, hw = o.w / 2, gi = 0) => { const p = W(o.a - hw, b), q = W(o.a + hw, b); buf.quad(gi, [[p[0], y0, p[1]], [q[0], y0, q[1]], [q[0], y1, q[1]], [p[0], y1, p[1]]], sgn > 0 ? nV : nVm, col); };
-        strip(fb + sgn * 0.02, top, top + 1.1, o.wall); strip(fb + sgn * 0.01, top + 1.1 - 0.01, top + 1.1, '#f4f1ea');
-        // parapet back face and cap so it reads from behind
-        { const p = W(o.a - o.w / 2, fb), q = W(o.a + o.w / 2, fb), p2 = W(o.a - o.w / 2, fb - sgn * 0.25), q2 = W(o.a + o.w / 2, fb - sgn * 0.25);
-          buf.quad(0, [[p2[0], top, p2[1]], [q2[0], top, q2[1]], [q2[0], top + 1.1, q2[1]], [p2[0], top + 1.1, p2[1]]], sgn > 0 ? nVm : nV, o.wall);
-          buf.quad(0, [[p[0], top + 1.1, p[1]], [q[0], top + 1.1, q[1]], [q2[0], top + 1.1, q2[1]], [p2[0], top + 1.1, p2[1]]], UP, '#d9d6cf'); }
-        strip(fb + sgn * 0.03, fl + 0.5, fl + 2.6, '#1f2b33', o.w / 2 - 0.6, hash2(o.X * 0.31, o.Z * 0.23) < 0.7 ? 3 : 0);   // most shop windows lit at night
-        if (o.two) { strip(fb + sgn * 0.03, fl + 4.4, fl + 5.8, '#26323a', o.w / 2 - 1.2, hash2(o.X * 0.19, o.Z * 0.41) < 0.5 ? 3 : 0); }
-        const vy = fl + 3.1, vb = fb + sgn * o.verandah;
-        { const p = W(o.a - o.w / 2, fb), q = W(o.a + o.w / 2, fb), r = W(o.a + o.w / 2, vb), s = W(o.a - o.w / 2, vb);
-          buf.quad(0, [[p[0], vy + 0.25, p[1]], [q[0], vy + 0.25, q[1]], [r[0], vy, r[1]], [s[0], vy, s[1]]], UP, '#b8bcbf');
-          buf.quad(0, [[p[0], vy + 0.2, p[1]], [q[0], vy + 0.2, q[1]], [r[0], vy - 0.05, r[1]], [s[0], vy - 0.05, s[1]]], [0, -1, 0], '#d8d2c4');
-          buf.quad(0, [[s[0], vy - 0.25, s[1]], [r[0], vy - 0.25, r[1]], [r[0], vy, r[1]], [s[0], vy, s[1]]], sgn > 0 ? nV : nVm, '#e9e6df'); }
-        if (detail) for (const s of [-1, 1]) {   // the posts at the kerb
-          const pa = o.a + s * (o.w / 2 - 0.3), p = W(pa, vb - sgn * 0.2), g = env.ground(p[0], p[1]).h;
-          const pp = { a: pa, b: vb - sgn * 0.2, w: 0.14, d: 0.14 };
-          const c2 = (sa, sb, y) => { const q = W(pp.a + sa * 0.07, pp.b + sb * 0.07); return [q[0], y, q[1]]; };
-          buf.quad(0, [c2(-1, -1, g), c2(1, -1, g), c2(1, -1, vy), c2(-1, -1, vy)], nVm, '#e9e6df'); buf.quad(0, [c2(1, 1, g), c2(-1, 1, g), c2(-1, 1, vy), c2(1, 1, vy)], nV, '#e9e6df');
-          buf.quad(0, [c2(-1, 1, g), c2(-1, -1, g), c2(-1, -1, vy), c2(-1, 1, vy)], nUm, '#e9e6df'); buf.quad(0, [c2(1, -1, g), c2(1, 1, g), c2(1, 1, vy), c2(1, -1, vy)], nU, '#e9e6df');
-        }
-        if (detail) {   // the footpath in front, concrete under the verandah
-          const pts = [[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([sa, t]) => { const p = W(o.a + sa * o.w / 2, fb + sgn * (0.05 + t * (o.verandah + 0.2))); return [p[0], env.ground(p[0], p[1]).h + 0.09, p[1]]; });
-          buf.quad(2, pts, UP, '#bdb8ae');
-        }
-        break;
-      }
-      case 'office': {
-        const top = fl + o.h; box(base, top, o.w / 2, o.d / 2, o.wall, 1, true, '#7d7f80');
-        box(top, top + 1.2, o.w / 2 * 0.35, o.d / 2 * 0.35, '#a7a9aa', 0, true, '#8e9091');   // the plant room on the roof
-        break;
-      }
-      case 'tower': {
-        const top = fl + o.h, cut = o.crown > 0 ? top - o.h * o.crown : top;
-        box(base, cut, o.w / 2, o.d / 2, o.wall, 1, true, '#6d7072', 3.6);
-        if (o.crown > 0) box(cut, top, o.w / 2 * 0.72, o.d / 2 * 0.72, o.wall, 1, true, '#6d7072', 3.6);
-        box(top, top + 2.5, o.w / 2 * 0.3, o.d / 2 * 0.3, '#9a9c9e', 0, true, '#7f8183');
-        break;
-      }
-      case 'garage': {
-        const top = fl + o.h; box(base, top, o.w / 2, o.d / 2, o.col, 0, true, o.roof);
-        if (detail) {
-          const f = o.face, sgn = f === 'n' || f === 'e' ? 1 : -1, alongU = f === 'n' || f === 's';
-          const pts = [[-1, fl], [1, fl], [1, fl + 2.1], [-1, fl + 2.1]].map(([s, y]) => { const p = alongU ? W(o.a + s * (o.w / 2 - 0.35), o.b + sgn * (o.d / 2 + 0.03)) : W(o.a + sgn * (o.w / 2 + 0.03), o.b + s * (o.d / 2 - 0.35)); return [p[0], y, p[1]]; });
-          buf.quad(0, pts, alongU ? (sgn > 0 ? nV : nVm) : (sgn > 0 ? nU : nUm), '#a3a6a8');
-        }
-        break;
-      }
-      case 'carport': {
-        if (!detail) break;
-        const y = fl + o.h;
-        buf.quad(0, [corner(-1, -1, y), corner(1, -1, y), corner(1, 1, y), corner(-1, 1, y)], UP, o.col);
-        buf.quad(0, [corner(-1, -1, y - 0.05), corner(1, -1, y - 0.05), corner(1, 1, y - 0.05), corner(-1, 1, y - 0.05)], [0, -1, 0], '#cfcac0');
-        for (const [sa, sb] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-          const c = W(o.a + sa * (o.w / 2 - 0.1), o.b + sb * (o.d / 2 - 0.1)), g = env.ground(c[0], c[1]).h;
-          const q = (da, db, yy) => { const p = W(o.a + sa * (o.w / 2 - 0.1) + da, o.b + sb * (o.d / 2 - 0.1) + db); return [p[0], yy, p[1]]; };
-          buf.quad(0, [q(-0.05, 0, g), q(0.05, 0, g), q(0.05, 0, y), q(-0.05, 0, y)], nV, '#d8d4cc'); buf.quad(0, [q(0, -0.05, g), q(0, 0.05, g), q(0, 0.05, y), q(0, -0.05, y)], nU, '#d8d4cc');
-        }
-        break;
-      }
-      case 'slab': {
-        if (o.thin && !detail) break;
-        // laid over the ground in a few pieces so it follows the slope
-        const na = Math.max(1, Math.ceil(o.w / 12)), nb = Math.max(1, Math.ceil(o.d / 12));
-        for (let i = 0; i < na; i++) for (let j = 0; j < nb; j++) {
-          const pts = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([ii, jj]) => { const p = W(o.a - o.w / 2 + o.w * ii / na, o.b - o.d / 2 + o.d * jj / nb); return [p[0], env.ground(p[0], p[1]).h + (o.lift || 0.14), p[1]]; });
-          buf.quad(2, pts, UP, o.col);
-        }
-        break;
-      }
-      case 'fence': {
-        if (!detail) break;
-        const y0 = o.lo - 0.1, y1 = o.hi + o.h, hw = Math.max(o.w, 0.04) / 2, hd = Math.max(o.d, 0.04) / 2;
-        if (o.w > o.d) { buf.quad(0, [corner(-1, 1, y0, hw, hd), corner(1, 1, y0, hw, hd), corner(1, 1, y1, hw, hd), corner(-1, 1, y1, hw, hd)], nV, o.col); buf.quad(0, [corner(1, -1, y0, hw, hd), corner(-1, -1, y0, hw, hd), corner(-1, -1, y1, hw, hd), corner(1, -1, y1, hw, hd)], nVm, o.col); }
-        else { buf.quad(0, [corner(1, -1, y0, hw, hd), corner(1, 1, y0, hw, hd), corner(1, 1, y1, hw, hd), corner(1, -1, y1, hw, hd)], nU, o.col); buf.quad(0, [corner(-1, 1, y0, hw, hd), corner(-1, -1, y0, hw, hd), corner(-1, -1, y1, hw, hd), corner(-1, 1, y1, hw, hd)], nUm, o.col); }
-        break;
-      }
+      case 'house': Facades.house(buf, pl, o, detail, groundH); break;
+      case 'shop': Facades.shop(buf, pl, o, detail, groundH); break;
+      case 'garage': Facades.garage(buf, pl, o, detail); break;
+      case 'shed': if (detail) Facades.shed(buf, pl, o, true); break;
+      case 'tree': if (detail) Facades.tree(buf, pl, o, groundH); break;
+      case 'carport': if (detail) Facades.carport(buf, pl, o, groundH); break;
+      case 'fence': if (detail) Facades.fence(buf, pl, o); break;
+      case 'slab': if (!o.thin || detail) Facades.slab(buf, pl, o, groundH); break;
     }
   }
+  const newBuf = (x, z) => { const ox = Math.round(x / 64) * 64, oz = Math.round(z / 64) * 64, b = Facades.Buf(ox, oz); return { b, done: (name) => { const m = b.mesh(name, mats); if (m) m.position.set(ox - A.x, 0, oz - A.z); return m; } }; };
   const BIG = { tower: 1, office: 1 };
   /** Builds a chunk of a town (CHUNK x CHUNK blocks) a block at a time: its houses, shops and yards (not the towers
    *  and offices, which the skyline holds). detail: fences, windows, carports and driveways too. */
   function* buildChunk(t, c, detail) {
-    const pl = t.pl, buf = Buf(Math.round(c.x / 64) * 64, Math.round(c.z / 64) * 64);
+    const pl = t.pl, nb = newBuf(c.x, c.z), buf = nb.b;
     for (let m = c.m0; m < c.m0 + CHUNK; m++) for (let k = c.k0; k < c.k0 + CHUNK; k++) {
       const bl = pl.blocks.get(m + ':' + k); if (!bl) continue;
-      for (const o of itemsOf(pl, bl)) if (!BIG[o.t]) addItem(buf, pl, o, detail);
+      for (const o of itemsOf(pl, bl)) { if (!BIG[o.t]) addItem(buf, pl, o, detail); else if (detail) Facades.office(buf, pl, o, true); }   // a tower's shell is the skyline's
       yield;
     }
-    c.mesh = buf.mesh('town ' + pl.id + ' ' + c.key + (detail ? ' detail' : ''));
+    c.mesh = nb.done('town ' + pl.id + ' ' + c.key + (detail ? ' detail' : ''));
+  }
+  /** One block's close-up things (letterboxes, bins, garden beds, side windows; benches and tubs outside shops). */
+  function* buildNear(t, c) {
+    const pl = t.pl, nb = newBuf(c.x, c.z); let n = 0;
+    for (const o of itemsOf(pl, c.bl)) { if (o.t === 'house') Facades.houseNear(nb.b, pl, o, groundH); else if (o.t === 'shop') Facades.shopNear(nb.b, pl, o, groundH); else if (o.t === 'tree') Facades.treeNear(nb.b, pl, o, groundH); else continue; if (++n % 3 === 0) yield; }
+    c.mesh = nb.done('town ' + pl.id + ' ' + c.key + ' near');
   }
   /** The towers and offices of a town in one mesh, seen from far off. */
   function* buildSkyline(t) {
-    const pl = t.pl, buf = Buf(Math.round(pl.ox / 64) * 64, Math.round(pl.oz / 64) * 64);
-    let n = 0;
+    const pl = t.pl, nb = newBuf(pl.ox, pl.oz), buf = nb.b;
+    let n = 0, nb6 = 0;
     for (const [, bl] of pl.blocks) {
       if (bl.zone !== 'cbd' && bl.zone !== 'mid') continue;
-      for (const o of itemsOf(pl, bl)) if (BIG[o.t]) { addItem(buf, pl, o, true); n++; }
-      if (n % 24 === 23) yield;
+      for (const o of itemsOf(pl, bl)) if (BIG[o.t]) { Facades.office(buf, pl, o, false); n++; }
+      if (++nb6 % 6 === 0) yield;
     }
-    t.skyline = buf.mesh('skyline ' + pl.id); t.skyN = n;
+    t.skyline = nb.done('skyline ' + pl.id); t.skyN = n;
+  }
+  /** Builds and drops a town's close-up blocks round (X, Z), nearest first; how many are still to build. */
+  function stepNear(t, X, Z, nearM, more) {
+    const pl = t.pl, near = t.near || (t.near = new Map()), l = toLocal(pl, X, Z), away = (bl) => Math.hypot(Math.max(0, bl.a0 - l.a, l.a - bl.a0 - pl.B), Math.max(0, bl.b0 - l.b, l.b - bl.b0 - pl.B));
+    for (const [k, c] of near) if (away(c.bl) > nearM + 30) { dropChunk(c); near.delete(k); }
+    if (!(nearM > 0) || Math.hypot(X - pl.ox, Z - pl.oz) > pl.R + nearM + pl.B) return 0;
+    const todo = [];
+    for (let m = Math.floor((l.a - nearM) / pl.B); m <= Math.floor((l.a + nearM) / pl.B); m++) for (let k = Math.floor((l.b - nearM) / pl.B); k <= Math.floor((l.b + nearM) / pl.B); k++) {
+      const key = m + ':' + k, c = near.get(key), bl = pl.blocks.get(key); if (!bl || (c && c.done)) continue; const d = away(bl); if (d > nearM) continue;
+      todo.push([d, c || { key, bl, x: pl.ox + (bl.a0 + pl.B / 2) * pl.ux + (bl.b0 + pl.B / 2) * pl.vx, z: pl.oz + (bl.a0 + pl.B / 2) * pl.uz + (bl.b0 + pl.B / 2) * pl.vz, gen: null, mesh: null, done: false }]);
+    }
+    todo.sort((p, q) => p[0] - q[0]);
+    while (todo.length && more()) {
+      const c = todo[0][1]; if (!c.gen) { c.gen = buildNear(t, c); near.set(c.key, c); }
+      if (c.gen.next().done) { todo.shift(); c.gen = null; c.done = true; if (c.mesh) group.add(c.mesh); }
+    }
+    return todo.length;
   }
   function dropChunk(c) { if (c.mesh) { c.mesh.parent && c.mesh.parent.remove(c.mesh); c.mesh.geometry.dispose(); c.mesh = null; } }
   /** Keeps the towns' buildings drawn around the player (hero frame px, pz), within budgetMs: lays out the towns
    *  being planned, the skylines of those laid out, and the chunks of houses within drawM (with their fences and
-   *  windows within detailM), nearest first. */
-  function update(world, px, pz, budgetMs, drawM, detailM) {
+   *  windows within detailM), nearest first; and the blocks within nearM with their close-up things. */
+  function update(world, px, pz, budgetMs, drawM, detailM, nearM = (env && env.opt && env.opt.nearM) || 0) {
     if (!env) return;
     if (!mats) { makeMats(world); group = new THREE.Group(); group.name = 'towns'; world.root.add(group); }
     const t0 = now(), X = px + A.x, Z = pz + A.z;
@@ -957,9 +843,9 @@
         const twin = c.det ? k.slice(0, -1) : k + 'd';
         if (!want.has(twin) || t.chunks.has(twin)) { dropChunk(c); t.chunks.delete(k); }
       }
-      building += t.queue.length;
+      building += t.queue.length + stepNear(t, X, Z, nearM, () => now() - t0 < budgetMs);
     }
-    state.chunks = 0; for (const [, t] of active) if (t) state.chunks += t.chunks.size;
+    state.chunks = state.near = 0; for (const [, t] of active) if (t) { state.chunks += t.chunks.size; state.near += t.near ? t.near.size : 0; }
     state.building = building + gens.size;
   }
 

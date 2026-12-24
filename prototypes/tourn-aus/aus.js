@@ -269,6 +269,11 @@ const Aus = (() => {
   }
   // The near tiles wear world.js's photographed ground layers. LAYERS is world.js's order (checked when drawing).
   const LAYERS = ['pindan', 'rock', 'sand', 'wetsand', 'grass', 'mud', 'gravel', 'creekbed'];
+  /** How much the ground at a point is a city's or a main street's grey crushed rock rather than its red dirt: what
+   *  shows in the seams between the asphalt, the kerbs and the paving. */
+  function crushed(p) { return p.sea ? 0 : smooth(0.35, 0.6, p.paved); }
+  /** The tint that turns the red gravel photograph grey (vertex colours, linear, may pass 1). */
+  const CRUSHED = [0.52, 1.24, 2.2];
   /** Layer weights (LAYERS order, summing to 1) for the point groundAt last filled; returns its wetness 0..1. Pure. */
   function weightsOf(p, X, Z, out) {
     out.fill(0);
@@ -290,6 +295,7 @@ const Aus = (() => {
       const lawn = p.built * (1 - p.paved) * (0.3 + 0.7 * smooth(0.15, 0.55, p.rain)) * (1 - p.road), pv = p.paved * (1 - p.road);
       for (let k = 0; k < 8; k++) out[k] *= 1 - lawn - pv * 0.9;
       out[4] += lawn; out[6] += pv * 0.9;
+      const cr = crushed(p); if (cr > 0) { for (let k = 0; k < 8; k++) out[k] *= 1 - cr; out[6] += cr; }   // up to the asphalt's edge, road shoulders too
     }
     let sum = 0; for (let k = 0; k < 8; k++) sum += out[k];
     for (let k = 0; k < 8; k++) out[k] /= sum;
@@ -312,6 +318,7 @@ const Aus = (() => {
     if (p.built > 0) {   // watered lawns are greener than the bush around them; paving is grey
       c = mixc(c, [0.62, 0.92, 0.5], p.built * (1 - p.paved) * (1 - p.road) * (0.25 + 0.6 * smooth(0.15, 0.55, p.rain)));
       c = mixc(c, [0.92, 0.92, 0.95], p.paved * (1 - p.road) * 0.8);
+      c = mixc(c, CRUSHED, crushed(p));
     }
     out[0] = c[0]; out[1] = c[1]; out[2] = c[2];
     return out;
