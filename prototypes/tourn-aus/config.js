@@ -50,6 +50,7 @@ window.CONFIG = {
   titleHour: { value: 17.6, min: 6, max: 19, step: 0.1 },      // the light on the title screen (golden hour: the real sun 18 degrees up)
   // ---- Interface ---------------------------------------------------------------------------
   keysHintSec: { value: 75, min: 0, max: 600, step: 5 },       // seconds the key strip shows after a trip starts
+  trayOpenSec: { value: 5, min: 2, max: 20, step: 1 },         // a phone's More buttons stay up this long after the last tap (s)
   maxMsgs: { value: 2, min: 1, max: 5, step: 1 },              // road messages on screen at once
 
   // ---- Money (AUD, game values) -------------------------------------------------------------

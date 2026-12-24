@@ -1,0 +1,39 @@
+PROTOTYPE - NOT FOR PRODUCTION
+Iteration 26: clear the phone screen while driving, and play the whole opening with fingers
+
+WHAT
+- Phone buttons (phone.js new): only what you need right now is on the screen, never more than five, plus More. On the
+  highway that is one button. Bogged: Air, 4WD, Low, Winch and Tow. After dusk: Lights. The rest are behind More.
+- A smaller dash clear of the vehicle, with a fuel bar. One message at a time, warnings first. The yellow prompt, the
+  round map and the job line can be tapped.
+- No screen on a phone names a key any more: the game's own lines are reworded for touch as they are shown.
+- Title, pause, map, workshop and welding laid out for a short screen. The map has a Back to the road button, for everyone.
+- Workshop: the camera looks in through the open door and the vehicle sits beside the panel, not behind it. Desktop too.
+- The coast map finishes drawing in moments when you open it.
+
+FOUND AND FIXED
+- On a phone the map ran off the screen and had no button to close it: a player was stuck there.
+- Phone players were told to press keys they do not have (Enter, G, T, M then Tab).
+- The workshop camera looked at the vehicle through a hoist post, with the panel over part of it. On every screen.
+- The Gibber Wagon's tail lamps floated 26 cm behind the body.
+- The welding panel covered the first letters of the job list on a phone.
+- Made and fixed in this iteration: Cast stuck down after you let go, 8 times in 10 by finger and 6 in 10 by mouse. Now 0 in
+  10 for both. Iteration 25 did not have it.
+
+NUMBERS (844 x 390 window, same probe on iteration 25 and on this one)
+- Share of the screen covered: highway 36.6% to 23.6%, two messages 42.1% to 28.1%, stopped 38.3% to 25.0%, dark 51.1% to
+  30.1%, on foot 50.5% to 25.3%.
+- Buttons on the highway: 11 to 1. Things drawn over the vehicle there: 2 to 0, and 0 in all seven situations checked.
+- At 667 x 375 the dash, Air and Winch, and the surface chip touch the vehicle's outer box by 10 px or less.
+
+CHECKS
+- Unit tests: phone 34 (new), and the 18 other files, all passing. 17 deliberate breaks of phone.js: 16 caught at once. The
+  17th changed nothing a player could see, so it was replaced by a real one, which was caught.
+- finger26 plays title, controls, start, driving, Shaz, fuel, jobs, map, workshop and fishing by touch at 844 x 390 and 667 x 375.
+- Welding by touch at four sizes; cast26 for the stuck button; desk26 for the desktop with a keyboard; trade23 again.
+- The three driving regressions match iteration 25 exactly; the one-shot check exits 0. No page errors.
+
+LIMITS
+- All of this is a browser pretending to be a phone. It has not been on a real iPhone or Android phone.
+- Driving is still landscape only: held upright, the game asks you to turn the phone.
+- A place on the Australia map shows its details beside the map; long lists need a swipe.

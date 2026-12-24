@@ -729,7 +729,7 @@ const Vehicle = (() => {
     rig.lens = lens; rig.tail = tail;
     for (const sx of [-1, 1]) {
       const l = mesh(code ? code.lampGeo[sx] : new THREE.CircleGeometry(0.1, 18), rig.lensSide[sx], sx * 0.58, 0, 0); bodyG.add(l); l.userData.front = true; l.userData.sx = sx;
-      if (!code) { const t = mesh(box(0.12, 0.2, 0.03), tail, sx * 0.79, 0, 0); bodyG.add(t); t.userData.rear = true; }
+      if (!code) { const t = mesh(box(0.1, 0.21, 0.03), tail, sx * 0.815, 0, 0); bodyG.add(t); t.userData.rear = true; }
     }
     if (code) { tail.color.set('#8e1410'); tail.roughness = 0.18; const t = mesh(code.tailGeo, tail, 0, 0, 0); t.castShadow = false; bodyG.add(t); t.userData.rear = true; }   // both tail lamps, shaped to the body
     rig.beams = [];
@@ -884,7 +884,8 @@ const Vehicle = (() => {
     // headlight lenses face forward from the grille; tail lamps sit on the rear corners
     // (measured on the model: the round headlights' faces sit at model x -0.435, y -0.0575, z +-0.1155, behind the bullbar)
     rig.bodyG.children.filter(o => o.userData.front).forEach(o => { modelTo(-0.437, -0.0575, 0, o.position); o.position.x = o.userData.sx * 0.578; });
-    rig.bodyG.children.filter(o => o.userData.rear).forEach((o, i) => { modelTo(0.468, -0.065, 0, o.position); o.position.x = (i ? 1 : -1) * 0.79; });
+    // (the rear corner panels are 0.26 m in front of the spare wheel, and the model has its lamps painted there: these sit on them)
+    rig.bodyG.children.filter(o => o.userData.rear).forEach((o, i) => { modelTo(0.468, -0.065, 0, o.position); o.position.x = (i ? 1 : -1) * 0.815; o.position.z += 0.257; });
     rig.beams.forEach(b => { modelTo(-0.47, -0.0575, 0, b.s.position); b.s.position.x = b.sx * 0.578; b.tgt.position.copy(b.s.position).add(_a.set(b.sx * 0.5, -1.2, 18)); });
     rig.snorkel.visible = car.build.snorkel;
     modelTo(-0.25, -0.1, -0.17, rig.snorkel.position); rig.snorkel.position.x = -0.92;

@@ -140,17 +140,18 @@
   :is(#shop, #deal) .steps .done { color: var(--good); }
   :is(#shop, #deal) .steps .now { color: var(--ochre2); font-weight: 600; }
   :is(#shop, #deal) .foot { padding: 10px 14px; display: flex; gap: 10px; justify-content: space-between; align-items: center; font-size: 14px; color: var(--dim); }
-  #weld { position: absolute; left: 3vw; bottom: 4vh; width: min(520px, 40vw); padding: 16px 18px; pointer-events: auto; }
+  #weld { position: absolute; left: 3vw; bottom: 4vh; box-sizing: border-box; width: min(556px, calc(45vw - 28px)); padding: 16px 18px; pointer-events: auto; }
   #weld canvas { width: 100%; height: 150px; display: block; border-radius: 8px; }
   #weld .t { font-size: 17px; margin-bottom: 8px; }
   #weld .s { font-size: 14px; color: var(--dim); margin-top: 8px; }
   /* map */
   #map .mapbox { position: relative; padding: 14px; }
   #map canvas { width: min(70vh, 86vw); height: min(70vh, 86vw); display: block; border-radius: 10px; }
-  #map .mhead { display: flex; justify-content: space-between; align-items: baseline; margin: 2px 4px 10px; } #map .mhead b { font-size: 20px; }
+  #map .mhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 2px 4px 10px; } #map .mhead b { font-size: 20px; }
   #map .legend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; max-width: min(70vh, 86vw); font-size: 13px; }
   #map .legend .chip i.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
   #map .legend .fine { flex-basis: 100%; font-size: 12px; color: #8e877c; margin-top: 2px; }
+  #mclose { font-size: 14px; padding: 6px 14px; }
   #map .mtabs { display: flex; gap: 6px; } #map .mtabs button { font-size: 14px; padding: 6px 12px; } #map .mtabs button.on { border-color: var(--ochre); background: rgba(217,144,47,0.2); color: #fff; font-weight: 700; }
   #map .mbody { display: flex; gap: 12px; align-items: stretch; flex-wrap: wrap; }
   #map .mcanvas { position: relative; } #map canvas.aus { cursor: grab; touch-action: none; } #map canvas.aus.drag { cursor: grabbing; }
@@ -173,8 +174,12 @@
   #touch .pedal { position: absolute; bottom: 5vh; width: 13vmin; height: 26vmin; border-radius: 3vmin; background: rgba(22,22,24,0.8); border: 2px solid rgba(255,255,255,0.25); pointer-events: auto; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 2vmin; box-sizing: border-box; font-size: 15px; font-weight: 700; }
   #touch .pedal.on { border-color: var(--ochre); background: rgba(217,144,47,0.3); }
   #touch .gas { right: 4vw; } #touch .brk { right: calc(4vw + 16vmin); height: 20vmin; }
-  #touch .btns { position: absolute; right: 2vw; bottom: calc(5vh + 26vmin + 12px); display: grid; grid-template-columns: repeat(5, auto); gap: 6px; }   /* one block above the pedals */
+  #touch .btns { position: absolute; right: 4vw; bottom: calc(5vh + 26vmin + 12px); display: flex; justify-content: flex-end; gap: 6px; }   /* one row above the pedals: what this moment needs, and More (phone.js) */
+  #touch .btns.open { display: grid; grid-template-columns: repeat(4, auto); }
+  #touch.foot .pedal { display: none; }   /* on foot the wheel does the walking */
   #touch .btns button { pointer-events: auto; min-width: 60px; text-align: center; padding: 9px 7px; font-size: 14px; border-radius: 11px; background: rgba(14,15,18,0.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #touch .btns button.lit { border-color: var(--ochre2); color: var(--ochre2); background: rgba(70,46,16,0.82); }
+  #touch .btns .more { color: var(--dim); }
   #rotate { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 18px; padding: 30px; background: rgba(8,9,11,0.92); pointer-events: auto; }
   /* jobs, talk, journal: a diamond marks a job everywhere (drawn, never a font symbol) */
   #notes .job { font-size: 15px; margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--line); color: var(--dim); }
@@ -238,26 +243,62 @@
   #hud.fishing #cluster, #hud.fishing #keys, #hud.fishing #prompt { display: none; }
   @media (max-height: 560px) { .card { width: min(780px, 96vw); } .card .grid .tile { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 4px 9px; } .card .grid .tile span { font-size: 9.5px; flex: none; } .card .grid .tile b { font-size: 13px; margin: 0; text-align: right; } }
   @media (max-width: 620px) { #pause .pwrap { flex-direction: column; overflow-y: auto; } #pause .pside { width: auto; } .card .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  /* touch: the wheel and pedals own the bottom corners, so the gauge sits top centre and the chips go */
-  #hud.touch #cluster { left: 50%; bottom: 8px; transform: translateX(-50%) scale(0.72); transform-origin: center bottom; }
+  /* touch: the wheel and pedals own the bottom corners. The dash is a small panel beside the wheel (above it on a tall
+     screen), clear of the vehicle; the prompt is a button over the pedals; the job and the GPS open their pages */
+  #cluster .tfuel { display: none; }
+  #hud.touch #cluster { left: 4vw; bottom: calc(5vh + 37vmin + 14px); width: 128px; height: 84px; }
+  #hud.touch #cluster canvas { display: none; }
+  #hud.touch #cluster .spd { top: 4px; width: 100%; font-size: 36px; } #hud.touch #cluster .unit { top: 45px; width: 100%; font-size: 9.5px; } #hud.touch #cluster .gear { top: 57px; width: 100%; font-size: 13px; }
+  #hud.touch #cluster .tfuel { display: block; position: absolute; left: 12px; right: 12px; bottom: 6px; height: 3px; border-radius: 2px; background: rgba(255,255,255,0.14); } #hud.touch #cluster .tfuel i { display: block; height: 100%; border-radius: 2px; background: var(--ochre); }
+  #hud.touch #cluster .chips { left: 0; right: auto; top: auto; bottom: calc(100% + 6px); width: 142px; }
+  #hud.touch.foot #cluster { display: none; }
+  #hud.touch :is(#obj, #gps) { pointer-events: auto; }
+  #hud.touch #prompt { pointer-events: auto; left: auto; right: 4vw; bottom: calc(5vh + 26vmin + 60px); transform: none; max-width: 46vw; padding: 9px 16px; font-size: 15px; font-weight: 700; white-space: normal; border-radius: 14px; color: #1a1209; background: #c98326 linear-gradient(180deg, #e39a35, #b8711c); border: 1px solid #f0b25a; }
+  #hud.touch #prompt.quiet { font-weight: 500; color: var(--txt); background: rgba(14,15,18,0.72); border-color: rgba(255,255,255,0.18); }
+  #hud.touch.tray :is(#prompt, #trip) { display: none; }
+  #hud.touch #obj .og { -webkit-line-clamp: 4; }
+  body.touch { -webkit-tap-highlight-color: transparent; }
+  body.touch :is(button, .eyebrow, .mhead, .q) .k { display: none; }   /* no key caps on what you tap */
+  body.touch.menu #hud { visibility: hidden; }   /* the driving display does not show through a menu */
+  @media (max-height: 560px) { #hud.touch.two #trip { display: none; } }
+  #touch .btns.two { display: grid; grid-template-columns: repeat(3, auto); } #hud.touch.two #prompt { margin-bottom: 40px; }   /* bogged: two rows, clear of the vehicle */
+  #touch .pedal { font-size: clamp(9px, 2.7vmin, 15px); }
+  @media (max-height: 560px) { #hud.touch #cluster { left: calc(4vw + 36.4vmin + 12px); bottom: 5vh; width: 106px; } }
+  /* a phone on its side: the title, the map and the workshop each fit the screen (they were made for a tall one) */
+  @media (max-height: 560px) {
+    #title .tcard { padding: 14px 16px 10px; max-height: calc(100vh - 2 * max(4vh, 12px)); overflow-y: auto; } #title { padding-bottom: max(4vh, 12px); }
+    #title .brand { font-size: 28px; } #title .tag2 { margin-top: 5px; font-size: 9px; } #title .where { margin-top: 8px; font-size: 12px; } #title .fine { margin-top: 8px; font-size: 11px; }
+    #title .menu { margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; } #title .menu button { font-size: 14px; padding: 9px 11px; min-height: 42px; } #title .menu .primary { grid-column: 1 / -1; }
+    #map .mapbox { box-sizing: border-box; width: min(94vw, 900px); height: 95vh; padding: 10px; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 8px 12px; }
+    #map .mhead { grid-column: 1 / -1; margin: 0; } #map .mbody { display: contents; } #map .mcanvas { grid-area: 2 / 1; } #map canvas { width: calc(95vh - 66px); height: calc(95vh - 66px); }
+    #map .mapside { grid-area: 2 / 2; width: auto; max-height: none; min-height: 0; padding: 11px; gap: 7px; } #map .mapside > * { flex: none; }
+    #map .legend { grid-area: 2 / 2; margin: 0; max-width: none; align-content: flex-start; overflow-y: auto; min-height: 0; } #map.aus .legend { display: none; }
+  }
+  @media (max-height: 560px) and (min-width: 600px) {
+    #shop { padding: 8px; } #shop .side { width: min(460px, 56vw); gap: 6px; } #weld { left: 8px; bottom: 8px; width: calc(100vw - min(460px, 56vw) - 24px); padding: 12px; } #weld canvas { height: 120px; } #shop .head { padding: 7px 14px; } #shop .head b { font-size: 17px; } #shop .eyebrow { font-size: 10px; } #shop .body { padding: 4px 10px; font-size: 14px; } #shop .foot { padding: 6px 12px; font-size: 13px; }
+  }
+  body.touch #map.aus .legend { display: none; }
+  @media (max-width: 760px) and (min-height: 561px), (max-width: 599px) { #shop .side { width: 100%; } #weld { left: 8px; right: 8px; width: auto; } }
+  @media (max-height: 560px) and (max-width: 760px) { #hud.touch #cluster { left: calc(4vw + 36.4vmin + 4px); width: 88px; } #hud.touch #cluster .spd { font-size: 30px; top: 9px; } #hud.touch #cluster .gear { font-size: 11.5px; } }
   @media (max-width: 900px), (max-height: 560px) {
     #lcol { top: 8px; width: min(380px, 50vw); } #obj { padding: 6px 26px 7px 12px; } #obj .og { font-size: 14px; } #obj .oj { font-size: 10.5px; }
     #msgs { margin-left: 12px; } #msgs .m { font-size: 13px; padding: 5px 10px; }
     #rcol { right: 10px; top: 8px; gap: 5px; } #gps { width: 112px; height: 112px; } #gps canvas { width: 112px; height: 112px; } #trip { font-size: 11.5px; padding: 3px 9px; }
-    #cluster { transform: scale(0.72); transform-origin: left bottom; }
+    #hud:not(.touch) #cluster { transform: scale(0.72); transform-origin: left bottom; }
     #keys { display: none; } #prompt { bottom: 40vh; font-size: 15px; }
     #comp { top: 8px; left: auto; right: 134px; transform: none; min-width: 0; padding: 4px 14px 6px; }   /* beside the GPS, clear of the job */ #comp .cc { font-size: 24px; } #comp .cl { font-size: 12px; }
     #pause .pwrap { max-height: 94vh; } #pause .pside { width: 220px; padding: 14px 16px; } #pause .pside h1 { font-size: 22px; } #pause .pside .sub { font-size: 12.5px; }
-    #pause .pmenu { margin-top: 10px; gap: 5px; } #pause .pmenu button { padding: 6px 10px; font-size: 14px; } #pause .pside .fine { display: none; }
+    #pause .pmenu { margin-top: 10px; gap: 5px; } #pause .pmenu button { padding: 6px 10px; font-size: 14px; } #pause .pside .fine { display: none; } #pause .pside { overflow-y: auto; }
+    body.touch #pause .pside { width: 270px; } body.touch #pause .pmenu { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; } body.touch #pause .pmenu button { min-height: 40px; } body.touch #pause .pmenu .primary { grid-column: 1 / -1; }
     #pause .pmain { grid-template-columns: 1fr; padding: 14px 16px; gap: 14px; } #pause .sheet, #pause .kgrid { font-size: 13px; gap: 4px 10px; margin-top: 8px; }
     .card { padding: 16px 20px; } .card h1 { font-size: 24px; } .card h2 { font-size: 13.5px; margin-bottom: 6px; }
     .card .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 8px 0 2px; } .card .grid .tile { padding: 5px 9px; } .card .grid .tile b { font-size: 14px; } .card .row { margin-top: 10px; }
     #talk .say { font-size: 16px; } #talk .who { font-size: 20px; }
     #touch .btns button { min-width: 54px; padding: 7px 5px; font-size: 13px; }
-    :is(#shop, #deal) .side { width: 100%; }
     #deal { padding: 8px; } #deal .side { width: min(430px, 56vw); gap: 6px; } #deal .head { padding: 8px 14px; } #deal .head b { font-size: 17px; } #deal .body { padding: 6px 10px; font-size: 14px; } #deal .foot { padding: 6px 12px; font-size: 13px; }
     #dealspec { display: none; } #deal .inspec { display: block; } #deal .eyebrow { font-size: 11px; letter-spacing: 0.08em; } #deal #dealclock { font-size: 13px; } #deal .item.car { grid-template-columns: 1fr auto 58px; column-gap: 8px; } #deal .item.car .nm { white-space: nowrap; } #deal .item.car .fx { font-size: 12.5px; }
-    #hud.touch #prompt { left: 37%; max-width: 46vw; font-size: 14px; white-space: normal; border-radius: 18px; }   /* between the messages and the buttons */
+    #hud.touch #prompt { bottom: calc(5vh + 26vmin + 56px); font-size: 14px; padding: 7px 14px; }
+    #hud.touch #lcol { width: min(330px, 42vw); }
     #journal .clog { grid-template-columns: 1fr; } #fish { padding: 10px 12px; } #fish #fstate { font-size: 15px; margin: 4px 0; } #fish .row { margin-top: 6px; gap: 6px; } #fish .row button { padding: 7px 11px; font-size: 14px; } #fish .fbait { font-size: 13px; } #fish #fcatch canvas { max-width: 340px; }
   }
   @media (orientation: portrait) {   /* the panel under the view, not beside it */
@@ -278,7 +319,7 @@
     <div id="comp" class="panel hide"><div class="ct" id="cname"></div><div class="cc" id="cclock"></div><div class="cl" id="cline"></div></div>
     <div id="cluster" class="panel"><canvas id="clc" width="672" height="296"></canvas>
       <div class="spd" id="spd">0</div><div class="unit">km/h</div><div class="gear" id="gear">1 . 2H</div>
-      <div class="chips" id="rows"></div></div>
+      <div class="chips" id="rows"></div><div class="tfuel"><i id="tfuel"></i></div></div>
     <div id="keys"></div>
     <div id="perf" class="panel hide"></div>
   </div>
@@ -294,7 +335,7 @@
     <div id="ctrls" class="panel hide">
       <div class="chead"><b>Controls</b><button id="ctrlsx"><span class="k">Esc</span> Close</button></div>
       <div class="kgrid" id="titlekeys"></div>
-      <div class="about">A hand-built stretch of the Pindan coast, set in the real shape of Australia: drive off its edge, or pick a town on the map (M, then Tab). Every vehicle, engine and brand is fictional and every figure is simulated, not a factory specification. The shared world needs a server and is not built yet: Dazza is a bot.</div>
+      <div class="about">A hand-built stretch of the Pindan coast, set in the real shape of Australia: drive off its edge, or pick a town on the map (its Australia tab). Every vehicle, engine and brand is fictional and every figure is simulated, not a factory specification. The shared world needs a server and is not built yet: Dazza is a bot.</div>
     </div>
   </div>
   <div id="pause" class="screen dim hide"><div class="pwrap">
@@ -307,7 +348,7 @@
   <div id="talk" class="screen hide"><div class="card panel"><div class="who" id="talkwho"></div><div class="job" id="talkjob"></div><div class="say" id="talksay"></div><div class="reward" id="talkrw"></div><div class="row" id="talkbtns"></div></div></div>
   <div id="journal" class="screen dim hide"><div class="card panel"><div class="jhead"><div class="jtabs"><button id="jtjobs" class="on">Jobs</button><button id="jtfish">Catch log <span class="k">L</span></button><button id="jtcomps">Comps <span class="k">B</span></button></div><button class="primary" id="jclose"><span class="k">J</span> Back to the road</button></div><div class="rep" id="jrep"></div><div class="bar"><i id="jbar"></i></div><div id="jbody"></div></div></div>
   <div id="fish" class="panel hide"><div class="fhead"><b id="fspot"></b><span id="fcond"></span></div><div id="fstate"></div><div class="fmeter" id="fmeter"><span id="fml">Cast</span><div class="fbar"><i id="fbar"></i><b id="fmark"></b></div></div><div id="fcatch" class="hide"><canvas id="fcan" width="720" height="260"></canvas></div><div class="row" id="fbtns"></div></div>
-  <div id="map" class="screen dim hide"><div class="mapbox panel"><div class="mhead"><div class="mtabs"><button id="mtcoast" class="on">Pindan Coast</button><button id="mtaus">Australia</button></div><span class="eyebrow">Map <span class="k">M</span> <span class="k">Tab</span></span></div><div class="mbody"><div class="mcanvas"><canvas id="mapc" width="1024" height="1024"></canvas><div class="mzoom hide" id="mzoom"><button id="mzin" aria-label="Zoom in">+</button><button id="mzout" aria-label="Zoom out">&minus;</button></div></div><div class="mapside panel hide" id="mapside"></div></div><div class="legend" id="maplegend"></div></div></div>
+  <div id="map" class="screen dim hide"><div class="mapbox panel"><div class="mhead"><div class="mtabs"><button id="mtcoast" class="on">Pindan Coast</button><button id="mtaus">Australia</button></div><button class="primary" id="mclose"><span class="k">M</span> <span id="mclosel">Back to the road</span></button></div><div class="mbody"><div class="mcanvas"><canvas id="mapc" width="1024" height="1024"></canvas><div class="mzoom hide" id="mzoom"><button id="mzin" aria-label="Zoom in">+</button><button id="mzout" aria-label="Zoom out">&minus;</button></div></div><div class="mapside panel hide" id="mapside"></div></div><div class="legend" id="maplegend"></div></div></div>
   <div id="arrive" class="screen dim hide"><div class="card panel"><div class="eyebrow" id="tripeb">On the road</div><h1 id="tript"></h1><h2 id="triph"></h2><div class="grid" id="tripg"></div><div class="row"><button class="primary" id="tripgo"><span class="k">Enter</span> Drive on</button></div></div></div>
   <div id="credits" class="screen dim hide"><div class="card panel"><div class="eyebrow">Credits</div><h1>Made with</h1><div class="credits" id="creditsbody"></div><div class="row"><button class="primary" id="creditsgo"><span class="k">Esc</span> Back</button></div></div></div>
   <div id="shop" class="screen hide">
@@ -364,6 +405,7 @@
 <script src="vendor/recast.js"></script>
 <script src="wildlife.js"></script>
 <script src="trade.js"></script>
+<script src="phone.js"></script>
 <script>
 'use strict';
 // Tour'n Aus: the game. Scenes, input (keys, gamepad, touch), camera, HUD, workshop and welding,
@@ -660,9 +702,30 @@ function pollPad() {
   }
 }
 // touch: a steering wheel, two pedals and buttons, multi-touch
-const touch = { steer: 0, gas: 0, brk: 0, on: false, wheelId: null, wx: 0 };
+const touch = { steer: 0, gas: 0, brk: 0, on: false, wheelId: null, wx: 0, els: {}, keys: new Map(), trayT: 0, face: '' };   // keys: the key each finger holds; trayT: seconds More stays open
+/** Pressing el is pressing that key, for as long as the finger stays down. */
+function tapKey(el, code) { el.addEventListener('pointerdown', e => { if (touch.on) holdKey(e, code); }); }
+function holdKey(e, code) { hit.add(code); down.add(code); touch.keys.set(e.pointerId, code); hudT = 0; e.stopPropagation(); startAudio(); }
+/** A finger lifts anywhere: its key comes up, even if its button has gone from the screen meanwhile. */
+function liftKeys(e) { const code = touch.keys.get(e.pointerId); if (code) { touch.keys.delete(e.pointerId); down.delete(code); } }
+addEventListener('pointerup', liftKeys, { capture: true }); addEventListener('pointercancel', liftKeys, { capture: true });
+/** The game's words for whoever is playing: on a touch screen no line names a key. */
+const say = (t) => (touch.on ? Phone.words(t) : t);
+/** Puts up the buttons this moment needs (phone.js), only touching the page on a change. */
+function drawTouch() {
+  const near2 = Object.values(stuckV).some(s => !s.freed && Math.hypot(s.x - car.pos.x, s.z - car.pos.z) < tune.winchRange + 8);
+  const s = { onFoot: !!state.onFoot, bogged: car.bogged, surface: car.surface, kmh: Math.abs(car.kmh), drive4: car.drive4, low: car.low, psi: car.psi, roadPsi: tune.roadPsi, dark: nightness(state.hour) > 0.3, lights: car.lights, winching: !!car.winch, stuckNear: near2, flat: car.flat >= 0, spares: car.spares };
+  const open = touch.trayT > 0, ids = open ? Phone.tray(s) : Phone.quick(s);
+  const held = new Set(touch.keys.values());   // a button under a finger stays until it lifts
+  const face = open + (s.onFoot ? 'f' : 'd') + Phone.BUTTONS.map(b => { const f = Phone.face(b.id, s); return (ids.includes(b.id) || held.has(b.code) ? f.text : '') + (f.lit ? '*' : ''); }).join('|');
+  if (face === touch.face) return; touch.face = face;
+  for (const b of Phone.BUTTONS) { const f = Phone.face(b.id, s), el = touch.els[b.id]; el.textContent = f.text; el.classList.toggle('lit', f.lit); el.classList.toggle('hide', !(ids.includes(b.id) || held.has(b.code))); }
+  touch.more.textContent = open ? 'Less' : 'More'; $('tbtns').classList.toggle('open', open); $('hud').classList.toggle('tray', open);
+  const two = !open && ids.length > 3; $('tbtns').classList.toggle('two', two); $('hud').classList.toggle('two', two);
+  $('touch').classList.toggle('foot', s.onFoot); $('hud').classList.toggle('foot', s.onFoot);
+}
 function setupTouch() {
-  if (touch.on) return; touch.on = true; $('touch').classList.remove('hide');
+  if (touch.on) return; touch.on = true; document.body.classList.add('touch'); $('touch').classList.remove('hide'); for (const el of [$('shopmsg'), document.querySelector('#weld .s')]) el.textContent = say(el.textContent);
   const wheel = $('twheel');
   wheel.addEventListener('pointerdown', e => { touch.wheelId = e.pointerId; touch.wx = e.clientX; touch.wy = e.clientY; wheel.setPointerCapture(e.pointerId); e.stopPropagation(); });
   wheel.addEventListener('pointermove', e => {
@@ -679,14 +742,13 @@ function setupTouch() {
     const off = () => { touch[key] = 0; el.classList.remove('on'); };
     el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off);
   }
-  const btns = [['Use', 'Enter'], ['Winch', 'KeyG'], ['Air', 'KeyT'], ['4WD', 'KeyF'], ['Low', 'KeyL'], ['Lights', 'KeyH'], ['Cam', 'KeyC'], ['Map', 'KeyM'], ['Jobs', 'KeyJ'], ['Tow', 'KeyK'], ['Pause', 'Escape']];
-  $('tbtns').innerHTML = '';
-  for (const [label, code] of btns) {
-    const b = document.createElement('button'); b.textContent = label;
-    b.addEventListener('pointerdown', e => { hit.add(code); down.add(code); e.stopPropagation(); startAudio(); });
-    b.addEventListener('pointerup', () => down.delete(code)); b.addEventListener('pointercancel', () => down.delete(code));
-    $('tbtns').appendChild(b);
+  const box = $('tbtns'); box.innerHTML = '';
+  for (const b of Phone.BUTTONS) {
+    const el = document.createElement('button'); tapKey(el, b.code); el.addEventListener('pointerdown', () => { touch.trayT = tune.trayOpenSec; if (['map', 'jobs', 'pause'].includes(b.id)) touch.trayT = 0; });
+    box.appendChild(el); touch.els[b.id] = el;
   }
+  const more = document.createElement('button'); more.className = 'more'; more.textContent = 'More'; more.addEventListener('pointerdown', e => { e.stopPropagation(); touch.trayT = touch.trayT > 0 ? 0 : tune.trayOpenSec; hudT = 0; }); box.appendChild(more); touch.more = more;
+  tapKey($('prompt'), 'Enter'); tapKey($('gps'), 'KeyM'); tapKey($('obj'), 'KeyJ');
   fit();
 }
 addEventListener('pointerdown', e => { if (e.pointerType === 'touch') setupTouch(); }, { capture: true });
@@ -1241,6 +1303,9 @@ function msg(text, kind = '', secs = 5) {
   if (msgs.length && msgs[msgs.length - 1].text === text) { msgs[msgs.length - 1].t = secs; return; }
   msgs.push({ text, kind, t: secs }); while (msgs.length > tune.maxMsgs) msgs.shift(); msgsDirty = true; events.push({ msg: text });
 }
+/** A touch screen with little height has room for one message: they take turns. */
+function oneMsg() { return touch.on && innerHeight < 560; }
+function runMsgs(dt) { touch.trayT = Math.max(0, touch.trayT - dt); const off = oneMsg() ? Phone.tick(msgs, dt) : null; msgs.forEach((m, i) => { m.t -= off ? off[i] : dt; }); const k = msgs.findIndex(m => m.t <= 0); if (k >= 0) { msgs.splice(k, 1); msgsDirty = true; } }
 let msgsDirty = true, msgsGoal = '', hintT = 0;   // hintT: seconds since the trip started, for the key strip
 let hudChipsHtml = '', keysHtml = '';   // the last HUD chips and key hints written, so the page is only touched on a change
 const hero = { on: false, f: 0.5, yaw: 0, camA: -Math.PI / 2 + 0.55 };   // the title screen's parked wagon (placeHero)
@@ -1762,6 +1827,7 @@ function renderShop() {
   h += '</div>';
   if (d.peakTorque > d.gb.torqueRating) h += '<div class="warnline">Peak torque is over the gearbox rating: hard work in low gears will wear it out. ' + (b.engine === 'ironbark59' ? 'Wind the fuel screw back, or drive gently.' : 'Drive gently.') + '</div>';
   if (b.engine === 'ironbark59' && !b.radiatorHD) h += '<div class="warnline">The diesel makes more heat than the stock radiator can shed working hard at low speed.</div>';
+  const figures = innerHeight < 560 ? h : ''; if (figures) h = '';   // a phone: the jobs first, the wagon's figures under them
   let n = 0;
   if (!swap.on) {
     const list = shopList();
@@ -1789,6 +1855,7 @@ function renderShop() {
     n++; const it = { id: 'step', act: () => doStep(), can: state.cash >= stepCost(s) }; shopItems.push(it);
     h += `<button class="item sel" data-i="${n - 1}" ${it.can ? '' : 'disabled'}><span class="nm"><span class="k">${n}</span>${s.kind === 'weld' ? 'Fabricate: ' : 'Do it: '}${s.name}</span><span class="px">${stepCost(s) ? '$' + stepCost(s) + ', ' : ''}${s.hours} h</span><span class="fx">${s.kind === 'weld' ? 'A fabrication job: ' + s.welds + ' welds on the bench.' : s.kind === 'check' ? 'Bleed the injection pump and crank it.' : 'Labour and parts.'}</span></button>`;
   } else h += '<div class="steps">' + C.engines[b.engine].name + ' fitted. Simulated values throughout, not factory figures.</div>';
+  h += figures;
   $('shopbody').innerHTML = h;
   $('shopclock').textContent = 'Day ' + state.day + ', ' + fmtHour(state.hour) + ' . ' + dollars(state.cash);
   $('shopbody').querySelectorAll('button.item').forEach(el => el.addEventListener('click', () => { shopSel = +el.dataset.i; shopAct(); }));
@@ -2479,8 +2546,7 @@ const scenes = {
       if (camp.up && !state.camp && !state.onFoot && Math.hypot(car.pos.x - camp.x, car.pos.z - camp.z) > 60) packCamp(true); // drove off: you went back for it
       state.km = car.odo / 1000;
       Object.assign(state, { fuel: car.fuel, fuelUsed: car.fuelUsed, speed: car.kmh, rpm: car.rpm, temp: car.temp, gear: car.gear, psi: car.psi, boost: car.boost, bogged: car.bogged ? 1 : 0 });
-      for (const m of msgs) m.t -= dt;
-      if (msgs.length && msgs[0].t <= 0) { msgs.shift(); msgsDirty = true; }
+      runMsgs(dt);
       hintT += dt;
     },
     draw() { drawWorld(false); },
@@ -2521,8 +2587,7 @@ const scenes = {
       Vehicle.control(car, { up: 0, down: 0, steer: 0, hand: true }, dt); Vehicle.step(car, dt); collide();
       Quests.tick(); state.rep = Quests.rep; fishDay(); state.caught = kit.caught; state.eskyKg = eskyKg();
       dust.step(dt);
-      for (const m of msgs) m.t -= dt;
-      if (msgs.length && msgs[0].t <= 0) { msgs.shift(); msgsDirty = true; }
+      runMsgs(dt);
     },
     draw() { drawWorld(false); },
   },
@@ -2711,7 +2776,7 @@ function drawWorld(titleCam) {
     Aus.updateRoads(World, px, pz, tune.roadBudget, tune.roadDrawM, tune.roadStep);
     if (tune.townOn) { Towns.update(World, px, pz, tune.townBudget, tune.townDrawM, townDetail()); Aus.updateStreets(World, px, pz, tune.roadBudget, tune.townStreetDrawM, tune.roadStep); }
   }
-  if (World.mapCanvas === null || !mapDone) mapDone = World.mapStep(2);
+  if (World.mapCanvas === null || !mapDone) { const t = performance.now(); do mapDone = World.mapStep(2); while (!mapDone && scene === 'map' && performance.now() - t < 9); }   // with the map open, get on with it
   else if (Aus.ready && amap.baseRow < 512 && scene === 'play') amBuildBase(1.5);   // the Australia map's ground, drawn ahead in the background
   if (titleCam && !hero.on) placeHero();
   const skyH = titleCam ? tune.titleHour : skyHour();
@@ -2732,6 +2797,7 @@ function drawWorld(titleCam) {
   seaTex.offset.x = (state.t * 0.004) % 1; seaTex.offset.y = (state.t * 0.003) % 1;
   creekTex.offset.x = (state.t * 0.002) % 1; creekTex.offset.y = (-state.t * 0.035) % 1;  // the creek flows south
   // camera
+  let shift = 0;   // pixels to slide the picture left by, when a panel covers its right side
   if (titleCam) {
     // a slow drift around the wagon parked out on the coast track; the car sits right of centre
     const a = hero.camA + Math.sin(state.t * 0.04) * 0.3, r = 9.5 + Math.sin(state.t * 0.023) * 1.2;
@@ -2741,15 +2807,17 @@ function drawWorld(titleCam) {
     camera.lookAt(cx - Math.cos(a) * k, car.pos.y + (asp > 1 ? 1.15 : -2.2), cz + Math.sin(a) * k);
   } else if (scene === 'deal') Trade.camera(dt, ox, oz);
   else if (scene === 'workshop') {
-    const a = 2.3 + orbit.yaw, r = 7.5;
+    const a = 4.0 + orbit.yaw, r = 6.4;   // from the open side of the shed, clear of the hoist's posts
     camera.position.set(car.pos.x - ox + Math.sin(a) * r, car.pos.y + 2.2 + orbit.pitch * 4, car.pos.z - oz + Math.cos(a) * r);
     camera.lookAt(car.pos.x - ox, car.pos.y + 1.0, car.pos.z - oz);
+    const side = $('shop').firstElementChild.offsetWidth; shift = side < innerWidth * 0.75 ? Math.round(side / 2) : 0;   // the job sits in the clear part of the screen, beside the panel
   } else if (scene === 'camp' || scene === 'results') {
     // a slow circle round the fire, low enough for the night sky over the swag
     const a = state.t * 0.07 + camp.yaw, cx = camp.x + Math.sin(a) * 8.5, cz = camp.z + Math.cos(a) * 8.5;
     camera.position.set(cx - ox, Math.max(camp.y + 2.1, World.height(cx, cz) + 1.4), cz - oz);
     camera.lookAt(camp.x - ox, camp.y + 1.5, camp.z - oz);
   } else updateCamera(dt, ox, oz);
+  if (shift) camera.setViewOffset(innerWidth, innerHeight, shift, 0, innerWidth, innerHeight); else if (camera.view && camera.view.enabled) camera.clearViewOffset();
   drawWeather(dt, ox, oz, titleCam); drawStars(skyH, wxLook());
   deck.position.copy(camera.position); deckU.uT.value = state.t * 0.004;
   if (wx) deckU.uWind.value.set(Math.cos(wx.dir), Math.sin(wx.dir)).multiplyScalar(wx.wind);
@@ -2816,7 +2884,7 @@ function renderTalk() {
   const d = npcs[talk.id].def;
   $('talkwho').innerHTML = '<i class="av">' + d.name.charAt(0) + '</i>' + d.name + '<span>' + d.role + '</span>';
   $('talkjob').textContent = talk.job || ''; $('talkjob').classList.toggle('hide', !talk.job);
-  $('talksay').innerHTML = talk.lines.map(l => '<p>' + l + '</p>').join('');
+  $('talksay').innerHTML = talk.lines.map(l => '<p>' + say(l) + '</p>').join('');
   $('talkrw').textContent = talk.reward || ''; $('talkrw').classList.toggle('hide', !talk.reward);
   const m = $('talkbtns'); m.innerHTML = '';
   talk.actions.forEach((a, i) => { const b = document.createElement('button'); if (i === 0) b.className = 'primary'; b.innerHTML = '<span class="k">' + (touch.on ? i + 1 : a[0]) + '</span> ' + a[1]; b.addEventListener('click', () => a[2]()); m.appendChild(b); });
@@ -2835,8 +2903,8 @@ function renderJournal() {
   act.forEach((id, i) => {
     const q = defs[id], a = Quests.state.active[id], tr = Quests.tracked === id;
     const n = q.steps.length, cur = q.steps[a.step], later = q.steps.slice(a.step + 1);
-    const steps = '<div class="qbar"><i style="width:' + Math.round(a.step / n * 100) + '%"></i></div>' + (cur ? '<div><i class="dia' + (tr ? '' : ' o') + '"></i>' + cur.text + '</div>' : '') +
-      (later.length ? '<div class="later">Then: ' + later[0].text + (later.length > 1 ? ' <span>+' + (later.length - 1) + ' more</span>' : '') + '</div>' : '');
+    const steps = '<div class="qbar"><i style="width:' + Math.round(a.step / n * 100) + '%"></i></div>' + (cur ? '<div><i class="dia' + (tr ? '' : ' o') + '"></i>' + say(cur.text) + '</div>' : '') +
+      (later.length ? '<div class="later">Then: ' + say(later[0].text) + (later.length > 1 ? ' <span>+' + (later.length - 1) + ' more</span>' : '') + '</div>' : '');
     const left = q.limitHours ? ' . ' + Math.max(0, q.limitHours - (questEnv.hour() - a.t0)).toFixed(1) + ' h left' : a.until >= 0 ? ' . by ' + fmtHour(a.until % 24) : '';
     h += '<button class="q' + (tr ? ' sel' : '') + '" data-id="' + id + '"><div class="nm"><span class="k">' + (i + 1) + '</span>' + q.name + '<span class="qn">step ' + Math.min(n, a.step + 1) + ' of ' + n + '</span>' + (tr ? '<span class="chip amber">tracked</span>' : '') + '</div><div class="br">' + q.brief + '</div><div class="st">' + steps + '</div><div class="rw">Pays ' + rewardText(q.reward) + left + '</div></button>';
   });
@@ -2844,7 +2912,7 @@ function renderJournal() {
   if (offers.length) h += '<h3>WORK GOING</h3><div class="offer">' + offers.map(id => '<i class="dia o"></i>' + defs[id].name + ' <span>. ask ' + NPC[defs[id].giver].name + ', ' + NPC[defs[id].giver].role + '</span>').join('<br>') + '</div>';
   const done = Quests.doneIds();
   if (done.length) h += '<h3>DONE</h3><div class="doneq">' + done.map(id => '<i class="dia g"></i>' + defs[id].name + (Quests.state.done[id] > 1 ? ' (x' + Quests.state.done[id] + ')' : '')).join('<br>') + '</div>';
-  h += '<div class="doneq" style="margin-top:12px">Click a job, or press its number, to track it on the GPS, the map and the road. <span class="k">Tab</span>next job <span class="k">L</span>catch log</div>';
+  h += '<div class="doneq" style="margin-top:12px">Click a job, or press its number, to track it on the GPS, the map and the road.' + (touch.on ? '' : ' <span class="k">Tab</span>next job <span class="k">L</span>catch log') + '</div>';
   if (jtab === 'fish') h = catchLogHtml();
   if (jtab === 'comps') h = compsHtml();
   $('jtjobs').classList.toggle('on', jtab === 'jobs'); $('jtfish').classList.toggle('on', jtab === 'fish'); $('jtcomps').classList.toggle('on', jtab === 'comps');
@@ -2864,7 +2932,7 @@ function catchLogHtml() {
     return L ? '<div><b>' + s.name + '</b><span>' + L.n + ' caught, ' + L.kept + ' kept . best ' + L.best + ' cm, ' + L.bestKg.toFixed(2) + ' kg</span></div>' : '<div class="un"><b>' + s.name + ': not yet</b><span>' + where + '. ' + s.note + '</span></div>'; }).join('') + '</div>';
   const tot = Object.values(kit.log).reduce((a, L) => a + L.n, 0), rel = Object.values(kit.log).reduce((a, L) => a + L.rel, 0);
   h = h.replace('<div class="clog">', '<div class="doneq">' + tot + ' fish caught on this trip, ' + rel + ' put back.</div><h3>THE ESKY</h3>' + eskyListHtml() + '<h3>SPECIES</h3><div class="clog">');
-  h += '<div class="doneq" style="margin-top:12px">Fish from the beach, the lookout rocks, the wreck gutter or the creek at the ford: walk to the water and press <span class="k">Enter</span>. Shaz at the roadhouse sells bait and buys fish. <span class="k">L</span>jobs</div>';
+  h += '<div class="doneq" style="margin-top:12px">Fish from the beach, the lookout rocks, the wreck gutter or the creek at the ford: walk to the water and press <span class="k">Enter</span>. Shaz at the roadhouse sells bait and buys fish.' + (touch.on ? '' : ' <span class="k">L</span>jobs') + '</div>';
   return h;
 }
 function eskyListHtml() {
@@ -3162,8 +3230,7 @@ function paintFish(c, sp, len) {
 function fishBtn(code, label, hold) {
   const b = document.createElement('button'); // touch players tap the button, so the key cap only shows with a keyboard
   b.innerHTML = (touch.on ? '' : '<span class="k">' + code.replace('Key', '').replace('Escape', 'Esc').replace('ArrowUp', 'W').replace('ArrowDown', 'S') + '</span> ') + label;
-  b.addEventListener('pointerdown', e => { hit.add(code); down.add(code); e.stopPropagation(); startAudio(); if (!hold) setTimeout(() => down.delete(code), 60); });
-  const up = () => down.delete(code); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
+  b.addEventListener('pointerdown', e => { holdKey(e, code); if (!hold) setTimeout(() => down.delete(code), 60); });
   return b;
 }
 function renderFishUI() {
@@ -3187,7 +3254,7 @@ function renderFishUI() {
     txt = '<b class="big">' + s.name + '</b> . ' + f.len + ' cm . ' + f.kg.toFixed(2) + ' kg' + (c.first ? ' . <span class="ochre">First ' + s.name.toLowerCase() + '!</span>' : c.pb ? ' . <span class="ochre">Personal best!</span>' : '') +
       '<br><span class="dim">' + (c.rel ? c.rel : 'Legal to keep' + (s.legal ? ' (over ' + s.legal + ' cm, simulated)' : '') + '. Worth about $' + val + ' at the counter.') + '</span>';
   }
-  $('fstate').innerHTML = txt;
+  $('fstate').innerHTML = say(txt);
   $('fmeter').classList.toggle('hide', fish.phase === 'card' || fish.phase === 'ready');
   bar.style.width = Math.round(frac * 100) + '%'; bar.style.background = col;
   mark.style.display = markAt >= 0 ? 'block' : 'none'; if (markAt >= 0) mark.style.left = Math.round(markAt * 100) + '%';
@@ -3198,6 +3265,7 @@ function renderFishUI() {
     if (fish.phase === 'card') { if (!fish.landed.rel) m.appendChild(fishBtn('Enter', 'Into the esky')); m.appendChild(fishBtn('KeyR', fish.landed.rel ? 'Let it go' : 'Release it')); }
     else {
       m.appendChild(fishBtn('Space', fish.phase === 'fight' ? 'Wind (hold)' : fish.phase === 'wait' ? 'Strike / wind in' : 'Cast (hold)', true));
+      if (touch.on && fish.phase === 'ready') { m.appendChild(fishBtn('KeyA', '&larr;', true)); m.appendChild(fishBtn('KeyD', '&rarr;', true)); }   // aim along the shore
       if (fish.phase === 'ready') m.appendChild(fishBtn('KeyB', 'Bait: ' + b.short + ' x' + baitLeft(kit.sel)));
       else m.appendChild(Object.assign(document.createElement('span'), { className: 'fbait', textContent: 'On the hook: ' + BAITS[fish.baitOn || kit.sel].short }));
       m.appendChild(fishBtn('ArrowDown', 'Drag -')); m.appendChild(Object.assign(document.createElement('span'), { className: 'fbait', textContent: 'Drag ' + kit.drag + ' of 5' })); m.appendChild(fishBtn('ArrowUp', 'Drag +'));
@@ -3268,7 +3336,7 @@ function dayPart() {
 function drawHud() {
   const show = n => ['play', 'pause', 'map', 'talk', 'journal', 'fish'].includes(n);
   const playing = show(scene) && worldReady;
-  $('hud').classList.toggle('hide', !playing);
+  $('hud').classList.toggle('hide', !playing); document.body.classList.toggle('menu', ['pause', 'journal', 'map', 'talk'].includes(scene));
   const booting = !worldReady && scene !== 'figures'; // the first load shows the title and its loading line, never black
   $('title').classList.toggle('hide', scene !== 'title' && !booting);
   $('pause').classList.toggle('hide', scene !== 'pause');
@@ -3289,19 +3357,21 @@ function drawHud() {
   if (scene === 'workshop') $('shopclock').innerHTML = 'Day ' + state.day + ', ' + fmtHour(state.hour) + SEP + dollars(state.cash);
   if (!playing) return;
   state.filled = state.filled || car.fuel > 40;
-  $('hud').classList.toggle('touch', touch.on);
-  $('dayline').innerHTML = 'Day <b>' + state.day + '</b>' + SEP + '<b>' + fmtHour(state.hour) + '</b>' + (geoNow.far ? ' ' + Places.zoneName(geoNow.st, tripDoy()) : '') + SEP + '$<b>' + state.cash.toLocaleString('en-AU') + '</b>' + dayPart() +
+  $('hud').classList.toggle('touch', touch.on); if (touch.on && scene === 'play') drawTouch();
+  $('dayline').innerHTML = touch.on && innerHeight < 560 ? '<b>' + fmtHour(state.hour) + '</b>' + SEP + '$<b>' + state.cash.toLocaleString('en-AU') + '</b>' :   // a phone: the time and your money; the rest is in the pause menu
+    'Day <b>' + state.day + '</b>' + SEP + '<b>' + fmtHour(state.hour) + '</b>' + (geoNow.far ? ' ' + Places.zoneName(geoNow.st, tripDoy()) : '') + SEP + '$<b>' + state.cash.toLocaleString('en-AU') + '</b>' + dayPart() +
     (geoNow.far && geoNow.where ? SEP + '<span class="ochre">' + geoNow.where + '</span>' : '') +
     SEP + '<span class="wx">' + Weather.describe(wx, CATALOGUE.weather.kinds, true) + '</span>';
-  const goal = goalText();
+  const goal = say(goalText());
   $('goal').textContent = goal;
   const tq = Quests.tracked, tt = tq ? Quests.target(tq) : null, me = questEnv.pos();
   $('job').classList.toggle('hide', !tq);   // the tracked job's name and distance over its step; the rest is in the journal
-  if (tq) $('job').innerHTML = '<i class="dia"></i>' + Quests.defs[tq].name + (tt ? SEP + '<span class="n">' + fmtDist(Math.hypot(tt.x - me.x, tt.z - me.z)) + '</span>' : '') + (Quests.activeIds().length > 1 ? SEP + '<span class="n">' + (Quests.activeIds().length - 1) + ' more on J</span>' : '');
+  if (tq) $('job').innerHTML = '<i class="dia"></i>' + Quests.defs[tq].name + (tt ? SEP + '<span class="n">' + fmtDist(Math.hypot(tt.x - me.x, tt.z - me.z)) + '</span>' : '') + (!touch.on && Quests.activeIds().length > 1 ? SEP + '<span class="n">' + (Quests.activeIds().length - 1) + ' more on J</span>' : '');
   drawCompHud();
   const ctx = scene === 'play' ? context() : null;
   $('prompt').classList.toggle('hide', !ctx);
-  if (ctx) $('prompt').innerHTML = '<span class="k">' + (touch.on ? 'Use' : 'Enter') + '</span>' + ctx.text;
+  if (ctx) { $('prompt').innerHTML = touch.on ? ctx.text[0].toUpperCase() + ctx.text.slice(1) : '<span class="k">Enter</span>' + ctx.text; $('prompt').classList.toggle('quiet', ctx.act === getOut); }
+  if (touch.on) $('tfuel').style.cssText = 'width:' + Math.round(clamp(car.fuel / car.d.tank, 0, 1) * 100) + '%' + (car.fuel < 6 ? ';background:var(--bad)' : '');
   $('spd').textContent = Math.round(car.kmh);
   $('gear').innerHTML = (car.gear < 0 ? 'R' : car.gear === 0 ? 'N' : car.gear) + SEP + (car.drive4 ? (car.low ? '4L' : '4H') : '2H') + (car.auto ? ' auto' : '');
   const ws = car.dmg.windscreen, crack = scene === 'play' && cam.bonnet && !state.onFoot && ws > 0.05;
@@ -3311,7 +3381,8 @@ function drawHud() {
   // road messages under the job; one that only repeats the goal line is not shown twice
   if (msgsDirty || goal !== msgsGoal) {
     msgsGoal = goal; const box = $('msgs'); box.innerHTML = '';
-    for (const m of msgs) { m.el = null; if (goal && m.text.includes(goal)) continue; const el = document.createElement('div'); el.className = 'm ' + m.kind; el.innerHTML = m.text; box.appendChild(el); m.el = el; }
+    const one = oneMsg() ? msgs[Phone.shown(msgs)] : null;
+    for (const m of msgs) { m.el = null; if (one && m !== one) continue; if (goal && say(m.text).includes(goal)) continue; const el = document.createElement('div'); el.className = 'm ' + m.kind; el.innerHTML = say(m.text); box.appendChild(el); m.el = el; }
     msgsDirty = false;
   }
   for (const m of msgs) if (m.el) m.el.style.opacity = clamp(m.t / 0.6, 0, 1);   // fade out over the last moment
@@ -3370,7 +3441,8 @@ function wagonRows() {
 function hudChips() {
   const out = [], c = (t, l) => out.push('<span class="chip' + (l ? ' ' + l : '') + '">' + t + '</span>');
   const sf = (CATALOGUE.surfaces[car.surface] || {}).name || car.surface;
-  c(car.psi + ' psi'); c(sf + (wx.wet > 0.5 ? ', wet' : wx.wet > 0.15 ? ', damp' : ''));
+  if (!touch.on) c(car.psi + ' psi');   // on a phone the Air button says it
+  if (!touch.on || car.surface !== 'bitumen') c(sf + (wx.wet > 0.5 ? ', wet' : wx.wet > 0.15 ? ', damp' : ''));
   if (car.flat >= 0) c('Flat tyre', 'warn');
   if (car.fuel < 15) c('Low fuel', car.fuel < 6 ? 'warn' : 'amber');
   if (car.temp > tune.warnTemp) c('Engine hot', 'warn');
@@ -3495,6 +3567,7 @@ function drawGpsFar() {
 function drawMap() { drawMapFrame(); if (amap.view === 'aus') drawAusMap(); else drawCoastMap(); }
 function drawCoastMap() {
   const c = $('mapc'), g = c.getContext('2d'), mc = World.mapCanvas; if (!mc) return;
+  g.fillStyle = '#1b1613'; g.fillRect(0, 0, 1024, 1024);   // what is not drawn yet
   g.imageSmoothingEnabled = true; g.drawImage(mc, 0, 0, 1024, 1024);
   const m = v => (v + 2048) / 4096 * 1024;
   g.lineWidth = 3; g.strokeStyle = 'rgba(255,214,140,0.9)';
@@ -4149,6 +4222,7 @@ function drawMapFrame() {
   const aus = amap.view === 'aus', tab = Aus.ready ? 'Australia' : Aus.state.error ? 'Australia: did not load' : 'Australia: loading\u2026';
   $('mtcoast').classList.toggle('on', !aus); $('mtaus').classList.toggle('on', aus); $('mtaus').disabled = !Aus.ready;
   if ($('mtaus').textContent !== tab) $('mtaus').textContent = tab;
+  $('map').classList.toggle('aus', aus); const back = amap.pick ? 'Back' : 'Back to the road'; if ($('mclosel').textContent !== back) $('mclosel').textContent = back;
   $('mzoom').classList.toggle('hide', !aus); $('mapside').classList.toggle('hide', !aus); $('mapc').classList.toggle('aus', aus);
   if (aus && $('maplegend').dataset.v !== 'aus') {
     const L = (col, t) => '<span class="chip"><i class="dot" style="background:' + col + '"></i>' + t + '</span>';
@@ -4202,7 +4276,7 @@ function showControls(on) {
   $('ctrls').classList.toggle('hide', !on);
   if (!on) return;
   const row = c => '<span class="k">' + c[0] + '</span><span>' + c[1] + '</span>';
-  $('titlekeys').innerHTML = '<div class="h">KEYBOARD</div>' + CONTROLS.map(row).join('') +
+  $('titlekeys').innerHTML = touch.on ? Phone.CONTROLS.map(row).join('') : '<div class="h">KEYBOARD</div>' + CONTROLS.map(row).join('') +
     '<div class="h">GAMEPAD</div>' + [['Triggers', 'throttle and brake'], ['Left stick', 'steer'], ['A', 'use'], ['X', 'winch'], ['Y', 'camera'], ['Bumpers', 'shift']].map(row).join('') +
     '<div class="h">TOUCH</div>' + [['Left', 'steering wheel'], ['Right', 'pedals'], ['Buttons', 'everything else, on the right']].map(row).join('');
   $('ctrlsx').onclick = () => showControls(false);
@@ -4212,7 +4286,7 @@ function drawPause() {
   $('pauseinfo').innerHTML = dollars(state.cash) + SEP + CATALOGUE.engines[car.build.engine].name + '<br>' + Weather.describe(wx, CATALOGUE.weather.kinds, true);
   $('pwname').textContent = car.d.v.name;
   $('pwagon').innerHTML = wagonRows().map(r => '<span>' + r[0] + '</span><span' + (r[2] === 'warn' ? ' style="color:var(--bad)"' : r[2] === 'amber' ? ' style="color:var(--ochre2)"' : '') + '>' + r[1] + '</span>').join('');
-  const kg = $('pausekeys'); if (!kg.dataset.ready) { kg.dataset.ready = 1; kg.innerHTML = CONTROLS.map(c => '<span class="k">' + c[0] + '</span><span>' + c[1] + '</span>').join(''); }
+  const kg = $('pausekeys'); if (kg.dataset.ready !== String(touch.on)) { kg.dataset.ready = String(touch.on); kg.innerHTML = (touch.on ? Phone.CONTROLS : CONTROLS).map(c => '<span class="k">' + c[0] + '</span><span>' + c[1] + '</span>').join(''); }
   const m = $('pausemenu');
   if (!m.dataset.ready) {
     m.dataset.ready = 1;
@@ -4344,6 +4418,7 @@ window.game = {
 
 $('shopleave').addEventListener('click', leaveShop); $('dealx').addEventListener('click', () => Trade.close());
 $('weld').addEventListener('pointerdown', () => { if (weld.on) hit.add('Space'); });
+$('mclose').addEventListener('click', () => { amSelect(null); hit.add('KeyM'); Sound.click(); });
 reset();
 scene = params.get('scene') || 'title';
 fit(); setTimeOfDay(state.hour);
