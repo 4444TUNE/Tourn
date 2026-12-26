@@ -126,6 +126,17 @@ function fightOut(fish, rod, drag, habitat, reelFn, maxT = 600) {
   fresh();
   eq('drag 1 is dragMin', F.dragFrac(1), TUNE.dragMin); eq('drag 5 is dragMax', F.dragFrac(5), TUNE.dragMax);
 }
+{ // the sea: every place a boat can stop has fish that live there, and they bite something you can buy
+  fresh();
+  const at = (habitat, bait, o) => Object.assign({ habitat, bait, hour: 8, dist: 20, abs: 8, boat: true }, o);
+  for (const h of ['flats', 'reef', 'fad', 'ship', 'deep']) { const live = Object.keys(CAT.fish).filter(id => CAT.fish[id].habitats[h]); ok('at least two kinds live at ' + h + ': ' + live, live.length >= 2); ok('they bite something at ' + h, Object.keys(CAT.baits).some(b => F.biteRate(at(h, b)) > 0)); }
+  ok('mahi mahi come to a FAD and not the flats', F.weights(at('fad', 'lure')).some(w => w[0] === 'mahi') && !F.weights(at('flats', 'lure')).some(w => w[0] === 'mahi'));
+  ok('coral trout live on the reef', ['pilchard', 'lure'].every(b => F.weights(at('reef', b)).some(w => w[0] === 'trout')));
+  const w = (o) => F.weights(at('reef', 'pilchard', Object.assign({ dist: 1 }, o))).reduce((a, q) => a + q[1], 0);
+  ok('over the side of a boat a short drop still finds them', w({ boat: true }) > w({ boat: false }));
+  eq('half the fish under the boat, half the bites', Math.round(F.biteRate(at('reef', 'pilchard', { mul: 0.5 })) / F.biteRate(at('reef', 'pilchard')) * 1000), 500);
+  eq('off the beach nothing changed: no share given means all of them', F.biteRate({ habitat: 'surf', bait: 'prawn', hour: 8, dist: 25, abs: 8 }), F.biteRate({ habitat: 'surf', bait: 'prawn', hour: 8, dist: 25, abs: 8, mul: 1 }));
+}
 { // the counter pays less for a day-old fish and nothing for a spoiled or release-only one
   fresh();
   const f = { sp: 'whiting', len: 32, kg: 0.3, day: 1 };

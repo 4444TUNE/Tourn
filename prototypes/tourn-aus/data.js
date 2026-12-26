@@ -317,6 +317,16 @@ window.CATALOGUE = {
       ],
     },
     dazza: { name: 'Dazza', role: 'convoy lead (a bot), on the radio', radio: true },
+    trev: {
+      name: 'Trev', role: 'runs Pindan Marine at the boat ramp', x: -1178.5, z: 1001.5, yaw: 0.25, rig: 'kev', height: 1.76, marine: true,
+      look: { top: '#1f6f8a', legs: '#c9b78e', skin: '#b67f5c', hat: '#e8e4d8' },
+      idle: [
+        "Glass off this morning. Wind gets up after lunch most days, so go early.",
+        "Birds working? That's bait on top, and something's underneath it.",
+        "Put the trailer wheels in till the mudguards are wet. No further, or your brakes'll hate you.",
+        "Fish the edge, not the middle. Edge of the reef, edge of the drop-off, edge of the tide.",
+      ],
+    },
     robbo: {
       name: 'Robbo', role: 'fishes the surf below the hidden beach camp', beach: 13, z: -318, yaw: -1.4, rig: 'robbo', height: 1.74,
       look: { top: '#9cc3d8', legs: '#3f5f6f', skin: '#a8714e', hat: '#d8cfb4' },
@@ -556,6 +566,69 @@ window.CATALOGUE = {
       ],
       reward: { rep: 10 },
     },
+    seaLegs: {
+      name: 'Sea legs', giver: 'trev', sea: true, requires: ['morning'],
+      brief: 'Trev at the Pindan boat ramp will lend you his little green tinny for a first run out to the yellow buoy.',
+      offer: [
+        "Never driven a boat? Easier than that truck of yours. No clutch, no gears, nothing to bog.",
+        "Take my green tinny, no charge. Out to the yellow buoy, drop the pick, catch me anything with fins, and bring her home.",
+      ],
+      onStart: 'lendTinny',
+      steps: [
+        { text: 'Walk out along the jetty to the green tinny and press Enter to step aboard.', ev: 'aboard', at: 'berth' },
+        { text: 'Take her out to the yellow buoy: W to go, A and D to steer.', reach: 'buoy', r: 60 },
+        { text: 'Stop by the buoy, drop the anchor (F), then press Enter to fish. Any fish will do.', ev: 'catch', at: 'buoy' },
+        { text: 'Pull the anchor (F) and head back to the jetty. Come in slowly and press Enter to tie up.', ev: 'tied', at: 'jetty' },
+        { text: 'Tell Trev how it went.', ev: 'talk', npc: 'trev', at: 'npc:trev',
+          line: "And you brought her back the right way up! There's your day's pay. When you want to go further, hire her off me, or buy something bigger." },
+      ],
+      reward: { cash: 'reward_sealegs', rep: 8 },
+    },
+    cayRun: {
+      name: 'Turtle Cay', giver: 'trev', sea: true, requires: ['seaLegs'],
+      brief: 'A white sand island sits on its own reef, north-west of the ramp. The coral trout live round its edge.',
+      offer: [
+        "See that bit of white out past the point? Turtle Cay. Sand, birds, and a ring of reef with trout in every hole.",
+        "Go and stand on it, then bring back a coral trout off the edge. Go in slow: the dark patches are reef, and reef wins.",
+      ],
+      steps: [
+        { text: 'Run across to Turtle Cay, ease her up on the sand and press Enter to step ashore.', test: 'onCay', at: 'cay' },
+        { text: 'Catch a coral trout on the reef round the cay: anchor over the dark water, pilchards or a lure.', ev: 'catch', what: 'trout', at: 'cayReef' },
+        { text: 'Take the news back to Trev.', ev: 'talk', npc: 'trev', at: 'npc:trev',
+          line: "Off the edge, eh? Good on you. Half the town's been out there and never got one. Mind you don't tell them which hole." },
+      ],
+      reward: { cash: 'reward_cay', rep: 10 },
+    },
+    fadRun: {
+      name: 'Gold under the FAD', giver: 'trev', sea: true, requires: ['seaLegs'],
+      brief: 'An orange buoy is moored in deep water so that fish gather under it. Mahi mahi, if you are lucky.',
+      offer: [
+        "There's a big orange buoy out in the deep stuff. A FAD: fish aggregating device. Fancy name for a bit of shade.",
+        "Mahi mahi sit under it, gold as a sunset. Troll a lure past it (T), or stop and throw a pilchard. Bring one home and I'll shout you a fill.",
+      ],
+      steps: [
+        { text: 'Run out to the Pindan FAD, the orange buoy past the drop-off.', reach: 'fad', r: 70 },
+        { text: 'Catch a mahi mahi: troll a lure past the buoy (T), or stop and cast to it.', ev: 'catch', what: 'mahi', at: 'fad' },
+        { text: 'Show Trev.', ev: 'talk', npc: 'trev', at: 'npc:trev',
+          line: "Would you look at the colour of that. They fade in minutes, you know. You had to be there. Good fishing." },
+      ],
+      reward: { cash: 'reward_fad', rep: 12 },
+    },
+    ownBoat: {
+      name: 'A boat of your own', giver: 'trev', requires: ['seaLegs'],
+      brief: 'Buy a boat, put it behind the wagon and launch it yourself.',
+      offer: [
+        "Hiring's fine, but a boat on your own trailer goes where you go. Any beach, any ramp, right round the country.",
+        "Have a look at what's in the yard. Launch her yourself and get her back on the trailer, and I'll knock the rust off your reputation.",
+      ],
+      steps: [
+        { text: 'Buy a boat at Pindan Marine: talk to Trev, or press Enter by the boats in the yard.', test: 'hasBoat', at: 'npc:trev' },
+        { text: 'Hitch the trailer: park near it in the yard, stop, and press Enter.', test: 'towingBoat', at: 'trailer' },
+        { text: 'Back down a ramp or firm beach till the trailer wheels are wet, stop, and press Enter to launch.', ev: 'launched', at: 'ramp' },
+        { text: 'Get her back on the trailer: back the empty trailer into the water near the boat and press Enter.', ev: 'loaded', at: 'ramp' },
+      ],
+      reward: { rep: 20 },
+    },
     fryer: {
       name: 'Fish for the fryer', giver: 'shaz', requires: ['wetLine'], repeatable: true, limitHours: 30,
       brief: 'Fish and chips on the menu if somebody brings in fresh fish. Shaz pays above the counter price.',
@@ -573,14 +646,14 @@ window.CATALOGUE = {
 
   // ---- Fishing (fishing.js). Every size, weight, legal length, bag limit and price is SIMULATED ----
   // habitats: surf (the beach gutters), rocks (under the lookout), creek (the ford creek), wreck (the
-  // gutter by the wreck boiler). Weights 0-1 for each habitat and bait; when: multipliers by time of
+  // gutter by the wreck boiler); from a boat: flats (open sand), reef, ship (a wreck out deep), fad, deep. Weights 0-1 for each habitat and bait; when: multipliers by time of
   // day; range: m of line out where it feeds; len: cm; legal: cm; wa: kg = wa * (len/100)^3;
   // fight: pull per kg; runs/jumps: how often; dash: run speed; snag: busts you off in structure;
   // nibble: s of taps before it takes; selfHook: chance it hooks itself if you miss the strike;
   // thief: chance it steals the bait instead of taking; price: $ per kg at the counter.
   // look: colours and shape for the drawn catch card and the fish in the 3D world.
   fish: {
-    whiting: { name: 'Sand whiting', habitats: { surf: 1, creek: 0.5 }, baits: { prawn: 1, squid: 0.4, pilchard: 0.2, lure: 0.1 }, when: { dawn: 1, day: 1.2, dusk: 1, night: 0.4 },
+    whiting: { name: 'Sand whiting', habitats: { surf: 1, creek: 0.5, flats: 0.7 }, baits: { prawn: 1, squid: 0.4, pilchard: 0.2, lure: 0.1 }, when: { dawn: 1, day: 1.2, dusk: 1, night: 0.4 },
       range: [5, 35], len: [20, 42], legal: 25, bag: 20, wa: 9, fight: 1.3, runs: 0.4, jumps: 0, dash: 0.7, snag: 0, nibble: 2.4, selfHook: 0.1, price: 22, softMouth: 0.5,
       note: 'Shallow gutters close in. Prawn, a light touch, patience.', look: { body: '#d9cfae', back: '#b3a275', belly: '#f4f0e3', fin: '#e3c77a', depth: 0.2, tail: 'fork', pattern: 'plain' } },
     dart: { name: 'Swallowtail dart', habitats: { surf: 1 }, baits: { prawn: 0.8, pilchard: 0.7, lure: 0.5, squid: 0.4 }, when: { dawn: 1, day: 1.2, dusk: 1, night: 0.3 },
@@ -589,7 +662,7 @@ window.CATALOGUE = {
     tailor: { name: 'Tailor', habitats: { surf: 1, rocks: 1 }, baits: { pilchard: 1, lure: 0.9, squid: 0.4, prawn: 0.15 }, when: { dawn: 1.8, day: 0.35, dusk: 1.8, night: 0.8 },
       range: [30, 100], len: [30, 75], legal: 30, bag: 8, wa: 11, fight: 1.6, runs: 1, jumps: 0.3, dash: 1.1, snag: 0, nibble: 0.2, selfHook: 0.3, price: 14, softMouth: 0.4,
       note: 'Hunts the gutter at the change of light. Long cast, pilchard or lure.', look: { body: '#9fb6b0', back: '#4f7f86', belly: '#e9efe9', fin: '#c7b26a', depth: 0.25, tail: 'fork', pattern: 'plain' } },
-    mulloway: { name: 'Mulloway', habitats: { surf: 0.6, wreck: 1, creek: 0.15 }, baits: { squid: 1, pilchard: 0.8, lure: 0.5, prawn: 0.2 }, when: { dawn: 0.8, day: 0.2, dusk: 1.4, night: 1.8 },
+    mulloway: { name: 'Mulloway', habitats: { surf: 0.6, wreck: 1, creek: 0.15, ship: 0.5 }, baits: { squid: 1, pilchard: 0.8, lure: 0.5, prawn: 0.2 }, when: { dawn: 0.8, day: 0.2, dusk: 1.4, night: 1.8 },
       range: [45, 130], len: [50, 140], legal: 50, bag: 2, wa: 10, fight: 1, runs: 0.7, jumps: 0, dash: 1, snag: 0.3, nibble: 1.2, selfHook: 0.15, price: 18, softMouth: 1, rarity: 0.45,
       note: 'The ghost of the gutter. Deep water, after dark, fresh squid.', look: { body: '#bdb9ad', back: '#7f7a6a', belly: '#efece2', fin: '#8a7f70', depth: 0.26, tail: 'round', pattern: 'plain' } },
     threadfin: { name: 'Threadfin salmon', habitats: { creek: 1, surf: 0.5 }, baits: { prawn: 1, lure: 0.9, pilchard: 0.5, squid: 0.4 }, when: { dawn: 1.3, day: 0.8, dusk: 1.3, night: 1 },
@@ -604,26 +677,61 @@ window.CATALOGUE = {
     bream: { name: 'Pikey bream', habitats: { creek: 1, rocks: 0.3, wreck: 0.3 }, baits: { prawn: 1, squid: 0.5, pilchard: 0.4, lure: 0.4 }, when: { dawn: 1, day: 1, dusk: 1.1, night: 0.8 },
       range: [3, 30], len: [20, 42], legal: 25, bag: 10, wa: 18, fight: 1.6, runs: 0.6, jumps: 0, dash: 0.8, snag: 0.5, nibble: 2, selfHook: 0.1, price: 18,
       note: 'Picks at bait around snags and rock. Strike on the real take.', look: { body: '#a8a8a0', back: '#4f514c', belly: '#dcdcd4', fin: '#3f3f3a', depth: 0.42, tail: 'fork', pattern: 'plain' } },
-    trevally: { name: 'Golden trevally', habitats: { surf: 0.5, rocks: 0.7, wreck: 0.8 }, baits: { lure: 1, squid: 0.7, pilchard: 0.6, prawn: 0.3 }, when: { dawn: 1.2, day: 1, dusk: 1.2, night: 0.4 },
+    trevally: { name: 'Golden trevally', habitats: { surf: 0.5, rocks: 0.7, wreck: 0.8, flats: 0.6, reef: 0.5, ship: 0.6 }, baits: { lure: 1, squid: 0.7, pilchard: 0.6, prawn: 0.3 }, when: { dawn: 1.2, day: 1, dusk: 1.2, night: 0.4 },
       range: [20, 80], len: [40, 100], legal: 0, bag: 10, wa: 18, fight: 1.9, runs: 1.2, jumps: 0, dash: 1.2, snag: 0.2, nibble: 0.1, selfHook: 0.4, price: 12,
       note: 'Gold flash and a long first run. Structure and lures.', look: { body: '#e3c35a', back: '#9d8a3e', belly: '#f3e7b0', fin: '#e8b52f', depth: 0.42, tail: 'fork', pattern: 'bars' } },
-    queenfish: { name: 'Queenfish', habitats: { rocks: 1, surf: 0.6 }, baits: { lure: 1, pilchard: 0.6, squid: 0.3 }, when: { dawn: 1.3, day: 1, dusk: 1.3, night: 0.2 },
+    queenfish: { name: 'Queenfish', habitats: { rocks: 1, surf: 0.6, flats: 0.6, reef: 0.2 }, baits: { lure: 1, pilchard: 0.6, squid: 0.3 }, when: { dawn: 1.3, day: 1, dusk: 1.3, night: 0.2 },
       range: [30, 100], len: [50, 115], legal: 0, bag: 4, wa: 8.2, fight: 1.4, runs: 1.1, jumps: 1, dash: 1.4, snag: 0, nibble: 0.1, selfHook: 0.3, price: 9, softMouth: 0.5,
       note: 'Leaps clear of the water. Fast lures off the rocks.', look: { body: '#d6dde0', back: '#5b7f95', belly: '#f5f6f2', fin: '#d9c46a', depth: 0.3, tail: 'fork', pattern: 'spots' } },
-    flathead: { name: 'Bar-tailed flathead', habitats: { creek: 0.7, surf: 0.5 }, baits: { lure: 0.9, prawn: 0.8, pilchard: 0.6, squid: 0.5 }, when: { dawn: 0.9, day: 1.2, dusk: 0.9, night: 0.4 },
+    flathead: { name: 'Bar-tailed flathead', habitats: { creek: 0.7, surf: 0.5, flats: 0.5 }, baits: { lure: 0.9, prawn: 0.8, pilchard: 0.6, squid: 0.5 }, when: { dawn: 0.9, day: 1.2, dusk: 0.9, night: 0.4 },
       range: [3, 30], len: [30, 70], legal: 30, bag: 10, wa: 9, fight: 0.8, runs: 0.4, jumps: 0, dash: 0.6, snag: 0.1, nibble: 0.6, selfHook: 0.2, price: 20,
       note: 'Lies in the sand close in. Bounce a lure along the bottom.', look: { body: '#a8916f', back: '#6d5b42', belly: '#efe6d2', fin: '#c27b3a', depth: 0.16, tail: 'round', pattern: 'bars' } },
-    mackerel: { name: 'Spanish mackerel', habitats: { rocks: 0.6 }, baits: { lure: 1, pilchard: 0.7 }, when: { dawn: 1.5, day: 0.8, dusk: 1.3, night: 0.1 },
+    mackerel: { name: 'Spanish mackerel', habitats: { rocks: 0.6, reef: 1.6, fad: 2.4, ship: 2, deep: 1.2 }, baits: { lure: 1, pilchard: 0.7 }, when: { dawn: 1.5, day: 0.8, dusk: 1.3, night: 0.1 },
       range: [60, 130], len: [70, 150], legal: 90, bag: 2, wa: 8, fight: 1.55, runs: 1.4, jumps: 0.1, dash: 1.6, snag: 0, nibble: 0, selfHook: 0.5, price: 22, rarity: 0.25,
-      note: 'Rare off the rocks. The longest cast you have, a fast lure, first light.', look: { body: '#c7d0d6', back: '#3c5d78', belly: '#f2f4f2', fin: '#5a6c7a', depth: 0.18, tail: 'lunate', pattern: 'bars' } },
-    shark: { name: 'Bronze whaler', habitats: { surf: 0.5, wreck: 0.5 }, baits: { pilchard: 1, squid: 0.6 }, when: { dawn: 0.8, day: 0.4, dusk: 1.2, night: 1.8 },
+      note: 'Rare off the rocks. From a boat, troll a lure past the reef edge or a FAD at first light.', look: { body: '#c7d0d6', back: '#3c5d78', belly: '#f2f4f2', fin: '#5a6c7a', depth: 0.18, tail: 'lunate', pattern: 'bars' } },
+    shark: { name: 'Bronze whaler', habitats: { surf: 0.5, wreck: 0.5, reef: 0.6, ship: 0.8, deep: 0.5 }, baits: { pilchard: 1, squid: 0.6 }, when: { dawn: 0.8, day: 0.4, dusk: 1.2, night: 1.8 },
       range: [50, 130], len: [110, 240], legal: 0, wa: 8.5, fight: 0.9, runs: 1, jumps: 0, dash: 1.2, snag: 0, nibble: 0.4, selfHook: 0.5, price: 0, rarity: 0.18,
       release: true, releaseWhy: 'A shark: photo, then back in the water.', note: 'Big, brown and not for the esky. Strong line and a light drag.',
       look: { body: '#8f8f7a', back: '#6e6a54', belly: '#e8e6dc', fin: '#6e6a54', depth: 0.2, tail: 'shark', pattern: 'plain' } },
-    toadfish: { name: 'Toadfish', habitats: { surf: 0.5, creek: 0.8, rocks: 0.3, wreck: 0.3 }, baits: { prawn: 1, squid: 0.8, pilchard: 0.7, lure: 0.1 }, when: { dawn: 1, day: 1.1, dusk: 1, night: 1 },
+    toadfish: { name: 'Toadfish', habitats: { surf: 0.5, creek: 0.8, rocks: 0.3, wreck: 0.3, flats: 0.4 }, baits: { prawn: 1, squid: 0.8, pilchard: 0.7, lure: 0.1 }, when: { dawn: 1, day: 1.1, dusk: 1, night: 1 },
       range: [0, 999], len: [12, 24], legal: 0, wa: 31, fight: 0.5, runs: 0.2, jumps: 0, dash: 0.5, snag: 0, nibble: 1.5, selfHook: 0.3, price: 0, thief: 0.55,
       release: true, releaseWhy: 'Toadfish are poisonous: back it goes.', note: 'Bait thief. Everyone catches one.',
       look: { body: '#c9c08a', back: '#5a5a3a', belly: '#f2efe0', fin: '#9a9363', depth: 0.42, tail: 'round', pattern: 'spots' } },
+    // ---- from a boat (marine.js). range is for casting off the shore: over the side of a boat it does not count
+    stripey: { name: 'Stripey snapper', habitats: { flats: 1, reef: 0.9 }, baits: { prawn: 1, squid: 1, pilchard: 0.8, lure: 0.5 }, when: { dawn: 1.1, day: 1.2, dusk: 1.1, night: 0.7 },
+      range: [5, 60], len: [20, 40], legal: 0, bag: 30, wa: 19, fight: 1.7, runs: 0.5, jumps: 0, dash: 0.8, snag: 0.1, nibble: 0.8, selfHook: 0.35, price: 12,
+      note: 'Always hungry. Any bait on any bit of bottom.', look: { body: '#d9c56a', back: '#8a6d2c', belly: '#f6efcf', fin: '#e2b13c', depth: 0.42, tail: 'fork', pattern: 'bars' } },
+    trout: { name: 'Coral trout', habitats: { reef: 1, ship: 0.4 }, baits: { pilchard: 1, lure: 0.9, squid: 0.6, prawn: 0.3 }, when: { dawn: 1.5, day: 1, dusk: 1.4, night: 0.3 },
+      range: [20, 80], len: [35, 85], legal: 45, bag: 2, wa: 14.5, fight: 1.8, runs: 1.1, jumps: 0, dash: 1.2, snag: 0.8, nibble: 0.1, selfHook: 0.25, price: 45,
+      note: 'Hits once, then bolts for its cave. Lock the drag and turn it.', look: { body: '#c8472f', back: '#8c2a1c', belly: '#eaa58c', fin: '#b23a26', depth: 0.3, tail: 'round', pattern: 'spots' } },
+    spangled: { name: 'Spangled emperor', habitats: { reef: 1, flats: 0.6 }, baits: { squid: 1, prawn: 0.9, pilchard: 0.8, lure: 0.5 }, when: { dawn: 1.1, day: 0.8, dusk: 1.4, night: 1.5 },
+      range: [15, 80], len: [35, 80], legal: 41, bag: 3, wa: 16, fight: 1.9, runs: 1, jumps: 0, dash: 1.1, snag: 0.5, nibble: 0.8, selfHook: 0.2, price: 24, softMouth: 0.1,
+      note: 'Feeds along the sand beside the reef, best after dark.', look: { body: '#d9c890', back: '#8c8a5a', belly: '#f6f0d8', fin: '#6fa8c0', depth: 0.38, tail: 'fork', pattern: 'spots' } },
+    emperor: { name: 'Red emperor', habitats: { reef: 0.35, ship: 0.9, deep: 0.5 }, baits: { squid: 1, pilchard: 0.9, prawn: 0.5, lure: 0.3 }, when: { dawn: 1.2, day: 0.9, dusk: 1.3, night: 1 },
+      range: [30, 90], len: [40, 90], legal: 41, bag: 2, wa: 18, fight: 1.7, runs: 0.9, jumps: 0, dash: 1, snag: 0.4, nibble: 0.6, selfHook: 0.2, price: 38, rarity: 0.8,
+      note: 'Deep water, a big bait on the bottom. The best eating out here.', look: { body: '#d9483a', back: '#a42c26', belly: '#f3b9a6', fin: '#c8352c', depth: 0.42, tail: 'fork', pattern: 'bars' } },
+    rankin: { name: 'Rankin cod', habitats: { reef: 0.5, ship: 0.8, deep: 0.3 }, baits: { squid: 1, pilchard: 1, lure: 0.6, prawn: 0.4 }, when: { dawn: 1.1, day: 1, dusk: 1.1, night: 0.6 },
+      range: [30, 90], len: [40, 95], legal: 45, bag: 2, wa: 15, fight: 1.4, runs: 0.6, jumps: 0, dash: 0.9, snag: 0.7, nibble: 0.2, selfHook: 0.3, price: 30,
+      note: 'All mouth. Sits tight to the bottom, so get it up off it quickly.', look: { body: '#7a5a44', back: '#4a3428', belly: '#cdb59c', fin: '#5a4234', depth: 0.32, tail: 'round', pattern: 'spots' } },
+    giant: { name: 'Giant trevally', habitats: { reef: 0.6, ship: 0.6 }, baits: { lure: 1, pilchard: 0.5, squid: 0.3 }, when: { dawn: 1.5, day: 0.7, dusk: 1.5, night: 0.3 },
+      range: [30, 90], len: [60, 145], legal: 0, bag: 2, wa: 18.5, fight: 1.15, runs: 1.4, jumps: 0, dash: 1.5, snag: 0.5, nibble: 0, selfHook: 0.5, price: 6, rarity: 0.4,
+      note: 'The reef bully. Bring the heavy rod, and hang on.', look: { body: '#b9bfbf', back: '#4e5a5e', belly: '#e9ebe6', fin: '#3a4246', depth: 0.42, tail: 'fork', pattern: 'plain' } },
+    cobia: { name: 'Cobia', habitats: { ship: 0.7, fad: 0.5, reef: 0.15 }, baits: { squid: 1, pilchard: 0.9, lure: 0.8 }, when: { dawn: 1.1, day: 1, dusk: 1.1, night: 0.4 },
+      range: [30, 90], len: [70, 150], legal: 0, bag: 2, wa: 9, fight: 1.4, runs: 0.9, jumps: 0.1, dash: 1.1, snag: 0.3, nibble: 0.1, selfHook: 0.4, price: 20, rarity: 0.5,
+      note: 'Follows big shapes: wrecks, buoys, sharks. Looks like a shark itself.', look: { body: '#5a4a3e', back: '#33291f', belly: '#e9e2d2', fin: '#2c241c', depth: 0.2, tail: 'lunate', pattern: 'plain' } },
+    mahi: { name: 'Mahi mahi', habitats: { fad: 3, deep: 0.25 }, baits: { lure: 1, pilchard: 1, squid: 0.8 }, when: { dawn: 1.2, day: 1.2, dusk: 1, night: 0.2 },
+      range: [30, 90], len: [50, 130], legal: 50, bag: 3, wa: 7.5, fight: 1.7, runs: 1.1, jumps: 1, dash: 1.4, snag: 0, nibble: 0, selfHook: 0.5, price: 26, softMouth: 0.3,
+      note: 'Lives under the FADs. Gold and green, and never still. Jumps: ease off.', look: { body: '#d8c23a', back: '#1f8a6a', belly: '#f3e79a', fin: '#1a6ea0', depth: 0.28, tail: 'lunate', pattern: 'spots' } },
+    longtail: { name: 'Longtail tuna', habitats: { deep: 0.9, fad: 0.7, flats: 0.12 }, baits: { lure: 1, pilchard: 0.7 }, when: { dawn: 1.5, day: 0.8, dusk: 1.2, night: 0.1 },
+      range: [40, 90], len: [55, 115], legal: 0, bag: 3, wa: 13, fight: 1.75, runs: 1.6, jumps: 0, dash: 1.7, snag: 0, nibble: 0, selfHook: 0.5, price: 18, rarity: 0.6,
+      note: 'Pure speed. Troll fast, and let the first run go.', look: { body: '#c3ccd4', back: '#1f3550', belly: '#f2f4f5', fin: '#d9b93a', depth: 0.26, tail: 'lunate', pattern: 'plain' } },
+    wahoo: { name: 'Wahoo', habitats: { deep: 0.6, fad: 0.7 }, baits: { lure: 1, pilchard: 0.4 }, when: { dawn: 1.4, day: 0.9, dusk: 1.1, night: 0.1 },
+      range: [40, 90], len: [80, 170], legal: 0, bag: 1, wa: 6, fight: 1.5, runs: 1.7, jumps: 0.1, dash: 1.8, snag: 0, nibble: 0, selfHook: 0.5, price: 22, rarity: 0.35,
+      note: 'The fastest run in the sea. A trolled lure, way out wide.', look: { body: '#aebccb', back: '#1c3f66', belly: '#eef1f3', fin: '#2a4766', depth: 0.17, tail: 'lunate', pattern: 'bars' } },
+    sailfish: { name: 'Sailfish', habitats: { deep: 0.6, fad: 0.35 }, baits: { lure: 1, pilchard: 0.6 }, when: { dawn: 1, day: 1.2, dusk: 0.8, night: 0 },
+      range: [40, 90], len: [150, 260], legal: 0, bag: 1, wa: 3, fight: 0.95, runs: 1.6, jumps: 1.4, dash: 1.7, snag: 0, nibble: 0, selfHook: 0.35, price: 0, rarity: 0.25,
+      release: true, releaseWhy: 'A sailfish: a photo beside the boat, then away it goes.', note: 'The one people cross the country for. Trolled lures in deep water. Always let go.',
+      look: { body: '#6f8fae', back: '#17304f', belly: '#e6ebee', fin: '#23408a', depth: 0.17, tail: 'lunate', pattern: 'bars' } },
   },
   // Bait and lures: what you put on the hook. pack: how many a purchase gives; price: a config key.
   // lure: bites come while you wind it in, and it comes back unless a fish busts you off.
@@ -663,6 +771,44 @@ window.CATALOGUE = {
     },
   },
 
+  // ---- Boats (boats.js floats them, hulls.js draws them, marine.js is the marina and the helm) ----------------------
+  // Fictional boats and engines; every size, weight, speed and price is SIMULATED.
+  // len, beam, depth (keel to gunwale) in m; mass of the bare hull in kg; deadrise: how steep the V is; windage: m2 of
+  // side for the wind to push; topKn: flat out with the engine it comes with; box: kg the ice box holds.
+  boats: {
+    tin: { name: 'Mudlark 4.2', kind: 'Aluminium tinny', draw: 'tinny', len: 4.2, beam: 1.85, depth: 0.62, mass: 165, deadrise: 0.12, windage: 1.6, engine: 'mako30', engines: ['mako15', 'mako30', 'mako40'], tank: 25, topKn: 23, box: 30, price: 8900,
+      colours: ['#2f7f6b', '#c4502e', '#1d6fa5', '#d9a11f'], blurb: 'Goes anywhere there is a foot of water. Tows behind anything. Keep it close in when it blows.' },
+    con: { name: 'Salt Runner 5.9', kind: 'Centre console', draw: 'console', len: 5.9, beam: 2.3, depth: 0.95, mass: 950, deadrise: 0.3, windage: 4, engine: 'mako150', engines: ['mako115', 'mako150', 'mako200'], tank: 150, topKn: 37, box: 80, price: 62000,
+      colours: ['#1d6fa5', '#1f2a33', '#2f7f6b', '#c23b2e'], blurb: 'Fish it from any side. Quick, dry enough, and happy out at the FADs on a good day.' },
+    cab: { name: 'Pelican 7.6 Offshore', kind: 'Cabin boat', draw: 'cabin', len: 7.6, beam: 2.5, depth: 1.15, mass: 2250, deadrise: 0.33, windage: 9, engine: 'mako300', engines: ['mako200', 'mako300', 'mako350'], tank: 380, topKn: 38, box: 160, price: 148000,
+      colours: ['#c4502e', '#23415f', '#3b4a42', '#8a1f2a'], blurb: 'Big shoulders, a cabin to get out of the wind, and the range to go wide. Wants a proper tow rig.' },
+  },
+  // hp at the propeller; kg; idle and redline rpm; lph flat out and idleLph ticking over.
+  boatEngines: {
+    mako15: { name: 'Mako 15', hp: 15, kg: 48, idle: 900, redline: 5800, lph: 6, idleLph: 0.6, price: 3200 },
+    mako30: { name: 'Mako 30', hp: 30, kg: 62, idle: 850, redline: 5800, lph: 11, idleLph: 0.8, price: 5200 },
+    mako40: { name: 'Mako 40', hp: 40, kg: 96, idle: 800, redline: 6000, lph: 14.5, idleLph: 0.9, price: 7400 },
+    mako115: { name: 'Mako 115', hp: 115, kg: 165, idle: 700, redline: 6000, lph: 40, idleLph: 1.6, price: 16500 },
+    mako150: { name: 'Mako 150', hp: 150, kg: 220, idle: 650, redline: 5800, lph: 52, idleLph: 2, price: 21000 },
+    mako200: { name: 'Mako 200', hp: 200, kg: 230, idle: 650, redline: 6000, lph: 68, idleLph: 2.4, price: 28500 },
+    mako300: { name: 'Mako 300', hp: 300, kg: 290, idle: 650, redline: 6000, lph: 98, idleLph: 3, price: 41000 },
+    mako350: { name: 'Mako 350', hp: 350, kg: 305, idle: 650, redline: 6200, lph: 114, idleLph: 3.4, price: 49000 },
+  },
+  // What Trev bolts on. Each one does something and shows on the boat.
+  boatOpts: {
+    sounder: { name: 'Fish-finder', price: 1450, kg: 3, fx: 'Shows the bottom, reef and fish under you.' },
+    holders: { name: 'Rod holders', price: 380, kg: 4, fx: 'Trolled lures hook up more often.' },
+    box: { name: 'Big ice box', price: 690, kg: 22, fx: 'Doubles the fish you can bring home.' },
+    lights: { name: 'Light bar', price: 520, kg: 5, fx: 'Lights the water ahead at night (H).', not: ['tin'] },
+  },
+  // Things moored or sunk offshore that hold fish. x, z: metres on the start map; r: how far round it the fish hang.
+  seaMarks: {
+    buoy: { name: 'the yellow buoy', kind: 'buoy', x: -1470, z: 1024, r: 34 },
+    fad: { name: 'Pindan FAD', kind: 'fad', x: -2160, z: 1360, r: 46 },
+    ship: { name: 'Wreck of the Coral Maid', kind: 'ship', x: -1730, z: 1890, r: 44 },
+    fadWide: { name: 'Wide FAD', kind: 'fad', x: -5400, z: 1500, r: 52 },
+  },
+
   // Weather: what each kind drifts the sky towards (cloud 0..1, mean wind m/s, dust 0..1, rain 0..1),
   // and the chance of each kind coming next when the weather turns (weather.js). Rain only follows cloud.
   weather: {
@@ -690,6 +836,7 @@ window.CATALOGUE = {
   surfaces: {
     bitumen: { name: 'Bitumen', mu: 1.0, rr: 0.013, soft: false, dust: 0, hard: true, wet: 0.25, color: '#3a3a3e' },
     gravel: { name: 'Gravel', mu: 0.66, rr: 0.03, soft: false, dust: 1.0, hard: true, wet: 0.12, color: '#a08a6c' },
+    ramp: { name: 'Boat ramp', mu: 0.85, rr: 0.02, soft: false, dust: 0, hard: true, wet: 0.2, color: '#a9a79f' },
     dirt: { name: 'Red dirt', mu: 0.72, rr: 0.035, soft: false, dust: 1.2, hard: true, wet: 0.45, color: '#9a3f24' },
     // cushion: how much of a body hit the ground passes on (damage.js); soft sand and water give, rock does not
     sand: { name: 'Soft sand', mu: 0.55, rr: 0.27, soft: true, dust: 0.7, hard: false, wet: -0.15, color: '#e6d6b4', cushion: 0.45 },

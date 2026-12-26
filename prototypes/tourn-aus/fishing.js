@@ -43,7 +43,7 @@ window.Fishing = (() => {
       const s = SP[id], hw = s.habitats[ctx.habitat] || 0, bw = s.baits[ctx.bait] || 0;
       if (!hw || !bw) continue;
       const tw = s.when[period(ctx.hour)] !== undefined ? s.when[period(ctx.hour)] : 1;
-      const rw = ctx.dist >= s.range[0] && ctx.dist <= s.range[1] ? 1 : T.offRangeMul;
+      const rw = ctx.boat || (ctx.dist >= s.range[0] && ctx.dist <= s.range[1]) ? 1 : T.offRangeMul;   // over the side of a boat you are on top of them
       out.push([id, hw * bw * tw * rw * (s.rarity || 1)]);
     }
     return out;
@@ -52,7 +52,7 @@ window.Fishing = (() => {
   function biteRate(ctx) {
     const sum = weights(ctx).reduce((a, w) => a + w[1], 0);
     const b = BAITS[ctx.bait] || {};
-    return T.biteBase * Math.min(T.biteCap, sum) * (b.scent || 1) * (tide(ctx.abs).rising ? T.risingTideMul : 1);
+    return T.biteBase * Math.min(T.biteCap, sum) * (b.scent || 1) * (tide(ctx.abs).rising ? T.risingTideMul : 1) * (ctx.mul === undefined ? 1 : ctx.mul);
   }
   /** The species that bites, by weight; '' when nothing lives here for this bait. */
   function pick(ctx) {
@@ -190,7 +190,7 @@ window.Fishing = (() => {
     if (f.slackT > T.slackTime) return 'slack';
     if (f.D > f.rod.spool) return 'spooled';
     if (s.softMouth && tension > T.tearFrom * line && rng() < T.tearChance * s.softMouth * (tension / line - T.tearFrom) * dt) return 'tear';
-    if (f.mode === 'run' && s.snag && (f.habitat === 'creek' || f.habitat === 'wreck' || f.habitat === 'rocks') && tension < 0.5 * line && rng() < T.snagChance * s.snag * dt) return 'snag';
+    if (f.mode === 'run' && s.snag && ['creek', 'wreck', 'rocks', 'reef', 'ship'].includes(f.habitat) && tension < 0.5 * line && rng() < T.snagChance * s.snag * dt) return 'snag';
     if (f.D <= T.landDist) return 'landed';
     return ev;
   }

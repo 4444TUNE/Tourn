@@ -82,5 +82,15 @@ const IDS = Object.keys(C.vehicles);
   const fits = id => C.adapters.some(a => a.from === C.engines.ironbark59.bellPattern && a.to === C.gearboxes[C.vehicles[id].gearbox].bellPattern && a.stocked);
   ok('the Ironbark goes into the wagon and the Troopy', fits('brumby') && fits('troopy'));
 }
+{ // water: only what the wagon stands in can drown it, and deep water floats it instead of throwing it about
+  const world = (bed, water) => ({ height: () => bed, waterAt: () => water, normalAt: (x, z, o) => { o.x = 0; o.y = 1; o.z = 0; return o; }, sample: () => ({ h: bed, surf: 'gravel', water, road: '', rock: 0, dune: 0 }) });
+  const at = (water, kmh, sec, b = {}) => { const c = load(['vehicle.js'], {}); c.World = world(0, water); const W = c.Vehicle, car = W.create(Object.assign(W.newBuild(), b), 0, 0, 0); car.running = true; let top = -9, low = 9; for (let i = 0; i < sec * 60; i++) { if (kmh) { car.vel.z = kmh / 3.6; car.vel.x = 0; } W.step(car, 1 / 60); top = Math.max(top, car.pos.y); low = Math.min(low, car.pos.y); } return { car, top, low }; };
+  ok('60 on a causeway with the creek half a metre below it never floods the engine', !at(-0.5, 60, 2).car.failure, at(-0.5, 60, 2).car.failure);
+  ok('flat out beside the sea on dry sand it never does either', !at(-0.05, 90, 2).car.failure);
+  ok('charging into half a metre of water still does', at(0.5, 40, 2).car.failure === 'flooded', at(0.5, 40, 2).car.failure);
+  ok('walked in, it does not', !at(0.5, 6, 2).car.failure);
+  ok('and a snorkel lets it go faster', !at(0.5, 25, 2, { snorkel: true }).car.failure);
+  const f = at(2.5, 0, 8); ok('in deep water it bobs near the surface and is not thrown out of it', Number.isFinite(f.car.pos.y) && f.top < 3.2, [f.car.pos.y, f.top]);
+}
 console.log(fails ? fails + ' of ' + runs + ' FAILED' : 'all ' + runs + ' passed');
 process.exit(fails ? 1 : 0);

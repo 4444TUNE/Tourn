@@ -1,0 +1,61 @@
+PROTOTYPE - NOT FOR PRODUCTION
+Iteration 27: boats, trailers and sea fishing
+
+WHAT
+- Pindan Boat Ramp and Pindan Marine: a graded road off the highway, a causeway over the creek, a yard with boats on
+  trailers, a concrete ramp, a jetty with berths, a rock breakwater, channel marks, and Trev.
+- Three boats to buy, finance, hire or sell, all fictional and all figures simulated: Mudlark 4.2 (tinny), Salt Runner 5.9
+  (centre console), Pelican 7.6 Offshore (cabin boat). Eight outboards, fish-finder, rod holders, bigger ice box,
+  light bar, repaint, fuel and repairs.
+- How a boat goes (boats.js, no libraries): it floats on its own weight, climbs onto the plane, leans into a turn, slams in
+  a sea, drifts with wind and current, has no brakes, burns fuel by engine, hangs off its anchor, grounds on sand and is
+  hurt by reef. More weight sits lower and goes slower. A hurt engine only limps.
+- The sea (sea.js): six waves that grow with the wind, the same six for the boat and for the picture. They go flat at the
+  beach. Offshore there are drop-offs and patches of reef, and schools of fish that move about.
+- Trailers: tow, back down (with help holding it straight), launch, winch back on. The weight pulls on the vehicle. Works at
+  the ramp or off a firm beach.
+- Turtle Cay: a sand island on its own reef. Run up on it and step ashore.
+- Sea fishing: bottom fishing at anchor, trolling, reef, FADs, wrecks and deep water. Nineteen kinds of fish can be caught
+  from a boat.
+- Four jobs from Trev: Sea legs (the gentle first one), Turtle Cay, Gold under the FAD, A boat of your own.
+- Days at sea: sleep aboard at anchor, navigation lights that come on by themselves at dusk, marine rescue when you are out
+  of fuel. Your boats, where they are and what is fitted are saved.
+- The round map shows the seabed when you are aboard, and the coast map slides out to sea with you.
+- On a phone: Troll, Anchor, Lights, Sleep and Rescue appear when they are wanted. The pedals read GO and BACK.
+
+FOUND AND FIXED
+- Driving past any water at speed could flood the engine, even on a dry road above it: 60 km/h over the new causeway ended
+  the day with a $1,296 tow. The bow wave now counts only when the wheels are in the water. Iteration 26 had the same rule,
+  so it could happen there beside any creek or beach.
+- A vehicle in deep water was thrown up out of it. It bobs now.
+- Water showed inside the hull and the sea was cut away in a wedge under the bow. The cut now follows each hull's waterline.
+- Boat and sea were black at night, and the storm sea was too dark.
+- Run hard at a beach, a boat slid on up the dunes. The sand stops it, and holding S works it off again.
+- After stepping ashore the player stood inside the boat.
+- A kangaroo could turn up on the cay.
+- Reefs were cut off along a dead straight line where the hand-built square meets the rest of the coast.
+- The sea on the coast map was drawn in squares that did not match.
+- The sunset message warned about kangaroos while you were at sea.
+
+NUMBERS (simulated; MEDIUM picture, no graphics card)
+- Top speed: 23, 37 and 38 knots. A 420 kg load takes more than 2 knots off the tinny.
+- Drawing: roadhouse 259 draw calls, 761,000 triangles; marina yard 344 and 484,000; open sea 106 and 272,000.
+- One physics step: 0.65 ms at the roadhouse, 0.14 ms at sea. The sea adds about 1.3 to 1.6 ms a frame, wherever it is drawn.
+- Towing the Salt Runner from the highway to the marina: 140 s, up to 60 km/h, not bogged, trailer never more than 2.3 degrees out.
+
+CHECKS
+- Unit tests: boats 95 (new), sea 23 (new), vehicles 135 (six new), fishing 53, phone 43, and the 16 other files, all passing.
+- 25 deliberate breaks across the boat, sea, hull, phone, fishing and vehicle code. Two got past the first version of the
+  tests; both tests were tightened and all 25 are now caught.
+- Played through in a browser: Trev's first job from talk to pay, buying, hitching, towing, launching and loading, the cay,
+  the FAD and a mahi mahi, a rough sea at 29 knots, a night at anchor, saving and loading afloat, rescue.
+- The boat screens by touch at 844 x 390.
+- The three driving regressions match iteration 26 exactly. The one-shot check exits 0. No page errors.
+
+LIMITS
+- None of this has been on a real phone, and the frame rate has not been measured on a real graphics card.
+- Not in yet from the plan's boat chapter: spearfishing, radar, shared ownership, a larger sportfisher or cruiser, sea
+  fishing competitions, boat sound systems and seating.
+- Continue still starts the saved day at 7:00, at sea as on land.
+- Driving a boat needs a phone held sideways, as driving does.
+- Boats are drawn by code. ForgeGUI was not used: the account is out of credits.

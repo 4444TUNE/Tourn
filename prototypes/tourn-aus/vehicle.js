@@ -397,11 +397,15 @@ const Vehicle = (() => {
     // aero and water
     const sp = car.vel.length();
     _F.addScaledVector(car.vel, -0.6 * tune.aeroCdA * sp);
-    if (car.waterDepth > 0.05) {
-      const dep = clamp(car.waterDepth / 0.8, 0, 1.6);
+    // a trailer on the ball pulls and leans on it: car.towF = { f: force (N, world), at: where on the body } (marine.js)
+    if (car.towF) { _F.add(car.towF.f); _T.add(_a.copy(car.towF.at).applyQuaternion(q).cross(car.towF.f)); }
+    // afloat: only the water above its belly holds it up, so it bobs at the surface instead of climbing out of it
+    const up = car.waterDepth > 0.6 ? Math.max(0, car.pos.y - car.waterBed - d.cgH - 0.2) : 0, wet = car.waterDepth - up;
+    if (wet > 0.05) {
+      const dep = clamp(wet / 0.8, 0, 1.6);
       _F.x -= car.vel.x * Math.hypot(car.vel.x, car.vel.z) * tune.waterDrag * dep;
       _F.z -= car.vel.z * Math.hypot(car.vel.x, car.vel.z) * tune.waterDrag * dep;
-      _F.y += 1000 * G * 1.8 * 4.4 * Math.max(0, car.waterDepth - 0.45) * 0.3;
+      _F.y += 1000 * G * 1.8 * 4.4 * Math.max(0, wet - 0.45) * 0.3; if (up > 0) _F.y -= car.vel.y * 6000;
     }
     // winch line: pulls the front toward the anchor tree once the line is tight
     if (car.winch) {
@@ -468,7 +472,7 @@ const Vehicle = (() => {
     for (let i = 0; i < 4; i++) if (car.fx.wobble[i]) car.wheels[i].steer += car.fx.wobble[i] * Math.sin(car.wheels[i].spin);  // a bent rim
     // water depth under the car
     const gh = World.height(car.pos.x, car.pos.z), wl = World.waterAt(car.pos.x, car.pos.z);
-    car.waterDepth = Math.max(0, wl - gh);
+    car.waterDepth = Math.max(0, wl - gh); car.waterBed = gh;
     if (car.shiftT > 0) car.shiftT -= dt;
     let kW = 0;
     const n = Math.max(1, Math.round(tune.substeps)), h = dt / n;
@@ -543,7 +547,7 @@ const Vehicle = (() => {
       // intake: deep water plus a bow wave above walking pace floods the engine
       _a.copy(d.intake).applyQuaternion(q).add(car.pos);
       const wave = car.speed > tune.splashSpeed ? tune.splashRise * (car.speed - tune.splashSpeed) * (1 - assist) : 0;   // easy run: no bow wave
-      if (wl > -1e8 && wl + wave > _a.y && assist < 0.5) fail(car, 'flooded');   // the easy first run never drowns the engine
+      if (car.waterDepth > 0.05 && wl + wave > _a.y && assist < 0.5) fail(car, 'flooded');   // only in the water: a creek under a causeway, or the sea below the beach, is no bow wave. The easy first run never drowns the engine
     } else car.temp = Math.max(30, car.temp - 0.05 * dt);
     // rollover
     if (_up.y < 0.3) { car.sideT += dt; if (car.sideT > tune.rolloverSec && car.speed < 2) fail(car, 'rolled'); } else car.sideT = 0;

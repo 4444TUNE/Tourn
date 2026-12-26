@@ -26,10 +26,20 @@ ok('on foot there are none', q({ onFoot: true, bogged: true, dark: true }) === '
   ok('never more than five, in any state', most === 5, most); ok('never one twice, one unknown or one that belongs behind More', bad.length === 0, bad[0]); }
 
 // ---- More --------------------------------------------------------------------------------------------------------
-ok('More holds every button', Phone.tray(S()).join() === Phone.BUTTONS.map(b => b.id).join());
+ok('More holds every button but Sleep, which is for a boat', Phone.tray(S()).join() === Phone.BUTTONS.map(b => b.id).filter(id => id !== 'sleep').join());
 ok('on foot it leaves out the vehicle', Phone.tray(S({ onFoot: true })).join() === 'view,map,jobs,pause');
 ok('each button presses a key of its own', new Set(Phone.BUTTONS.map(b => b.code)).size === Phone.BUTTONS.length);
 ok('the air button says the pressure, and what is on is lit', Phone.face('air', S({ psi: 18 })).text === 'Air 18' && Phone.face('4wd', S({ drive4: true })).lit && !Phone.face('4wd', S()).lit && Phone.face('low', S({ low: true })).lit && Phone.face('winch', S({ winching: true })).lit && Phone.face('lights', S({ lights: true })).lit && Phone.face('map', S()).text === 'Map');
+
+// ---- aboard a boat -----------------------------------------------------------------------------------------------
+{ const B = (o, s) => S(Object.assign({ onFoot: true, boat: Object.assign({ anchored: false, trolling: false, slow: false, lights: false, dry: false, late: false }, o) }, s)), k = (o, s) => Phone.quick(B(o, s)).join(' ');
+  ok('under way you can troll; slowed down you can anchor', k({}) === 'air' && k({ slow: true }) === 'air 4wd');
+  ok('anchored you can lift it, and late in the day turn in', k({ anchored: true, slow: true }) === '4wd' && k({ anchored: true, slow: true, late: true }) === '4wd sleep');
+  ok('dark brings up the lights until they are on', k({}, { dark: true }) === 'lights air' && k({ lights: true }, { dark: true }) === 'air');
+  ok('out of fuel brings up rescue, not trolling', k({ dry: true }) === 'tow');
+  ok('the vehicle\'s own troubles never show aboard', k({}, { bogged: true, flat: true, spares: 0, stuckNear: true, drive4: true, winching: true }) === 'air');
+  ok('More holds the boat\'s jobs and the maps, nothing of the vehicle\'s', Phone.tray(B({})).map(id => Phone.face(id, B({})).text).join() === 'Lights,Troll,Anchor,Rescue,Sleep,View,Map,Jobs,Pause', Phone.tray(B({})).map(id => Phone.face(id, B({})).text));
+  ok('what is on is lit', Phone.face('4wd', B({ anchored: true })).lit && !Phone.face('4wd', B({}, { drive4: true })).lit && Phone.face('air', B({ trolling: true })).lit && Phone.face('lights', B({ lights: true })).lit); }
 
 // ---- words: nothing on a phone names a keyboard key ------------------------------------------------------------
 const KEYISH = /\b(Enter|Space|Esc|Tab|W A S D)\b|\b([Pp]ress|[Hh]old|with|on|then|for) [A-Z]\b(?! )|\b([Pp]ress|[Hh]old|with) [A-Z]\b|\([A-Z](,? (then )?[A-Z])?\)|: [A-Z]\.|\b[A-Z] for the map|\bClick\b|class="k"/;
@@ -51,6 +61,8 @@ W('Flat tyre: stop, then Enter to fit the spare.', 'Flat tyre: stop, then tap th
 W('Pack the swag (Enter beside it) and the coast is yours. Jobs: J.', 'Pack the swag (walk up beside it) and the coast is yours. Your jobs: tap the top left.');
 W('Fill the tank. The Low Range Cafe is open; Kev has the K-series parts.', 'Fill the tank. The Low Range Cafe is open; Kev has the K-series parts.');
 
+W('W pushes the lever ahead, S pulls it back. A and D steer. There are no brakes on a boat: ease off early.', 'GO pushes the lever ahead, BACK pulls it back. There are no brakes on a boat: ease off early.');
+W('She has touched bottom on the sand. Ease back with S.', 'She has touched bottom on the sand. Ease back with BACK.');
 W('Strike when the arc is in the green: Space or tap. A miss is ground out.', 'Strike when the arc is in the green: tap the picture. A miss is ground out.');
 
 // ---- one message at a time -----------------------------------------------------------------------------------------

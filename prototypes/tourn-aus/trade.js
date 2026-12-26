@@ -260,6 +260,7 @@ const Trade = (() => {
   function open(d) {
     deal = d; sel = 0; sure = ''; camT = 0; car.vel.set(0, 0, 0); car.throttle = 0; orbit.yaw = 0; orbit.pitch = 0; scene = 'deal';
     if (d.kind === 'yard') { while (placeNext(d.o)); d.car = 0; Quests.note({ ev: 'yard' }); events.push({ yard: d.y.id }); }
+    if (d.body) { $('dealeb').textContent = d.eyebrow; $('dealt').textContent = d.title; $('dealmsg').textContent = d.say; render(); return; }   // a screen of someone else's (marine.js): { kind, eyebrow, title, say, body(), cam(dt) }
     $('dealeb').textContent = d.kind === 'yard' ? d.y.town + ', ' + (Places.STATES[d.y.state] || d.y.state) : d.kind === 'house' ? d.h.town + '. For sale or lease' : d.p.town + (d.p.mode === 'own' ? '. Your place' : '. Your lease');
     $('dealt').textContent = d.kind === 'yard' ? d.y.name : d.kind === 'house' ? d.h.address : d.p.name;
     $('dealmsg').textContent = d.kind === 'yard' ? 'Pick a vehicle to walk round it.' : d.kind === 'house' ? 'The agent left the keys under the mat.' : 'Home. Boots off.';
@@ -372,7 +373,7 @@ const Trade = (() => {
   }
   function render() {
     if (!deal) return; items = []; $('dealspec').classList.add('hide');
-    const b = $('dealbody'), at = b.scrollTop; b.innerHTML = deal.kind === 'yard' ? yardBody() : deal.kind === 'house' ? houseBody() : homeBody(); b.scrollTop = at; clockLine();
+    const b = $('dealbody'), at = b.scrollTop; b.innerHTML = deal.body ? deal.body() : deal.kind === 'yard' ? yardBody() : deal.kind === 'house' ? houseBody() : homeBody(); b.scrollTop = at; clockLine();
     $('deal').classList.toggle('touch', touch.on);
     b.querySelectorAll('button.item').forEach(el => el.addEventListener('click', () => { sel = +el.dataset.i; press(); }));
   }
@@ -405,13 +406,14 @@ const Trade = (() => {
   /** The deal screen's camera: a slow look round the picked vehicle, or the house from its street; the subject kept in
    *  the part of the screen the panel does not cover. */
   function camera_(dt, ox, oz) {
-    camT += dt; let x, z, y, a, r, up, look;
-    if (deal.kind === 'yard') {
+    camT += dt; let x, z, y, a, r, up, look, at = null;
+    if (deal.cam) { at = deal.cam(dt); ({ x, z, a, r, up, look } = at); if (innerWidth < innerHeight) r *= 1.25; }
+    else if (deal.kind === 'yard') {
       const o = stockOf(deal.y)[deal.car], p = o && deal.o.cars.get(o.id);
       if (p) { x = p.x; z = p.z; a = p.yaw + 0.62 * (Math.sign(deal.y.office) || 1) + Math.sin(camT * 0.25) * 0.3; r = 9.2; up = 2.3; look = 0.8; } else { x = deal.y.x; z = deal.y.z; a = deal.y.yaw + 0.4; r = 26; up = 7; look = 1.5; }
     } else { const q = deal.h || deal.p, w = deal.view || (deal.view = clearView(q)); x = (q.x + q.driveX) / 2; z = (q.z + q.driveZ) / 2; a = w.a + 0.07 * Math.sin(camT * 0.2); r = w.r; up = 6.5; look = 1.4; }
     if (innerWidth < innerHeight && deal.kind === 'yard') r *= 1.25;   // upright phones: the whole vehicle in a narrow view
-    a += orbit.yaw; y = World.height(x, z);
+    a += orbit.yaw; y = at ? at.y : World.height(x, z);
     const wide = innerWidth > innerHeight, k = wide ? r * 0.36 : 0, cx = x + Math.sin(a) * r, cz = z + Math.cos(a) * r, gy = Math.max(y, World.height(cx, cz) + 0.3);
     _r.set(Math.cos(a), 0, -Math.sin(a));   // the view's right-hand side
     camera.position.set(cx - ox, gy + up + orbit.pitch * 6, cz - oz); _t.set(x - ox + _r.x * k, y + look - r * (wide ? (innerHeight > 480 ? 0.12 : 0) : 0.28), z - oz + _r.z * k); camera.lookAt(_t);
@@ -445,7 +447,7 @@ const Trade = (() => {
     return n ? [n.x, n.z, n.yaw] : [p.driveX + Math.sin(p.yaw) * 16, p.driveZ + Math.cos(p.yaw) * 16, p.yaw + Math.PI / 2];
   }
 
-  return { reset, sync, drive, save, load, cleanBuild, step, bills, context, open, close, update, render, clockLine, camera: camera_, dests, outside, spot, credit, owe, drop, shortName, money, bake,
+  return { reset, sync, drive, save, load, cleanBuild, step, bills, context, open, close, update, render, clockLine, camera: camera_, dests, outside, spot, credit, owe, drop, shortName, money, bake, ui: { btn, sheet, spec, swatch, say },
     get G() { return G; }, get current() { return cur() || {}; }, get deal() { return deal; }, get items() { return items; }, get yards() { return yards; }, get homes() { return homes; }, get sales() { return sales; }, dailyOut: () => Garage.dailyOut(G) };
 })();
 if (typeof window !== 'undefined') window.Trade = Trade;

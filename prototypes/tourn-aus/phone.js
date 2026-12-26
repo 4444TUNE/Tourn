@@ -9,18 +9,26 @@
   /** Every button, in the order they stand. code: the key it presses. quick: false for those only ever behind More. */
   const BUTTONS = [
     { id: 'lights', label: 'Lights', code: 'KeyH' }, { id: 'air', label: 'Air', code: 'KeyT' }, { id: '4wd', label: '4WD', code: 'KeyF' },
-    { id: 'low', label: 'Low', code: 'KeyL' }, { id: 'winch', label: 'Winch', code: 'KeyG' }, { id: 'tow', label: 'Tow', code: 'KeyK' },
+    { id: 'low', label: 'Low', code: 'KeyL' }, { id: 'winch', label: 'Winch', code: 'KeyG' }, { id: 'tow', label: 'Tow', code: 'KeyK' }, { id: 'sleep', label: 'Sleep', code: 'KeyZ' },
     { id: 'view', label: 'View', code: 'KeyC', quick: false }, { id: 'map', label: 'Map', code: 'KeyM', quick: false },
     { id: 'jobs', label: 'Jobs', code: 'KeyJ', quick: false }, { id: 'pause', label: 'Pause', code: 'Escape', quick: false },
   ];
   const VEHICLE = ['lights', 'air', '4wd', 'low', 'winch', 'tow'];
-  const MAX_QUICK = 5, HARD = ['bitumen'], FIRM = ['bitumen', 'gravel'];
+  // aboard a boat the same places on the screen do a boat's jobs: the keys are the same ones
+  const BOAT = { lights: 'Lights', air: 'Troll', '4wd': 'Anchor', tow: 'Rescue', sleep: 'Sleep' };
+  const MAX_QUICK = 5, HARD = ['bitumen'], FIRM = ['bitumen', 'gravel', 'ramp'];
 
   /**
    * The ids of the buttons to show now, without More. s: { onFoot, bogged, surface, kmh, drive4, low, psi, roadPsi, dark,
-   * lights, winching (hooked on), stuckNear (a vehicle to pull out is in reach), flat, spares }.
+   * lights, winching (hooked on), stuckNear (a vehicle to pull out is in reach), flat, spares, boat (null, or { anchored, trolling, slow,
+   * lights, dry (no fuel, or sinking), late (dark enough to turn in) }) }.
    */
   function quick(s) {
+    if (s.boat) {
+      const b = s.boat, on = new Set(); if (b.anchored || b.slow) on.add('4wd'); if (!b.anchored && !b.dry) on.add('air');
+      if (s.dark && !b.lights) on.add('lights'); if (b.dry) on.add('tow'); if (b.anchored && b.late) on.add('sleep');
+      return BUTTONS.filter(q => on.has(q.id)).map(q => q.id);
+    }
     if (s.onFoot) return [];
     const on = new Set(), slow = s.kmh < 4, loose = !FIRM.includes(s.surface), sealed = HARD.includes(s.surface);
     if (s.bogged) for (const id of ['air', '4wd', 'low', 'winch', 'tow']) on.add(id);
@@ -35,10 +43,11 @@
     return out;
   }
   /** The ids behind More: on foot, the vehicle's own buttons are left out. */
-  function tray(s) { return BUTTONS.filter(b => !s.onFoot || !VEHICLE.includes(b.id)).map(b => b.id); }
+  function tray(s) { return BUTTONS.filter(b => (s.boat ? BOAT[b.id] || b.quick === false : b.id !== 'sleep' && (!s.onFoot || !VEHICLE.includes(b.id)))).map(b => b.id); }
   /** What a button says and whether it is lit: { text, lit }. */
   function face(id, s) {
     const b = BUTTONS.find(q => q.id === id);
+    if (s.boat && BOAT[id]) return { text: BOAT[id], lit: id === '4wd' ? !!s.boat.anchored : id === 'air' ? !!s.boat.trolling : id === 'lights' ? !!s.boat.lights : false };
     if (id === 'air') return { text: 'Air ' + s.psi, lit: false };
     return { text: b.label, lit: id === '4wd' ? !!s.drive4 : id === 'low' ? !!s.low : id === 'lights' ? !!s.lights : id === 'winch' ? !!s.winching : false };
   }
@@ -48,6 +57,7 @@
     [/<span class="k">([^<]*)<\/span>/g, '$1'],
     [/press F for 4WD, then L for low range/g, 'tap 4WD, then Low'],
     [/: F, then L\b/g, ': tap 4WD, then Low'],
+    [/W pushes the lever ahead, S pulls it back\. A and D steer\./g, 'GO pushes the lever ahead, BACK pulls it back.'], [/\bEase back with S\b/g, 'Ease back with BACK'], [/: W to go, A and D to steer\./g, ': GO, and steer with the wheel.'],
     [/\(M, then Tab\)/g, '(tap the round map, then Australia)'],
     [/air down with T \(stopped\)/g, 'stop and tap Air to let the tyres down'],
     [/\(Enter beside ([^)]+)\)/g, '(walk up beside $1)'],
@@ -62,7 +72,7 @@
     [/; jobs on J\b/g, ': tap them for your jobs'], [/\bJobs: J\./g, 'Your jobs: tap the top left.'], [/ more on J\b/g, ' more'],
     [/\bM for the map\b/g, 'tap the round map'],
     [/\bHold Space to cast, let go to send it\. B changes bait, W and S set the drag\./g, 'Hold Cast, let go to send it. The other buttons change the bait and the drag.'],
-    [/\bA and D aim along the shore\b/g, 'The arrows aim along the shore'],
+    [/\bA and D aim\b/g, 'The arrows aim'],
     [/\bSpace or tap\b/g, 'tap the picture'], [/\bSpace now\b/g, 'tap Strike now'], [/\b([Hh])old Space\b/g, '$1old the button'],
     [/\bClick a job, or press its number,/g, 'Tap a job'], [/\bClick a job, or press its number\./g, 'Tap a job.'],
   ];

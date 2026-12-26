@@ -168,6 +168,10 @@ const Aus = (() => {
   let roads = null;
   /** Hands aus.js the road network (roads.js, already laid out in the continental frame), or null for none. */
   function setRoads(r) { roads = r; }
+  // sea.js (set by setSea): the seabed past the shelf
+  let sea3 = null; const tune3 = { shelf: 7.5 };
+  /** Hands aus.js the sea's floor (sea.js), or null for the plain shelf. */
+  function setSea(s) { sea3 = s; }
   // towns.js (set by setTowns): their streets flatten and pave the ground like the roads; their blocks give lawns,
   // paving, and say where the bush may grow
   let streets = null, townInfo = null, townVeg = null, townCols = null;
@@ -216,7 +220,7 @@ const Aus = (() => {
     }
     if (townInfo && base > 0.4) { const t = townInfo(X, Z); if (t) { built = t.built; paved = t.paved; } }
     const sea = h < 0 && ckm < 25;                  // a low spot far inland is a dry lake bed, not the sea
-    if (!sea) h = Math.max(h, LAND_MIN);
+    if (!sea) h = Math.max(h, LAND_MIN); else if (sea3) h = -sea3.bedDepth(X, Z, -h, tune3.shelf);   // drop-offs and reef past the shelf (sea.js)
     Object.assign(P, { lat, lon, h, base, slope, rain, dune, ridge, ckm, sea, water: sea ? 0 : -Infinity, rock: smooth(0.32, 0.6, slope) * (1 - road) * (1 - built), road, roadOn, roadCls, roadD, built, paved });
     if (needSurface) {
       P.beach = P.sea ? 0 : (1 - smooth(1.2, 3.2, h)) * (1 - smooth(0.04, 0.12, slope)) * (ckm < 20 ? 1 : 0);
@@ -861,7 +865,7 @@ const Aus = (() => {
   }
 
   return {
-    updateVeg, keepClear, unclear, collidersNear, vstats, plantOf, setRoads, setTowns, updateRoads, updateStreets, clearRoads, refreshNear,
+    updateVeg, keepClear, unclear, collidersNear, vstats, plantOf, setRoads, setSea, setTowns, updateRoads, updateStreets, clearRoads, refreshNear,
     get roadPieces() { return roadRibbons.size; }, get streetPieces() { return streetRibbons.size; }, get staleTiles() { return stale.size; },
     ANCHOR, state, grids, unpredict, addGrid, sampleGrid, heightLL, seaLL, coastKm, rainAt, dunefield, groundAt, colorOf, surfaceOf,
     toGeoHero, toHero, load, update, leaves, weightsOf, tintOf, mixMeans, treeCover, wrapTP, LAYERS, get ready() { return state.ready; },

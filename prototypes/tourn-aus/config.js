@@ -214,6 +214,7 @@ window.CONFIG = {
 
   // ---- Camera and feel ----------------------------------------------------------------------
   camDist: { value: 7.4, min: 3, max: 20, step: 0.1 },
+  towCamUp: { value: 1.7, min: 0, max: 6, step: 0.1 },             // m higher the chase camera stands behind a 6 m boat on its trailer
   camHeight: { value: 2.5, min: 0.5, max: 10, step: 0.1 },
   camLag: { value: 5, min: 1, max: 20, step: 0.5 },            // follow stiffness
   dustRate: { value: 1, min: 0, max: 3, step: 0.05 },
@@ -264,6 +265,64 @@ window.CONFIG = {
   mapBuildMs: { value: 10, min: 1, max: 40, step: 1 },            // ms a frame spent drawing the Australia map's ground while it is open
   gpsFarKm: { value: 24, min: 6, max: 80, step: 2 },              // out on the continent the GPS shows this many km across
   gpsFarPx: { value: 144, min: 64, max: 256, step: 16 },          // and draws its ground this many pixels square, redrawn as you drive
+  // The sea (sea.js): simulated waves, sized by the wind; the seabed offshore
+  seaSwell: { value: 0.34, min: 0, max: 2, step: 0.02 },            // m of swell always there (significant height)
+  seaWindK: { value: 0.0055, min: 0, max: 0.02, step: 0.0005 },     // m of wind waves per (m/s of wind) squared
+  seaWindMax: { value: 1.9, min: 0.2, max: 4, step: 0.1 },          // the most the wind waves build to
+  seaBudget: { value: 1.2, min: 0.2, max: 8, step: 0.2 },           // ms a frame spent reading the seabed for the water's colour
+  // ---- Boats (boats.js, marine.js)
+  boatFuelScale: { value: 6, min: 1, max: 30, step: 0.5 },          // boats burn this many times real fuel: a trip out costs something in a short day
+  boatGroundSand: { value: 0.8, min: 0, max: 10, step: 0.1 },       // hull damage from running onto sand
+  boatGroundReef: { value: 5, min: 0, max: 30, step: 0.5 },         // and onto reef
+  boatHitMin: { value: 2, min: 0.5, max: 8, step: 0.1 },            // m/s below which touching the bottom does nothing
+  boatLearnK: { value: 0.2, min: 0, max: 1, step: 0.05 },           // share of any knock Trev's tinny takes on your first run (the Sea legs job)
+  boatKnockK: { value: 0.7, min: 0, max: 5, step: 0.05 },           // hull damage for hitting a jetty or a boat, times speed over boatHitMin squared
+  boatTouchDepth: { value: 1.15, min: 0.4, max: 2.5, step: 0.05 },  // m of water shallow enough to step out of a boat
+  boatReach: { value: 5.5, min: 2, max: 15, step: 0.5 },            // m from the hull you can climb aboard
+  boatDockR: { value: 13, min: 4, max: 40, step: 1 },               // m from a berth you can tie up
+  boatDockKn: { value: 4, min: 1, max: 12, step: 0.5 },             // and the most speed
+  boatFishKn: { value: 2.2, min: 0.5, max: 8, step: 0.1 },          // slow enough to fish from
+  boatAnchorKn: { value: 3, min: 0.5, max: 10, step: 0.5 },         // slow enough to drop the anchor
+  boatAnchorMax: { value: 55, min: 10, max: 200, step: 5 },         // m of water the anchor reaches the bottom in
+  boatScope: { value: 1.9, min: 1.1, max: 6, step: 0.1 },           // rode let out, times the depth
+  trollKn: { value: 6.5, min: 3, max: 12, step: 0.5 },              // knots the boat holds while it trolls
+  trollRate: { value: 2.4, min: 0.2, max: 12, step: 0.1 },          // bites on a trolled lure, times a still one: it covers ground
+  trollHook: { value: 0.55, min: 0, max: 1, step: 0.05 },           // chance a hit on a trolled lure hooks itself
+  trollHolders: { value: 0.25, min: 0, max: 1, step: 0.05 },        // more of them with rod holders
+  boatBite: { value: 1.5, min: 0.2, max: 8, step: 0.1 },            // bites over the side, times off the beach, before the fish under you count
+  seaCurrent: { value: 0.18, min: 0, max: 1.5, step: 0.02 },        // m/s the tide runs along the coast at its strongest
+  boatSpray: { value: 1, min: 0, max: 3, step: 0.1 },               // spray off the bow
+  boatCamDist: { value: 6.4, min: 3, max: 16, step: 0.2 },          // m behind the stern the camera sits
+  boatCamHeight: { value: 2.9, min: 1, max: 8, step: 0.1 },         // and above the deck
+  seaGloom: { value: 1, min: 0, max: 4, step: 0.05 },              // and of a heavy grey sky by day
+  seaNight: { value: 1, min: 0, max: 5, step: 0.05 },              // how much of the night sky the sea gives back
+  boatShove: { value: 1.3, min: 0, max: 5, step: 0.1 },            // m/s a boat slides back off the sand while you hold astern
+  boatDeckLight: { value: 14, min: 0, max: 100, step: 1 },         // the light over the deck after dark
+  dashFootM: { value: 60, min: 5, max: 1000, step: 5 },            // on foot, the wagon's dials show within this many metres of it
+  boatLight: { value: 90, min: 0, max: 400, step: 5 },              // how bright the light bar is
+  boatViewM: { value: 900, min: 200, max: 3000, step: 50 },         // m at which a parked boat is drawn
+  hireDay: { value: 60, min: 0, max: 1000, step: 5 },               // $ a day for Trev's tinny
+  boatFuelPrice: { value: 2.35, min: 0.5, max: 8, step: 0.05 },     // $ a litre at the marina
+  boatSell: { value: 0.78, min: 0.2, max: 1, step: 0.01 },          // share of the new price a sound used boat brings
+  boatRepair: { value: 0.0022, min: 0, max: 0.02, step: 0.0001 },   // $ per point of hull damage, times the boat's price
+  boatRepairMin: { value: 9, min: 0, max: 200, step: 1 },           // the least it costs a point
+  boatPaint: { value: 650, min: 0, max: 5000, step: 10 },              // $ to respray a hull at Pindan Marine
+  boatTruck: { value: 240, min: 0, max: 5000, step: 10 },           // $ for Trev to fetch your boat from somewhere on the start map
+  boatTruckKm: { value: 2.2, min: 0, max: 20, step: 0.1 },          // and a kilometre beyond it
+  rescueBase: { value: 180, min: 0, max: 3000, step: 10 },          // $ marine rescue costs
+  rescueKm: { value: 45, min: 0, max: 500, step: 5 },               // and a kilometre of tow
+  rescueHours: { value: 1.5, min: 0, max: 12, step: 0.25 },         // game hours it takes
+  hitchR: { value: 13, min: 3, max: 30, step: 0.5 },                // m from a trailer's coupling you can hitch up
+  launchDepth: { value: 0.22, min: 0.05, max: 1, step: 0.01 },      // m of water at the trailer's wheels to float a boat off
+  loadR: { value: 26, min: 5, max: 80, step: 1 },                   // m a boat can be from the trailer to winch it on
+  towDrag: { value: 0.022, min: 0, max: 0.2, step: 0.002 },         // a trailer's rolling resistance on hard ground, share of its weight
+  towDragSoft: { value: 0.07, min: 0, max: 0.4, step: 0.005 },      // and in the soft
+  towAccel: { value: 0.8, min: 0, max: 1.2, step: 0.05 },           // how much of the trailer's own weight the wagon feels speeding up and slowing
+  backMaxKmh: { value: 9, min: 3, max: 40, step: 1 },              // km/h you back a trailer at with backHelp on
+  backHelp: { value: 1, min: 0, max: 1, step: 1 },                  // 1: reversing, you steer the trailer and the wagon works out its own wheel
+  reward_sealegs: { value: 150, min: 0, max: 3000, step: 10 },
+  reward_cay: { value: 260, min: 0, max: 3000, step: 10 },
+  reward_fad: { value: 340, min: 0, max: 3000, step: 10 },
   ausSeaKm: { value: 40, min: 5, max: 200, step: 5 },              // the sea plane shows within this many km of the coast
   // ---- Roads and roadhouses across the continent (roads.js): prices are simulated ----
   roadDrawM: { value: 1600, min: 200, max: 6000, step: 100 },      // m of highway, gravel road and track drawn around the player
@@ -334,6 +393,7 @@ window.CONFIG = {
   stuckResist: { value: 4200, min: 1000, max: 40000, step: 500 },  // N of winch load before a bogged vehicle moves
   stuckFreeDist: { value: 4, min: 2, max: 40, step: 0.5 },       // m it must move to be free
   talkRange: { value: 8, min: 2, max: 20, step: 0.5 },            // m from the car to talk (on foot: a third of it)
+  stepUp: { value: 0.6, min: 0.2, max: 2, step: 0.05 },            // m you can step up on foot (a kerb, not a jetty)
   walkSpeed: { value: 1.7, min: 0.8, max: 3, step: 0.1 },          // m/s on foot (the walk clip's stride is matched to it)
   runMul: { value: 1.8, min: 1, max: 3, step: 0.1 },               // holding Shift: walking speed times this (the run clip)
   peopleAnimRange: { value: 70, min: 10, max: 300, step: 5 },      // m: locals nearer than this breathe, shift and wave; further, the pose holds

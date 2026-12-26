@@ -51,10 +51,23 @@ const World = (function () {
     bwTop: { x: 263, z: 621, r: 16, name: 'Breakaway summit' },   // the cairn and logbook on top
   };
   const LOOKOUT = { x: coastX(560) + 75, z: 560 };
+  // ---- The boat ramp: a concrete slab down the beach into a dredged pocket, a jetty beside it, a level yard behind ---
+  // x: the water's edge there; ramp: from (above the edge) to (below it), its half width and how steep; yard: the level pad.
+  const MARINA = (() => { const z = 1020, x = coastX(z); return { x, z, ramp: { up: 38, down: 24, hw: 5.5, grade: 0.082, top: 2.7 }, yard: { x: x + 72, z, r: 50, h: 2.75 }, jetty: { z: z - 11, x0: x + 30, x1: x - 46, hw: 1.3, top: 1.5 } }; })();
+  PLACES.marina = { x: MARINA.yard.x, z: MARINA.yard.z, r: 40, name: 'Pindan boat ramp' };
+  PLACES.ramp = { x: MARINA.x + 18, z: MARINA.z, r: 12, name: 'the ramp' };
+  // ---- Turtle Cay: a sand island on its own reef flat, out in the bay. Only a boat gets you there. ---
+  const CAY = { x: -1800, z: 700, r: 230 };
+  function cayH(x, z) {
+    const dx = x - CAY.x, dz = z - CAY.z, d = Math.hypot(dx, dz); if (d >= CAY.r * 1.25) return -Infinity;
+    const r = d / (1 + 0.17 * vnoise(dx / 60 + 2.2, dz / 60 - 5.1) + 0.07 * vnoise(dx / 17, dz / 17));
+    return 2.5 * (1 - smooth(4, 52, r)) + 0.35 * vnoise(x / 13, z / 13) * (1 - smooth(20, 45, r)) - 1.55 * smooth(38, 78, r) - 34 * smooth(112, 232, r);
+  }
   const DISCOVERIES = [
     { id: 'hut', x: 430, z: -640, r: 30, name: "Old shearers' hut", note: 'Stone walls from a sheep station long gone.' },
     { id: 'lookout', x: LOOKOUT.x, z: LOOKOUT.z, r: 34, name: 'Pindan cliff lookout', note: 'Red cliffs over a turquoise bay.' },
     { id: 'boiler', x: coastX(-980) + 14, z: -980, r: 26, name: 'Wreck boiler', note: 'A rusted steam boiler from an old wreck.' },
+    { id: 'cay', x: CAY.x, z: CAY.z, r: 44, name: 'Turtle Cay', note: 'White sand on its own reef, a boat ride from anywhere.', sea: true },
   ];
   // Soft sand pockets on the track: the first one teaches airing down.
   const POCKETS = [
@@ -140,6 +153,7 @@ const World = (function () {
     { key: 'camp', x: PLACES.camp.x, z: PLACES.camp.z, r: PLACES.camp.r, drop: 0.8 },
     { key: 'hut', x: 430, z: -640, r: 17, drop: 0 },
     { key: 'bhPits', x: PLACES.bhPits.x, z: PLACES.bhPits.z, r: PLACES.bhPits.r, drop: 0 },
+    { key: 'marina', x: MARINA.yard.x, z: MARINA.yard.z, r: MARINA.yard.r, h: MARINA.yard.h },
   ];
 
   // ---- Relief: rolling country, rocky ridges, washouts, breakaways and the ranges -------------
@@ -256,10 +270,11 @@ const World = (function () {
         coastal = (s / 40) * 2.6;
       } else {
         const d = -s;
-        coastal = -Math.min(16, d * 0.035 + d * d * 0.00004);
+        coastal = -Sea.bedDepth(x, z, Math.min(16, d * 0.035 + d * d * 0.00004), 14);   // past the shelf: drop-offs and reef (sea.js)
       }
       h = lerp(h, coastal, w);
       RH.rock *= 1 - w; RH.micro *= 1 - w;
+      if (s < 0) h = Math.max(h, cayH(x, z));
     }
     // the lookout: a red rock bluff on the coast
     const ldx = x - LOOKOUT.x, ldz = z - LOOKOUT.z, ld2 = ldx * ldx + ldz * ldz;
@@ -291,6 +306,11 @@ const World = (function () {
         const p = PADS[i], dx = x - p.x, dz = z - p.z, d2 = dx * dx + dz * dz;
         if (d2 < p.r * p.r) { const k = 1 - smooth(p.r * 0.6, p.r, Math.sqrt(d2)); h = lerp(h, padH[p.key], k); RH.rock *= 1 - k; RH.micro *= 1 - k; }
       }
+      const M = MARINA, R = M.ramp, u = x - M.x, dz = Math.abs(z - M.z);   // the ramp's slope, and the pocket dug off its foot
+      if (dz < R.hw + 7 && u < R.up + 8 && u > -82) {
+        const k = (1 - smooth(R.hw, R.hw + 7, dz)) * (1 - smooth(R.up, R.up + 8, u)) * smooth(-82, -58, u);
+        h = lerp(h, R.top - (R.up - Math.max(u, -R.down)) * R.grade, k); RH.rock *= 1 - k; RH.micro *= 1 - k;
+      }
     }
     return h;
   }
@@ -300,7 +320,7 @@ const World = (function () {
     bhBase = sum / n;
   }
   const padH = {};
-  for (const p of PADS) padH[p.key] = rawH(p.x, p.z, false) - p.drop;
+  for (const p of PADS) padH[p.key] = p.h !== undefined ? p.h : rawH(p.x, p.z, false) - p.drop;
 
   // ---- Roads: Catmull-Rom centrelines, densified, with a lookup grid -------------------------
   // smoothM: the design profile averages the ground this far either way (metres); grade: steepest
@@ -322,6 +342,10 @@ const World = (function () {
       sections: { traverse: [[378, 438], [250, 472]], steps: [[236, 477], [214, 506]] },
       pts: [[470, 150], [458, 215], [432, 290], [410, 360], [393, 415], [378, 438], [352, 450], [322, 458], [292, 464], [264, 469], [244, 474], [230, 481],
         [220, 492], [215, 506], [219, 528], [238, 565], [255, 598], [263, 617]] },
+    // The boat ramp road: graded gravel off the highway south of the roadhouse, a causeway over the creek, down to the coast.
+    { id: 'ramprd', surface: 'gravel', width: 7, shoulder: 0, blend: 9, flatten: 1, smoothM: 90, grade: 0.07, cut: 0.7, fill: 0.5, reach: 26, join: 'highway', causeway: true, end: { h: MARINA.yard.h, flat: 40, ease: 130 },
+      pts: [[927, 905], [860, 899], [760, 878], [600, 838], [432, 806], [240, 796], [80, 832], [-30, 884], [-104, 908], [-200, 930], [-330, 954], [-480, 984], [-640, 1000],
+        [-800, 1004], [-960, 1012], [-1060, 1018], [MARINA.yard.x + 4, MARINA.z]] },
   ];
   const GRID = 64, grid = new Map(), ROAD_PAD = 30;
   /**
@@ -344,6 +368,8 @@ const World = (function () {
       const jh = host.hc[best], ease = Math.max(40, road.smoothM);
       for (let i = 0; i < n && road.along[i] < ease; i++) hc[i] = lerp(jh, hc[i], smooth(0, ease, road.along[i]));
     }
+    // a road that ends on level ground comes down to it: level for its last `flat` metres, eased in over `ease` before that
+    if (road.end) for (let i = 0; i < n; i++) hc[i] = lerp(road.end.h, hc[i], smooth(road.end.flat, road.end.flat + road.end.ease, road.along[n - 1] - road.along[i]));
     for (let it = 0; it < 400; it++) {
       let worst = 0;
       for (let i = 1; i < n; i++) {
@@ -384,7 +410,7 @@ const World = (function () {
     }
     road.length = acc;
     const raw = new Float64Array(p.length);
-    for (let i = 0; i < p.length; i++) raw[i] = rawH(road.x[i], road.z[i]);
+    for (let i = 0; i < p.length; i++) { raw[i] = rawH(road.x[i], road.z[i]); if (road.causeway && Math.abs(road.x[i] - creekX(road.z[i])) < 34) raw[i] = FP + 0.5; }
     road.raw = raw;
     roadProfile(road);
     if (road.sections) {      // where each named stretch starts and ends, in metres along the road
@@ -514,11 +540,14 @@ const World = (function () {
     const md = smooth(45, 120, s) * (1 - smooth(560, 760, s));
     S.dune = md;
     let surf;
-    if (water > h + 0.06) surf = 'water';
+    const M = MARINA, mu = x - M.x;
+    if (mu < M.ramp.up && mu > -M.ramp.down && Math.abs(z - M.z) < M.ramp.hw) surf = 'ramp';   // grooved concrete, wet or dry
+    else if (water > h + 0.06) surf = 'water';
     else if (S.road === 'highway') surf = S.roadD < ROAD.highway.width / 2 ? 'bitumen' : 'gravel';
-    else if (S.road === 'gravel') surf = 'gravel';
+    else if (S.road === 'gravel' || S.road === 'ramprd') surf = 'gravel';
     else if (S.road === 'breakaway') surf = rock > 0.35 ? 'rock' : 'dirt';
     else if (S.road === 'track') surf = md > 0.25 || inPocket(x, z) ? 'sand' : (dc < 22 ? 'mud' : 'dirt');
+    else if (s < 0) surf = h > 0.45 ? 'sand' : 'wetsand';   // dry land out here: Turtle Cay
     else if (s < 9) surf = 'wetsand';
     else if (s < 45 || md > 0.25) surf = 'sand';
     else if (dc < 22 && h < FP + 0.25) surf = 'mud';
@@ -530,6 +559,7 @@ const World = (function () {
     }
     const pr = PLACES.roadhouse, dpx = x - pr.x, dpz = z - pr.z;
     if (dpx * dpx + dpz * dpz < (pr.r - 8) * (pr.r - 8) && surf !== 'bitumen') surf = 'gravel';
+    if (Math.hypot(x - M.yard.x, z - M.yard.z) < 34 && surf !== 'ramp') surf = 'gravel';
     S.surf = surf;
     return S;
   }
@@ -560,6 +590,15 @@ const World = (function () {
     return w;
   }
 
+  /** Reef under a point of the sea, 0 to 1 (sea.js), in whichever frame the seabed there is built in. */
+  function reefAt(x, z, depth) {
+    const e = Math.max(Math.abs(x), Math.abs(z)), t = cont && cont.ready ? smooth(0, CONT_BAND, e - HALF) : 0;   // the two seabeds cross-fade as their depths do in sample()
+    const far = t > 0 ? Sea.reefAt(x + cont.ANCHOR.x, z + cont.ANCHOR.z, depth) : 0; if (t >= 1) return far;
+    let r = Sea.reefAt(x, z, depth); const d = Math.hypot(x - CAY.x, z - CAY.z);
+    if (d > 74 && d < 190 && depth > 0.9) r = Math.max(r, smooth(0.12, 0.4, Sea.noise(x / 17, z / 19) + 0.25) * smooth(74, 96, d) * (1 - smooth(150, 190, d)));
+    return t > 0 ? lerp(r, far, t) : r;
+  }
+
   // ---- Colours --------------------------------------------------------------------------------
   const C = (hex) => { const v = parseInt(hex.slice(1), 16); return [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255]; };
   const COL = {
@@ -581,9 +620,9 @@ const World = (function () {
     } else {
       switch (s.surf) {
         case 'sand': c = s.dune > 0.25 ? COL.duneSand : s.s > 300 ? mix(COL.sand, COL.dirt, 0.8) : COL.sand; break;   // inland pockets: pindan sand
-        case 'wetsand': c = COL.wetsand; break;
+        case 'wetsand': c = s.s < 0 ? mix(COL.wetsand, COL.sand, 0.6 + 0.4 * smooth(0.1, 0.7, h)) : COL.wetsand; break;   // the cay dries out gradually above the lap
         case 'mud': c = COL.mud; break;
-        case 'gravel': c = COL.gravel; break;
+        case 'gravel': case 'ramp': c = COL.gravel; break;
         case 'bitumen': c = COL.bitumen; break;
         case 'rock': c = mix(COL.rock, COL.rockDark, clamp(slope * 1.5, 0, 1)); break;
         default: {                                   // red dirt with straw cover blended in, never a hard edge
@@ -625,7 +664,7 @@ const World = (function () {
       case 'sand': out[LI.sand] = 1; if (s.s < 60 && s.dune < 0.25) out[LI.pindan] = smooth(30, 60, s.s) * 0.6; if (s.s > 300) { out[LI.sand] = 0.25 + 0.15 * n2; out[LI.pindan] = 0.9 + 0.2 * n1; } break;
       case 'wetsand': out[LI.wetsand] = 1; out[LI.sand] = smooth(3, 9, s.s) * 0.7; wet = 0.6 * (1 - smooth(0, 9, s.s)); break;
       case 'mud': out[LI.mud] = 0.65 + 0.3 * n2; out[LI.creekbed] = 0.35 - 0.3 * n2; wet = 0.45 + 0.25 * n1; break;
-      case 'gravel': case 'bitumen': out[LI.gravel] = 1; out[LI.pindan] = 0.25 + 0.2 * n2; break;
+      case 'gravel': case 'bitumen': case 'ramp': out[LI.gravel] = 1; out[LI.pindan] = 0.25 + 0.2 * n2; break;
       case 'rock': out[LI.rock] = 0.75 + 0.2 * n1; out[LI.pindan] = 0.25; out[LI.gravel] = 0.15 * (n2 + 1); break;
       default: { // red dirt: ironstone gravel patches, straw cover blended by the same soft noise as the colours
         const g = cover(s.gc);
@@ -634,6 +673,7 @@ const World = (function () {
         out[LI.grass] = g * (0.75 + 0.25 * n1) + Math.max(0, n1 + 0.15 * n3) * 0.35 * (1 - g);
       }
     }
+    if (s.s < 0 && (s.surf === 'sand' || s.surf === 'wetsand')) { const k = smooth(0.12, 0.8, h + 0.12 * n2); out[LI.sand] = 0.6 + 0.4 * k; out[LI.pindan] = 0; out[LI.wetsand] = 0.4 * (1 - k); wet = 0.3 * (1 - k); }   // the cay: coral sand, only damp at the edge
     // Beer Hill: a blown sand hill on the red country, pale sand with the pindan showing through in patches
     if (s.bh > 0.01) {
       const b = s.bh;
@@ -933,7 +973,7 @@ const World = (function () {
           speckle(g, w, h, 500, ['#5e2414', '#8a3a20', '#a24a2a'], 0.6, 1.6, 3);
         }, true)),
     };
-    roadMats.breakaway = roadMats.track;
+    roadMats.breakaway = roadMats.track; roadMats.ramprd = roadMats.gravel;
     roadMats.highway.map.anisotropy = 8;
     roadMats.highway.onBeforeCompile = hazeFog;
     // towns.js's streets: plain asphalt with no lines (the streets across the main road sit a hair lower, so where
@@ -1964,7 +2004,7 @@ const World = (function () {
 
   return {
     HALF, CELL, PLACES, DISCOVERIES, POCKETS, ROADS, ROAD, FORD_X, FORD_Z, CREEK_WATER, FP,
-    sample, height, floorAt, normalAt, waterAt, coastX, creekX, rawH, nearRoads, LAYERS, layerWeights, setWaterNormals, setWaterEnv, setHaze, setWet, MESAS, highwayX, BEER_HILL, COURSES, drawCompBoard,
+    sample, height, floors, floorAt, normalAt, waterAt, reefAt, MARINA, CAY, addCollider, coastX, creekX, rawH, nearRoads, LAYERS, layerWeights, setWaterNormals, setWaterEnv, setHaze, setWet, MESAS, highwayX, BEER_HILL, COURSES, drawCompBoard,
     init, useModel, update, collidersNear, setOrigin, origin, stats, landmarks, anchors: () => anchors,
     mapStep, get mapCanvas() { return mapCanvas; }, get root() { return root; }, get vegGeo() { return vegGeo; },
     get vegMat() { return vegMat; }, get vegMats() { return vegMats; }, indexAtAlong, setQuality(q) { quality = q; setTerrainQuality(q); },
