@@ -1,0 +1,235 @@
+{
+ "about": "Every reference an asset may cite. 'link' means look at it online: nothing is copied into the project or used as a texture. A stored picture needs a licence that allows it, its author credited, and use set to 'stored'.",
+ "entries": [
+  {
+   "id": "brick-manual",
+   "topic": "houses",
+   "title": "Midland Brick technical manual",
+   "url": "https://www.midlandbrick.com.au/wp-content/uploads/2026/07/Midland-Brick-Technical-Manual-JUNE26-WEB.pdf",
+   "author": "Midland Brick",
+   "licence": "Published document: facts and sizes only",
+   "use": "link",
+   "study": "Brick and joint sizes, bonds, how walls meet openings"
+  },
+  {
+   "id": "double-brick-perth",
+   "topic": "houses",
+   "title": "Why Perth builds in double brick",
+   "url": "https://particle.scitech.org.au/earth/could-climate-change-diminish-perths-desire-for-double-brick-homes",
+   "author": "Particle, Scitech",
+   "licence": "All rights reserved: look only",
+   "use": "link",
+   "study": "Wall make-up, and why the suburbs look the way they do"
+  },
+  {
+   "id": "garage-rules",
+   "topic": "houses",
+   "title": "Garage fact sheet 2023",
+   "url": "https://www.joondalup.wa.gov.au/wp-content/uploads/2023/05/Fact-Sheet-Garage-2023.pdf",
+   "author": "City of Joondalup",
+   "licence": "Published document: facts and sizes only",
+   "use": "link",
+   "study": "Setbacks and garage share of the frontage"
+  },
+  {
+   "id": "limestone-wall",
+   "topic": "houses",
+   "title": "Limestone retaining wall report",
+   "url": "https://www.murray.wa.gov.au/publicnotices/development-application-for-childcare-centre-at-lot-977-nancarrow-way-ravenswood/154/documents/p085-2026-retaining-wall-inspection-report.pdf",
+   "author": "Shire of Murray",
+   "licence": "Published document: facts and sizes only",
+   "use": "link",
+   "study": "Block size, courses, how walls step with the ground"
+  },
+  {
+   "id": "roofing-corrugated",
+   "topic": "buildings",
+   "title": "Custom Orb profile",
+   "url": "https://lysaght.com/profiles/custom-orb",
+   "author": "Lysaght",
+   "licence": "Published document: facts and sizes only",
+   "use": "link",
+   "study": "Cover width, depth, laps and screw lines"
+  },
+  {
+   "id": "roofing-square-rib",
+   "topic": "buildings",
+   "title": "Trimdek profile",
+   "url": "https://lysaght.com/profiles/trimdek",
+   "author": "Lysaght",
+   "licence": "Published document: facts and sizes only",
+   "use": "link",
+   "study": "Rib spacing and height on sheds"
+  },
+  {
+   "id": "roadhouses-wa",
+   "topic": "buildings",
+   "title": "Outback roadhouses of WA",
+   "url": "https://discovery-campervans.com.au/outback_road_house_wa.php",
+   "author": "Discovery Campervans",
+   "licence": "All rights reserved: look only",
+   "use": "link",
+   "study": "Building, canopy, apron and sign as one set"
+  },
+  {
+   "id": "roadhouse-story",
+   "topic": "buildings",
+   "title": "The story of Australia's iconic roadhouses",
+   "url": "https://www.commercialrealestate.com.au/news/the-story-of-australias-roadhouses-1483344/",
+   "author": "commercialrealestate.com.au",
+   "licence": "All rights reserved: look only",
+   "use": "link",
+   "study": "How old and new roadhouses differ"
+  },
+  {
+   "id": "road-markings",
+   "topic": "roads",
+   "title": "Pavement marking specification MRS45",
+   "url": "https://www.tmr.qld.gov.au/~/media/busind/techstdpubs/Specifications%20and%20drawings/Specifications/3%20Roadworks%20Drainage%20Culverts%20and%20Geotechnical/MRS45.pdf",
+   "author": "Queensland TMR",
+   "licence": "Published document: facts and sizes only",
+   "use": "link",
+   "study": "Dash, gap and line widths"
+  },
+  {
+   "id": "road-markings-national",
+   "topic": "roads",
+   "title": "Harmonisation of pavement markings",
+   "url": "https://austroads.gov.au/publications/asset-management/ap-r578-18/media/AP-578-18_Harmonisation_of_Pavement_Markings_and_National_Pavement_Marking_Specification.pdf",
+   "author": "Austroads",
+   "licence": "Published document: facts and sizes only",
+   "use": "link",
+   "study": "Where states differ"
+  },
+  {
+   "id": "guide-posts-wa",
+   "topic": "signs",
+   "title": "Design of guide posts",
+   "url": "https://www.mainroads.wa.gov.au/technical-commercial/technical-library/road-traffic-engineering/roadside-items/design-of-guide-posts/",
+   "author": "Main Roads WA",
+   "licence": "Published document: facts and sizes only",
+   "use": "link",
+   "study": "Spacing, colours, where they are left out"
+  },
+  {
+   "id": "sign-warning-series",
+   "topic": "signs",
+   "title": "Australian warning signs: shapes and sizes",
+   "url": "https://optsigns.com/?p=12941",
+   "author": "OptSigns",
+   "licence": "All rights reserved: look only",
+   "use": "link",
+   "study": "Diamond sizes by speed, border, colour"
+  },
+  {
+   "id": "sign-speed-sizes",
+   "topic": "signs",
+   "title": "R4-1 speed limit sign sizes",
+   "url": "https://www.signblitz.com.au/signage/r4-1-sign-speed-limit/",
+   "author": "Signblitz",
+   "licence": "All rights reserved: look only",
+   "use": "link",
+   "study": "Sizes A to D"
+  },
+  {
+   "id": "sign-overview",
+   "topic": "signs",
+   "title": "Road signs in Australia",
+   "url": "https://en.wikipedia.org/wiki/Road_signs_in_Australia",
+   "author": "Wikipedia contributors",
+   "licence": "Text CC BY-SA 4.0; check each picture",
+   "use": "link",
+   "study": "The whole series, side by side"
+  },
+  {
+   "id": "plates-wa",
+   "topic": "vehicles",
+   "title": "Vehicle registration plates of Western Australia",
+   "url": "https://en.wikipedia.org/wiki/Vehicle_registration_plates_of_Western_Australia",
+   "author": "Wikipedia contributors",
+   "licence": "Text CC BY-SA 4.0; check each picture",
+   "use": "link",
+   "study": "Plate sizes and layouts. Our plates use our own wording"
+  },
+  {
+   "id": "road-trains-wa",
+   "topic": "vehicles",
+   "title": "Road trains with long trailers",
+   "url": "https://www.mainroads.wa.gov.au/globalassets/heavy-vehicles/getting-a-permit/road-trains-with-long-trailers/road-trains-with-long-trailers-period-permits-operating-conditions.pdf",
+   "author": "Main Roads WA",
+   "licence": "Published document: facts and sizes only",
+   "use": "link",
+   "study": "Legal lengths and combinations"
+  },
+  {
+   "id": "poles-wa",
+   "topic": "infrastructure",
+   "title": "Distribution pole catalogue",
+   "url": "https://www.westernpower.com.au/siteassets/documents/documents-and-policies/distribution-design-catalogue/distribution-design-catalogue-poles.pdf",
+   "author": "Western Power",
+   "licence": "Published document: facts and sizes only",
+   "use": "link",
+   "study": "Pole heights and types"
+  },
+  {
+   "id": "fence-pastoral",
+   "topic": "infrastructure",
+   "title": "Pastoral cattle fence drawing 200331-099",
+   "url": "https://www.mainroads.wa.gov.au/globalassets/technical-commercial/technical-library/standard-contract-drawings/fencing-1200-agriculture-fence/200331-099-1200-agriculture-pastoral-cattle-fence.pdf?v=4aa886",
+   "author": "Main Roads WA",
+   "licence": "Published document: facts and sizes only",
+   "use": "link",
+   "study": "Wires, pickets, droppers, strainers"
+  },
+  {
+   "id": "windmill-sizes",
+   "topic": "rural",
+   "title": "Southern Cross windmills",
+   "url": "https://southerncrosswindmills.com.au/windmill_pump/windmill-pump/",
+   "author": "Southern Cross Windmills",
+   "licence": "All rights reserved: look only",
+   "use": "link",
+   "study": "Wheel and tower sizes. Name and tail logo are theirs: ours differ"
+  },
+  {
+   "id": "ramp-layout-wa",
+   "topic": "marinas",
+   "title": "Typical layout of a boating facility",
+   "url": "https://transport.wa.gov.au/getmedia/10198b58-9a17-407d-9f5f-f057100ddaaa/RBFS_Typical-layout-of-boating-facility.pdf",
+   "author": "WA Department of Transport",
+   "licence": "Published document: facts and sizes only",
+   "use": "link",
+   "study": "Ramp, jetty, lanes and parking as one plan"
+  },
+  {
+   "id": "ramp-concept-wa",
+   "topic": "marinas",
+   "title": "Drummond Cove boat launching facility",
+   "url": "https://www.cgg.wa.gov.au/Profiles/cgg/Assets/ClientData/Documents/Infrastructure/CHRMAP/Drummond_Cove_Boat_Launching_Facility_Concept_Design_2021.pdf",
+   "author": "M P Rogers & Associates",
+   "licence": "Published document: facts and sizes only",
+   "use": "link",
+   "study": "A real WA ramp, breakwater and car park"
+  },
+  {
+   "id": "pbr-guide",
+   "topic": "materials",
+   "title": "The PBR guide, part 2",
+   "url": "https://www.adobe.com/learn/substance-3d-designer/web/the-pbr-guide-part-2",
+   "author": "Adobe",
+   "licence": "All rights reserved: look only",
+   "use": "link",
+   "study": "Measured colour and reflectance ranges"
+  },
+  {
+   "id": "gltf-guidelines",
+   "topic": "materials",
+   "title": "Real-time asset creation guidelines",
+   "url": "https://github.com/KhronosGroup/3DC-Asset-Creation",
+   "author": "Khronos Group",
+   "licence": "Check the repository",
+   "use": "link",
+   "study": "Scale, pivots, texture packing for GLB"
+  }
+ ]
+}

@@ -1,0 +1,196 @@
+# Blender modelling standard
+
+How every custom 3D asset is built. The rules marked with a code are enforced by [`tools/art/check_asset.py`](../../tools/art/check_asset.py); the rest are judged by eye at review. The numbers live in [`tools/art/standard.json`](../../tools/art/standard.json) and are repeated here for reading.
+
+## Tools
+
+- **Blender Python (`bpy`) 5.3.1**, installed with pip on Python 3.13. Do not use Ubuntu's packaged 4.0.2: it bakes black textures without an error.
+- **Every asset is a script** in `tools/art/assets/`, built with the shared kit in `tools/art/kit/blender_kit.py`. Running it again gives the same model.
+- Scripts stay in `tools/`. They never ship inside the game.
+- Work done by hand in Blender is welcome. Save the `.blend`, and let a script do the bake, detail levels, collision and export.
+
+## 1. Scale, direction and origin
+
+| Rule | Code |
+|---|---|
+| 1 unit is 1 metre. Sizes come from the dimension sheet, within 2% | SIZE-01 |
+| The size makes sense for what it is | SIZE-02 |
+| Models stand on z = 0 and face -Y in Blender (+Z in the exported file) | ORG-01 |
+| Origin: `ground` (centre of the footprint), `centre` (wheels, thrown things), or `attach` (where it hinges, bolts on or is planted) | ORG-02, ORG-03 |
+| Scale and rotation applied; one object per detail level | |
+
+A part that moves (door, wheel, steering wheel, winch hook) is its own asset or named part, with its origin on its hinge or axle.
+
+## 2. Shape and topology
+
+| Rule | Code |
+|---|---|
+| Within the triangle budget for its class | GEO-01 |
+| No zero-area triangles, no loose points, no inside-out faces | GEO-03 to GEO-05 |
+| Shading follows the shape: no smudges or dark creases | GEO-06 |
+| Spend triangles on the outline and on what catches light. Flat areas get none | |
+| Round things: 20 or more sides near, 10 mid, 5 or 6 far | |
+| Vehicle panels are clean quads that follow the curve, with even spacing, so reflections run smoothly | |
+| Anything that bends (tyre, awning, person) has loops where it bends | |
+| Parts that pass through each other are fine if the join is hidden. No faces nobody can ever see | |
+
+**Primitives are for blocking out.** A finished model never shows a plain box, cylinder or ball: it has thickness, edges, joints, fixings and a reason for its shape.
+
+**Procedural work must be deliberate.** Use arrays, scatter and geometry nodes for bricks, bolts, tread and leaves. Seeds are fixed, and variation follows a cause: sun, water, use or repair.
+
+## 3. Edges
+
+Nothing man-made has a knife edge.
+
+| Object | Radius |
+|---|---|
+| Sheet metal, plastic trim | 0.5 to 1.5 mm |
+| Machined or cast steel | 1 to 3 mm |
+| Vehicle panel edges and shut lines | 2 to 4 mm, with a real 3 to 5 mm gap |
+| Brick, block | 3 to 6 mm, irregular |
+| Concrete, timber | 3 to 10 mm |
+
+Near versions model the edges that catch light at 2 m, and bake the rest into the normal texture. More than a quarter of creases left sharp is a fail without a normal texture, and a flag for the reviewer with one (EDGE-01).
+
+## 4. Texture layout
+
+| Rule | Code |
+|---|---|
+| Every part is mapped | UV-01 |
+| Unique layouts stay inside the square and never overlap | UV-02, UV-03 |
+| Even scale across the model, at the density for its class | UV-04 |
+| Seams go on hard corners and hidden sides. Long thin parts are cut to pack well | |
+| At least 3 pixels between islands; use 70% or more of the square | |
+
+**Density:** 1,024 pixels per metre for wheels, interiors, bikes and people; 512 for vehicle bodies, signs and props you walk up to; 256 for buildings, trees and rocks.
+
+Buildings and roads use the shared repeating surfaces instead of their own textures. Their record says `"uv": "tiled"`.
+
+## 5. Textures
+
+Three maps for every solid material: **colour**, **normal**, and **shade + roughness + metal** packed in red, green and blue.
+
+| Rule | Code |
+|---|---|
+| All three present, and not blank | TEX-01, TEX-03 |
+| Power-of-two size, no larger than the class allows | TEX-02 |
+| Colour stays between 30 and 240 in brightness | TEX-04 |
+| Colour and roughness both vary across the surface | TEX-05, TEX-06 |
+| Metal is 0 or 1, not in between | TEX-07 |
+| No light, shadow or highlight painted into the colour | |
+
+| Material | Colour range | Roughness | Metal |
+|---|---|---|---|
+| Car paint, clean / dusty | any, 40 to 235 | 0.25 to 0.4 / 0.6 to 0.9, plus clear coat | 0 |
+| Bare or galvanised steel | 140 to 190 | 0.35 to 0.7 | 1 |
+| Rust | `#4A2417` to `#9C5A33` | 0.85 to 0.95 | 0 |
+| Rubber | 38 to 60 | 0.75 to 0.95 | 0 |
+| Plastic trim | 35 to 70 | 0.5 to 0.75 | 0 |
+| Brick, limestone | 90 to 215 | 0.75 to 0.95 | 0 |
+| Chip seal | 45 to 150 | 0.6 to 0.85 | 0 |
+| Red earth | `#7E3A22` to `#BF8063` | 0.9 to 1.0 | 0 |
+| Leaves | grey-green, 60 to 130 | 0.4 to 0.6, light passes through | 0 |
+| Glass | clear, faint green edge | 0.02 to 0.1 | 0 |
+
+**Wear follows cause.** The kit puts dust on top faces, in corners, in run-off streaks and up from the road. Paint wears through on edges. Blotchy noise spread evenly is a fail.
+
+## 6. Shared surfaces
+
+`tools/art/materials.py` builds each surface from real geometry at real size, then bakes it so it repeats without a seam. The results are in `assets/materials/`.
+
+| Surface | Repeats every | Use |
+|---|---|---|
+| `brick_cream`, `brick_red` | 1.92 x 2.06 m | Houses, fences, shops |
+| `limestone_block` | 2.0 x 2.1 m | Retaining walls, entries |
+| `roof_steel`, `roof_rust` | 1.52 x 1.80 m | Roofs, sheds, tanks |
+| `roof_tile` | 1.2 x 1.32 m | Older houses |
+| `chip_seal` | 1.0 x 1.0 m | Sealed roads |
+| `red_gravel` | 1.5 x 1.5 m | Outback roads, yards |
+
+Repeats must not show within 30 m: the game blends a second scale, dirt decals and damage over them.
+
+## 7. Triangle budgets
+
+| Class | Near | Mid | Far | Draw calls | Texture |
+|---|---|---|---|---|---|
+| Player vehicle (no wheels) | 80,000 | 25,000 | 3,000 | 12 | 2 x 2048 |
+| Boat | 60,000 | 18,000 | 2,500 | 10 | 2048 |
+| Motorbike | 40,000 | 12,000 | 2,000 | 6 | 2048 |
+| Caravan | 30,000 | 9,000 | 1,500 | 6 | 2048 |
+| Named character | 25,000 | 10,000 | 2,500 | 2 | 2048 |
+| Traffic vehicle | 20,000 | 6,000 | 1,000 | 3 | 1024 |
+| Wheel | 12,000 | 3,000 | 600 | 1 | 1024 |
+| House or shop | 12,000 | 3,000 | 300 | 3 | shared |
+| Animal | 12,000 | 3,500 | 600 | 1 | 1024 |
+| Tree | 10,000 | 2,500 | card | 2 | 1024 |
+| Rock | 4,000 | 1,000 | 200 | 1 | 1024 |
+| Roadside item | 3,000 | 800 | 80 | 1 | 1024 |
+| Prop | 3,000 | 800 | none | 1 | 1024 |
+| Shrub | 2,500 | 600 | card | 1 | 1024 |
+
+These are ceilings, not targets. A guide post needs 200.
+
+## 8. Detail levels
+
+| Rule | Code |
+|---|---|
+| Every level the class asks for exists and is in budget | LOD-01, LOD-02 |
+| Each is at most half the one before | LOD-03 |
+| The outline moves no more than 3% (mid) or 8% (far) | LOD-04 |
+
+Each level is **built**, not crushed: drop bolts, then straps, then rounding, then sides. Automatic reduction is only for rocks and ground.
+
+## 9. Collision
+
+| Rule | Code |
+|---|---|
+| Its own file, `name.col.glb` | COL-01 |
+| A few closed convex shapes, within the class limit, 128 triangles each at most | COL-02 to COL-04 |
+| Matches the model's size within 5% | COL-05 |
+
+Ramps, kerbs and steps are smoothed enough that a wheel rolls over them. Leaves, wires and loose trim have none.
+
+## 10. Files
+
+```
+name.lod0.glb   near           name.col.glb      collision
+name.lod1.glb   mid            name.asset.json   its record
+name.lod2.glb   far            tools/art/assets/name.py   how it was made
+```
+
+- Names are lowercase with underscores: `roo_sign`, `ute_dual_cab`. No version numbers.
+- These GLBs are the masters: uncompressed geometry, WebP textures at 92% quality.
+- The game's build step will compress them (meshopt geometry, KTX2 textures). That step is part of Milestone 0 and does not exist yet.
+- The record holds class, true size, origin, script, Blender version, references and licence. Missing any is a fail (SET-01 to SET-05).
+
+## Commands
+
+Set up the pinned Blender once:
+
+```bash
+python3.13 -m venv .venv-art && .venv-art/bin/pip install bpy==5.3.1 pillow
+```
+
+Build an asset:
+
+```bash
+.venv-art/bin/python tools/art/assets/roo_sign.py -- assets/models/roadside/roo_sign
+```
+
+Check it:
+
+```bash
+python3 tools/art/check_asset.py assets/models/roadside/roo_sign/roo_sign.asset.json
+```
+
+Make its review sheet:
+
+```bash
+.venv-art/bin/python tools/art/review_sheet.py -- assets/models/roadside/roo_sign/roo_sign.asset.json design/art/reviews/roo_sign.webp
+```
+
+Test the checker itself:
+
+```bash
+python3 -m unittest discover -s tests/unit/art
+```

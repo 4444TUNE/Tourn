@@ -1,5 +1,8 @@
 # Tour'n Aus visual quality standard
 
+> Now part of the [art bible](../../design/art/art-bible.md), which adds the Australian standards, the Blender rules
+> and the approval steps. Asset budgets are enforced from `tools/art/standard.json`; that file wins if a number differs.
+
 Applies to every asset, scene and screen from Milestone 1. A thing that fails does not go in the game, even as a
 placeholder in a shared build. Budget figures are targets until Milestone 1 proves them on a real phone and computer.
 

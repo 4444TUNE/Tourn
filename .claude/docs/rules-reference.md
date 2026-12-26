@@ -52,6 +52,7 @@ each rule's own globs list the case variants (`{AI,Ai,ai}`).
 | `shader-code.md` | `assets/shaders/**`, `**/*.gdshader` · `Assets/**/*.{shader,hlsl,cginc,compute,shadergraph}` · `Shaders/**`, `**/*.{usf,ush}` | Naming conventions, performance targets, cross-platform rules |
 | `scene-files.md` | `**/*.tscn`, `**/*.tres` · `**/*.unity`, `**/*.prefab`, `Assets/**/*.asset` · — | Hand-edit limits for editor-written scene and asset files; Unreal `.uasset`/`.umap` are binary, and `settings.json` denies edits to them |
 | `agent-memory.md` | `.claude/agent-memory/**` | The one place an agent may write unasked — and why a temporary absence must never be recorded as a durable fact |
+| `art-direction.md` | `assets/**`, `src/**`, `apps/**`, `packages/**`, `tools/art/**`, `design/art/**` | Tour'n Aus art bible: Blender-made assets, budgets from `tools/art/standard.json`, nothing used unapproved. Enforced by `tests/integration/art/` |
 | `skill-authoring.md` | `.claude/skills/**`, `.claude/agents/**` | A check must be able to report that it did not run — the five obligations for verdicts, defaults, skips, sourcing and derived coverage |
 
 Each engine-facing rule loads on all three engines:

@@ -1,0 +1,15 @@
+{
+ "id": "brick_cream",
+ "tile_m": [
+  1.92,
+  2.064
+ ],
+ "px": 1024,
+ "px_per_m": [
+  533,
+  496
+ ],
+ "script": "tools/art/materials.py",
+ "blender": "5.3.1",
+ "licence": "own work"
+}

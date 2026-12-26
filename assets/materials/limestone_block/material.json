@@ -1,0 +1,15 @@
+{
+ "id": "limestone_block",
+ "tile_m": [
+  2.0,
+  2.1
+ ],
+ "px": 1024,
+ "px_per_m": [
+  512,
+  488
+ ],
+ "script": "tools/art/materials.py",
+ "blender": "5.3.1",
+ "licence": "own work"
+}

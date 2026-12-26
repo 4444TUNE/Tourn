@@ -26,8 +26,8 @@ vehicle takes. A milestone starts when everything it needs has passed.
    without using credits.
 4. New app beside the old one: pnpm, Vite, strict TypeScript, React, Babylon.js pinned.
 5. Move the 20 rules and data files into a typed package. Their tests run on every push.
-6. The asset checker and the review sheet: three distances, four times of day, scores kept.
-7. The Blender kit: bevels, trims, paint, rubber, glass, galvanised iron, red dust, baking, detail levels, collision.
+6. The asset checker and the review sheet: three distances, four times of day, scores kept. **Built**, except the photographs taken in the game.
+7. The Blender kit: bevels, trims, paint, rubber, glass, galvanised iron, red dust, baking, detail levels, collision. **Started**: rubber and glass are still to do.
 
 **Milestone 1**
 

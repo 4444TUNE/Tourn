@@ -1,0 +1,15 @@
+{
+ "id": "red_gravel",
+ "tile_m": [
+  1.5,
+  1.5
+ ],
+ "px": 1024,
+ "px_per_m": [
+  683,
+  683
+ ],
+ "script": "tools/art/materials.py",
+ "blender": "5.3.1",
+ "licence": "own work"
+}

@@ -63,6 +63,12 @@ See `docs/COLLABORATIVE-DESIGN-PRINCIPLE.md` for full protocol and examples.
 > **First session?** Say "make me a game" (`/prototype`), or run `/start` to begin
 > the guided onboarding flow.
 
+## Art Direction
+
+Everything a player can see follows `design/art/art-bible.md`. No asset enters the
+game until it passes `design/art/approval.md`. Read both before building or placing
+anything visible.
+
 ## Coding Standards
 
 @.claude/docs/coding-standards.md

@@ -1,0 +1,15 @@
+{
+ "id": "roof_tile",
+ "tile_m": [
+  1.2,
+  1.32
+ ],
+ "px": 1024,
+ "px_per_m": [
+  853,
+  776
+ ],
+ "script": "tools/art/materials.py",
+ "blender": "5.3.1",
+ "licence": "own work"
+}

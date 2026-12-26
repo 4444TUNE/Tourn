@@ -1,0 +1,15 @@
+{
+ "id": "chip_seal",
+ "tile_m": [
+  1.0,
+  1.0
+ ],
+ "px": 1024,
+ "px_per_m": [
+  1024,
+  1024
+ ],
+ "script": "tools/art/materials.py",
+ "blender": "5.3.1",
+ "licence": "own work"
+}

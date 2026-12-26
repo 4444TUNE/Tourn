@@ -35,6 +35,10 @@ tests/sandboxes/
 # Created on first use by /consistency-check and /architecture-review
 docs/consistency-failures.md
 
+# === Blender for tools/art (design/art/blender-standard.md) ===
+.venv-art/
+__pycache__/
+
 # === Build Output ===
 build/
 builds/
