@@ -376,7 +376,7 @@ const Marine = (() => {
     } else {
       ballAt(); let best = null, bd = tune.hitchR;
       for (const r of fleet) if (r.tr) { const k = couplingOf(r), d = Math.hypot(k.x - ball.x, k.z - ball.z); if (d < bd) { bd = d; best = r; } }
-      if (best) return { text: 'hitch up the ' + short(best) + (best.at === 'trailer' ? '' : ' trailer'), act: () => hitch(best) };
+      if (best) return { text: 'hitch up the ' + short(best) + (best.at === 'trailer' ? '' : ' trailer'), act: () => { if (Dirt.racked) msg('The bike rack is in the way: lift the bike off first.', 'warn', 5); else hitch(best); } };
     }
     return yardContext(car.pos.x, car.pos.z);
   }

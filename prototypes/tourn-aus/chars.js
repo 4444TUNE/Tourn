@@ -11,7 +11,7 @@ const Chars = (() => {
   const v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), v4 = new T.Vector3(), v5 = new T.Vector3();
   const BONE = { hips: 'Hips', spine: 'Spine01', chest: 'Spine02', neck: 'neck', head: 'Head',
     rArm: 'RightArm', rFore: 'RightForeArm', rHand: 'RightHand', lArm: 'LeftArm', lFore: 'LeftForeArm', lHand: 'LeftHand',
-    lFoot: 'LeftFoot', rFoot: 'RightFoot' };
+    lFoot: 'LeftFoot', rFoot: 'RightFoot', lThigh: 'LeftUpLeg', lShin: 'LeftLeg', rThigh: 'RightUpLeg', rShin: 'RightLeg' };
   // limb bone -> the next bone down the chain (retarget matches where each limb points)
   const LIMB = { LeftShoulder: 'LeftArm', LeftArm: 'LeftForeArm', LeftForeArm: 'LeftHand', RightShoulder: 'RightArm', RightArm: 'RightForeArm',
     RightForeArm: 'RightHand', LeftUpLeg: 'LeftLeg', LeftLeg: 'LeftFoot', RightUpLeg: 'RightLeg', RightLeg: 'RightFoot' };
@@ -119,6 +119,7 @@ const Chars = (() => {
     const bp = o => o.getWorldPosition(new T.Vector3());
     K.len = { rUp: bp(K.bonesT.rArm).distanceTo(bp(K.bonesT.rFore)), rLo: bp(K.bonesT.rFore).distanceTo(bp(K.bonesT.rHand)),
       lUp: bp(K.bonesT.lArm).distanceTo(bp(K.bonesT.lFore)), lLo: bp(K.bonesT.lFore).distanceTo(bp(K.bonesT.lHand)) };
+    const J = K.bonesT; if (J.lThigh && J.lShin && J.rThigh && J.rShin) Object.assign(K.len, { lTh: bp(J.lThigh).distanceTo(bp(J.lShin)), lSh: bp(J.lShin).distanceTo(bp(J.lFoot)), rTh: bp(J.rThigh).distanceTo(bp(J.rShin)), rSh: bp(J.rShin).distanceTo(bp(J.rFoot)) });
     return K;
   }
   /**
@@ -234,6 +235,35 @@ const Chars = (() => {
     const E = S.clone().addScaledVector(u, a * cosA).addScaledVector(pl, a * sinA), H = S.clone().addScaledVector(u, dist);
     aim(up, lo, E, w); aim(lo, hand, H, w);
   }
+  /** Two-bone IK on a leg: the ankle at world point P, the knee toward pole (a direction in the figure's frame). */
+  function step(ch, side, P, pole) {
+    const b = ch.b, up = side === 'r' ? b.rThigh : b.lThigh, lo = side === 'r' ? b.rShin : b.lShin, foot = side === 'r' ? b.rFoot : b.lFoot; if (!up || !lo || !foot || !ch.K.len.lTh) return;
+    const s = ch.K.scale, a = (side === 'r' ? ch.K.len.rTh : ch.K.len.lTh) * s, c0 = (side === 'r' ? ch.K.len.rSh : ch.K.len.lSh) * s, S = up.getWorldPosition(new T.Vector3()), d = new T.Vector3().subVectors(P, S), dist = Math.min(d.length(), (a + c0) * 0.995), u = d.normalize();
+    ch.model.getWorldQuaternion(q3); const pl = new T.Vector3(...pole).applyQuaternion(q3); pl.addScaledVector(u, -pl.dot(u)).normalize(); const cosA = Math.max(-1, Math.min(1, (a * a + dist * dist - c0 * c0) / (2 * a * dist))), sinA = Math.sqrt(1 - cosA * cosA);
+    aim(up, lo, S.clone().addScaledVector(u, a * cosA).addScaledVector(pl, a * sinA)); aim(lo, foot, S.clone().addScaledVector(u, dist));
+    foot.parent.getWorldQuaternion(q1); foot.quaternion.copy(q1.invert().multiply(ch.model.getWorldQuaternion(q2)).multiply(rest(ch.K, foot.name).q)); foot.updateMatrixWorld(true);   // the sole flat on the peg
+  }
+  /** Where a bone of a figure stands and faces in its rest pose, in the figure's own frame. */
+  function rest(K, name) { const R = K.rest || (K.rest = {}); if (!R[name]) { const o = K.scene.getObjectByName(name); K.scene.updateMatrixWorld(true); R[name] = { p: o.getWorldPosition(new T.Vector3()), q: o.getWorldQuaternion(new T.Quaternion()), s: o.getWorldScale(new T.Vector3()).x }; } return R[name]; }
+  /** Fixes a thing to a bone: drawn in metres, standing upright and facing front when the figure does, at (x, y, z) m from the bone. */
+  function wear(ch, key, obj, x, y, z) {
+    const b = ch.b[key]; if (!b) return null; const R = rest(ch.K, b.name), g = new T.Group(), k = ch.K.scale; g.quaternion.copy(R.q).invert(); g.position.set(x, y, z).divideScalar(k * R.s).applyQuaternion(g.quaternion); g.scale.setScalar(1 / (k * R.s)); g.add(obj); b.add(g); return g;
+  }
+  const qA = new T.Quaternion(), eR = new T.Euler();
+  /** Turns a bone to stand as it does in the rest pose, then by R (in the frame q): nothing of the idle clip is left in it. */
+  function setRest(ch, b, q, R) { b.parent.getWorldQuaternion(q1); b.quaternion.copy(q1.invert().multiply(q2.copy(q).multiply(R)).multiply(rest(ch.K, b.name).q)); b.updateMatrixWorld(true); }
+  /**
+   * On a bike: o = { q (the bike's turn), hips (world point), fold (rad the body leans forward), twist (rad the shoulders
+   * tip to the left), grips, pegs ([left, right] world points: the wrists and the ankles), look (rad the head turns left),
+   * out (-1..1: which knee is let out) }. A rider in full kit: dress(ch) has put gloves and a helmet where the hands and hair were.
+   */
+  function ride(ch, o) {
+    const b = ch.b, f = o.fold, X = (a, l = 0, y = 0) => qA.setFromEuler(eR.set(a, y, -l, 'YXZ')); ch.root.quaternion.copy(o.q); ch.root.updateMatrixWorld(true);
+    setRest(ch, b.hips, o.q, X(f * 0.5)); b.hips.getWorldPosition(v1); ch.root.position.add(v2.subVectors(o.hips, v1)); ch.root.updateMatrixWorld(true);
+    const tw = o.twist || 0, lk = o.look || 0; setRest(ch, b.chest, o.q, X(f * 0.78, tw * 0.5)); setRest(ch, b.spine, o.q, X(f, tw)); setRest(ch, b.neck, o.q, X(f * 0.6, tw * 0.5, lk * 0.4)); setRest(ch, b.head, o.q, X(f * 0.12, -tw * 0.2, lk));
+    if (ch.kit) { b.head.scale.setScalar(ch.kit.head); b.lHand.scale.setScalar(0.02); b.rHand.scale.setScalar(0.02); }
+    const k = o.out || 0; step(ch, 'l', o.pegs[0], [0.5 + 0.7 * Math.max(0, k), 0.35, 1]); step(ch, 'r', o.pegs[1], [-0.5 - 0.7 * Math.max(0, -k), 0.35, 1]); reach(ch, 'l', o.grips[0], [1, 0.05, -0.5]); reach(ch, 'r', o.grips[1], [-1, 0.05, -0.5]);
+  }
   /** Talking: the hands move with the words, the head nods a little. k fades it in and out; t is a clock in seconds. */
   function talk(ch, t, k = 1) {
     if (k <= 0.001) return;
@@ -269,5 +299,5 @@ const Chars = (() => {
       }
     });
   }
-  return { add, finish, has, info, make, move, update, lookAt, talk, wave, holdRod, reach, turn, headY, shrink, cloneSkinned, retarget };
+  return { add, finish, has, info, make, move, update, lookAt, talk, wave, holdRod, reach, step, wear, ride, rest, turn, headY, shrink, cloneSkinned, retarget };
 })();

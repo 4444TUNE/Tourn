@@ -41,6 +41,16 @@ ok('the air button says the pressure, and what is on is lit', Phone.face('air', 
   ok('More holds the boat\'s jobs and the maps, nothing of the vehicle\'s', Phone.tray(B({})).map(id => Phone.face(id, B({})).text).join() === 'Lights,Troll,Anchor,Rescue,Sleep,View,Map,Jobs,Pause', Phone.tray(B({})).map(id => Phone.face(id, B({})).text));
   ok('what is on is lit', Phone.face('4wd', B({ anchored: true })).lit && !Phone.face('4wd', B({}, { drive4: true })).lit && Phone.face('air', B({ trolling: true })).lit && Phone.face('lights', B({ lights: true })).lit); }
 
+// ---- on a dirt bike ----------------------------------------------------------------------------------------------
+{ const B = (o, s) => S(Object.assign({ onFoot: true, bike: Object.assign({ slow: false, lights: false, lamp: true, cut: false, dry: false }, o) }, s)), k = (o, s) => Phone.quick(B(o, s)).join(' ');
+  ok('riding, the only extra button is Lean', k({}) === 'winch' && Phone.face('winch', B({})).text === 'Lean');
+  ok('off the track brings up Reset', k({ cut: true }) === '4wd winch' && Phone.face('4wd', B({})).text === 'Reset');
+  ok('out of fuel brings up Home, and there is nothing to lean for', k({ dry: true }) === 'tow' && Phone.face('tow', B({})).text === 'Home');
+  ok('dark brings up the lights if it has one, until it is on', k({}, { dark: true }) === 'lights winch' && k({ lamp: false }, { dark: true }) === 'winch' && k({ lights: true }, { dark: true }) === 'winch');
+  ok('the wagon\'s own troubles never show on a bike', k({}, { bogged: true, flat: true, spares: 0, stuckNear: true, drive4: true, winching: true }) === 'winch');
+  ok('More holds the bike\'s buttons and the maps', Phone.tray(B({})).map(id => Phone.face(id, B({})).text).join() === 'Lights,Reset,Lean,Home,View,Map,Jobs,Pause', Phone.tray(B({})).map(id => Phone.face(id, B({})).text));
+  ok('what is on is lit', Phone.face('lights', B({ lights: true })).lit && !Phone.face('lights', B({})).lit && !Phone.face('4wd', B({}, { drive4: true })).lit); }
+
 // ---- words: nothing on a phone names a keyboard key ------------------------------------------------------------
 const KEYISH = /\b(Enter|Space|Esc|Tab|W A S D)\b|\b([Pp]ress|[Hh]old|with|on|then|for) [A-Z]\b(?! )|\b([Pp]ress|[Hh]old|with) [A-Z]\b|\([A-Z](,? (then )?[A-Z])?\)|: [A-Z]\.|\b[A-Z] for the map|\bClick\b|class="k"/;
 ok('the check itself knows a key when it sees one', ['press Enter.', 'air down (T)', 'low (F then L)', 'jobs on J.', 'hold G to reel', 'M for the map.', 'Jobs: J.', 'Click a job', 'press T until'].every(t => KEYISH.test(t)));

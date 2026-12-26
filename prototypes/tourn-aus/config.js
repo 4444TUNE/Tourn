@@ -265,6 +265,58 @@ window.CONFIG = {
   mapBuildMs: { value: 10, min: 1, max: 40, step: 1 },            // ms a frame spent drawing the Australia map's ground while it is open
   gpsFarKm: { value: 24, min: 6, max: 80, step: 2 },              // out on the continent the GPS shows this many km across
   gpsFarPx: { value: 144, min: 64, max: 256, step: 16 },          // and draws its ground this many pixels square, redrawn as you drive
+  // ---- Dirt bikes (bikes.js, dirt.js)
+  bikeSubsteps: { value: 4, min: 2, max: 12, step: 1 },             // physics substeps per 1/60 s for a bike's springs
+  bikeAssist: { value: 1, min: 0, max: 1, step: 0.1 },              // help staying on: levels the bike in the air, stops a wheelie looping, forgives hard landings
+  bikeAirHelp: { value: 13, min: 0, max: 60, step: 1 },             // how strongly that help turns the bike to meet the landing
+  bikeLean: { value: 0.96, min: 0.4, max: 1.2, step: 0.02 },        // rad: the furthest a bike leans
+  bikeShift: { value: 0.17, min: 0, max: 0.4, step: 0.01 },         // m the rider can move their weight forward or back
+  bikeSlide: { value: 0.75, min: 0, max: 3, step: 0.05 },           // rad/s the back steps out when the throttle spins it in a corner
+  bikeBrake: { value: 1, min: 0.3, max: 2, step: 0.05 },            // braking effort
+  bikeFeet: { value: 170, min: 0, max: 500, step: 10 },             // N your boots push with to get a bike going in the soft
+  bikeCrashV: { value: 9.4, min: 4, max: 20, step: 0.2 },           // m/s into the ground that throws you off (30% more with the help on)
+  bikeDrown: { value: 0.62, min: 0.2, max: 1.5, step: 0.02 },       // m of water that drowns the engine
+  bikeFuelScale: { value: 5, min: 1, max: 30, step: 0.5 },          // bikes burn this many times real fuel
+  bikeWearK: { value: 0.85, min: 0, max: 5, step: 0.05 },           // points of condition a fall takes for every m/s past walking pace
+  bikeRepairMin: { value: 30, min: 0, max: 500, step: 5 },          // $ the smallest repair costs
+  bikeRepair: { value: 0.0024, min: 0, max: 0.02, step: 0.0002 },   // of its new price, for each point of condition put back
+  bikeSell: { value: 0.72, min: 0.1, max: 1, step: 0.02 },          // of its new price a tidy bike brings second hand
+  bikeKmLoss: { value: 0.0009, min: 0, max: 0.01, step: 0.0001 },   // of its value lost each kilometre ridden
+  bikeReach: { value: 2.3, min: 1, max: 5, step: 0.1 },             // m from a bike you can get on it
+  bikeHitV: { value: 5.2, min: 1, max: 20, step: 0.2 },             // m/s into a tree or a post that throws you off
+  bikeBounce: { value: 0.25, min: 0, max: 0.8, step: 0.05 },        // how much of a bump comes back at you
+  bikeThrow: { value: 0.88, min: 0, max: 1.2, step: 0.02 },         // share of the bike's speed a thrown rider keeps
+  bikeSkid:  { value: 6, min: 2, max: 20, step: 0.5 },              // m/s2 the ground takes off a rider sliding on it
+  bikeDownSec: { value: 2.6, min: 0.8, max: 8, step: 0.1 },         // s after a fall before you are back on
+  bikeCamDist: { value: 4.0, min: 2, max: 12, step: 0.1 },          // m the chase camera sits behind the bike
+  bikeCamHeight: { value: 1.75, min: 0.5, max: 6, step: 0.05 },     // m above it
+  bikeCamLag: { value: 9, min: 1, max: 30, step: 0.5 },             // how tightly it follows
+  bikeCamTilt: { value: 0.16, min: 0, max: 1, step: 0.02 },         // how much of the bike's lean the chase camera takes
+  bikeViewM: { value: 260, min: 40, max: 800, step: 10 },           // m a parked bike is drawn from
+  bikeDust: { value: 1, min: 0, max: 4, step: 0.1 },                // roost off the back wheel
+  bikeLight: { value: 230, min: 0, max: 800, step: 10 },              // the headlight's strength after dark
+  bikePaint: { value: 160, min: 0, max: 2000, step: 10 },           // $ for a new set of plastics
+  bikeRackR: { value: 3.2, min: 1, max: 8, step: 0.1 },             // m from the back of the wagon a bike can be loaded
+  bikeFetch: { value: 70, min: 0, max: 1000, step: 5 },             // $ for the park's ute to come and get a bike on the start map
+  bikeFetchKm: { value: 1.6, min: 0, max: 20, step: 0.1 },          // and a kilometre beyond it
+  bikeLoanM: { value: 320, min: 60, max: 2000, step: 10 },          // m from a loan bike left lying about before somebody brings it back
+  parkViewM: { value: 850, min: 200, max: 2500, step: 50 },         // m the motocross park's buildings and pegs are drawn from
+  mxCutM: { value: 45, min: 10, max: 200, step: 5 },                // m ahead of where you left the track that you may come back on
+  mxEdge: { value: 2.6, min: 0, max: 10, step: 0.2 },               // m past the edge of the dirt that still counts as on the track
+  mxGateSec: { value: 3.2, min: 0.5, max: 10, step: 0.1 },          // s under the gate before it can drop
+  mxGateVar: { value: 1.6, min: 0, max: 6, step: 0.1 },             // and up to this much longer, so nobody can guess it
+  mxMaxSec: { value: 480, min: 60, max: 1800, step: 10 },           // s before the club calls a race off
+  mxLaps: { value: 3, min: 1, max: 10, step: 1 },                   // laps in an open race
+  mxLapsJunior: { value: 2, min: 1, max: 10, step: 1 },             // laps in the Joey Cup
+  mxPace: { value: 0.95, min: 0.5, max: 1.3, step: 0.01 },          // how hard the locals ride: 1 is their best lap
+  mxPrize1: { value: 420, min: 0, max: 5000, step: 10 },            // $ for winning, once a day in each class
+  mxPrize2: { value: 240, min: 0, max: 5000, step: 10 },
+  mxPrize3: { value: 130, min: 0, max: 5000, step: 10 },
+  mxPrizeJunior: { value: 0.5, min: 0, max: 2, step: 0.05 },        // of that for the Joey Cup
+  mxPractice: { value: 2, min: 0, max: 3, step: 1 },                // locals out practising when you turn up (none on LOW)
+  mxElbow: { value: 0.95, min: 0, max: 2, step: 0.05 },            // m of room the locals keep between each other side by side
+  mxHearM: { value: 60, min: 0, max: 300, step: 5 },                // m you hear another bike from
+  repMxWin: { value: 6, min: 0, max: 50, step: 1 },                 // reputation for a first win in a class
   // The sea (sea.js): simulated waves, sized by the wind; the seabed offshore
   seaSwell: { value: 0.34, min: 0, max: 2, step: 0.02 },            // m of swell always there (significant height)
   seaWindK: { value: 0.0055, min: 0, max: 0.02, step: 0.0005 },     // m of wind waves per (m/s of wind) squared
@@ -323,6 +375,11 @@ window.CONFIG = {
   reward_sealegs: { value: 150, min: 0, max: 3000, step: 10 },
   reward_cay: { value: 260, min: 0, max: 3000, step: 10 },
   reward_fad: { value: 340, min: 0, max: 3000, step: 10 },
+  reward_firstRide: { value: 260, min: 0, max: 3000, step: 10 },
+  reward_spinifex: { value: 280, min: 0, max: 3000, step: 10 },
+  reward_mxRace: { value: 300, min: 0, max: 3000, step: 10 },
+  reward_bikeHill: { value: 350, min: 0, max: 3000, step: 10 },
+  reward_mxLap: { value: 150, min: 0, max: 3000, step: 10 },            // the club's tin, for a first lap on the board
   ausSeaKm: { value: 40, min: 5, max: 200, step: 5 },              // the sea plane shows within this many km of the coast
   // ---- Roads and roadhouses across the continent (roads.js): prices are simulated ----
   roadDrawM: { value: 1600, min: 200, max: 6000, step: 100 },      // m of highway, gravel road and track drawn around the player

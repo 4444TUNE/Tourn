@@ -16,12 +16,15 @@
   const VEHICLE = ['lights', 'air', '4wd', 'low', 'winch', 'tow'];
   // aboard a boat the same places on the screen do a boat's jobs: the keys are the same ones
   const BOAT = { lights: 'Lights', air: 'Troll', '4wd': 'Anchor', tow: 'Rescue', sleep: 'Sleep' };
+  // in the saddle: a lean back for the jumps, back on the track, the lamp, and home
+  const BIKE = { lights: 'Lights', '4wd': 'Reset', winch: 'Lean', tow: 'Home' };
   const MAX_QUICK = 5, HARD = ['bitumen'], FIRM = ['bitumen', 'gravel', 'ramp'];
 
   /**
    * The ids of the buttons to show now, without More. s: { onFoot, bogged, surface, kmh, drive4, low, psi, roadPsi, dark,
    * lights, winching (hooked on), stuckNear (a vehicle to pull out is in reach), flat, spares, boat (null, or { anchored, trolling, slow,
-   * lights, dry (no fuel, or sinking), late (dark enough to turn in) }) }.
+   * lights, dry (no fuel, or sinking), late (dark enough to turn in) }), bike (null, or { slow, lights, lamp (it has
+   * one), cut (off the track in a lap or a race), dry }) }.
    */
   function quick(s) {
     if (s.boat) {
@@ -29,6 +32,7 @@
       if (s.dark && !b.lights) on.add('lights'); if (b.dry) on.add('tow'); if (b.anchored && b.late) on.add('sleep');
       return BUTTONS.filter(q => on.has(q.id)).map(q => q.id);
     }
+    if (s.bike) { const b = s.bike, on = new Set(); if (!b.dry) on.add('winch'); if (b.cut) on.add('4wd'); if (b.dry) on.add('tow'); if (s.dark && b.lamp && !b.lights) on.add('lights'); return BUTTONS.filter(q => on.has(q.id)).map(q => q.id); }
     if (s.onFoot) return [];
     const on = new Set(), slow = s.kmh < 4, loose = !FIRM.includes(s.surface), sealed = HARD.includes(s.surface);
     if (s.bogged) for (const id of ['air', '4wd', 'low', 'winch', 'tow']) on.add(id);
@@ -43,11 +47,12 @@
     return out;
   }
   /** The ids behind More: on foot, the vehicle's own buttons are left out. */
-  function tray(s) { return BUTTONS.filter(b => (s.boat ? BOAT[b.id] || b.quick === false : b.id !== 'sleep' && (!s.onFoot || !VEHICLE.includes(b.id)))).map(b => b.id); }
+  function tray(s) { return BUTTONS.filter(b => (s.boat ? BOAT[b.id] || b.quick === false : s.bike ? BIKE[b.id] || b.quick === false : b.id !== 'sleep' && (!s.onFoot || !VEHICLE.includes(b.id)))).map(b => b.id); }
   /** What a button says and whether it is lit: { text, lit }. */
   function face(id, s) {
     const b = BUTTONS.find(q => q.id === id);
     if (s.boat && BOAT[id]) return { text: BOAT[id], lit: id === '4wd' ? !!s.boat.anchored : id === 'air' ? !!s.boat.trolling : id === 'lights' ? !!s.boat.lights : false };
+    if (s.bike && BIKE[id]) return { text: BIKE[id], lit: id === 'lights' ? !!s.bike.lights : false };
     if (id === 'air') return { text: 'Air ' + s.psi, lit: false };
     return { text: b.label, lit: id === '4wd' ? !!s.drive4 : id === 'low' ? !!s.low : id === 'lights' ? !!s.lights : id === 'winch' ? !!s.winching : false };
   }
@@ -58,6 +63,7 @@
     [/press F for 4WD, then L for low range/g, 'tap 4WD, then Low'],
     [/: F, then L\b/g, ': tap 4WD, then Low'],
     [/W pushes the lever ahead, S pulls it back\. A and D steer\./g, 'GO pushes the lever ahead, BACK pulls it back.'], [/\bEase back with S\b/g, 'Ease back with BACK'], [/: W to go, A and D to steer\./g, ': GO, and steer with the wheel.'],
+    [/W to go, S to stop, A and D to steer\./g, 'GO, BRAKE, and the wheel to steer.'], [/\bHold Space to lean back\b/g, 'Hold Lean to lean back'], [/, or press R\b/g, ', or tap Reset'], [/ \(Shift\)/g, ''], [/\bK brings you back\b/g, 'Home (under More) brings you back'], [/\bpress K and a mate\b/g, 'tap Home and a mate'], [/\bPress K and a mate\b/g, 'Tap Home and a mate'], [/\bPress K again: a mate\b/g, 'Tap Home again: a mate'],
     [/\(M, then Tab\)/g, '(tap the round map, then Australia)'],
     [/air down with T \(stopped\)/g, 'stop and tap Air to let the tyres down'],
     [/\(Enter beside ([^)]+)\)/g, '(walk up beside $1)'],

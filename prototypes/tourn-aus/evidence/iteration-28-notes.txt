@@ -1,0 +1,62 @@
+PROTOTYPE - NOT FOR PRODUCTION
+Iteration 28: dirt bikes and motocross
+
+WHAT
+- Pindan Motocross Park, over the highway from the roadhouse: a 771 m track with a start gate that drops, tabletops, a
+  double, rollers, whoops and banked corners, a shed (Pindan Dirt Bikes), a riders' shelter, record boards, and Nugget.
+- The Spinifex Loop: a 1.3 km single track through the bush, marked with orange pegs.
+- Four bikes to buy, finance, build up and sell, all fictional and all figures simulated: Magpie Joey 110 (learner),
+  Trail 230, MX 125 (two-stroke), MX 450. A borrowed Joey 110 is free.
+- Working on a bike: engine tunes, gearing, suspension kits and clicks, four kinds of tyre (paddle for sand), guards,
+  headlight, long-range tank, plastics and number, repairs and fuel.
+- How a bike rides (bikes.js, no libraries): two sprung wheels, gears, a power curve, grip by surface and tyre, leaning,
+  wheelies, power slides, jumps and landings. It balances itself. Weight back or forward tips it in the air. You come off
+  by looping out, going over the bars, landing too hard, hitting something or losing the front, and get up again.
+- Four jobs from Nugget: First ride (five cones and one slow lap, the gentle first one), The Spinifex Loop, Race day,
+  Two wheels up Beer Hill.
+- Competitions: the Joey Cup (2 laps), the Pindan Open (3 laps), the Spinifex Loop against the clock, and Beer Hill on a
+  bike, each with its own board, prizes and locals who ride the same track and jumps.
+- Taking a bike with you: store it at the park or load it on a rack behind the wagon, drive it anywhere, unload and ride.
+- Helmet view, a rider in proper gear, bike sounds, tracks in the dirt, bikes on the maps, saves and Continue.
+- On a phone: Lean, Reset, Home and Lights appear when they are wanted. Wheel, GO and BRAKE as in the wagon.
+
+FOUND AND FIXED
+- One setting had been written twice in config.js. The second value (6) took over from the first (0.75), so the back wheel
+  stepped out eight times too hard under power. The two now have their own names, and a new test fails if any setting is
+  written twice, sits outside its limits, or is read by the game but missing.
+- Riding off a sharp edge counted as looping out while the bike was still level, because the face of the drop was read as
+  the slope of the ground.
+- A bike bought on finance lost its loan on Continue.
+- The Beer Hill step of the last job had no marker to follow.
+- The Beer Hill bike board could be topped on a standard bike. The times are harder now.
+- The camera looked at the ground after a fall, a post stood in front of the bike in the shop, the number plate read
+  backwards from the helmet view, the headlight was too weak, and locals stood inside each other on the grid.
+
+NUMBERS (simulated figures, measured in the game)
+- Top speed Joey 67, Trail 101, MX 125 121, MX 450 134 km/h. 0 to 60: 6.9, 4.0, 3.6, 3.4 s.
+- Laps of the park by a steady autopilot: Joey 61.7 s, Trail 63.0, MX 125 53.0, MX 450 52.4. Locals 48.6 to 67.2 s.
+- Beer Hill: MX 450 with race engine and paddle 4.62 s (first), MX 125 with paddle 5.99, Trail with race engine and paddle
+  6.33. A Joey gets about half way.
+- Mid-race at medium quality: about 470 draw calls and 1.1 million triangles.
+
+CHECKS
+- 24 test files pass. New: mx (45), bikes (81), config (5). Grown: comps (143), phone (50).
+- 32 deliberate breaks across the track, bike, data and phone code. Four got past the first version of the tests. Two
+  tests were added and one tightened, which catch three of them. The fourth is guarded a second time in the code, so breaking
+  it changes nothing. The settings test was also seen to fail on the old config.js.
+- Played through in a browser: all four jobs from talk to pay, buying, building, racking, driving, unloading, selling,
+  finance, a Joey Cup win and a Pindan Open, every kind of fall, a tree, the rail, the sea, a night ride, sleep, both maps,
+  saving and loading.
+- The bike screens by touch at 844 x 390 and 667 x 375. On the smaller one the surface label touches the speed box.
+- Of the three driving regressions, two match iteration 27 exactly. The first drive takes 74 s instead of 73 with the same
+  three bumps: levelling the ground for the park changed the highway beside it by up to a tenth of a millimetre.
+- No page errors.
+
+LIMITS
+- None of this has been on a real phone, and the frame rate has not been measured on a real graphics card.
+- Not in yet from the plan's motorsport chapter: drag racing, mud bogging, 4WD challenges and off-road racing. The
+  competition code takes new kinds, so they can be added to it.
+- Racing is against computer riders. There are no other players yet, and the boards are kept on this device.
+- The MX 450 is a handful: too slow into the whoops and it can put you over the bars.
+- Riding needs a phone held sideways, as driving does. Continue still starts the saved day at 7:00.
+- Bikes and riders' gear are drawn by code. ForgeGUI was not used: the account is out of credits.

@@ -327,6 +327,17 @@ window.CATALOGUE = {
         "Fish the edge, not the middle. Edge of the reef, edge of the drop-off, edge of the tide.",
       ],
     },
+    nugget: {
+      name: 'Nugget', role: 'runs the motocross park and Pindan Dirt Bikes', x: 890.2, z: 420.2, yaw: 3.7, rig: 'robbo', height: 1.72, dirt: true,
+      look: { top: '#c8501f', legs: '#2c2f36', skin: '#b67f5c', hat: '#17181a' },
+      idle: [
+        "Look where you want to go, not at the thing you're about to hit. Works every time.",
+        "Stand up over the rough stuff. Your knees are the best suspension you'll ever own.",
+        "Back off before the corner, then gas it out. Slow in, fast out. Everyone does it the other way round once.",
+        "Come up short on a jump and it hurts. Roll it slow the first lap and have a look at the landing.",
+        "The Joey out front is for anybody. Bring it back with both wheels and we're square.",
+      ],
+    },
     robbo: {
       name: 'Robbo', role: 'fishes the surf below the hidden beach camp', beach: 13, z: -318, yaw: -1.4, rig: 'robbo', height: 1.74,
       look: { top: '#9cc3d8', legs: '#3f5f6f', skin: '#a8714e', hat: '#d8cfb4' },
@@ -629,6 +640,68 @@ window.CATALOGUE = {
       ],
       reward: { rep: 20 },
     },
+    firstRide: {
+      name: 'First ride', giver: 'nugget', dirt: true, requires: ['morning'],
+      brief: 'Nugget at the motocross park has a little Joey 110 anyone can borrow. Ride it round five cones, then one lap at your own pace.',
+      offer: [
+        "Never ridden? That's the Joey 110 out the front. No clutch, no hurry. My nan could ride it, and she did.",
+        "Go round my five orange cones, then one easy lap of the track. Roll over the jumps, you don't have to leave the ground.",
+      ],
+      onStart: 'cones',
+      steps: [
+        { text: 'Walk up to the Joey 110 beside the shed and press Enter to get on.', ev: 'mount', at: 'loanBike' },
+        { text: 'Ride up to each of the five cones: W to go, A and D to steer.', test: 'conesDone', at: 'cone' },
+        { text: 'Now one lap of the track, as slow as you like. Follow the pegs to the chequered line, then all the way round.', ev: 'lap', what: 'pindanMx', at: 'mxLap' },
+        { text: 'Tell Nugget how it went.', ev: 'talk', npc: 'nugget', at: 'npc:nugget',
+          line: "Upright the whole way round? Mostly? Close enough! That's a rider, that is. Here, the club puts in for first-timers." },
+      ],
+      reward: { cash: 'reward_firstRide', rep: 8 },
+    },
+    bushLoop: {
+      name: 'The Spinifex Loop', giver: 'nugget', dirt: true, requires: ['firstRide'],
+      brief: 'A single track through the spinifex, west of the motocross track. Follow the orange pegs all the way round.',
+      offer: [
+        "Track's fun, but the bush is what bikes are for. There's a trail out the back: the Spinifex Loop.",
+        "Bit over a kilometre, orange pegs the whole way, one good hill. Ride it round and tell me you didn't grin.",
+      ],
+      steps: [
+        { text: 'Ride out to the start of the Spinifex Loop, west of the track.', reach: 'spinifex', r: 14 },
+        { text: 'Follow the orange pegs all the way round, back to where you started.', ev: 'lap', what: 'spinifex', at: 'trailLap' },
+        { text: 'Tell Nugget about it.', ev: 'talk', npc: 'nugget', at: 'npc:nugget',
+          line: "There it is! There's the grin. Take a bike touring with you and there's a trail like that behind every town." },
+      ],
+      reward: { cash: 'reward_spinifex', rep: 8 },
+    },
+    raceDay: {
+      name: 'Race day', giver: 'nugget', dirt: true, requires: ['firstRide'],
+      brief: 'Line up under the start gate and race the locals. The Joey Cup on a borrowed bike counts.',
+      offer: [
+        "We're one short on the gate, and four bikes looks better than three. You in?",
+        "Roll up under the gate at the end of the straight and I'll call the riders. When it drops, hold it flat to the first corner. Come home in the first three and there's something in it for you.",
+      ],
+      steps: [
+        { text: 'Ride up to the start gate, stop, and press Enter to line up.', ev: 'grid', at: 'mxGate' },
+        { text: 'Finish in the first three. Lose, and you can line up again.', ev: 'podium', at: 'mxGate' },
+        { text: 'See Nugget for your share.', ev: 'talk', npc: 'nugget', at: 'npc:nugget',
+          line: "You were flying! Well, some of the time you were falling with style. Good racing. Same again next week?" },
+      ],
+      reward: { cash: 'reward_mxRace', rep: 12 },
+    },
+    bikeHill: {
+      name: 'Two wheels up Beer Hill', giver: 'nugget', dirt: true, requires: ['raceDay'],
+      brief: 'Take a dirt bike of your own out to Beer Hill and ride it over the top.',
+      offer: [
+        "The four-wheel-drive mob reckon Beer Hill's theirs. Nobody's told the bikes.",
+        "Soft sand eats knobbies. Fit a paddle tyre, hold it flat out before you touch the slope, and sit back. Put your name on that board.",
+      ],
+      steps: [
+        { text: 'Get a bike of your own from Pindan Dirt Bikes.', test: 'hasBike', at: 'npc:nugget' },
+        { text: 'Ride Beer Hill over the top on it. Load the bike on the rack to drive it out there.', ev: 'comp', id: 'beerHillBike', what: 'finish', at: 'bhTop' },
+        { text: 'Bring the news back to Nugget.', ev: 'talk', npc: 'nugget', at: 'npc:nugget',
+          line: "Over the top on two wheels! I'm putting a photo up in the shed. Next one's on you, but." },
+      ],
+      reward: { cash: 'reward_bikeHill', rep: 15 },
+    },
     fryer: {
       name: 'Fish for the fryer', giver: 'shaz', requires: ['wetLine'], repeatable: true, limitHours: 30,
       brief: 'Fish and chips on the menu if somebody brings in fresh fish. Shaz pays above the counter price.',
@@ -769,6 +842,45 @@ window.CATALOGUE = {
         { name: 'Finn', rig: 'hired campervan', frac: 0.21 },
       ],
     },
+    // On two wheels up the same hill: bike: true makes it a comp for whatever you are riding.
+    beerHillBike: {
+      name: 'Beer Hill on a bike', kind: 'climb', course: 'beerHill', bike: true,
+      blurb: 'The same sandhill on two wheels. Ride up to the start box, stop, and give it everything.',
+      rules: 'Stop in the start box and the clock runs from the line to the flags on the lip. Fall off or leave the lane and the run is over, but your best height still counts.',
+      first: { cash: 'reward_beerHillTop', rep: 8 },
+      record: { rep: 'repBeerHillRecord', title: 'Queen or King of the Sandhill' },
+      locals: [
+        { name: 'Smithy', rig: 'MX 450, race engine, paddle', time: 4.72 },
+        { name: 'Jacko', rig: 'MX 125, paddle tyre', time: 5.9 },
+        { name: 'Shaz', rig: 'Trail 230, race engine, paddle', time: 6.75 },
+        { name: 'Macca', rig: 'Joey 110, for a bet', frac: 0.46 },
+      ],
+    },
+    // Laps (comps.js lapStep, dirt.js): circuit is one of CATALOGUE.circuits; bikes: who it is for (left out: everyone);
+    // laps: a race of that many against racers (name, bike, skill 0..1, which figure and colours). Times are SIMULATED.
+    mxOpen: {
+      name: 'Pindan Open', kind: 'lap', circuit: 'pindanMx', bikes: ['trail', 'mx125', 'mx450'], sub: 'ONE LAP  .  BIG BIKES', laps: 'mxLaps',
+      blurb: 'The big bikes on the motocross track. Cross the chequered line for a flying lap, or stop at the start gate to race.',
+      rules: 'A lap counts when you ride all of it. Leave the track and come back on where you left it. Races start when the gate drops.',
+      first: { cash: 'reward_mxLap', rep: 5 }, record: { rep: 'repMxWin', title: 'Fastest in the Dirt' },
+      locals: [{ name: 'Smithy', rig: 'MX 450, race engine', time: 48.71 }, { name: 'Jacko', rig: 'MX 125, race pipe', time: 52.36 }, { name: 'Shaz', rig: 'MX 450', time: 55.9 }, { name: 'Macca', rig: 'Trail 230', time: 59.48 }, { name: 'Kev', rig: 'Trail 230, tools and all', time: 66.2 }],
+      racers: [{ name: 'Smithy', bike: 'mx450', skill: 0.84, rig: 'kev', shell: '#e0562a', num: 1 }, { name: 'Jacko', bike: 'mx125', skill: 0.66, rig: 'player', shell: '#1f6fb8', num: 23 }, { name: 'Macca', bike: 'trail', skill: 0.46, rig: 'robbo', shell: '#e8b322', num: 88 }],
+    },
+    joeyCup: {
+      name: 'Joey Cup', kind: 'lap', circuit: 'pindanMx', bikes: ['joey'], sub: 'ONE LAP  .  JOEY 110S ONLY', laps: 'mxLapsJunior', junior: true,
+      blurb: 'Everybody on the smallest bike in the shed. A good place to start, and the closest racing of the lot.',
+      rules: 'A lap counts when you ride all of it. Leave the track and come back on where you left it. Races start when the gate drops.',
+      first: { cash: 'reward_mxLap', rep: 4 }, record: { rep: 'repMxWin', title: 'Joey Cup Champion' },
+      locals: [{ name: 'Shaz', rig: 'Joey 110', time: 60.85 }, { name: 'Kev', rig: 'Joey 110, knees out', time: 65.73 }, { name: 'Macca', rig: 'Joey 110', time: 71.45 }, { name: 'Robbo', rig: 'Joey 110, in thongs', time: 79.3 }],
+      racers: [{ name: 'Shaz', bike: 'joey', skill: 0.42, rig: 'kev', shell: '#d9342b', num: 4 }, { name: 'Jacko', bike: 'joey', skill: 0.3, rig: 'player', shell: '#1f6fb8', num: 23 }, { name: 'Macca', bike: 'joey', skill: 0.18, rig: 'robbo', shell: '#e8b322', num: 88 }],
+    },
+    spinifex: {
+      name: 'Spinifex Loop', kind: 'lap', circuit: 'spinifex', sub: 'ONE LAP OF THE BUSH TRAIL',
+      blurb: 'A bush single track, a bit over a kilometre round. Start at the sign west of the motocross track and follow the orange pegs.',
+      rules: 'All the way round from the sign, any bike. Lose the trail and pick it up where you left it.',
+      first: { cash: 'reward_mxLap', rep: 5 }, record: { rep: 'repMxWin', title: 'Bush Champion' },
+      locals: [{ name: 'Smithy', rig: 'MX 450', time: 80.1 }, { name: 'Jacko', rig: 'MX 125', time: 84.4 }, { name: 'Kev', rig: 'Trail 230', time: 90.7 }, { name: 'Shaz', rig: 'Joey 110', time: 103.2 }],
+    },
   },
 
   // ---- Boats (boats.js floats them, hulls.js draws them, marine.js is the marina and the helm) ----------------------
@@ -809,6 +921,76 @@ window.CATALOGUE = {
     fadWide: { name: 'Wide FAD', kind: 'fad', x: -5400, z: 1500, r: 52 },
   },
 
+  // ---- Dirt bikes (bikes.js rides them, bikekit.js draws them, dirt.js is the shed, the races and the rider) -----------
+  // Fictional bikes; every size, weight, power and price is SIMULATED.
+  // kg: ready to ride; wb: wheelbase, r: wheel radius, travel: of the springs, hc: how high the middle of bike and rider
+  // sits, all in m; torque: [rpm, Nm] at the crank; gears: engine turns to one of the wheel; crank: how heavy the engine
+  // spins (kg m2); launch: rpm the clutch bites at flat out; skill: how good the locals on one are at racing it.
+  bikes: {
+    joey: { name: 'Magpie Joey 110', kind: 'Learner bike', cc: 110, stroke: 4, kg: 74, wb: 1.1, r: 0.255, travel: 0.17, hc: 0.68, scale: 0.78, idle: 1500, launch: 4200, redline: 8600, crank: 0.0035, tyres: 'trail', tank: 3.8, price: 2890,
+      torque: [[1500, 5.2], [3000, 7.4], [5000, 8.4], [6500, 8], [7500, 6.9], [8600, 4.8]], gears: [32, 21.5, 15.8, 12.4],
+      colours: ['#d9342b', '#1f6fb8', '#2f9e54', '#e8b322'], blurb: 'Small, light and gentle, with no clutch to fuss over. Everyone at the park learnt on one, and half of them still steal goes on it.' },
+    trail: { name: 'Magpie Trail 230', kind: 'Trail bike', cc: 230, stroke: 4, kg: 113, wb: 1.4, r: 0.33, travel: 0.25, hc: 0.79, scale: 0.96, idle: 1400, launch: 4300, redline: 8800, crank: 0.0052, tyres: 'trail', tank: 8, price: 6490,
+      torque: [[1400, 12], [3000, 17.5], [5000, 19.6], [6500, 19.2], [8000, 16.4], [8800, 13]], gears: [36, 25.5, 19.4, 15.4, 12.7, 10.8],
+      colours: ['#2f7f4f', '#d9342b', '#e6e2d6', '#c8772e'], blurb: 'Pulls from nothing, sips fuel and starts every time. The one to take out bush.' },
+    mx125: { name: 'Magpie MX 125', kind: 'Two-stroke motocross', cc: 125, stroke: 2, kg: 93, wb: 1.45, r: 0.335, travel: 0.305, hc: 0.83, scale: 1, idle: 1700, launch: 7600, redline: 12200, crank: 0.0028, tyres: 'soft', tank: 7.2, price: 9900,
+      torque: [[1700, 5], [5000, 10], [7500, 17.5], [9000, 22.6], [10500, 24.4], [11500, 21.5], [12200, 14]], gears: [35, 26.4, 21, 17.2, 14.6, 12.7],
+      colours: ['#1f6fb8', '#e8b322', '#f0ede4', '#1f2226'], blurb: 'Nothing, nothing, then everything. Light as a feather. Keep it screaming and it flies.' },
+    mx450: { name: 'Magpie MX 450', kind: 'Open motocross', cc: 450, stroke: 4, kg: 109, wb: 1.48, r: 0.34, travel: 0.31, hc: 0.84, scale: 1.02, idle: 1700, launch: 5200, redline: 11200, crank: 0.0075, tyres: 'soft', tank: 6.8, price: 14900,
+      torque: [[1700, 28], [4000, 41], [6500, 48], [8000, 47], [9500, 42], [11200, 30]], gears: [25.5, 19, 15.2, 12.6, 10.7],
+      colours: ['#e0562a', '#1f2226', '#2f9e54', '#1f6fb8'], blurb: 'More bike than most people need. It will wheelie in third if you only think about it.' },
+  },
+  bikeParts: {
+    engine: {
+      stock: { name: 'Standard engine', price: 0, kg: 0, power: 1, fx: '' },
+      pipe: { name: 'Race pipe', price: 690, kg: -1.2, power: 1.07, fx: 'A bit more power, a lot more noise.' },
+      bore: { name: 'Big-bore kit', price: 1450, kg: 0.6, power: 1.17, fx: 'Bigger barrel and piston. More pull everywhere.' },
+      race: { name: 'Race engine', price: 2350, kg: -0.8, power: 1.28, fx: 'Barrel, cam, map and pipe, set up together.' },
+    },
+    susp: {
+      stock: { name: 'Standard springs', price: 0, kg: 0, stiff: 1, damp: 1, travel: 1, crash: 1, fx: '' },
+      revalve: { name: 'Revalved fork and shock', price: 780, kg: 0, stiff: 1.12, damp: 1.35, travel: 1, crash: 1.15, fx: 'Set for your weight. Lands softer and tracks straighter.' },
+      works: { name: 'Works fork and shock', price: 2600, kg: -1.6, stiff: 1.16, damp: 1.6, travel: 1.08, crash: 1.35, fx: 'The good stuff: soaks up landings that would throw you off.' },
+    },
+    tyres: {   // grip: times the ground's own; float: how much soft sand drags at them
+      trail: { name: 'Trail tyres', price: 230, grip: { bitumen: 0.95, gravel: 1.05, dirt: 1.08, loam: 1.02, sand: 1, mud: 1, grass: 1.1, rock: 1.05, other: 1 }, float: 0.62, fx: 'Good at everything, best at nothing.' },
+      soft: { name: 'Soft-ground knobbies', price: 260, grip: { bitumen: 0.78, gravel: 1, dirt: 1.16, loam: 1.24, sand: 1.2, mud: 1.45, grass: 1.25, rock: 0.92, other: 1 }, float: 0.52, fx: 'Tall blocks that dig into loam, sand and mud.' },
+      hard: { name: 'Hard-ground knobbies', price: 260, grip: { bitumen: 0.9, gravel: 1.2, dirt: 1.3, loam: 1.16, sand: 0.95, mud: 0.95, grass: 1.2, rock: 1.12, other: 1 }, float: 0.62, fx: 'Low, close blocks for baked dirt, gravel and rock.' },
+      paddle: { name: 'Paddle tyre', price: 340, grip: { bitumen: 0.6, gravel: 0.8, dirt: 0.95, loam: 1.05, sand: 1.75, mud: 1.2, grass: 0.95, rock: 0.65, other: 0.85 }, float: 0.34, fx: 'Scoops for soft sand. Beer Hill in one go.' },
+    },
+    gearing: {
+      short: { name: 'Short gearing', price: 90, ratio: 1.14, fx: 'Harder off the line, slower flat out.' },
+      standard: { name: 'Standard gearing', price: 90, ratio: 1, fx: '' },
+      tall: { name: 'Tall gearing', price: 90, ratio: 0.88, fx: 'Lazier off the line, faster flat out.' },
+    },
+    extras: {
+      guards: { name: 'Hand guards and bash plate', price: 240, kg: 1.6, save: 0.4, fx: 'A fall does less damage.' },
+      light: { name: 'LED headlight', price: 210, kg: 0.7, fx: 'Ride after dark (H).' },
+      tank: { name: 'Long-range tank', price: 390, kg: 1.4, litres: 6, fx: 'Six more litres for the bush.' },
+      seat: { name: 'Gripper seat and grips', price: 160, kg: 0, fx: 'Easier to hold a wheelie.' },
+    },
+  },
+  // Where bikes race (mx.js). x, z: the middle, on the start map; pts: the line, in riding order from the start; w: half the
+  // width; bank: how high the outside of a tight corner stands; jumps: s metres round from the line, everything else in m.
+  // skill: the least skill (0 to 1) a local needs before they will try to clear it.
+  circuits: {
+    pindanMx: { name: 'Pindan Motocross Park', x: 800, z: 400, w: 4.5, bank: 1.3, box: 9,
+      pts: [[52, 52], [52, 5], [52, -38], [46, -66], [26, -78], [9, -64], [5, -34], [5, 2], [2, 34], [-12, 53], [-30, 46], [-37, 20], [-38, -22], [-41, -62], [-56, -82], [-72, -68], [-75, -30], [-75, 16], [-74, 60], [-62, 86], [-36, 95], [-4, 95], [26, 96], [46, 82]],
+      jumps: [
+        { kind: 'roller', s: 44, len: 16, h: 0.6 },
+        { kind: 'table', s: 184, up: 9, top: 7, down: 10, h: 1.5, skill: 0.35 },
+        { kind: 'whoops', s: 226, n: 2, gap: 13, h: 0.7 },
+        { kind: 'double', s: 342, up: 10, gap: 12, down: 10, h: 1.8, dip: 0.35, skill: 0.62 },
+        { kind: 'roller', s: 386, len: 16, h: 0.8 },
+        { kind: 'whoops', s: 486, n: 8, gap: 5.2, h: 0.36 },
+        { kind: 'table', s: 542, up: 11, top: 12, down: 12, h: 2.2, skill: 0.55 },
+        { kind: 'whoops', s: 656, n: 3, gap: 13, h: 0.75 },
+      ] },
+    // A single track through the bush: the land as it lies (flat), no jumps built, pegs to follow.
+    spinifex: { name: 'Spinifex Loop', x: 0, z: 0, w: 2.2, flat: true, start: 0,
+      pts: [[700, 400], [688, 345], [656, 288], [602, 248], [548, 238], [506, 274], [516, 328], [478, 364], [432, 334], [398, 356], [418, 408], [470, 432], [456, 490], [482, 552], [530, 596], [590, 572], [634, 612], [690, 642], [736, 604], [742, 556], [694, 532], [652, 484], [684, 446]] },
+  },
+
   // Weather: what each kind drifts the sky towards (cloud 0..1, mean wind m/s, dust 0..1, rain 0..1),
   // and the chance of each kind coming next when the weather turns (weather.js). Rain only follows cloud.
   weather: {
@@ -844,6 +1026,7 @@ window.CATALOGUE = {
     mud: { name: 'Mud', mu: 0.34, rr: 0.11, soft: true, dust: 0, hard: false, wet: 0.1, color: '#5a4630', cushion: 0.5 },
     grass: { name: 'Spinifex', mu: 0.6, rr: 0.05, soft: false, dust: 0.5, hard: false, wet: 0.22, color: '#8c8a48', cushion: 0.9 },
     water: { name: 'Water', mu: 0.45, rr: 0.07, soft: false, dust: 0, hard: false, wet: 0, color: '#5b6b52', cushion: 0.35 },
+    loam: { name: 'Track loam', mu: 0.8, rr: 0.042, soft: false, dust: 0.9, hard: true, wet: 0.4, color: '#7c3b24' },   // ripped and watered pindan, on the motocross track
     rock: { name: 'Rock', mu: 0.8, rr: 0.02, soft: false, dust: 0.2, hard: true, wet: 0.3, color: '#7d3a22' },
   },
 };

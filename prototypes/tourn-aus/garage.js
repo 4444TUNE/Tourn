@@ -259,7 +259,7 @@ const Garage = (() => {
     for (const l of Array.isArray(o.loans) ? o.loans : []) {
       if (!l || !str(l.on) || !num(l.left) || !num(l.daily) || l.left <= 0 || l.daily <= 0) continue;
       const [k, id] = [l.on.slice(0, l.on.indexOf(':')), l.on.slice(l.on.indexOf(':') + 1)];
-      if (k === 'car' ? !carOf(G, Number(id)) : k === 'prop' ? !propOf(G, id) : k !== 'boat') continue;   // a boat's loan is checked against the boats by marine.js
+      if (k === 'car' ? !carOf(G, Number(id)) : k === 'prop' ? !propOf(G, id) : k !== 'boat' && k !== 'bike') continue;   // a boat's or a bike's is checked against what you own by marine.js or dirt.js
       G.loans.push({ on: l.on, name: str(l.name) ? l.name : '', left: l.left, daily: l.daily, own: num(l.own) && l.own > 0 && l.own <= 1 ? l.own : 1 });
     }
     G.next = Math.max(num(o.next) ? o.next : 1, ...G.cars.map(c => c.id + 1));

@@ -84,6 +84,9 @@ const Sound = (() => {
     obf.type = 'lowpass'; obf.frequency.value = 500; obf.Q.value = 1.6; obg.gain.value = 0; b1.type = 'sawtooth'; b2.type = 'square'; b2g.gain.value = 0.35; b2.detune.value = 7;
     b1.connect(obf); b2.connect(b2g).connect(obf); obf.connect(obg).connect(out); b1.start(); b2.start(); eng.outboard = { b1, b2, f: obf, g: obg };
     eng.wash = noiseLoop('bandpass', 900, 0.6);
+    // a dirt bike's single cylinder: a hard-edged pulse and its octave through a pipe that opens with the throttle, and a rasp; one for yours, one for the nearest other
+    const single = () => { const f = ac.createBiquadFilter(), g = ac.createGain(), a = ac.createOscillator(), b = ac.createOscillator(), bg = ac.createGain(), sh = ac.createWaveShaper(), c = new Float32Array(257); for (let i = 0; i < 257; i++) { const x = i / 128 - 1; c[i] = Math.tanh(x * 2.6); } sh.curve = c; f.type = 'lowpass'; f.frequency.value = 600; f.Q.value = 3.2; g.gain.value = 0; a.type = 'sawtooth'; b.type = 'square'; b.detune.value = -6; bg.gain.value = 0.5; a.connect(sh); b.connect(bg).connect(sh); sh.connect(f).connect(g).connect(out); a.start(); b.start(); return { a, b, f, g }; };
+    eng.bike = single(); eng.bike2 = single(); eng.rasp = noiseLoop('bandpass', 1800, 1.4);
     eng.lastBoost = 0; eng.lastGear = 1;
   }
 
@@ -128,6 +131,10 @@ const Sound = (() => {
       const b = extra.boat, o = eng.outboard; set(o.g.gain, b ? b.run * (0.05 + 0.13 * b.rpm + 0.05 * b.thr) : 0, 0.08);
       if (b) { set(o.b1.frequency, Math.max(24, b.hz), 0.04); set(o.b2.frequency, Math.max(48, b.hz * 2), 0.04); set(o.f.frequency, 260 + 1500 * b.rpm * (1.25 - 0.45 * b.big) + 500 * b.thr, 0.06); set(eng.wash.f.frequency, 600 + 900 * b.wash, 0.1); }
       set(eng.wash.g.gain, b ? Math.min(0.32, 0.02 + b.wash * 0.24 + b.slam * 0.15) : 0, 0.07);
+    }
+    { // the bike you are on and the nearest other: { hz (firing), rpm 0..1, thr, big 0..1, run, near 0..1, nearHz }
+      const b = extra.bike; set(eng.bike.g.gain, b ? b.run * (0.045 + 0.07 * b.rpm + 0.09 * b.thr) : 0, 0.05); set(eng.bike2.g.gain, b ? 0.13 * b.near : 0, 0.12); set(eng.rasp.g.gain, b ? b.run * b.thr * b.rpm * 0.07 : 0, 0.05);
+      if (b) { set(eng.bike.a.frequency, Math.max(14, b.hz), 0.025); set(eng.bike.b.frequency, Math.max(28, b.hz * 2), 0.025); set(eng.bike.f.frequency, 420 + 1500 * b.rpm + 1500 * b.thr * (1.2 - 0.4 * b.big), 0.05); set(eng.rasp.f.frequency, 1200 + 2600 * b.rpm, 0.06); set(eng.bike2.a.frequency, Math.max(14, b.nearHz), 0.08); set(eng.bike2.b.frequency, Math.max(28, b.nearHz * 2), 0.08); set(eng.bike2.f.frequency, 500 + 1900 * b.near, 0.1); }
     }
     const ws = extra.wind || 0;
     set(eng.wind.g.gain, Math.min(0.25, 0.02 + ws * ws / 2500), 0.2); set(eng.wind.f.frequency, 400 + ws * 25, 0.2);

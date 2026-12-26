@@ -381,6 +381,7 @@
 <script src="data.js"></script>
 <script src="assets/packed.js"></script>
 <script src="sea.js"></script>
+<script src="mx.js"></script>
 <script src="world.js"></script>
 <script src="lod.js"></script>
 <script src="geo.js"></script>
@@ -402,6 +403,8 @@
 <script src="fishing.js"></script>
 <script src="boats.js"></script>
 <script src="hulls.js"></script>
+<script src="bikes.js"></script>
+<script src="bikekit.js"></script>
 <script src="weather.js"></script>
 <script src="comps.js"></script>
 <script src="chars.js"></script>
@@ -409,6 +412,8 @@
 <script src="wildlife.js"></script>
 <script src="trade.js"></script>
 <script src="marine.js"></script>
+<script src="./park.js"></script>
+<script src="dirt.js"></script>
 <script src="phone.js"></script>
 <script>
 'use strict';
@@ -424,7 +429,7 @@ const PIXEL = false;
 const FONT = '"Segoe UI", system-ui, sans-serif';
 const TITLE = 'Tour\'n Aus';
 const CONTROLS = [
-  ['W / S or Arrows', 'throttle, brake and reverse'], ['A / D', 'steer'], ['Space', 'handbrake'], ['Q / E', 'shift down / up (manual)'],
+  ['W / S or Arrows', 'throttle, brake and reverse'], ['A / D', 'steer'], ['Space', 'handbrake; on a bike, lean back'], ['Shift', 'run; on a bike, lean forward'], ['R', 'on a bike: back on the track'], ['Q / E', 'shift down / up (manual)'],
   ['F', '2WD / 4WD'], ['L', 'low range'], ['T', 'air down or up (stopped)'], ['G', 'winch to a tree (hold to reel)'],
   ['Enter', 'use: talk, fuel, workshop, get out, camp, fish'], ['J', 'jobs'], ['K', 'call a tow'], ['H', 'headlights'], ['C', 'bonnet view'], ['Drag', 'orbit camera'],
   ['M', 'map'], ['Esc / P', 'pause'], ['N', 'mute'], ['F3', 'performance'],
@@ -721,15 +726,15 @@ const say = (t) => (touch.on ? Phone.words(t) : t);
 /** Puts up the buttons this moment needs (phone.js), only touching the page on a change. */
 function drawTouch() {
   const near2 = Object.values(stuckV).some(s => !s.freed && Math.hypot(s.x - car.pos.x, s.z - car.pos.z) < tune.winchRange + 8);
-  const s = { boat: Marine.phone(), onFoot: !!state.onFoot, bogged: car.bogged, surface: car.surface, kmh: Math.abs(car.kmh), drive4: car.drive4, low: car.low, psi: car.psi, roadPsi: tune.roadPsi, dark: nightness(state.hour) > 0.3, lights: car.lights, winching: !!car.winch, stuckNear: near2, flat: car.flat >= 0, spares: car.spares };
+  const s = { boat: Marine.phone(), bike: Dirt.phone(), onFoot: !!state.onFoot, bogged: car.bogged, surface: car.surface, kmh: Math.abs(car.kmh), drive4: car.drive4, low: car.low, psi: car.psi, roadPsi: tune.roadPsi, dark: nightness(state.hour) > 0.3, lights: car.lights, winching: !!car.winch, stuckNear: near2, flat: car.flat >= 0, spares: car.spares };
   const open = touch.trayT > 0, ids = open ? Phone.tray(s) : Phone.quick(s);
   const held = new Set(touch.keys.values());   // a button under a finger stays until it lifts
-  const face = open + (s.boat ? 'b' : s.onFoot ? 'f' : 'd') + Phone.BUTTONS.map(b => { const f = Phone.face(b.id, s); return (ids.includes(b.id) || held.has(b.code) ? f.text : '') + (f.lit ? '*' : ''); }).join('|');
+  const face = open + (s.boat ? 'b' : s.bike ? 'm' : s.onFoot ? 'f' : 'd') + Phone.BUTTONS.map(b => { const f = Phone.face(b.id, s); return (ids.includes(b.id) || held.has(b.code) ? f.text : '') + (f.lit ? '*' : ''); }).join('|');
   if (face === touch.face) return; touch.face = face;
   for (const b of Phone.BUTTONS) { const f = Phone.face(b.id, s), el = touch.els[b.id]; el.textContent = f.text; el.classList.toggle('lit', f.lit); el.classList.toggle('hide', !(ids.includes(b.id) || held.has(b.code))); }
   touch.more.textContent = open ? 'Less' : 'More'; $('tbtns').classList.toggle('open', open); $('hud').classList.toggle('tray', open);
   const two = !open && ids.length > 3; $('tbtns').classList.toggle('two', two); $('hud').classList.toggle('two', two);
-  $('tbrk').textContent = s.boat ? 'BACK' : 'BRAKE'; const walk = s.onFoot && !s.boat; $('touch').classList.toggle('foot', walk); $('hud').classList.toggle('foot', walk);
+  $('tbrk').textContent = s.boat ? 'BACK' : 'BRAKE'; const walk = s.onFoot && !s.boat && !s.bike; $('touch').classList.toggle('foot', walk); $('hud').classList.toggle('foot', walk);
 }
 function setupTouch() {
   if (touch.on) return; touch.on = true; document.body.classList.add('touch'); $('touch').classList.remove('hide'); for (const el of [$('shopmsg'), document.querySelector('#weld .s')]) el.textContent = say(el.textContent);
@@ -810,7 +815,7 @@ function initWorld() {
   scene3.add(rig.root); scene3.add(rig.line);
   bot = makeBot(); person = makePerson(); scene3.add(person.root); person.root.visible = false; attachRod();
   makeNpcs(); crate = makeCrate(); marker = makeMarker();
-  dust.init(); initComps(); makeParked(); makeCampKit(); Marine.init();
+  dust.init(); Dirt.init(); initComps(); makeParked(); makeCampKit(); Marine.init();
   worldReady = true;
 }
 function addStore() {
@@ -1009,7 +1014,7 @@ const questEnv = {
     if (key === 'sign') return { x: P.sign.x, z: P.sign.z, r: 45, name: 'the beach track sign' };
     if (key === 'bowser') return { x: P.bowser.x, z: P.bowser.z, r: P.bowser.r, name: 'the bowser' };
     if (key === 'bay') return { x: P.bay.x, z: P.bay.z, r: P.bay.r, name: 'the workshop bay' };
-    const m = Marine.place(key); if (m) return m;
+    const m = Marine.place(key) || Dirt.place(key); if (m) return m;
     const d = World.DISCOVERIES.find(q => q.id === key); if (d) return d;
     return P[key] || null;
   },
@@ -1026,7 +1031,7 @@ const questEnv = {
     lowRange: () => car.drive4 && car.low,
     hasHome: () => Trade.G.props.length > 0,
     twoVehicles: () => Trade.G.cars.length > 1,
-    ...Marine.tests,
+    ...Marine.tests, ...Dirt.tests,
   },
   pay(rw) {
     const out = [];
@@ -1045,6 +1050,7 @@ const HOOKS = {
   spawnUte() { const sp = STUCK.ute.spots, k = Math.floor(rng() * sp.length); makeStuck('ute', sp[k][0], sp[k][1], sp[k][2]); },
   removeUte() { removeStuck('ute'); },
   lendTinny() { Marine.lendTinny(); kit.bait.prawn = baitLeft('prawn') + 8; kit.sel = 'prawn'; msg('Trev puts a bag of prawns in your esky. She is fuelled up: the green one, on the jetty.', '', 7); },
+  cones() { Dirt.startCones(); },
   uteLeaves() { msg('The driver shakes your hand, throws you a cold can and heads for the bitumen.', '', 6); },
   giftBait() { kit.bait.pilchard = baitLeft('pilchard') + 6; kit.sel = 'pilchard'; msg('Robbo hands you six pilchards wrapped in newspaper.', '', 6); },
   handFish(id) { // hand over fish from the esky to cover the step's weight, biggest first
@@ -1112,7 +1118,7 @@ const dust = {
     this.pts.geometry.attributes.position.needsUpdate = true; this.pts.geometry.attributes.color.needsUpdate = true;
   },
 };
-const DUSTCOL = { dirt: [0.74, 0.32, 0.16], gravel: [0.66, 0.56, 0.44], sand: [0.9, 0.84, 0.72], wetsand: [0.72, 0.64, 0.5], grass: [0.6, 0.45, 0.3], rock: [0.55, 0.3, 0.2], mud: [0.35, 0.27, 0.18], water: [0.85, 0.9, 0.9] };
+const DUSTCOL = { dirt: [0.74, 0.32, 0.16], gravel: [0.66, 0.56, 0.44], sand: [0.9, 0.84, 0.72], wetsand: [0.72, 0.64, 0.5], grass: [0.6, 0.45, 0.3], rock: [0.55, 0.3, 0.2], mud: [0.35, 0.27, 0.18], loam: [0.42, 0.24, 0.14], water: [0.85, 0.9, 0.9] };
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion();
 function emitWheelDust(dt) {
   if (!car || car.speed < 1.5 && !car.slipping) return;
@@ -1338,7 +1344,7 @@ function reset() {
     car.build = Vehicle.newBuild(); Vehicle.rebuild(car);
     Object.assign(car, { fuel: tune.startFuel, fuelUsed: 0, psi: tune.roadPsi, failure: '', running: true, temp: 84, engineWear: 0, gearboxWear: 0, flat: -1, spares: 1, tyreHeat: 0, dust: 0, gear: 1, drive4: false, low: false, auto: tune.autoShift > 0.5, lights: false, events: [],
       dmg: Damage.create(), dmgMsgs: [], dentGen: car.dentGen + 1, oilLost: 0, odo: 0 });
-    Vehicle.place(car, START.x, START.z, START.yaw); fitRig(); Trade.reset(); Marine.reset();
+    Vehicle.place(car, START.x, START.z, START.yaw); fitRig(); Trade.reset(); Marine.reset(); Dirt.reset();
     bot.s = SIGN_S - 8; bot.v = 0; bot.said = {}; routeHint = 0;
     camp.up = false; camp.lit = false; if (camp.root) camp.root.visible = false;
     for (const k of [...nav.patches.keys()]) dropPatch(k);
@@ -1358,7 +1364,7 @@ function save() {
   const sv = k => (stuckV[k] ? { x: stuckV[k].x, z: stuckV[k].z, yaw: stuckV[k].yaw, moved: stuckV[k].moved, freed: stuckV[k].freed } : null);
   try {
     store.set(SAVE_KEY, JSON.stringify({ v: 3, gar: Trade.save(), day: state.day, cash: state.cash, build: car.build, fuel: car.fuel, psi: car.psi, tows: state.tows, lost: state.lostDays, swag: state.swagNights, cab: state.cabNights, roos: state.rooHits, disc, used: car.fuelUsed, km: state.km,
-      q: Quests.save(), flags, carry: state.carry, pos: [car.pos.x, car.pos.z, Vehicle.yawOf(car)], van: sv('van'), ute: sv('ute'), kit, dmg: Damage.save(car.dmg), oil: car.oilLost, wx, boards, tz: state.tz, vis: visited, travels: state.travels, sea: Marine.save() }));
+      q: Quests.save(), flags, carry: state.carry, pos: [car.pos.x, car.pos.z, Vehicle.yawOf(car)], van: sv('van'), ute: sv('ute'), kit, dmg: Damage.save(car.dmg), oil: car.oilLost, wx, boards, tz: state.tz, vis: visited, travels: state.travels, sea: Marine.save(), dirt: Dirt.save() }));
   } catch (e) { /* storage may be off */ }
 }
 function loadSave() { try { return JSON.parse(store.get(SAVE_KEY) || 'null'); } catch (e) { return null; } }
@@ -1383,7 +1389,7 @@ function continueSave() {
   // boards: keep only entries that read as a result (a time, or a fraction of the way)
   const okEntry = e => e && typeof e.rig === 'string' && (Number.isFinite(e.time) ? e.time > 0 : Number.isFinite(e.frac) && e.frac >= 0 && e.frac < 1);
   if (s.boards) for (const id of Object.keys(CATALOGUE.comps)) if (s.boards[id] && okEntry(s.boards[id].mine)) boards[id] = { mine: s.boards[id].mine };
-  initComps(); Marine.load(s.sea);
+  initComps(); Marine.load(s.sea); Dirt.load(s.dirt);
   return true;
 }
 
@@ -1676,7 +1682,7 @@ function updateCamera(dt, ox, oz) {
     camera.position.copy(cam.pos); camera.lookAt(cam.look); return;
   }
   if (cam.talk) { cam.talk = false; cam.init = false; }
-  if (Marine.camera(dt, ox, oz)) return;
+  if (Marine.camera(dt, ox, oz) || Dirt.camera(dt, ox, oz)) return;
   if (state.onFoot) {
     if (camera.fov !== 62) { camera.fov = 62; camera.updateProjectionMatrix(); }
     const tx = person.x - ox, tz = person.z - oz, ty = Marine.footY() + (Marine.on ? 0.75 : 1.5);
@@ -1763,6 +1769,7 @@ function fatigue() {
 function sleepInCab() {
   if (fish.on) stopFishing();
   if (Marine.on) { Marine.sleepAboard(true); return; }
+  if (Dirt.on) Dirt.sleep();
   if (state.onFoot) { state.onFoot = 0; person.root.visible = false; }
   state.day++; state.cabNights++; state.hour = tune.lateWakeHour; flags.tired = 0;
   Vehicle.place(car, car.pos.x, car.pos.z, Vehicle.yawOf(car)); car.throttle = 0; cam.init = false; save();
@@ -1956,12 +1963,12 @@ const compRules = () => ({ stageKmh: tune.compStageKmh, boxLen: tune.compBoxLen,
   rollBack: tune.compRollBack, maxSec: tune.compMaxSec, coolSec: tune.compCoolSec });
 function initComps() {
   for (const [id, cp] of Object.entries(CATALOGUE.comps)) {
-    const def = World.COURSES[cp.course]; if (!def) continue;
+    const def = World.COURSES[cp.course]; if (!def) { if (!boards[id]) boards[id] = { mine: null }; continue; }   // a lap board: dirt.js runs the clock
     COURSES[id] = Object.assign(Comps.course(def), { lineH: World.height(def.x, def.z) });
     if (!boards[id]) boards[id] = { mine: null };
   }
   comp.run = Comps.create(); comp.id = '';
-  for (const id of Object.keys(COURSES)) World.drawCompBoard(id, boardRows(id));
+  for (const id of Object.keys(CATALOGUE.comps)) World.drawCompBoard(id, boardRows(id));
 }
 /** The rig in a few words, for the board: engine, tyres and pressure. */
 function rigText() {
@@ -1978,15 +1985,16 @@ function addRep(n) { if (!n) return; Quests.rep += n; state.rep = Quests.rep; }
 /** Steps the run at the course you are at: the nearest within reach, held while a run is on. */
 function stepComps(dt) {
   if (!comp.run) return;
+  const bk = Dirt.bike, R = bk || car.pos;   // on a bike the bikes' comps run, in the wagon the wagons'
   if (comp.run.phase === 'idle') {
     let best = '', bd = 260;
-    for (const [id, c] of Object.entries(COURSES)) { const d = Math.hypot(car.pos.x - c.x, car.pos.z - c.z); if (d < bd) { bd = d; best = id; } }
+    for (const [id, c] of Object.entries(COURSES)) { if (!!CATALOGUE.comps[id].bike !== !!bk) continue; const d = Math.hypot(R.x - c.x, R.z - c.z); if (d < bd) { bd = d; best = id; } }
     comp.id = best;
-  } else if (Math.hypot(car.pos.x - COURSES[comp.id].x, car.pos.z - COURSES[comp.id].z) > 400) { comp.run = Comps.create(); comp.id = ''; return; }   // towed away mid-run
+  } else if (Math.hypot(R.x - COURSES[comp.id].x, R.z - COURSES[comp.id].z) > 400) { comp.run = Comps.create(); comp.id = ''; return; }   // towed away mid-run
   if (!comp.id) return;
   const c = COURSES[comp.id], cp = CATALOGUE.comps[comp.id];
-  const away = !!(state.onFoot || car.failure);
-  const ev = Comps.step(comp.run, c, { x: car.pos.x, z: car.pos.z, kmh: car.kmh, h: World.height(car.pos.x, car.pos.z) - c.lineH, dt, away }, compRules());
+  const away = cp.bike ? !bk || !!bk.down : !!(state.onFoot || car.failure);
+  const ev = Comps.step(comp.run, c, { x: R.x, z: R.z, kmh: bk ? bk.vf * 3.6 : car.kmh, h: World.height(R.x, R.z) - c.lineH, dt, away }, compRules());
   if (!ev) return;
   events.push({ comp: ev, id: comp.id, t: Math.round(comp.run.t * 100) / 100 });
   if (ev === 'staged') { msg('Staged at ' + cp.name + '. The clock starts at the line under the banner: give it everything, and stay between the pegs.', '', 6); Sound.click(); }
@@ -1995,7 +2003,7 @@ function stepComps(dt) {
 }
 /** A run is over: post it, pay out, say how it went (and what the pits would tell you), note it for the jobs. */
 function compResult(id, r) {
-  const cp = CATALOGUE.comps[id], b = boards[id], p = Comps.post(b, r, rigText(), cp.locals);
+  const cp = CATALOGUE.comps[id], b = boards[id], p = Comps.post(b, r, cp.bike ? Dirt.rigText() : rigText(), cp.locals);
   let text = r.ok ? 'Over the lip in ' + r.time.toFixed(2) + ' s!' : Comps.WHY[r.why] + ' at ' + Math.round(r.frac * 100) + '%, ' + r.rise.toFixed(1) + ' m up.';
   text += p.improved ? ' ' + ordinal(p.rank) + ' on the board.' : ' Your best is still ' + Comps.score(b.mine, cp.kind) + '.';
   if (p.firstFinish && cp.first) {
@@ -2004,7 +2012,7 @@ function compResult(id, r) {
   }
   if (p.record && cp.record && !flags['record_' + id]) { flags['record_' + id] = 1; addRep(tune[cp.record.rep]); text += ' Fastest on the board: ' + cp.record.title + '! +' + tune[cp.record.rep] + ' reputation.'; }
   msg(text, r.ok ? '' : 'warn', 9);
-  if (!r.ok) msg(pitsAdvice(r), 'radio', 9);
+  if (!r.ok) msg(cp.bike ? bikeAdvice(r) : pitsAdvice(r), 'radio', 9);
   if (r.ok) Sound.clang(); else Sound.fail();
   events.push({ compResult: id, ok: r.ok ? 1 : 0, time: r.ok ? Math.round(r.time * 100) / 100 : 0, frac: Math.round(r.frac * 1000) / 1000, why: r.why || '', rank: p.rank, improved: p.improved ? 1 : 0 });
   Quests.note({ ev: 'comp', id, what: 'run' }); if (r.ok) Quests.note({ ev: 'comp', id, what: 'finish' });
@@ -2019,11 +2027,19 @@ function pitsAdvice(r) {
   if (r.frac > 0.7) return 'From the pits: "So close! Use the whole run-up and keep it pinned over the lip."';
   return 'From the pits: "Needs more grunt, or bigger boots. Kev\'s the man for that."';
 }
+/** The same, for someone on a bike. */
+function bikeAdvice(r) {
+  if (r.why === 'lane') return "From the pits: \"Between the pegs, mate! Look where you want to go, not where you're going.\"";
+  if (r.why === 'away') return 'From the pits: "Off you come! Weight forward (Shift) so the front stays down."';
+  if (r.frac > 0.7) return 'From the pits: "So close! Don\'t shut off at the lip."';
+  return 'From the pits: "Hit it faster, and get your weight over the back wheel when it spins. A paddle tyre wouldn\'t hurt."';
+}
 /** The comp panel on the HUD: shown at a course's start box, and through a run and its result. */
 function drawCompHud() {
-  let on = false;
-  if (comp.run && comp.id && scene === 'play' && !state.onFoot) {
-    const c = COURSES[comp.id], cp = CATALOGUE.comps[comp.id], run = comp.run, f = Comps.frame(c, car.pos.x, car.pos.z);
+  let on = false; const lap = scene === 'play' ? Dirt.hud() : null;
+  if (lap) { on = true; $('cname').textContent = lap.name.toUpperCase(); $('cclock').textContent = lap.clock; $('cclock').className = 'cc ' + lap.cls; $('cline').textContent = lap.line; }
+  else if (comp.run && comp.id && scene === 'play' && (!state.onFoot || Dirt.on)) {
+    const c = COURSES[comp.id], cp = CATALOGUE.comps[comp.id], run = comp.run, R = Dirt.bike || car.pos, f = Comps.frame(c, R.x, R.z);
     const nearBox = Math.abs(f.v) < c.lane + 10 && f.u > -c.box - 30 && f.u < 0;
     on = run.phase !== 'idle' || nearBox;
     if (on) {
@@ -2047,7 +2063,7 @@ function compsHtml() {
     h += '<div class="doneq">Your best: <b>' + (mine ? Comps.score(mine, cp.kind) + '</b> (' + mine.rig + ')' : 'no run yet</b>') + (flags['record_' + id] ? ' . <b>' + cp.record.title + '</b>' : '') + '</div>';
     h += '<div class="esky">' + boardRows(id).map(r => '<b' + (r.me ? ' style="color:var(--ochre2)"' : '') + '>' + r.rank + '. ' + r.name + '</b><span>' + r.rig + '</span><span></span><span' + (r.me ? ' style="color:var(--ochre2)"' : '') + '>' + r.score + '</span>').join('') + '</div>';
   }
-  h += "<div class=\"doneq\" style=\"margin-top:12px\">The locals' times and rigs are simulated. Stop in a start box to stage; the clock runs from the start line to the finish. <span class=\"k\">B</span>jobs</div>";
+  h += "<div class=\"doneq\" style=\"margin-top:12px\">The locals' times and rigs are simulated. Hill climbs: stop in the start box to stage, and the clock runs from the line to the finish. Motocross: any lap over the chequered line counts. <span class=\"k\">B</span>jobs</div>";
   return h;
 }
 
@@ -2361,9 +2377,10 @@ function context() {
     if (wantsPickup(id) && Math.hypot(me.x - p.x, me.z - p.z) < (state.onFoot ? 2.6 : 5) && (state.onFoot || car.speed < 1.2)) return { text: p.text, act: () => pickupAct(id) };
   }
   if (Marine.on) return Marine.helmContext();
+  if (Dirt.on) return talkCtx && npcHas(n.id) && Dirt.bike.v < 1 && !Dirt.race ? talkCtx : Dirt.rideContext();
   if (state.onFoot) {
     if (talkCtx) return talkCtx;
-    const mc = Marine.footContext(); if (mc) return mc;
+    const mc = Dirt.footContext() || Marine.footContext(); if (mc) return mc;
     const dc = Math.hypot(person.x - car.pos.x, person.z - car.pos.z);
     const atKit = camp.up && !state.camp && Math.hypot(person.x - camp.x, person.z - camp.z) < 4;
     if (atKit && state.hour >= tune.campFromHour && dc < 30) return { text: 'another night here: light the fire', act: () => setUpCamp({ x: camp.x, z: camp.z, yaw: camp.yaw, where: camp.where }) };
@@ -2389,7 +2406,7 @@ function context() {
   if (rh && rh.part === 'garage') return garageCtx(rh.stop);
   if (at(P.bay, P.bay.r + 1.5)) return { text: 'into the workshop', act: enterShop };
   if (tc) return tc;
-  const mc = Marine.carContext(); if (mc) return mc;
+  const mc = Marine.carContext() || Dirt.carContext(); if (mc) return mc;
   if (talkCtx) return talkCtx;
   if (at(P.camp, P.camp.r) && !state.camp && !camp.up) return { text: 'set up camp here', act: () => setUpCamp(campHere(P.camp.x, P.camp.z)) };
   if (camp.up && !state.camp && at(camp, 15)) return { text: 'pack up camp (' + tune.campPackMin + ' min)', act: () => packCamp(false) };
@@ -2494,11 +2511,12 @@ const scenes = {
       state.hour += dt * tune.timeScale / 3600;
       fatigue(); if (scene !== 'play') return;
       Trade.bills();
-      if (pressed('KeyH')) { if (Marine.on) Marine.toggleLights(); else car.lights = !car.lights; }
+      if (pressed('KeyH')) { if (Marine.on) Marine.toggleLights(); else if (Dirt.on) Dirt.toggleLights(); else car.lights = !car.lights; }
       if (pressed('KeyC')) { cam.bonnet = !cam.bonnet; orbit.yaw = 0; orbit.pitch = 0; }
       const ctx = context();
       if (pressed('Enter') && ctx) { ctx.act(); if (scene !== 'play') return; }
       if (Marine.on) Marine.keys();
+      else if (Dirt.on) Dirt.keys();
       else if (state.onFoot) stepPerson(dt);
       else {
         if (pressed('KeyQ') || pressed('KeyE')) { if (car.auto) msg('Manual gears: Q down, E up. The clutch is still automatic.', '', 4); Vehicle.shift(car, pressed('KeyQ') ? -1 : 1); }
@@ -2528,8 +2546,8 @@ const scenes = {
       if (state.onFoot) Vehicle.control(car, { up: 0, down: 0, steer: 0, hand: true }, dt);
       if (car.winch && car.winch.target) stepStuck(0); // the line's anchor follows the bogged vehicle
       car.assist = easyOn() ? tune.assistSand : 0;   // the easy first run: forgiving sand and no bow wave
-      Marine.step(dt, true); if (scene !== 'play') return;
-      if (Marine.on && car.speed < 0.05) car.impact = 0; else Vehicle.step(car, dt);   // at sea, the parked wagon can rest
+      Marine.step(dt, true); Dirt.step(dt, true); if (scene !== 'play') return;
+      if ((Marine.on || Dirt.on) && car.speed < 0.05) car.impact = 0; else Vehicle.step(car, dt);   // at sea or out on a bike, the parked wagon can rest
       if (car.impact > tune.impactMsgSpeed) impactHit(car.impact, car.impactKind);
       if (car.dmgMsgs.length) {   // what the hits bent or broke this step (damage.js), on one line
         const t = car.dmgMsgs.join(', '); msg('Damage: ' + t + '.', 'warn', 8);
@@ -2584,7 +2602,7 @@ const scenes = {
   },
   talk: {
     update(dt) {
-      state.t += dt; Marine.step(dt, false); Vehicle.control(car, { up: 0, down: 0, steer: 0, hand: true }, dt); Vehicle.step(car, dt);
+      state.t += dt; Marine.step(dt, false); Dirt.step(dt, false); Vehicle.control(car, { up: 0, down: 0, steer: 0, hand: true }, dt); Vehicle.step(car, dt);
       const acts = talk ? talk.actions : [];
       for (const a of acts) { // an action keyed by a digit or a letter
         const k = a[0];
@@ -2812,7 +2830,8 @@ function drawWorld(titleCam) {
   if (rig.driver) rig.driver.visible = scene === 'play' && !state.onFoot && !rig.cut;   // someone at the wheel, seen through the glass
   if (scene === 'workshop') rig.root.position.y += 0.9;  // up on the hoist
   Marine.draw(dt, scene === 'play' || scene === 'fish' ? ALPHA : 1);
-  drawBot(ox, oz); drawGuide(ox, oz); if (state.onFoot && !Marine.standing(ox, oz)) drawPerson(ox, oz);
+  Dirt.draw(dt, ALPHA);
+  drawBot(ox, oz); drawGuide(ox, oz); if (state.onFoot && !Dirt.on && !Marine.standing(ox, oz)) drawPerson(ox, oz);
   if (fish.on) drawFishing(ox, oz);
   drawPeople(ox, oz, px, pz); drawCamp(ox, oz); drawRoos(ox, oz);
   dust.draw(ox, oz);
@@ -2845,7 +2864,7 @@ function drawWorld(titleCam) {
   deck.position.copy(camera.position); deckU.uT.value = state.t * 0.004;
   if (wx) deckU.uWind.value.set(Math.cos(wx.dir), Math.sin(wx.dir)).multiplyScalar(wx.wind);
   // the sun's shadow box follows the camera's subject
-  { const far = state.onFoot && Math.hypot(px - car.pos.x, pz - car.pos.z) > 25, q = Marine.subject(); if (q) _v.set(q.x - ox, q.y, q.z - oz); else if (far) _v.set(px - ox, World.floorAt(px, pz), pz - oz); else _v.set(car.pos.x - ox, car.pos.y, car.pos.z - oz); }
+  { const far = state.onFoot && Math.hypot(px - car.pos.x, pz - car.pos.z) > 25, q = Dirt.subject() || Marine.subject(); if (q) _v.set(q.x - ox, q.y, q.z - oz); else if (far) _v.set(px - ox, World.floorAt(px, pz), pz - oz); else _v.set(car.pos.x - ox, car.pos.y, car.pos.z - oz); }
   sun.position.copy(_v).addScaledVector(sunDir, 200); sun.target.position.copy(_v);
   // bot and labels
   projectTag(bot.tag, bot.root.position, 2.6, scene === 'play' && Math.hypot(bot.x - px, bot.z - pz) < 400);
@@ -2858,7 +2877,7 @@ function drawWorld(titleCam) {
     const heard = scene === 'play' || scene === 'title' || scene === 'workshop' || scene === 'talk' || scene === 'deal' ? car : null;
     const sx = px - World.coastX(pz), f = fish.on ? fish.fight : null;
     const gust = Weather.windAt(wx, state.t) * (scene === 'workshop' ? 0.2 : 1);
-    Sound.update(Marine.on ? null : heard, { boat: Marine.on && (scene === 'play' || scene === 'fish') ? Marine.noise() : null, wind: Math.hypot(Marine.on ? Marine.boat.sog * 1.3 : scene === 'play' && !state.onFoot ? car.speed : 1.5, gust * 0.8), rain: scene === 'workshop' ? wx.rain * 0.5 : wx.rain, onFoot: !!state.onFoot, fire: camp.lit && Math.hypot(px - camp.x, pz - camp.z) < 30, night: scene === 'workshop' || titleCam ? 0 : nightness(skyH), surf: sx > -40 ? clamp(1 - (sx - 15) / 220, 0, 1) : 0,
+    Sound.update(Marine.on || Dirt.on ? null : heard, { bike: scene === 'play' ? Dirt.noise() : null, boat: Marine.on && (scene === 'play' || scene === 'fish') ? Marine.noise() : null, wind: Math.hypot(Dirt.on ? Dirt.bike.v * 1.2 : Marine.on ? Marine.boat.sog * 1.3 : scene === 'play' && !state.onFoot ? car.speed : 1.5, gust * 0.8), rain: scene === 'workshop' ? wx.rain * 0.5 : wx.rain, onFoot: !!state.onFoot, fire: camp.lit && Math.hypot(px - camp.x, pz - camp.z) < 30, night: scene === 'workshop' || titleCam ? 0 : nightness(skyH), surf: sx > -40 ? clamp(1 - (sx - 15) / 220, 0, 1) : 0,
       drag: f && f.slipping ? 0.4 + f.tension / RODS[kit.rod].lineKg : 0, reel: fish.on && held('Space') && !fish.lock && (fish.phase === 'fight' || fish.phase === 'wait') });
   }
   hudT -= dt; if (hudT <= 0) { hudT = 1 / 15; drawHud(); }
@@ -2900,6 +2919,7 @@ function openTalk(id) {
     talk = { id, lines: [pool[n.idleI++ % pool.length]], actions: [['Enter', 'See ya', closeTalk]] };
   }
   if (d.marine) talk.actions.splice(1, 0, ['B', 'The yard: boats, hire, engines, fuel', () => { closeTalk(); Marine.open(); }]);
+  if (d.dirt) talk.actions.splice(1, 0, ['B', 'The shed: bikes, parts, repairs', () => { closeTalk(); Dirt.open(); }]);
   if (d.counter) talk.actions.splice(1, 0, ['C', 'The counter: bait, tackle, sell fish', () => openCounter()]);
   scene = 'talk'; renderTalk(); events.push({ talk: id }); Sound.click();
 }
@@ -3332,6 +3352,7 @@ function goalText() {
   const at = (p, r) => Math.hypot(car.pos.x - p.x, car.pos.z - p.z) < r;
   if (state.camp) return 'Camp is set. Results next.';
   if (Marine.on) { const st = Quests.tracked && Quests.stepOf(Quests.tracked); return st && Quests.defs[Quests.tracked].sea && Marine.boat.fuel > 0 ? st.text : Marine.goal(); }
+  if (Dirt.on) return Dirt.goal();
   if (state.hour >= tune.tiredHour && !state.onFoot) return 'Tired: stop off the track, get out (Enter) and make camp before you nod off.';
   if (car.flat >= 0 && !state.onFoot) return 'Flat tyre: stop, then Enter to fit the spare.';
   if (car.bogged && !state.onFoot) return 'Bogged: reverse out, air down (T), 4WD low (F then L), winch (G) or tow (K).';
@@ -3362,7 +3383,7 @@ function dayPart() {
 function drawHud() {
   const show = n => ['play', 'pause', 'map', 'talk', 'journal', 'fish'].includes(n);
   const playing = show(scene) && worldReady;
-  $('hud').classList.toggle('afoot', !!state.onFoot && !Marine.on && !!car && Math.hypot(person.x - car.pos.x, person.z - car.pos.z) > tune.dashFootM);   // well away from the wagon its dials go
+  $('hud').classList.toggle('afoot', !!state.onFoot && !Marine.on && !Dirt.on && !!car && Math.hypot(person.x - car.pos.x, person.z - car.pos.z) > tune.dashFootM);   // well away from the wagon its dials go
   $('hud').classList.toggle('hide', !playing); document.body.classList.toggle('menu', ['pause', 'journal', 'map', 'talk'].includes(scene));
   const booting = !worldReady && scene !== 'figures'; // the first load shows the title and its loading line, never black
   $('title').classList.toggle('hide', scene !== 'title' && !booting);
@@ -3392,17 +3413,17 @@ function drawHud() {
   const goal = say(goalText());
   $('goal').textContent = goal;
   const tq = Quests.tracked, tt = tq ? Quests.target(tq) : null, me = questEnv.pos();
-  const jobOn = tq && !(Marine.on && !Quests.defs[tq].sea);   // at sea on your own business: the tips stand alone
+  const jobOn = tq && !(Marine.on && !Quests.defs[tq].sea) && !(Dirt.on && !Quests.defs[tq].dirt);   // at sea on your own business: the tips stand alone
   $('job').classList.toggle('hide', !jobOn);   // the tracked job's name and distance over its step; the rest is in the journal
   if (tq) $('job').innerHTML = '<i class="dia"></i>' + Quests.defs[tq].name + (tt ? SEP + '<span class="n">' + fmtDist(Math.hypot(tt.x - me.x, tt.z - me.z)) + '</span>' : '') + (!touch.on && Quests.activeIds().length > 1 ? SEP + '<span class="n">' + (Quests.activeIds().length - 1) + ' more on J</span>' : '');
   drawCompHud();
   const ctx = scene === 'play' ? context() : null;
   $('prompt').classList.toggle('hide', !ctx);
   if (ctx) { $('prompt').innerHTML = touch.on ? ctx.text[0].toUpperCase() + ctx.text.slice(1) : '<span class="k">Enter</span>' + ctx.text; $('prompt').classList.toggle('quiet', ctx.act === getOut); }
-  const bt = Marine.boat;
-  if (touch.on) { const f = bt ? bt.fuel / bt.def.tank : car.fuel / car.d.tank; $('tfuel').style.cssText = 'width:' + Math.round(clamp(f, 0, 1) * 100) + '%' + ((bt ? f < 0.12 : car.fuel < 6) ? ';background:var(--bad)' : ''); }
-  $('spd').textContent = bt ? Marine.speed() : Math.round(car.kmh); $('unit').textContent = bt ? 'knots' : 'km/h';
-  $('gear').innerHTML = bt ? Marine.lever() : (car.gear < 0 ? 'R' : car.gear === 0 ? 'N' : car.gear) + SEP + (car.drive4 ? (car.low ? '4L' : '4H') : '2H') + (car.auto ? ' auto' : '');
+  const bt = Marine.boat, bk = Dirt.bike;
+  if (touch.on) { const f = bk ? bk.fuel / bk.d.tank : bt ? bt.fuel / bt.def.tank : car.fuel / car.d.tank; $('tfuel').style.cssText = 'width:' + Math.round(clamp(f, 0, 1) * 100) + '%' + ((bt || bk ? f < 0.12 : car.fuel < 6) ? ';background:var(--bad)' : ''); }
+  $('spd').textContent = bk ? Dirt.speed() : bt ? Marine.speed() : Math.round(car.kmh); $('unit').textContent = bt ? 'knots' : 'km/h';
+  $('gear').innerHTML = bk ? Dirt.gear() : bt ? Marine.lever() : (car.gear < 0 ? 'R' : car.gear === 0 ? 'N' : car.gear) + SEP + (car.drive4 ? (car.low ? '4L' : '4H') : '2H') + (car.auto ? ' auto' : '');
   const ws = car.dmg.windscreen, crack = scene === 'play' && cam.bonnet && !state.onFoot && ws > 0.05;
   $('crack').classList.toggle('hide', !crack);
   if (crack && crackG !== Damage.grade(ws)) { crackG = Damage.grade(ws); $('crack').innerHTML = crackSvg(ws); $('crack').style.opacity = Math.min(1, 0.45 + ws); }
@@ -3470,6 +3491,7 @@ function wagonRows() {
 function hudChips() {
   const out = [], c = (t, l) => out.push('<span class="chip' + (l ? ' ' + l : '') + '">' + t + '</span>');
   if (Marine.on) { Marine.chips(c); return out.join(''); }
+  if (Dirt.on) { Dirt.chips(c); return out.join(''); }
   const sf = (CATALOGUE.surfaces[car.surface] || {}).name || car.surface;
   if (!touch.on) c(car.psi + ' psi');   // on a phone the Air button says it
   if (!touch.on || car.surface !== 'bitumen') c(sf + (wx.wet > 0.5 ? ', wet' : wx.wet > 0.15 ? ', damp' : ''));
@@ -3487,6 +3509,7 @@ function rangeKm() { const d0 = 20; return car.fuel * (car.odo / 1000 + d0) / (c
 function keyStrip() {
   const k = (key, what) => '<span><span class="k">' + key + '</span>' + what + '</span>';
   if (Marine.on) return Marine.hints(k);
+  if (Dirt.on) return Dirt.hints(k);
   if (state.onFoot) return k('W A S D', 'walk') + k('Shift', 'run') + k('Enter', 'use') + k('Esc', 'menu');
   if (car.bogged) return k('T', 'air down') + k('F', '4WD') + k('L', 'low') + k('G', 'winch') + k('K', 'tow');
   if (hintT < tune.keysHintSec) return k('W S', 'drive') + k('A D', 'steer') + k('F', '4WD') + k('C', 'view') + k('Esc', 'all keys');
@@ -3496,6 +3519,7 @@ function drawCluster() {
   if (scene !== 'play' && scene !== 'pause' && scene !== 'map') return;
   const c = $('clc'), g = c.getContext('2d'), e = car.d.e, W = 336; g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, W, 148);
   if (Marine.on) { Marine.dash(g, W); return; }
+  if (Dirt.on) { Dirt.dash(g, W); return; }
   const cx = 74, cy = 76, R = 58, a0 = Math.PI * 0.75, a1 = Math.PI * 2.25;
   const maxR = Math.ceil(e.redline / 1000 + 1) * 1000;
   g.lineWidth = 8; g.lineCap = 'round';
@@ -3517,7 +3541,7 @@ function drawCluster() {
   bar(136, 'TEMP', Math.round(car.temp) + ' C', (car.temp - 60) / (tune.seizeTemp - 60), car.temp > tune.warnTemp ? '#ff6b4a' : '#8fc7d9');
 }
 /** Who the maps are centred on, and the way they face: { x, z, yaw }. The boat you are in, you on foot, else the vehicle. */
-function viewer() { const b = Marine.boat; return b ? { x: b.x, z: b.z, yaw: b.yaw } : state.onFoot ? { x: person.x, z: person.z, yaw: person.camYaw + orbit.yaw } : { x: car.pos.x, z: car.pos.z, yaw: Vehicle.yawOf(car) }; }
+function viewer() { const b = Marine.boat || Dirt.bike; return b ? { x: b.x, z: b.z, yaw: b.yaw } : state.onFoot ? { x: person.x, z: person.z, yaw: person.camYaw + orbit.yaw } : { x: car.pos.x, z: car.pos.z, yaw: Vehicle.yawOf(car) }; }
 function drawGps() {
   if (geoNow.far && Aus.ready && !(Marine.on && Math.hypot(person.x - P.marina.x, person.z - P.marina.z) < 9000)) { drawGpsFar(); return; }   // at sea off this coast: the close chart
   const c = $('gpsc'), g = c.getContext('2d'), mc = World.mapCanvas; if (!mc) return;
@@ -3532,10 +3556,11 @@ function drawGps() {
   g.strokeStyle = 'rgba(255,214,140,0.85)'; g.lineWidth = 3 / scale * 0.9;
   for (const id of ['gravel', 'track', 'breakaway', 'ramprd']) { const r = World.ROAD[id]; g.beginPath(); for (let i = 0; i < r.x.length; i += 2) { const x = r.x[i] - V.x, z = r.z[i] - V.z; i ? g.lineTo(x, z) : g.moveTo(x, z); } g.stroke(); }
   g.strokeStyle = 'rgba(230,230,230,0.9)'; g.lineWidth = 5; const hw = World.ROAD.highway; g.beginPath(); for (let i = 0; i < hw.x.length; i += 3) { const x = hw.x[i] - V.x, z = hw.z[i] - V.z; i ? g.lineTo(x, z) : g.moveTo(x, z); } g.stroke();
+  Dirt.trace(g, x => x - V.x, z => z - V.z, 3);
   const flag = (x, z, col) => { g.fillStyle = col; g.beginPath(); g.arc(x - V.x, z - V.z, 9, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 2; g.stroke(); };
   flag(P.camp.x, P.camp.z, '#ff5a3c'); flag(P.roadhouse.x, P.roadhouse.z, '#f0b25a'); flag(bot.x, bot.z, '#6fb3c7');
   for (const d of World.DISCOVERIES) if (disc[d.id]) flag(d.x, d.z, '#8fd18a');
-  for (const q of Marine.pins()) if (Math.hypot(q.x - V.x, q.z - V.z) < 300) flag(q.x, q.z, q.col);
+  for (const q of Marine.pins().concat(Dirt.pins())) if (Math.hypot(q.x - V.x, q.z - V.z) < 300) flag(q.x, q.z, q.col);
   // jobs: people with work (hollow), the tracked job's target (solid, pinned to the edge when far)
   const dia = (x, z, col, r, hollow) => {
     let dx = x - V.x, dz = z - V.z; const d = Math.hypot(dx, dz), lim = 236;
@@ -3613,6 +3638,7 @@ function drawCoastMap() {
   g.lineWidth = 3; g.strokeStyle = 'rgba(255,214,140,0.9)';
   for (const id of ['gravel', 'track', 'breakaway', 'ramprd']) { const r = World.ROAD[id]; g.beginPath(); for (let i = 0; i < r.x.length; i++) { i ? g.lineTo(X(r.x[i]), m(r.z[i])) : g.moveTo(X(r.x[i]), m(r.z[i])); } g.stroke(); }
   g.strokeStyle = '#e8e8e8'; g.lineWidth = 4; { const r = World.ROAD.highway; g.beginPath(); for (let i = 0; i < r.x.length; i++) { i ? g.lineTo(X(r.x[i]), m(r.z[i])) : g.moveTo(X(r.x[i]), m(r.z[i])); } g.stroke(); }
+  Dirt.trace(g, X, m, 2);
   const dot = (x, z, col, r = 9) => { g.fillStyle = col; g.beginPath(); g.arc(X(x), m(z), r, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#000'; g.lineWidth = 2; g.stroke(); };
   dot(P.roadhouse.x, P.roadhouse.z, '#f0b25a'); dot(P.camp.x, P.camp.z, '#ff5a3c');
   dot(P.bwTop.x, P.bwTop.z, '#c96b3c', 7);   // the Breakaway summit
@@ -3625,8 +3651,9 @@ function drawCoastMap() {
   for (const n of Object.values(npcs)) { const h = npcHas(n.id); if (h) dia(n.x, n.z, h === 'turnin' ? '#8fd18a' : '#f0b25a', 8, true); }
   for (const id of Quests.activeIds()) { const t = Quests.target(id); if (t) dia(t.x, t.z, '#f0b25a', id === Quests.tracked ? 12 : 8, id !== Quests.tracked); }
   for (const f of fishSpots()) dot(f.x, f.z, '#5fd0e0', 6);
-  for (const q of Marine.pins()) if (q.x > x0 - 250 && q.x < 2300 && Math.abs(q.z) < 2300) dot(clamp(q.x, x0 + 28, 2020), clamp(q.z, -2020, 2020), q.col, q.boat ? 7 : 6);
+  for (const q of Marine.pins().concat(Dirt.pins())) if (q.x > x0 - 250 && q.x < 2300 && Math.abs(q.z) < 2300) dot(clamp(q.x, x0 + 28, 2020), clamp(q.z, -2020, 2020), q.col, q.boat ? 7 : 6);
   dot(P.marina.x, P.marina.z, '#2f8fb0', 8); g.lineWidth = 4; g.strokeStyle = '#000'; g.fillStyle = '#f2e6c8'; g.strokeText('Boat ramp', X(P.marina.x) + 14, m(P.marina.z) + 7); g.fillText('Boat ramp', X(P.marina.x) + 14, m(P.marina.z) + 7);
+  { const q = P.mxPits; dot(q.x, q.z, '#ffb347', 8); g.lineWidth = 4; g.strokeStyle = '#000'; g.fillStyle = '#f2e6c8'; g.strokeText('Motocross', X(q.x) + 14, m(q.z) + 7); g.fillText('Motocross', X(q.x) + 14, m(q.z) + 7); }
   { const v = viewer(); dot(v.x, v.z, '#ffffff', 10); if (state.onFoot && Math.hypot(v.x - car.pos.x, v.z - car.pos.z) > 40) dot(car.pos.x, car.pos.z, '#c9b9a0', 8); }
   const L = (col, t) => '<span class="chip"><i class="dot" style="background:' + col + '"></i>' + t + '</span>';
   $('maplegend').innerHTML = L('#fff', 'You') + L('#f0b25a', 'Pindan Roadhouse') + L('#ff5a3c', 'Hidden beach camp') + L('#e0562a', 'Beer Hill') + L('#6fb3c7', 'Dazza (bot)') +
@@ -4326,8 +4353,8 @@ function showControls(on) {
 function drawPause() {
   $('pauseday').textContent = 'Day ' + state.day + ', ' + fmtHour(state.hour);
   $('pauseinfo').innerHTML = dollars(state.cash) + SEP + CATALOGUE.engines[car.build.engine].name + '<br>' + Weather.describe(wx, CATALOGUE.weather.kinds, true);
-  $('pwname').textContent = Marine.on ? Marine.on.name : car.d.v.name;
-  $('pwagon').innerHTML = (Marine.on ? Marine.rows() : wagonRows()).map(r => '<span>' + r[0] + '</span><span' + (r[2] === 'warn' ? ' style="color:var(--bad)"' : r[2] === 'amber' ? ' style="color:var(--ochre2)"' : '') + '>' + r[1] + '</span>').join('');
+  $('pwname').textContent = Dirt.on ? Dirt.on.name : Marine.on ? Marine.on.name : car.d.v.name;
+  $('pwagon').innerHTML = (Dirt.on ? Dirt.rows() : Marine.on ? Marine.rows() : wagonRows()).map(r => '<span>' + r[0] + '</span><span' + (r[2] === 'warn' ? ' style="color:var(--bad)"' : r[2] === 'amber' ? ' style="color:var(--ochre2)"' : '') + '>' + r[1] + '</span>').join('');
   const kg = $('pausekeys'); if (kg.dataset.ready !== String(touch.on)) { kg.dataset.ready = String(touch.on); kg.innerHTML = (touch.on ? Phone.CONTROLS : CONTROLS).map(c => '<span class="k">' + c[0] + '</span><span>' + c[1] + '</span>').join(''); }
   const m = $('pausemenu');
   if (!m.dataset.ready) {

@@ -1160,6 +1160,7 @@ Hardcore. Soft sand about 2–3 minutes in, then a creek. Bogging, stalling in d
 - [x] Better bodies: the Banjo, Mulga Troopy, Kestrel and Monarch have shaped panels, see-through glass, seats and a driver, their own grilles and lamps, bullbars, trays, badges and number plates, and paint and chrome that reflect the sky. Dazza drives a proper ute, and the utes parked and stuck around the coast match. Dents bend panels without tearing them, and the two rigs at Beer Hill can be seen where they stand.
 - [x] A clear phone screen: only the buttons you need right now, the rest behind More, one message at a time, words for fingers instead of keys, and a title, map, workshop and pause menu that fit a phone. The workshop camera shows your vehicle on every screen
 - [x] Boats, trailers and sea fishing: a boat ramp, jetty and marine yard on the coast, three boats to buy, hire, tow, launch and fit out, waves that grow with the wind, reefs, drop-offs, FADs and wrecks, trolling and bottom fishing, a sand island to land on, nights at anchor, marine rescue, and four jobs that start with a gentle first run
+- [x] Dirt bikes and motocross: a motocross park with a start gate, jumps and banked corners, a bush trail, four bikes to buy, build up, race and carry on a rack behind the wagon, riding with wheelies, slides, jumps and falls, the Joey Cup and Pindan Open against locals, Beer Hill on two wheels, and four jobs that start with a gentle first ride
 
 ## Your systems
 - vehicle physics and suspension · in the slice

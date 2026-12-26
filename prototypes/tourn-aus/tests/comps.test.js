@@ -6,7 +6,7 @@
 'use strict';
 global.window = {};
 require('../config.js'); require('../data.js'); require('../comps.js');
-const C = window.Comps, CAT = window.CATALOGUE.comps;
+const C = window.Comps, CAT = window.CATALOGUE.comps, CIRC = window.CATALOGUE.circuits;
 const TUNE = new Proxy({}, { get: (_, k) => window.CONFIG[k].value });
 let fails = 0, runs = 0;
 function eq(name, got, want) { runs++; if (JSON.stringify(got) !== JSON.stringify(want)) { fails++; console.log('FAIL', name, 'got', JSON.stringify(got), 'want', JSON.stringify(want)); } }
@@ -166,12 +166,33 @@ function staged(c = course()) { const run = C.create(); sit(run, c, -c.box, 0.5)
 }
 { // the catalogue: every comp names a course, a kind the module knows, and locals with exactly one score each
   for (const [id, cp] of Object.entries(CAT)) {
-    ok(id + ' has a course', typeof cp.course === 'string' && cp.course);
+    ok(id + ' has a course, or a circuit that is there', cp.kind === 'lap' ? !!CIRC[cp.circuit] : typeof cp.course === 'string' && cp.course);
     ok(id + ' is a kind comps.js scores', C.KINDS.includes(cp.kind));
     ok(id + ' locals each have a time or a height, not both', cp.locals.every(e => (e.time !== undefined) !== (e.frac !== undefined)));
     ok(id + ' locals that failed got part way', cp.locals.every(e => e.frac === undefined || (e.frac > 0 && e.frac < 1)));
     ok(id + ' first prize names a config value', !cp.first || !cp.first.cash || window.CONFIG[cp.first.cash]);
   }
+}
+{ // laps: round a 700 m circuit, against the clock
+  const L = 700, r = { cutM: 25, gateSec: 2, maxSec: 600 }, w = s => ((s % L) + L) % L;
+  /** Rides from u0 to u1 metres at v m/s and returns the events. */
+  const ride = (run, u0, u1, v, over = {}) => { const evs = [], n = Math.round((u1 - u0) / v / DT); for (let i = 1; i <= n; i++) { const e = C.lapStep(run, Object.assign({ on: true, s: w(u0 + (u1 - u0) * i / n), dt: DT, away: false }, over), r); if (e) evs.push(e); } return evs; };
+  { const run = C.lapCreate(L); eq('rolling up to the line is not a lap', ride(run, -60, -5, 10), []); eq('over it, the clock starts', ride(run, -5, 5, 10), ['start']); near('from the moment you crossed', run.t, 0.5, 0.02);
+    eq('once round is a lap', ride(run, 5, 705, 10), ['lap']); near('timed line to line', run.laps[0], 70, 0.02); eq('and the next one is running', run.phase, 'lap'); near('from the line', run.lapT, 0.5, 0.02);
+    eq('a second lap', ride(run, 705, 1405, 14), ['lap']); near('the best of them is kept', run.best, 50.0, 0.4); }
+  { const run = C.lapCreate(L); eq('joining half way round, the lap starts at the line', ride(run, 300, 710, 12), ['start']); const q = C.lapCreate(L); eq('and from further round', ride(q, 500, 710, 12), ['start']); }
+  { const run = C.lapCreate(L); ride(run, -20, 100, 12); const u = run.u; const e = ride(run, 400, 500, 12); eq('cutting across the infield is called', e, ['cut']); near('and gains nothing', run.u, u, 0.5);
+    eq('back on where you left it, on you go', ride(run, 100, 130, 12), ['back']); eq('and the lap still counts', ride(run, 130, 705, 12), ['lap']); }
+  { const run = C.lapCreate(L); ride(run, -20, 100, 12); eq('riding on past the cut to the line is no lap', ride(run, 400, 1390, 12).filter(e => e === 'lap').length, 0); }
+  { const run = C.lapCreate(L); ride(run, -20, 100, 12); ride(run, 100, 60, -12); eq('turning back over the line does not start another', ride(run, 60, -30, -12).filter(e => e !== 'cut'), []); }
+  { const run = C.lapCreate(L); ride(run, -20, 100, 12); eq('off the bike, you go nowhere', ride(run, 100, 160, 12, { away: true }), ['cut']); near('', run.u, 100, 0.5); }
+  { // a race: the gate, two laps, the finish
+    const run = C.lapCreate(L, 2); eq('held at the gate', ride(run, -6, -6 + 1e-9, 1e-9 / 1.9), []); eq('until it drops', run.phase, 'gate');
+    const held = C.lapCreate(L, 2); let e = '', t = 0; while (!e && t < 5) { e = C.lapStep(held, { on: true, s: w(-6), dt: DT, away: false }, r); t += DT; } eq('the gate drops', e, 'gate'); near('when it should', t, 2, 0.03); eq('and you are racing', held.phase, 'race');
+    const evs = ride(held, -6, 1410, 14); eq('a lap, then the flag', evs, ['lap', 'finish']); near('the race time', held.result.time, 1406 / 14, 0.05); eq('with both laps', held.result.laps.length, 2); near('that add up to it', held.result.laps[0] + held.result.laps[1], held.result.time, 0.001); eq('and it is over', ride(held, 1410, 2200, 14), []); }
+  { const run = C.lapCreate(L, 3); for (let i = 0; i < 125; i++) C.lapStep(run, { on: true, s: 690, dt: DT, away: false }, r); let e = '', n = 0; while (!e.includes('out') && n++ < 60 * 700) e = C.lapStep(run, { on: true, s: 690, dt: DT, away: false }, r); eq('a race nobody finishes is called off', [e, run.phase, run.result.out], ['out', 'done', true]); }
+  eq('your place', [C.placeOf(500, [510, 480, 620]), C.placeOf(500, []), C.placeOf(500, [1, 2])], [3, 1, 1]);
+  eq('lap times read like lap times', [C.score({ time: 63.42 }, 'lap'), C.score({ time: 58.1 }, 'lap'), C.score({ time: 119.999 }, 'lap'), C.score({ time: 605.004 }, 'lap')], ['1:03.42', '58.10', '2:00.00', '10:05.00']);
 }
 { // a run is pure: the same observations give the same result
   const a = staged(), b = staged(), c = course();

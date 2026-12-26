@@ -9,12 +9,15 @@
 // ends at the finish, or when it stalls, slides back, leaves the lane, runs out of time or the driver
 // gets out. A run that fails is still graded by how far up (a climb) or along (a sprint) it got. The
 // comps themselves (name, kind, locals' results, prizes) are CATALOGUE.comps (data.js) and the rules
-// are tuning values (config.js), so a new comp is a new course and a new catalogue entry. Pure: no page,
+// are tuning values (config.js), so a new comp is a new course and a new catalogue entry. A 'lap' comp is
+// round a circuit (mx.js): either a flying lap against the clock, any time you like, or a race of so many
+// laps from behind a start gate against the locals. Cutting a corner does not count: you carry on from where you
+// left the track. Pure: no page,
 // no world, no clock of its own. Tested in tests/comps.test.js.
 'use strict';
 window.Comps = (() => {
-  /** The kinds of comp a run can be scored as: a climb fails by how high it got, a sprint by how far. */
-  const KINDS = ['climb', 'sprint'];
+  /** The kinds of comp a run can be scored as: a climb fails by how high it got, a sprint by how far; a lap is only ever a time. */
+  const KINDS = ['climb', 'sprint', 'lap'];
   /** Why a run ended early, in words for the HUD. */
   const WHY = { stall: 'Stalled', back: 'Slid back down', lane: 'Out of the pegs', time: 'Out of time', left: 'Out of the car' };
 
@@ -113,10 +116,53 @@ window.Comps = (() => {
     const rank = board(locals, b.mine).findIndex(e => e.me) + 1;
     return { improved, firstFinish, rank, record: improved && rank === 1 };
   }
-  /** An entry's score in words: '9.46 s' for a finish, '57% up' for a failed climb, '57% along' for a failed sprint. */
+  /** A lap time in words: 63.42 -> '1:03.42', under a minute '58.10'. */
+  const clock = t => { const c = Math.round(t * 100), m = Math.floor(c / 6000), s = ((c - m * 6000) / 100).toFixed(2); return m ? m + ':' + s.padStart(5, '0') : s; };
+  /** An entry's score in words: '9.46 s' for a finish, '1:03.42' for a lap, '57% up' for a failed climb, '57% along' for a failed sprint. */
   function score(e, kind = 'climb') {
+    if (kind === 'lap' && e.time !== undefined) return clock(e.time);
     if (e.time !== undefined) return e.time.toFixed(2) + ' s';
     return Math.round(e.frac * 100) + '% ' + (kind === 'sprint' ? 'along' : 'up');
   }
-  return { KINDS, WHY, course, frame, create, step, better, board, post, score };
+
+  // ---- Laps and races -----------------------------------------------------------------------------------------------------
+  /**
+   * A session on a circuit len metres round. race: 0 for flying laps against the clock, else the number of laps in a race.
+   * u: metres ridden from the start line, counting only track actually covered in order (it is below 0 behind the line);
+   * lap: laps done; t: the race clock, or this lap's; cut: true while you are somewhere else, or going the wrong way.
+   */
+  function lapCreate(len, race = 0) { return { len, race, phase: race ? 'grid' : 'out', u: null, lap: 0, t: 0, lapT: 0, laps: [], best: 0, wait: 0, cut: false, away: 0, place: 0, result: null }; }
+  /** Where on the circuit s (0..len) is for a rider who has done u metres: the nearest it could be. */
+  const unwrap = (s, u, len) => u + (((s - u) % len) + len * 1.5) % len - len / 2;
+  /**
+   * Steps a session with o = { on (on the track), s (m round from the line), dt, away (off the bike) } under rules
+   * r = { cutM (how far ahead of where you left it you may come back on), gateSec (the wait under the gate), maxSec }.
+   * Returns '', 'gate' (it drops), 'start' (a flying lap begins), 'lap' (one done: run.laps has it), 'finish' (a race is
+   * run: run.result = { time, laps, best }), 'cut' and 'back' (off the track, and on it again), or 'out' (out of time).
+   */
+  function lapStep(run, o, r) {
+    if (run.phase === 'done') return '';
+    if (run.phase === 'grid') { run.phase = 'gate'; run.wait = r.gateSec; }
+    if (run.phase === 'gate') { run.wait -= o.dt; if (run.wait > 0) return ''; run.phase = 'race'; run.t = run.lapT = -run.wait; run.u = o.on ? unwrap(o.s, 0, run.len) : 0; return 'gate'; }
+    const going = run.phase === 'race' || run.phase === 'lap'; if (going) { run.t += o.dt; run.lapT += o.dt; }
+    if (run.phase === 'race' && run.t > r.maxSec) { run.phase = 'done'; run.result = { out: true, laps: run.laps }; return 'out'; }
+    if (run.u === null) { if (o.on) run.u = unwrap(o.s, 0, run.len); return ''; }
+    let ev = '';
+    const n = o.on && !o.away ? unwrap(o.s, run.u, run.len) : null, ok = n !== null && n - run.u < r.cutM && n - run.u > -r.cutM * 1.5;
+    if (ok) {
+      const u0 = run.u; run.u = n; run.away = 0; if (run.cut) { run.cut = false; ev = 'back'; }
+      const line = run.phase === 'out' ? (u0 < 0 ? 0 : run.len) : run.len * (run.lap + 1);              // the next time over the start line that means something
+      if (u0 < line && n >= line) {
+        const over = o.dt * (n - line) / (n - u0);                                                    // back to the moment it was crossed
+        if (run.phase === 'out') { run.phase = 'lap'; run.u = n - line; run.t = run.lapT = over; return 'start'; }
+        const t = run.lapT - over; run.laps.push(t); run.lap++; run.lapT = over; if (!run.best || t < run.best) run.best = t;
+        if (run.phase === 'race' && run.lap >= run.race) { run.phase = 'done'; run.t -= over; run.result = { time: run.t, laps: run.laps, best: run.best }; return 'finish'; }
+        return 'lap';
+      }
+    } else { run.away += o.dt; if (!run.cut && run.away > 0.6) { run.cut = true; ev = 'cut'; } }
+    return ev;
+  }
+  /** Your place in a race, 1 the leader: u metres done against everyone else's. */
+  const placeOf = (u, others) => 1 + others.filter(v => v > u).length;
+  return { KINDS, WHY, course, frame, create, step, better, board, post, score, clock, lapCreate, lapStep, unwrap, placeOf };
 })();
