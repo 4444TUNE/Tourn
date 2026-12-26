@@ -422,7 +422,7 @@ const Aus = (() => {
   const ROOT = 32768, LEAF = 128, SEG = 32, SPLIT = 1.1;   // leaves near the player: 4 m between vertices
   const tiles = new Map();          // key -> { key, x0, z0, size, mesh, pending }
   const stale = new Set();          // keys of tiles to build again: the ground under them changed (refreshNear)
-  let queue = [], mat = null, nearMat = null, group = null, jobGen = null, jobKey = '';
+  let queue = [], mat = null, nearMat = null, group = null;
   const uniforms = { uOrigin: { value: null }, tDetail: { value: null } };
   function tileKey(x0, z0, size) { return size + ':' + x0 + ':' + z0; }
   /** The quadtree's leaves around (px, pz) out to view metres: { x0, z0, size, d }. Pure. */
@@ -551,6 +551,17 @@ const Aus = (() => {
     mesh.name = 'aus ' + t.key; mesh.renderOrder = -1;
     t.mesh = mesh;
   }
+  /** Works through queue from the front for up to budgetMs, a slice at a time: make(job) returns the generator that
+   *  builds a job, done(job) takes it once built. The builder belongs to its own job, so one dropped half built and
+   *  asked for again starts afresh. (Told apart by name, the old builder finished the dropped copy and handed over
+   *  the new one empty.) */
+  function work(queue, make, done, budgetMs, now = () => performance.now()) {
+    const t0 = now();
+    while (queue.length && now() - t0 < budgetMs) {
+      const job = queue[0]; if (!job.gen) job.gen = make(job);
+      if (job.gen.next().done) { queue.shift(); job.gen = null; done(job); }
+    }
+  }
   /** Keeps the tiles around the player (hero frame px, pz), building nearest first within budgetMs. */
   function update(world, px, pz, budgetMs, view, split) {
     if (!state.ready) return;
@@ -568,16 +579,11 @@ const Aus = (() => {
     queue = queue.filter(q => wantKeys.has(q.key));
     for (const q of queue) q.d = Math.max(0, Math.hypot(q.x0 + q.size / 2 - px, q.z0 + q.size / 2 - pz) - q.size * 0.7);
     queue.sort((a, b) => a.d - b.d);
-    const t0 = performance.now();
-    while (queue.length && performance.now() - t0 < budgetMs) {
-      const job = queue[0];
-      if (jobKey !== job.key) { jobGen = buildTile(job, world); jobKey = job.key; }
-      if (jobGen.next().done) {
-        queue.shift(); jobKey = ''; group.add(job.mesh);
-        const old = tiles.get(job.key); if (old && old !== job) { group.remove(old.mesh); old.mesh.geometry.dispose(); }   // a rebuilt tile replaces the old
-        tiles.set(job.key, job); stale.delete(job.key);
-      }
-    }
+    work(queue, job => buildTile(job, world), job => {
+      group.add(job.mesh);
+      const old = tiles.get(job.key); if (old && old !== job) { group.remove(old.mesh); old.mesh.geometry.dispose(); }   // a rebuilt tile replaces the old
+      tiles.set(job.key, job); stale.delete(job.key);
+    }, budgetMs);
     // drop tiles no longer wanted once whatever replaces them is drawn (no holes while the queue catches up)
     if (!queue.length) for (const [k, t] of tiles) if (!wantKeys.has(k)) { group.remove(t.mesh); t.mesh.geometry.dispose(); tiles.delete(k); stale.delete(k); }
     for (const [, t] of tiles) t.mesh.visible = !world.isCovered(t.x0, t.z0, t.x0 + t.size, t.z0 + t.size);   // under the map's own cells
@@ -687,9 +693,9 @@ const Aus = (() => {
    *  again (the old ones stay until the new are drawn), its bush replanted and the roads over it laid again. */
   function refreshNear(x, z, r, maxSize = 1024) {
     for (const [k, t] of tiles) if (t.size <= maxSize && x + r > t.x0 && x - r < t.x0 + t.size && z + r > t.z0 && z - r < t.z0 + t.size) stale.add(k);
-    if (jobKey && stale.has(jobKey)) jobKey = '';   // a tile half built over the old ground starts again
+    for (const q of queue) if (x + r > q.x0 && x - r < q.x0 + q.size && z + r > q.z0 && z - r < q.z0 + q.size) q.gen = null;   // a tile half built over the old ground starts again
     for (const [k, c] of vchunks) if (x + r > c.x0 && x - r < c.x0 + VCHUNK && z + r > c.z0 && z - r < c.z0 + VCHUNK) { vchunks.delete(k); vdirty = true; }
-    vkey = ''; roadRibbons.clearNear(x, z, r); streetRibbons.clearNear(x, z, r);
+    for (const q of vqueue) q.gen = null; roadRibbons.clearNear(x, z, r); streetRibbons.clearNear(x, z, r);
     return stale.size;
   }
 
@@ -700,7 +706,7 @@ const Aus = (() => {
   const VCHUNK = 128, VKINDS = ['spinifex', 'saltbush', 'shrub', 'tree', 'gum', 'duneGrass', 'rock'];
   const VCAP = { spinifex: 9000, saltbush: 3000, shrub: 3000, tree: 1600, gum: 3000, duneGrass: 3000, rock: 2000 };
   const vchunks = new Map();
-  let vqueue = [], vgen = null, vkey = '', vmeshes = null, vgroup = null, vdirty = false, vcentre = { x: NaN, z: NaN };
+  let vqueue = [], vmeshes = null, vgroup = null, vdirty = false, vcentre = { x: NaN, z: NaN };
   // distance bands: each plant within near m is its full model (and casts shadows), to mid m its simplified
   // model, beyond that its picture on crossed cards (lod.js); small plants change sooner (x their share). step:
   // how far you move before the plants are sorted again
@@ -816,7 +822,7 @@ const Aus = (() => {
   function keepClear(x, z, r) {
     vclear.push({ x, z, r }); if (vclear.length > 64) vclear.shift();
     for (const [k, c] of vchunks) if (x + r > c.x0 && x - r < c.x0 + VCHUNK && z + r > c.z0 && z - r < c.z0 + VCHUNK) { vchunks.delete(k); vdirty = true; }
-    vkey = '';   // a chunk half built restarts with the yard in it
+    for (const q of vqueue) q.gen = null;   // a chunk half built restarts with the yard in it
   }
   /** Lets the bush grow back over the circles near (x, z) (a roadhouse taken down). */
   function unclear(x, z) { for (let i = vclear.length - 1; i >= 0; i--) if (Math.hypot(vclear[i].x - x, vclear[i].z - z) < 1) vclear.splice(i, 1); }
@@ -841,12 +847,7 @@ const Aus = (() => {
     vqueue = vqueue.filter(q => want.has(q.key));
     for (const q of vqueue) q.d = Math.hypot(q.x0 + VCHUNK / 2 - px, q.z0 + VCHUNK / 2 - pz);
     vqueue.sort((a, b) => a.d - b.d);
-    const t0 = performance.now();
-    while (vqueue.length && performance.now() - t0 < budgetMs) {
-      const job = vqueue[0];
-      if (vkey !== job.key) { vgen = buildChunk(job, world, density); vkey = job.key; }
-      if (vgen.next().done) { vqueue.shift(); vkey = ''; vchunks.set(job.key, job); vdirty = true; }
-    }
+    work(vqueue, job => buildChunk(job, world, density), job => { vchunks.set(job.key, job); vdirty = true; }, budgetMs);
     const st = Math.max(4, vlod.step || 16), sx = Math.round(px / st) * st, sz = Math.round(pz / st) * st;
     if (vdirty || sx !== vcentre.x || sz !== vcentre.z) {
       vcentre.x = sx; vcentre.z = sz; vdirty = false;
@@ -867,7 +868,7 @@ const Aus = (() => {
   return {
     updateVeg, keepClear, unclear, collidersNear, vstats, plantOf, setRoads, setSea, setTowns, updateRoads, updateStreets, clearRoads, refreshNear,
     get roadPieces() { return roadRibbons.size; }, get streetPieces() { return streetRibbons.size; }, get staleTiles() { return stale.size; },
-    ANCHOR, state, grids, unpredict, addGrid, sampleGrid, heightLL, seaLL, coastKm, rainAt, dunefield, groundAt, colorOf, surfaceOf,
+    ANCHOR, state, grids, work, unpredict, addGrid, sampleGrid, heightLL, seaLL, coastKm, rainAt, dunefield, groundAt, colorOf, surfaceOf,
     toGeoHero, toHero, load, update, leaves, weightsOf, tintOf, mixMeans, treeCover, wrapTP, LAYERS, get ready() { return state.ready; },
   };
 })();

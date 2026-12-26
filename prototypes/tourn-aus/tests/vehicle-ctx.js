@@ -12,7 +12,7 @@ module.exports = function load(files = ['vehicle.js'], extra = {}) {
   const run = (f) => vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), ctx, { filename: f });
   run('vendor/three.js'); run('config.js'); run('data.js');
   vm.runInContext('var tune = new Proxy({}, { get: (_, k) => window.CONFIG[k] ? window.CONFIG[k].value : undefined }); var CATALOGUE = window.CATALOGUE;' +
-    'var World = { height: () => 0, surfaceAt: () => "dirt" };', ctx);
+    (files.includes('world.js') ? '' : 'var World = { height: () => 0, surfaceAt: () => "dirt" };'), ctx);   // flat ground, unless the test brings the real one
   Object.assign(ctx, extra);
   for (const f of files) run(f);
   vm.runInContext('this.Vehicle = typeof Vehicle !== "undefined" ? Vehicle : undefined; this.Garage = typeof Garage !== "undefined" ? Garage : undefined;', ctx);

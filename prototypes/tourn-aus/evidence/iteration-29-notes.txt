@@ -1,0 +1,61 @@
+PROTOTYPE - NOT FOR PRODUCTION
+Iteration 29: the rest of the motorsport (drag racing, mud bogging, a 4WD trial, off-road racing)
+
+WHAT
+- Pindan Motorsport Ground, beside the highway north of the roadhouse: pits, a grandstand, flood lights, record boards, and
+  Bev, who runs it.
+- The Pindan Quarter: two sealed lanes and 400 m against a local. Stop on the line, three ambers, green. Go early and it is
+  a red light. The first rival is Finn in a hired campervan. Beat one and a quicker one rolls up: Kev, Dazza, Jacko, Smithy.
+- The Pindan Mud Pit: 62 m of mud that gets deeper as you go. Where you stop is your mark. Nev pulls you out for nothing,
+  and there is a wash bay for afterwards. Mud builds up on the body and stays until it is washed off.
+- The Pindan 4WD Trial: seven obstacles between pegs. A peg costs 5 seconds. A winch, or R to be lifted past one, costs 20.
+- The Butte Dash: a two-lap race against three locals on a circuit round the Butte, with a grid, start lights, passing and
+  places. You can also just do laps against the clock.
+- The Pindan Shield: points from five boards (these four and Beer Hill), a meet of the day with prizes, and one page in the
+  journal that shows it all.
+- Four jobs from Bev: Open day (the gentle one), The slow way round, Round the Butte, The Pindan Shield.
+- On an event the wagon gets no beginner help, so times are fair. A rolled car is put back on its wheels for nothing. The
+  damage stays.
+- Phones: a Reset button shows up in the trial and the race, only when it is some use.
+
+FOUND AND FIXED
+- The picture could freeze for good. If a piece of far country was half built, dropped and then wanted again, the builder
+  finished the old copy and handed over an empty new one, and every frame after that failed. This has been in since the
+  country was added. It turned up when an older boat check was rerun. It was reproduced first, then fixed for the ground and
+  the bush, and has a test.
+- The automatic gearbox changed up while the wheels were only spinning, so the wagon bogged down off the line and in mud.
+- A beginner could hit a kangaroo at 76 km/h on the first drive. There are none near the convoy track now until that
+  mission has been done once.
+- The beginner help was carrying a standard wagon right through the mud pit in 6.8 s. It is off during an event.
+- R in the trial put you back in front of the same obstacle for ever. It now lifts you past it.
+- "Get out and walk" was offered at the drag lights and on the grid.
+- A job line told phone players to press R.
+
+NUMBERS (simulated figures, measured in the game)
+- Quarter: standard wagon 19.4 s at 109 km/h. With the V8, 15.0 s in four-wheel drive and 15.9 s in two.
+- Mud pit: standard wagon 32 m, 14 m in two-wheel drive. V8 on 33s out the far end in 7.2 s.
+- Trial: standard wagon, slow and tidy, 1:33.65 with no penalties. Butte Dash laps: standard wagon 1:52, V8 1:44 to 1:46.
+- At medium quality: 500 draw calls and 1.16 million triangles in the pits, 412 and 1.10 million on the grid. The
+  roadhouse is 313 and 0.97 million.
+
+CHECKS
+- 26 test files pass. New: sport (42), mud (10, on the real ground with the real vehicle code). Grown: comps (254),
+  phone (53), aus (79).
+- 32 deliberate breaks across the rules, ground, vehicle and phone code, and one for the freeze. One got past the first
+  version of the tests (timing a finish between two steps). A test was added, and all 33 are caught.
+- Played in a browser: every event from line-up to result, all four jobs from talk to pay (for the first and the last the
+  results were handed in, not driven), pegs, a rollover, hitting a rival, leaving mid-race, saving and loading, both maps,
+  night, walking about.
+- The screens by touch at 844 x 390 and 667 x 375. Nothing hangs off the screen. On the smaller one some labels touch the
+  car.
+- Three driving regressions: two match iteration 28 exactly. The first drive differs because the wagon gets away faster. It
+  met a kangaroo the old run missed. With no roos about, it is the same drive, 71 s instead of 73.
+- Older checks run again: fishing casts, a motocross race, a boat trip, offshore fishing overnight, the car yard and
+  garage, Beer Hill, and trips to Perth and Sydney.
+- No page errors in the final code.
+
+LIMITS
+- None of this has been on a real phone, and the frame rate has not been measured on a real graphics card.
+- Racing is against computer drivers. There are no other players yet, and the boards are kept on this device.
+- Bev uses the same figure as Shaz, because the figures cannot be recoloured yet.
+- A hard run at the Dash can bend a shock or put the wagon on its roof.

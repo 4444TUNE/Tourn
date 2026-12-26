@@ -7,6 +7,7 @@ let fails = 0, runs = 0;
 function ok(name, cond, info) { runs++; if (!cond) { fails++; console.log('FAIL', name, info === undefined ? '' : JSON.stringify(info)); } }
 const S = (o) => Object.assign({ onFoot: false, bogged: false, surface: 'bitumen', kmh: 60, drive4: false, low: false, psi: 36, roadPsi: 36, dark: false, lights: false, winching: false, stuckNear: false, flat: false, spares: 1 }, o);
 const q = (o) => Phone.quick(S(o)).join(' ');
+const W0 = (a, b) => ok('"' + a.slice(0, 44) + '" reads right on a phone', Phone.words(a) === b, Phone.words(a));
 
 // ---- what shows when ------------------------------------------------------------------------------------------
 ok('the open road is empty', q({}) === '', q({}));
@@ -26,7 +27,10 @@ ok('on foot there are none', q({ onFoot: true, bogged: true, dark: true }) === '
   ok('never more than five, in any state', most === 5, most); ok('never one twice, one unknown or one that belongs behind More', bad.length === 0, bad[0]); }
 
 // ---- More --------------------------------------------------------------------------------------------------------
-ok('More holds every button but Sleep, which is for a boat', Phone.tray(S()).join() === Phone.BUTTONS.map(b => b.id).filter(id => id !== 'sleep').join());
+ok('More holds every button but Sleep, which is for a boat, and Reset, which is for an event', Phone.tray(S()).join() === Phone.BUTTONS.map(b => b.id).filter(id => id !== 'sleep' && id !== 'reset').join());
+ok('in a trial or a race Reset is under More, and comes up when it is some use', Phone.tray(S({ sport: { reset: false } }))[0] === 'reset' && q({ surface: 'dirt', sport: { reset: false } }) === '4wd' && q({ surface: 'dirt', kmh: 1, sport: { reset: true } }) === 'reset 4wd', q({ surface: 'dirt', kmh: 1, sport: { reset: true } }));
+ok('and it survives the crush when you are bogged in the dark', q({ surface: 'mud', kmh: 0, bogged: true, dark: true, sport: { reset: true } }).startsWith('reset'), q({ surface: 'mud', kmh: 0, bogged: true, dark: true, sport: { reset: true } }));
+W0('If one beats you, press R: Nev lifts you past it.', 'If one beats you, tap Reset: Nev lifts you past it.');
 ok('on foot it leaves out the vehicle', Phone.tray(S({ onFoot: true })).join() === 'view,map,jobs,pause');
 ok('each button presses a key of its own', new Set(Phone.BUTTONS.map(b => b.code)).size === Phone.BUTTONS.length);
 ok('the air button says the pressure, and what is on is lit', Phone.face('air', S({ psi: 18 })).text === 'Air 18' && Phone.face('4wd', S({ drive4: true })).lit && !Phone.face('4wd', S()).lit && Phone.face('low', S({ low: true })).lit && Phone.face('winch', S({ winching: true })).lit && Phone.face('lights', S({ lights: true })).lit && Phone.face('map', S()).text === 'Map');
@@ -55,7 +59,7 @@ ok('the air button says the pressure, and what is on is lit', Phone.face('air', 
 const KEYISH = /\b(Enter|Space|Esc|Tab|W A S D)\b|\b([Pp]ress|[Hh]old|with|on|then|for) [A-Z]\b(?! )|\b([Pp]ress|[Hh]old|with) [A-Z]\b|\([A-Z](,? (then )?[A-Z])?\)|: [A-Z]\.|\b[A-Z] for the map|\bClick\b|class="k"/;
 ok('the check itself knows a key when it sees one', ['press Enter.', 'air down (T)', 'low (F then L)', 'jobs on J.', 'hold G to reel', 'M for the map.', 'Jobs: J.', 'Click a job', 'press T until'].every(t => KEYISH.test(t)));
 const lines = []; (function walk(o) { if (typeof o === 'string') lines.push(o); else if (o && typeof o === 'object') for (const k in o) walk(o[k]); })(C);
-const src = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8').split('\n').filter(l => /\b(msg\(|return '|fish\.hint =|txt = )|say\(|class="doneq"/.test(l) && !/CONTROLS|function keyStrip|return k\(/.test(l)).join('\n');
+const src = ['index.html', 'motorsport.js'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n').split('\n').filter(l => /\b(msg\(|return '|fish\.hint =|txt = )|say\(|class="doneq"/.test(l) && !/CONTROLS|function keyStrip|return k\(/.test(l)).join('\n');
 for (const m of src.matchAll(/'((?:[^'\\\n]|\\.)*)'/g)) if (/ /.test(m[1]) && /[a-z]{3}/.test(m[1])) lines.push(m[1].replace(/\\'/g, "'"));
 const keyed = lines.filter(t => KEYISH.test(t) && !/^ ?<span class="k">|^<span class="k">/.test(t)), left = keyed.filter(t => KEYISH.test(Phone.words(t)));
 ok('the game has lines that name keys, and on a phone none does', keyed.length > 25 && left.length === 0, [keyed.length, left.slice(0, 4).map(t => [t, Phone.words(t)])]);

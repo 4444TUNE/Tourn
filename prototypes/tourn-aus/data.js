@@ -327,6 +327,17 @@ window.CATALOGUE = {
         "Fish the edge, not the middle. Edge of the reef, edge of the drop-off, edge of the tide.",
       ],
     },
+    bev: {
+      name: 'Bev', role: 'runs Pindan Motorsport Ground', x: 780.6, z: 106.6, yaw: 0.5, rig: 'shaz', height: 1.66, sport: true,
+      look: { top: '#1f6fb8', legs: '#2c2f36', skin: '#c98f6a', hat: '#e9e2d0' },
+      idle: [
+        "Left hand on the wheel, right foot in the carpet, eyes on the green one. That's drag racing.",
+        "Everybody lets their tyres down for the pit. The clever ones do it before they go in.",
+        "The trial's the one the young blokes hate. You can't win it with your right foot.",
+        "Somebody goes top of the Shield most years. Usually Smithy. I'd pay to see that change.",
+        "Nev's pulled out four hundred cars and never charged for one. Buy him a snag.",
+      ],
+    },
     nugget: {
       name: 'Nugget', role: 'runs the motocross park and Pindan Dirt Bikes', x: 890.2, z: 420.2, yaw: 3.7, rig: 'robbo', height: 1.72, dirt: true,
       look: { top: '#c8501f', legs: '#2c2f36', skin: '#b67f5c', hat: '#17181a' },
@@ -672,6 +683,64 @@ window.CATALOGUE = {
       ],
       reward: { cash: 'reward_spinifex', rep: 8 },
     },
+    openDay: {
+      name: 'Open day', giver: 'bev',
+      brief: "It's open day at Pindan Motorsport Ground: one run down the strip and one go in the mud pit, whatever you drive.",
+      offer: [
+        "G'day! Open day today, so it's free and nobody minds how you go. Shopping trolleys welcome.",
+        "Have a run down the strip, then have a go in the mud. Everybody gets stuck in the mud, that's what it's for. Nev will pull you out.",
+      ],
+      steps: [
+        { text: 'Drive on to the strip and line up. Stop on the line, wait for the green light, then go!', ev: 'comp', id: 'quarter', what: 'run', at: 'msLine' },
+        { text: 'Now the mud pit: stop in front of the arch, then drive in and see how far you get.', ev: 'comp', id: 'mudBog', what: 'run', at: 'msBog' },
+        { text: 'Go and tell Bev how it went.', ev: 'talk', npc: 'bev', at: 'npc:bev',
+          line: "Ha! Look at the state of you. The wash bay's by the pit. You're on the boards now, so there's no getting out of it." },
+      ],
+      reward: { cash: 'reward_openDay', rep: 8 },
+    },
+    trialDay: {
+      name: 'The slow way round', giver: 'bev', requires: ['openDay'],
+      brief: 'Get all the way round the 4WD trial. Pegs and pulls only cost you seconds.',
+      offer: [
+        "Any goose can go fast in a straight line. The trial sorts out who can drive.",
+        "Seven obstacles. Four-wheel drive, low range, tyres down a bit, and look where your wheels are going. Take all day if you like. If one beats you, press R: Nev lifts you past it, and it only costs twenty seconds.",
+      ],
+      steps: [
+        { text: 'Finish the 4WD trial: stop at the start line, then go when you are ready.', ev: 'comp', id: 'pindanTrial', what: 'finish', at: 'msTrial' },
+        { text: 'See Bev.', ev: 'talk', npc: 'bev', at: 'npc:bev',
+          line: "All the way round and the doors still shut. That's proper driving, that." },
+      ],
+      reward: { cash: 'reward_trialDay', rep: 10 },
+    },
+    dashDay: {
+      name: 'Round the Butte', giver: 'bev', requires: ['openDay'],
+      brief: 'Race the locals round the Butte and come home in the first three.',
+      offer: [
+        "I've got three for the Dash and four spots on the grid. You see my problem.",
+        "Roll up to the line past the strip and I'll call them over. Mind the first corner, it's further round than it looks.",
+      ],
+      steps: [
+        { text: 'Drive to the Butte Dash grid, stop, and press Enter to line up.', ev: 'grid', what: 'butteDash', at: 'msDash' },
+        { text: 'Finish in the first three. Lose, and you can line up again.', ev: 'podium', what: 'butteDash', at: 'msDash' },
+        { text: 'See Bev for your share.', ev: 'talk', npc: 'bev', at: 'npc:bev',
+          line: "Best finish we've had all month! Well, it was the only one. Good on you." },
+      ],
+      reward: { cash: 'reward_dashDay', rep: 12 },
+    },
+    shieldDay: {
+      name: 'The Pindan Shield', giver: 'bev', requires: ['trialDay', 'dashDay'],
+      brief: 'Points from five boards: the quarter, the mud pit, the trial, the Dash and Beer Hill. Get into the first three on the Shield.',
+      offer: [
+        "You've been on every bit of dirt I own. Time you had a proper crack at the Shield.",
+        "Ten points for top of a board, down to one for eighth. The quarter, the mud, the trial, the Dash and Beer Hill all count. Get into the first three and your name goes on it. In paint, not chalk.",
+      ],
+      steps: [
+        { text: 'Get into the first three on the Pindan Shield. The points are in your journal, under Comps.', test: 'shieldTop3' },
+        { text: 'See Bev.', ev: 'talk', npc: 'bev', at: 'npc:bev',
+          line: "Well, there it is. In paint. Don't touch it, it's still wet." },
+      ],
+      reward: { cash: 'reward_shield', rep: 25 },
+    },
     raceDay: {
       name: 'Race day', giver: 'nugget', dirt: true, requires: ['firstRide'],
       brief: 'Line up under the start gate and race the locals. The Joey Cup on a borrowed bike counts.',
@@ -881,7 +950,46 @@ window.CATALOGUE = {
       first: { cash: 'reward_mxLap', rep: 5 }, record: { rep: 'repMxWin', title: 'Bush Champion' },
       locals: [{ name: 'Smithy', rig: 'MX 450', time: 80.1 }, { name: 'Jacko', rig: 'MX 125', time: 84.4 }, { name: 'Kev', rig: 'Trail 230', time: 90.7 }, { name: 'Shaz', rig: 'Joey 110', time: 103.2 }],
     },
+    // Pindan Motorsport Ground (sport.js, sportkit.js, motorsport.js). car: true keeps a lap comp off the bikes. The locals turn up in
+    // what sportRigs says. Every time and distance here is SIMULATED, set against measured runs of the game's own vehicles.
+    quarter: {
+      name: 'Pindan Quarter', kind: 'drag', course: 'quarter', sub: 'STANDING QUARTER MILE  .  402 METRES',
+      blurb: 'Two lanes, one set of lights, a quarter of a mile. Beat the local beside you and the next one up lines up.',
+      rules: 'Stop on the line and hold still. Three ambers count down; go on the green. Leave early and it is a red light: you lose the heat, but the time still counts.',
+      first: { cash: 'reward_sportFirst', rep: 5 }, record: { rep: 'repSportWin', title: 'Quickest in the Quarter' },
+      locals: [{ name: 'Smithy', rig: 'tube buggy, big V8', time: 15.24 }, { name: 'Jacko', rig: 'turbo ute on 33s', time: 16.31 }, { name: 'Dazza', rig: 'diesel-swapped wagon', time: 17.38 }, { name: 'Kev', rig: 'tray-back, tools out', time: 18.36 }, { name: 'Macca', rig: 'stock wagon', time: 19.42 }, { name: 'Shaz', rig: 'roadhouse ute, stock', time: 20.65 }, { name: 'Finn', rig: 'hired campervan', time: 24.6 }],
+    },
+    mudBog: {
+      name: 'Pindan Mud Pit', kind: 'sprint', course: 'mudBog', sub: '62 METRES OF IT  .  FURTHEST WINS',
+      blurb: 'Sixty-two metres of mud that gets deeper as you go. Most people stop half way. Nev pulls everybody out for nothing.',
+      rules: 'Stop in the box behind the arch, then drive in and keep going. Where you stop is your mark; get out the far end and it goes on time. Soft tyres, four-wheel drive and wheel speed get you there.',
+      first: { cash: 'reward_mudOut', rep: 10 }, record: { rep: 'repSportWin', title: 'Boss of the Bog' },
+      locals: [{ name: 'Smithy', rig: 'tube buggy, big V8', time: 8.12 }, { name: 'Nev', rig: 'his old grey tractor', time: 21.4 }, { name: 'Jacko', rig: 'turbo ute on 33s, 18 psi', frac: 0.79 }, { name: 'Dazza', rig: 'diesel-swapped wagon', frac: 0.66 }, { name: 'Kev', rig: 'tray-back, 20 psi', frac: 0.56 }, { name: 'Shaz', rig: 'roadhouse ute, stock', frac: 0.46 }, { name: 'Macca', rig: 'stock wagon, 36 psi', frac: 0.38 }, { name: 'Finn', rig: 'hired campervan', frac: 0.07 }],
+    },
+    pindanTrial: {
+      name: 'Pindan 4WD Trial', kind: 'trial', circuit: 'pindanTrial', sub: 'SEVEN OBSTACLES  .  TIME PLUS PENALTIES',
+      blurb: 'Seven obstacles, once round. It is about where you put your wheels, not how fast you get there.',
+      rules: 'Stop at the start line, then go when you like. Keep between the red and white pegs: five seconds for each one you knock down, twenty for a pull on the winch or for being lifted past an obstacle (R).',
+      first: { cash: 'reward_trial', rep: 8 }, record: { rep: 'repSportWin', title: 'Master of the Trial' },
+      locals: [{ name: 'Dazza', rig: 'diesel-swapped wagon', time: 64.2 }, { name: 'Kev', rig: 'tray-back, low range', time: 72.8 }, { name: 'Smithy', rig: 'tube buggy, nine pegs', time: 81.4 }, { name: 'Macca', rig: 'stock wagon', time: 93.6 }, { name: 'Shaz', rig: 'roadhouse ute, stock', time: 108.3 }, { name: 'Jacko', rig: 'turbo ute, in a hurry', time: 121.9 }, { name: 'Finn', rig: 'hired campervan', frac: 0.09 }],
+    },
+    butteDash: {
+      name: 'Butte Dash', kind: 'lap', circuit: 'butteDash', car: true, sub: 'ONE LAP  .  1.7 KM OF DIRT', laps: 'raceLaps',
+      blurb: 'Off-road racing: a dirt circuit round the Butte with whoops, jumps and long slides. Four on the grid.',
+      rules: 'Stop on the grid and line up to race, or cross the line any time for a flying lap. Leave the track and come back on where you left it.',
+      first: { cash: 'reward_sportFirst', rep: 6 }, record: { rep: 'repSportWin', title: 'King or Queen of the Butte' },
+      locals: [{ name: 'Smithy', rig: 'tube buggy, big V8', time: 84.3 }, { name: 'Jacko', rig: 'turbo ute on 33s', time: 91.7 }, { name: 'Dazza', rig: 'diesel-swapped wagon', time: 98.4 }, { name: 'Kev', rig: 'tray-back', time: 105.9 }, { name: 'Shaz', rig: 'roadhouse ute, stock', time: 113.2 }, { name: 'Macca', rig: 'stock wagon', time: 121.5 }],
+      racers: [{ name: 'Jacko', skill: 0.5, top: 35, acc: 3.1 }, { name: 'Dazza', skill: 0.38, top: 33, acc: 2.8 }, { name: 'Shaz', skill: 0.24, top: 31, acc: 2.5 }],
+    },
   },
+
+  // What each local brings to Pindan Motorsport Ground: one of vehicles with a build and a paint, or something drawn for them (draw).
+  sportRigs: {
+    Finn: { draw: 'van' }, Shaz: { v: 'banjo', paint: '#f2f0ea' }, Macca: { v: 'brumby', paint: '#c9b48a' }, Kev: { v: 'banjo', paint: '#3f5f3a', lift: true }, Dazza: { v: 'brumby', paint: '#b8562c', tyres: 'at33', lift: true, snorkel: true },
+    Jacko: { v: 'kestrel', paint: '#2a4f6e', tyres: 'at33', lift: true }, Smithy: { draw: 'buggy' }, Nev: { draw: 'tractor' },
+  },
+  // The boards that count for the Pindan Shield, and take turns to be the day's meet.
+  shield: ['quarter', 'mudBog', 'pindanTrial', 'butteDash', 'beerHill'],
 
   // ---- Boats (boats.js floats them, hulls.js draws them, marine.js is the marina and the helm) ----------------------
   // Fictional boats and engines; every size, weight, speed and price is SIMULATED.
@@ -989,6 +1097,42 @@ window.CATALOGUE = {
     // A single track through the bush: the land as it lies (flat), no jumps built, pegs to follow.
     spinifex: { name: 'Spinifex Loop', x: 0, z: 0, w: 2.2, flat: true, start: 0,
       pts: [[700, 400], [688, 345], [656, 288], [602, 248], [548, 238], [506, 274], [516, 328], [478, 364], [432, 334], [398, 356], [418, 408], [470, 432], [456, 490], [482, 552], [530, 596], [590, 572], [634, 612], [690, 642], [736, 604], [742, 556], [694, 532], [652, 484], [684, 446]] },
+    // For four wheels (sport.js, motorsport.js). The off-road circuit: out beside the drag strip, round the butte, home over the hills.
+    butteDash: { name: 'Butte Dash', car: true, x: 0, z: 0, w: 5.4, bank: 0.8, box: 14,
+      pts: [[768, -48], [766, -110], [759, -180], [769, -260], [757, -335], [767, -415], [755, -490], [762, -555], [784, -618], [815, -640], [842, -662], [852, -705], [845, -752], [812, -784], [768, -784], [738, -757], [731, -705], [716, -640], [690, -575], [700, -505], [676, -435], [692, -355], [670, -275], [692, -195], [676, -115], [688, -48], [708, -20], [738, -11], [760, -22]],
+      jumps: [
+        { kind: 'roller', s: 118, len: 22, h: 0.8 },
+        { kind: 'whoops', s: 262, n: 5, gap: 9, h: 0.34 },
+        { kind: 'table', s: 432, up: 15, top: 9, down: 17, h: 1.35, skill: 0.3 },
+        { kind: 'roller', s: 1010, len: 24, h: 1 },
+        { kind: 'table', s: 1180, up: 16, top: 11, down: 18, h: 1.6, skill: 0.3 },
+        { kind: 'whoops', s: 1395, n: 3, gap: 13, h: 0.7 },
+        { kind: 'roller', s: 1560, len: 20, h: 0.7 },
+      ] },
+    // The obstacle ring. gates: metres into an obstacle where a pair of pegs stands (left out: at both ends); half: how far each is from the middle.
+    pindanTrial: { name: 'Pindan Trial', car: true, x: 0, z: 0, w: 4.1, bank: 0, box: 8,
+      pts: [[829, 66], [829, 28], [829, -10], [829, -46], [833, -55.5], [842.5, -59.5], [852, -55.5], [856, -46], [856, -10], [856, 32], [856, 78], [852, 87.5], [842.5, 91.5], [833, 87.5], [829, 78]],
+      obstacles: [
+        { kind: 'moguls', name: 'The moguls', s: 9, n: 5, gap: 5.2, h: 0.46 },
+        { kind: 'logs', name: 'Two logs', s: 44, len: 10, at: [2.5, 7.5], r: [0.17, 0.22], skew: [0.1, -0.16] },
+        { kind: 'climb', name: 'The Wall', s: 61, up: 12, top: 6, down: 13, h: 4.3, gates: [2, 15, 29] },
+        { kind: 'slope', name: 'The lean', s: 159, len: 27, tilt: 0.3, gates: [7, 20] },
+        { kind: 'rocks', name: 'The rock garden', s: 194, len: 15, gap: 1.5, sc: [0.3, 0.46] },
+        { kind: 'hole', name: 'The soup', s: 217, len: 17, d: 0.64, lip: 0.28 },
+        { kind: 'trench', name: 'The washouts', s: 243, len: 12, d: 0.42, w: 0.95 },
+      ] },
+  },
+
+  // ---- Pindan Motorsport Ground (sport.js lays it out, sportkit.js stands things on it, motorsport.js runs it) ---------------
+  // An old station airstrip beside the highway, north of the gravel turn-off. yaw Math.PI is north. All metres.
+  sport: {
+    name: 'Pindan Motorsport Ground', box: [650, -815, 884, 200], mown: [690, -90, 884, 200], skirt: 3.6, bogSkirt: 5.5, gateHalf: 1.95,
+    // x, z: the middle of the start line; len: the quarter mile; shut: braking room after it; back: seal behind the line; hw: half the
+    // seal's width; lanes: the middle of each lane across it; level: [metres past the line, height]
+    strip: { x: 800, z: 40, yaw: Math.PI, len: 402.3, shut: 226, back: 46, hw: 8, verge: 2.5, batter: 15, lanes: [3.7, -3.7], lane: 3.3, level: [[0, 18.3], [402, 22.2], [628, 21.8]] },
+    // d0, d1: how deep the mud is over the firm floor, going in and at the far end; pow: under 1 it drops away early, then levels out; lip: how far down the mud's top lies
+    bog: { x: 735, z: 92, yaw: Math.PI, len: 62, hw: 6, d0: 0.14, d1: 0.5, pow: 0.5, lip: 0.12, box: 9 },
+    pits: { x: 770, z: 122, r: 30, ease: 14, h: 17.9, gravel: [[765, 140, 779, 196], [786, 84, 822, 124], [728, 100, 760, 128], [820, 78, 850, 116]] },
   },
 
   // Weather: what each kind drifts the sky towards (cloud 0..1, mean wind m/s, dust 0..1, rain 0..1),

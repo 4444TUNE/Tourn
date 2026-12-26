@@ -11,7 +11,7 @@ const Dirt = (() => {
   const C = CATALOGUE, DEFS = C.bikes, PARTS = C.bikeParts, MX = World.MX, TR = World.TRAIL, CIRC = { pindanMx: MX, spinifex: TR }, MID = { x: 800, z: 420 };
   const cl = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   const money = n => '$' + Math.round(n).toLocaleString('en-AU');
-  const LAPS = Object.keys(C.comps).filter(id => C.comps[id].kind === 'lap'), MAX_FLEET = 4, STORE = [0, 1, 2, 3].map(i => ({ x: 892, z: 408.8 + i * 1.75, yaw: -Math.PI / 2 }));
+  const LAPS = Object.keys(C.comps).filter(id => C.comps[id].kind === 'lap' && !C.comps[id].car), MAX_FLEET = 4, STORE = [0, 1, 2, 3].map(i => ({ x: 892, z: 408.8 + i * 1.75, yaw: -Math.PI / 2 }));
   const nearPark = (x, z, r = 260) => Math.hypot(x - MID.x, z - MID.z) < r, atShed = (x, z, r = 7) => Math.hypot(x - Park.SHED.x, z - (Park.FRONT - 2)) < r;
   const SURF = Object.fromEntries(Object.entries(C.surfaces).map(([id, s]) => [id, Object.assign({ id }, s)]));
 

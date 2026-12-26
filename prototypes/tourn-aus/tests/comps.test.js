@@ -166,7 +166,7 @@ function staged(c = course()) { const run = C.create(); sit(run, c, -c.box, 0.5)
 }
 { // the catalogue: every comp names a course, a kind the module knows, and locals with exactly one score each
   for (const [id, cp] of Object.entries(CAT)) {
-    ok(id + ' has a course, or a circuit that is there', cp.kind === 'lap' ? !!CIRC[cp.circuit] : typeof cp.course === 'string' && cp.course);
+    ok(id + ' has a course, or a circuit that is there', cp.kind === 'lap' || cp.kind === 'trial' ? !!CIRC[cp.circuit] : typeof cp.course === 'string' && cp.course);
     ok(id + ' is a kind comps.js scores', C.KINDS.includes(cp.kind));
     ok(id + ' locals each have a time or a height, not both', cp.locals.every(e => (e.time !== undefined) !== (e.frac !== undefined)));
     ok(id + ' locals that failed got part way', cp.locals.every(e => e.frac === undefined || (e.frac > 0 && e.frac < 1)));
@@ -198,6 +198,83 @@ function staged(c = course()) { const run = C.create(); sit(run, c, -c.box, 0.5)
   const a = staged(), b = staged(), c = course();
   drive(a, c, -c.box, c.len + 1, 33); drive(b, c, -c.box, c.len + 1, 33);
   eq('same drive, same result', a.result, b.result);
+}
+
+// ---- The drag strip: two lanes 7.4 m apart on a 400 m course at an odd angle ------------------------------------------------
+const LANES = { lane: 3.3, lanes: [3.7, -3.7] };
+function strip() { return Object.assign(C.course({ x: 40, z: 9, yaw: 2.1, len: 400, lane: 3.3, box: 40 }), LANES); }
+function dragRules(over = {}) { return Object.assign({ stageM: 1.7, stageKmh: 3, holdSec: 1, amberSec: 0.5, rollM: 0.35, stallKmh: 3, stallSec: 2, maxSec: 60, coolSec: 5 }, over); }
+/** Steps a drag with the front axle at (u, v) doing kmh. */
+function dstep(run, c, u, v, kmh, r = dragRules(), dt = DT, away = false) { const p = at(c, u, v); return C.dragStep(run, c, { x: p.x, z: p.z, kmh, dt, away }, r); }
+/** Stages in a lane and holds until the light wanted ('tree', 'amber', 'green'). */
+function toLight(run, c, v, want, r = dragRules()) { const evs = []; for (let i = 0; i < 1200; i++) { const e = dstep(run, c, -0.5, v, 0, r); if (e) evs.push(e); if (e === want) break; } return evs; }
+/** Leaves at u0 and holds kmh to the end. Returns the events. */
+function dash(run, c, v, kmh, u0 = -0.5, r = dragRules()) { const evs = []; for (let u = u0; u < c.len + 4 && run.phase !== 'done'; u += kmh / 3.6 * DT) { const e = dstep(run, c, u, v, kmh, r); if (e) evs.push(e); } return evs; }
+{ // staging and the lights
+  const c = strip(), run = C.dragCreate();
+  eq('rolling up is not staging', dstep(run, c, -0.5, 3.7, 20), ''); eq('short of the line is not staging', dstep(run, c, -4, 3.7, 0), ''); eq('over the line is not staging', dstep(run, c, 1, 3.7, 0), '');
+  eq('between the lanes is not staging', dstep(run, c, -0.5, 0.2, 0), ''); eq('stopped on the line stages', dstep(run, c, -0.5, 3.7, 0), 'staged'); eq('and says which lane', run.lane, 0);
+  eq('three ambers and a green', toLight(run, c, 3.7, 'green'), ['tree', 'amber', 'amber', 'green']); eq('green is lamp 4', run.lights, 4);
+  const b = C.dragCreate(); dstep(b, c, -0.5, -3.7, 0); eq('the other lane is lane 1', b.lane, 1); eq('rolling back off the line unstages', dstep(b, c, -6, -3.7, 0), 'unstaged');
+  const w = C.dragCreate(), R = dragRules({ holdSec: 1e9 }); for (let i = 0; i < 900; i++) dstep(w, c, -0.5, 3.7, 0, R); eq('the lights wait for the other lane', w.phase, 'staged');
+}
+{ // a clean run: the time is line to line, whatever you did at the lights
+  const c = strip(), run = C.dragCreate(); toLight(run, c, 3.7, 'green'); for (let i = 0; i < 30; i++) dstep(run, c, -0.5, 3.7, 0);
+  const evs = dash(run, c, 3.7, 144); eq('go, sixty feet, finish', evs, ['go', 'sixty', 'finish']); const q = run.result;
+  near('400 m at 40 m/s is 10 s', q.time, 10, 0.002); near('60 feet on the way', q.sixty, (18.3 - 0.35) / 40, 0.002); near('half a second late off the line, and the roll', q.rt, 0.5 + 2 * DT + 0.85 / 40, 0.01); near('the heat counts from the green', q.total, q.rt + q.time, 1e-9); eq('no red light', q.foul, false); eq('the speed at the finish', q.kmh, 144);
+  const slow = C.dragCreate(); toLight(slow, c, 3.7, 'green'); for (let i = 0; i < 30; i++) dstep(slow, c, -0.5, 3.7, 0); let u = -0.5, dt = 1 / 20; while (slow.phase !== 'done') { u += 40 * dt; dstep(slow, c, u, 3.7, 144, dragRules(), dt); } near('the same time at 20 steps a second', slow.result.time, q.time, 0.002);
+  const odd = C.dragCreate(); toLight(odd, c, 3.7, 'green'); dash(odd, c, 3.7, 37 * 3.6); near('to the thousandth, wherever the line falls between two steps', odd.result.time, 400 / 37, 0.001);
+}
+{ // leaving early: a red light, but the clock still runs
+  const c = strip(), run = C.dragCreate(); toLight(run, c, -3.7, 'tree'); const evs = dash(run, c, -3.7, 144); eq('the foul comes first', evs[0], 'foul'); ok('early by a second and a half or so', run.result.rt < -1.2); eq('red', run.result.foul, true); near('the time stands', run.result.time, 10, 0.002);
+}
+{ // ways to lose a run
+  const c = strip(); let run = C.dragCreate(); toLight(run, c, 3.7, 'green'); dstep(run, c, 1, 3.7, 60); let e = ''; for (let u = 1; u < 200 && e !== 'fail'; u += 1) e = dstep(run, c, u, 3.7 - u * 0.1, 60); eq('over the centre line ends it', [e, run.result.why], ['fail', 'cross']);
+  run = C.dragCreate(); toLight(run, c, 3.7, 'green'); dstep(run, c, 1, 3.7, 60); e = ''; for (let i = 0; i < 400 && e !== 'fail'; i++) e = dstep(run, c, 120, 3.7, 0); eq('stopping ends it', [e, run.result.why, Math.round(run.result.frac * 100)], ['fail', 'stall', 30]);
+  run = C.dragCreate(); toLight(run, c, 3.7, 'green'); eq('getting out ends it', [dstep(run, c, -0.5, 3.7, 0, dragRules(), DT, true), run.result.why], ['fail', 'left']);
+  e = ''; for (let i = 0; i < 400 && e !== 'ready'; i++) e = dstep(run, c, -30, 3.7, 0) || e; eq('then the lane opens again', [e, run.phase], ['ready', 'idle']);
+}
+{ // the other lane
+  near('starts from rest', C.dragAt(16, 400, 0).u, 0, 0); near('reaches the finish on its time', C.dragAt(16, 400, 16).u, 400, 1e-6); near('and has no jump there', C.dragAt(16, 400, 16.001).u - C.dragAt(16, 400, 15.999).u, 0.076, 0.01);
+  let last = -1, up = true; for (let t = 0; t < 16; t += 0.1) { const q = C.dragAt(16, 400, t); if (q.u < last) up = false; last = q.u; } ok('never goes backwards', up); eq('rolls to a stop', C.dragAt(16, 400, 60).v, 0); near('stays where it stopped', C.dragAt(16, 400, 60).u, C.dragAt(16, 400, 90).u, 1e-9);
+  const L = [{ name: 'A', time: 15 }, { name: 'B', time: 17 }, { name: 'C', time: 20 }]; eq('first up is the slowest', C.rival(L, null).name, 'C'); eq('then the next one you have not beaten', C.rival(L, { time: 18 }).name, 'B'); eq('beat them all and it is the quickest', C.rival(L, { time: 14 }).name, 'A'); eq('a run that never finished moves you nowhere', C.rival(L, { frac: 0.4 }).name, 'C');
+}
+
+// ---- The trial: a 300 m circuit -----------------------------------------------------------------------------------------------
+function trialRules(over = {}) { return Object.assign({ boxM: 11, stageKmh: 3, pegSec: 5, pullSec: 20, cutM: 16, maxSec: 600, coolSec: 5 }, over); }
+/** One step of a trial at circuit metre s (less than 0: before the line). */
+function tstep(run, s, kmh, more = {}, r = trialRules()) { return C.trialStep(run, Object.assign({ on: true, s: ((s % run.len) + run.len) % run.len, kmh, dt: DT, away: false, pegs: 0, pull: false }, more), r); }
+function round(run, s0, s1, kmh, r = trialRules(), more = () => ({})) { const evs = []; for (let s = s0; s < s1 && run.phase !== 'done'; s += kmh / 3.6 * DT) { const e = tstep(run, s, kmh, more(s), r); if (e) evs.push(e); } return evs; }
+{ // a clean round
+  const run = C.trialCreate(300); eq('driving through the box is not staging', tstep(run, -6, 20), ''); eq('stopped in the box is', tstep(run, -6, 0), 'staged'); for (let i = 0; i < 600; i++) tstep(run, -6, 0); eq('it waits for you', run.phase, 'staged'); eq('the clock has not started', run.t, 0);
+  eq('go, then finish', round(run, -6, 303, 36), ['go', 'finish']); near('300 m at 10 m/s', run.result.time, 30, 0.002); eq('nothing added', [run.result.pen, run.result.pegs, run.result.pulls], [0, 0, 0]);
+}
+{ // penalties go on the time
+  const run = C.trialCreate(300); let n = 0, p = 0; tstep(run, -6, 0); const evs = round(run, -6, 303, 36, trialRules(), s => ({ pegs: s > 50 && !n++ ? 2 : 0, pull: s > 120 && !p++ })); eq('a peg call and a pull call', evs, ['go', 'peg', 'pull', 'finish']); eq('two pegs and a pull', run.result.pen, 30); near('time with, clean without', run.result.time - run.result.clean, 30, 1e-9); eq('counted', [run.result.pegs, run.result.pulls], [2, 1]);
+}
+{ // off the track, and cutting across it
+  const run = C.trialCreate(300); tstep(run, -6, 0); round(run, -6, 60, 36); let e = ''; for (let i = 0; i < 60 && !e; i++) e = tstep(run, 60, 10, { on: false }); eq('off it is called', e, 'cut'); eq('coming back on far ahead does not count', tstep(run, 200, 10), ''); ok('still where you left', run.u < 62); eq('coming back where you left does', tstep(run, 62, 10), 'back');
+  eq('finish the rest', round(run, 62, 303, 36).pop(), 'finish');
+}
+{ // the ways a trial ends early
+  let run = C.trialCreate(300); tstep(run, -6, 0); round(run, -6, 150, 36); eq('getting out ends it', [tstep(run, 150, 0, { away: true }), run.result.why, Math.round(run.result.frac * 10)], ['fail', 'left', 5]);
+  run = C.trialCreate(300); tstep(run, -6, 0); round(run, -6, 30, 36); let e = ''; for (let i = 0; i < 6000 && !e; i++) e = tstep(run, 30, 0, {}, trialRules({ maxSec: 20 })); eq('so does the time limit', [e, run.result.why], ['fail', 'time']); e = ''; for (let i = 0; i < 400 && e !== 'ready'; i++) e = tstep(run, 30, 0) || e; eq('then it is ready again', [e, run.phase], ['ready', 'idle']);
+  run = C.trialCreate(300); tstep(run, -6, 0); eq('backing out of the box unstages', tstep(run, -40, 5), 'unstaged');
+}
+
+// ---- The championship -----------------------------------------------------------------------------------------------------------
+{
+  const A = [{ name: 'Al', time: 10 }, { name: 'Bo', time: 12 }, { name: 'Cy', frac: 0.5 }], B = [{ name: 'Bo', time: 30 }, { name: 'Al', time: 40 }];
+  let T = C.shield([{ locals: A, mine: null }, { locals: B, mine: null }]); eq('the locals alone', T.map(q => q.name + q.pts), ['Al18', 'Bo18', 'Cy6']); eq('one win each, so the first board breaks it', T.map(q => q.wins), [1, 1, 0]);
+  T = C.shield([{ locals: A, mine: { time: 9 } }, { locals: B, mine: null }]); eq('your win pushes them down', T.map(q => q.name + q.pts), ['Bo16', 'Al16', 'You10', 'Cy5']); eq('a board you have not run gives you nothing', T.find(q => q.me).starts, 1);
+  T = C.shield([{ locals: A, mine: { time: 9 } }, { locals: B, mine: { time: 20 } }]); eq('two wins is the Shield', [T[0].me, T[0].pts, T[0].wins], [true, 20, 2]); eq('nobody twice', new Set(T.map(q => q.name)).size, T.length);
+  eq('what a day pays on', [C.placeAmong({ time: 9 }, A), C.placeAmong({ time: 11 }, A), C.placeAmong({ frac: 0.6 }, A), C.placeAmong({ frac: 0.2 }, A)], [1, 2, 3, 4]);
+  eq('a different meet each day, then round again', [0, 1, 2, 3].map(d => C.today(d, ['x', 'y', 'z'])), ['x', 'y', 'z', 'x']); eq('nothing on is nothing on', C.today(3, []), null);
+}
+{ // the motorsport ground's boards: everything the Shield counts is there, and every local who turns up has something to drive
+  const D = window.CATALOGUE, S = D.shield; ok('the Shield counts boards that exist', S.length >= 4 && S.every(id => CAT[id])); ok('and each has eight or fewer locals, so everybody scores', S.every(id => CAT[id].locals.length <= 8));
+  for (const id of ['quarter', 'butteDash']) for (const l of (id === 'quarter' ? CAT[id].locals : CAT[id].racers)) { const r = D.sportRigs[l.name]; ok(l.name + ' has a rig', r && (r.draw || D.vehicles[r.v])); ok(l.name + "'s tyres are sold", !r.tyres || !!D.tyres[r.tyres]); }
+  ok('a car race is not a bike race', CAT.butteDash.car === true && !CAT.mxOpen.car); ok('the race asks for laps by a setting that is there', !!window.CONFIG[CAT.butteDash.laps]);
 }
 console.log(fails ? fails + ' of ' + runs + ' failed' : 'all ' + runs + ' passed');
 process.exit(fails ? 1 : 0);

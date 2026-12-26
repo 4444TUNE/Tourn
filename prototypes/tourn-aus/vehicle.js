@@ -136,13 +136,13 @@ const Vehicle = (() => {
     const car = {
       build, d, pos: new THREE.Vector3(), vel: new THREE.Vector3(), quat: new THREE.Quaternion(), angVel: new THREE.Vector3(),
       prevPos: new THREE.Vector3(), prevQuat: new THREE.Quaternion(),
-      wheels: d.wheels.map(() => ({ comp: 0, w: 0, steer: 0, sink: 0, Fz: 0, surf: 'dirt', ground: false, slip: 0, lat: 0, n: new THREE.Vector3(0, 1, 0), gn: new THREE.Vector3(0, 1, 0), rock: false, spin: 0, L: 0, sliding: false, gh: 0, wasRock: false, stop: false, bottom: 0, strike: 0 })),
+      wheels: d.wheels.map(() => ({ comp: 0, w: 0, steer: 0, sink: 0, deep: 0, top: 0, Fz: 0, surf: 'dirt', ground: false, slip: 0, lat: 0, n: new THREE.Vector3(0, 1, 0), gn: new THREE.Vector3(0, 1, 0), rock: false, spin: 0, L: 0, sliding: false, gh: 0, wasRock: false, stop: false, bottom: 0, strike: 0 })),
       cgh: d.contacts.map(() => -1e9), diffGh: [-1e9, -1e9],
       gear: 1, auto: tune.autoShift > 0.5, shiftT: 0, revT: 0, drive4: false, low: false, clutchHeat: 0,
       rpm: d.e.idle, boost: 0, temp: 84, engineWear: 0, gearboxWear: 0, running: true, failure: '',
       fuel: tune.startFuel, fuelUsed: 0, psi: tune.roadPsi, tyreHeat: 0, flat: -1, spares: 1,
       steer: 0, throttle: 0, brake: 0, handbrake: 0, winch: null, dust: 0, sideT: 0, odo: 0, kW: 0, inputTorque: 0,
-      speed: 0, fwdSpeed: 0, kmh: 0, surface: 'bitumen', waterDepth: 0, bogT: 0, bogged: false, slipping: false,
+      speed: 0, fwdSpeed: 0, kmh: 0, surface: 'bitumen', waterDepth: 0, mudDeep: 0, mudOver: 0, bogT: 0, bogged: false, slipping: false,
       lights: false, events: [], sumFz: d.mass * G, _drv: { T: [0, 0, 0, 0], reflI: 0, locked: false, kW: 0, Te: 0 },
       jb: null, impact: 0, impactKind: '', scrape: 0, impactP: new THREE.Vector3(), impactN: new THREE.Vector3(), impactW: new THREE.Vector3(),
       // damage.js: what is bent or broken, the messages it is worth this frame, and a count the rig watches to re-dent
@@ -272,7 +272,7 @@ const Vehicle = (() => {
       const w = car.wheels[i], dw = d.wheels[i];
       _mw.copy(dw.mount).applyQuaternion(q).add(car.pos);
       const s = World.sample(_mw.x, _mw.z);
-      w.surf = s.surf; w.water = s.water; w.chop = s.surf === 'sand' ? s.chop : 0;
+      w.surf = s.surf; w.water = s.water; w.chop = s.surf === 'sand' ? s.chop : 0; w.deep = s.deep || 0; w.top = s.top || 0;
       const r = d.r - (car.flat === i ? 0.07 : 0);
       w.gh = s.h - w.sink;
       let comp = -1;
@@ -284,7 +284,7 @@ const Vehicle = (() => {
         if (Phys.cast(car, r, d.t.width / 2, _qc, _b, _a, v.susRest + CAST_UP, HIT) && HIT.ny > tune.joltEdgeMinCos) {
           const L = HIT.f > 0 ? HIT.f * (v.susRest + CAST_UP) - CAST_UP : -CAST_UP - HIT.pen;
           const cr = v.susRest - L;
-          if (cr > comp) { comp = cr; w.rock = true; w.surf = 'rock'; w.gh = HIT.py; w.n.set(HIT.nx, HIT.ny, HIT.nz); }
+          if (cr > comp) { comp = cr; w.rock = true; w.deep = 0; w.surf = 'rock'; w.gh = HIT.py; w.n.set(HIT.nx, HIT.ny, HIT.nz); }
         }
       }
       comps[i] = comp;
@@ -350,9 +350,13 @@ const Vehicle = (() => {
       if (sandy || sf.soft) rr *= 1 - assist;              // easy first run: the sand barely drags
       rr += w.sink * 2.2 + (car.flat === i ? 0.08 : 0);
       if (w.surf === 'water') rr += 0.04;
+      // deep mud over a firm floor: a wheel that throws it bites, but pushing through it and stirring it both cost, by how much of the tyre is under
+      const under = w.deep > 0 ? w.deep / r : 0;
+      if (under) { mu *= 1 + tune.mudPaddle * Math.min(1, Math.abs(w.w) * r / tune.mudPaddleV) * Math.min(1, under * 2); rr += tune.mudDrag * Math.pow(under, 1.5) * (1 - assist); }
       // wheel spin: drive, then brakes, then the force that cancels slip, clamped by the friction circle
       const I = d.Iw + (drv.T[i] ? drv.reflI : 0);
       w.w += drv.T[i] / I * h;
+      if (under) { const stir = tune.mudStir * Math.min(1.4, under) * Fz * r / I * h * (1 - assist); w.w = Math.abs(w.w) <= stir ? 0 : w.w - Math.sign(w.w) * stir; }
       const Tb = car.brake * v.brakeTorque + (dw.front ? 0 : car.handbrake * v.handbrakeTorque);
       if (Tb > 0) { const dwb = Tb / I * h; if (Math.abs(w.w) <= dwb) w.w = 0; else w.w -= Math.sign(w.w) * dwb; }
       const slipV = w.w * r - vLong;
@@ -372,7 +376,7 @@ const Vehicle = (() => {
       // sinkage: wheelspin digs into soft ground, low pressure floats, rolling climbs out
       if (sf.soft || w.surf === 'sand') {
         const dig = Math.max(0, Math.abs(slipV) - 0.35) * tune.sinkRate * (0.35 + 0.65 * car.psi / tune.roadPsi) * (Fz / 5500) * (1 - 0.4 * wetK) * (1 - assist);
-        w.sink = clamp(w.sink + h * (dig - tune.sinkRecover * Math.min(Math.abs(vLong), 3) * 0.35), 0, tune.sinkMax);
+        w.sink = clamp(w.sink + h * (dig - tune.sinkRecover * Math.min(Math.abs(vLong), 3) * 0.35), 0, w.deep > 0.04 ? tune.mudFloorSink : tune.sinkMax);
       } else w.sink = Math.max(0, w.sink - h * 0.5);
     }
     car.sumFz = Math.max(1, sumFz);
@@ -399,6 +403,11 @@ const Vehicle = (() => {
     _F.addScaledVector(car.vel, -0.6 * tune.aeroCdA * sp);
     // a trailer on the ball pulls and leans on it: car.towF = { f: force (N, world), at: where on the body } (marine.js)
     if (car.towF) { _F.add(car.towF.f); _T.add(_a.copy(car.towF.at).applyQuaternion(q).cross(car.towF.f)); }
+    // deep mud: it holds back anything pushed through it, and once it is over the belly the car is dragging its floor along on top
+    let mudOver = 0, mudDeep = 0;
+    for (let ax = 0; ax < 2; ax++) { const wl = car.wheels[ax * 2], wr = car.wheels[ax * 2 + 1]; if (!(wl.deep > 0 || wr.deep > 0)) continue; const a = wl.deep >= wr.deep ? wl : wr; _b.set(0, d.contacts[0].y, d.wheels[ax * 2].mount.z).applyQuaternion(q); mudDeep += a.deep / 2; mudOver += clamp(a.top - car.pos.y - _b.y, 0, 0.5) / 2; }
+    car.mudDeep = mudDeep; car.mudOver = mudOver;
+    if (mudDeep > 0) { const vh = Math.hypot(car.vel.x, car.vel.z), f = (tune.mudWade * mudDeep * vh * vh + tune.mudBelly * mudOver * d.mass * G * Math.min(1, vh / 0.4)) * (1 - assist) / Math.max(vh, 0.05); _F.x -= car.vel.x * f; _F.z -= car.vel.z * f; }
     // afloat: only the water above its belly holds it up, so it bobs at the surface instead of climbing out of it
     const up = car.waterDepth > 0.6 ? Math.max(0, car.pos.y - car.waterBed - d.cgH - 0.2) : 0, wet = car.waterDepth - up;
     if (wet > 0.05) {
@@ -505,7 +514,9 @@ const Vehicle = (() => {
       if (car._drv.locked) {
         // in low range, up only when the wagon's own speed (not a spinning wheel) would still hold the next gear off the clutch
         const rpmNext = car.gear < d.gears ? rpmAt(car.gear + 1) : 0;
-        if (car.rpm > e.shiftUp && car.gear < d.gears && car.throttle > 0.15 && !climbing && (!car.low || rpmNext > e.launch * 1.1)) { car.gear++; car.shiftT = tune.shiftTime; }
+        // on firm ground or in the mud pit, wheels lit up are no reason to change up: it would only have to come straight back down
+        const spun = (!!(CATALOGUE.surfaces[car.surface] || {}).hard || car.mudDeep > 0.05) && rpmNext < e.shiftDown * 1.05;
+        if (car.rpm > e.shiftUp && car.gear < d.gears && car.throttle > 0.15 && !climbing && !spun && (!car.low || rpmNext > e.launch * 1.1)) { car.gear++; car.shiftT = tune.shiftTime; }
         else if (car.gear > 1 && (car.rpm < e.shiftDown || kickDown)) { car.gear--; car.shiftT = tune.shiftTime * 0.7; }
       } else if (car.gear > 1 && (car.speed < 1.2 || rpmAt(car.gear) < e.shiftDown || kickDown)) {
         // clutch slipping (lugging up a climb, or stopped): judge the gear by the road, not the engine
@@ -526,7 +537,7 @@ const Vehicle = (() => {
       sinkSum += w.sink; if (Math.abs(w.slip) > 1.2) spin = true;
     }
     car.surface = best; car.slipping = spin;
-    if (car.throttle > 0.5 && car.speed < 0.5 && spin && sinkSum > 0.3) car.bogT += dt; else car.bogT = Math.max(0, car.bogT - dt * 2);
+    if (car.throttle > 0.5 && car.speed < 0.5 && spin && (sinkSum > 0.3 || car.mudDeep > 0.12)) car.bogT += dt; else car.bogT = Math.max(0, car.bogT - dt * 2);
     car.bogged = car.bogT > 2;
     if (car.running) {
       // fuel: idle plus brake-specific use, scaled so one short trip stands in for a touring day
@@ -682,19 +693,28 @@ const Vehicle = (() => {
     return g;
   }
 
-  /** The red-dust cake: the body's lower panels shift toward pindan red as car.dust rises. */
-  function dustMaterial(m, u, lo, hi) {
+  const MUD_NOISE = `
+    float mudH(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+    float mudN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(mix(mudH(i), mudH(i + vec3(1, 0, 0)), f.x), mix(mudH(i + vec3(0, 1, 0)), mudH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(mudH(i + vec3(0, 0, 1)), mudH(i + vec3(1, 0, 1)), f.x), mix(mudH(i + vec3(0, 1, 1)), mudH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`;
+  /** The red-dust cake: the body's lower panels shift toward pindan red as car.dust rises; mud: how much wet mud is on it, 0..1. */
+  function dustMaterial(m, u, lo, hi, mud) {
     const own = m.userData.shine ? m.onBeforeCompile : null;   // a code-drawn body's paint reflects the sky more (bodies.js shine)
     m.onBeforeCompile = sh => {
       if (own) own(sh);
-      sh.uniforms.uDust = u;
+      sh.uniforms.uDust = u; sh.uniforms.uMud = mud;
       // aDent (applyDents): how crumpled this vertex is; the paint there is scraped back to grey primer and bare steel
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vDustY;\nattribute float aDent;\nvarying float vDent;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDustY = position.y; vDent = aDent;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vDustY;\nvarying float vDent;\nuniform float uDust;')
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDustP;\nvarying float vDustY;\nattribute float aDent;\nvarying float vDent;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDustY = position.y; vDustP = position; vDent = aDent;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vDustP;\nvarying float vDustY;\nvarying float vDent;\nuniform float uDust;\nuniform float uMud;' + MUD_NOISE)
         .replace('#include <map_fragment>', `#include <map_fragment>
         { float k = uDust * (1.0 - smoothstep(${lo.toFixed(3)}, ${hi.toFixed(3)}, vDustY));
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.50, 0.21, 0.11), clamp(k, 0.0, 0.85));
+          if (uMud > 0.004) {   // wet mud: thick below, thrown up the sides in splats, thinning towards the roof
+            float up = (vDustY - (${lo.toFixed(3)})) / ${(hi - lo).toFixed(3)}, n = mudN(vDustP * ${(2.4 / (hi - lo)).toFixed(2)}) * 0.6 + mudN(vDustP * ${(6.4 / (hi - lo)).toFixed(2)}) * 0.4;
+            float cover = smoothstep(0.0, 0.16, uMud * 1.5 + (n - 0.5) * 1.5 - 0.1 - max(0.0, up) * 0.85);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.105, 0.052, 0.027) * (0.75 + 0.6 * n), cover * 0.95);
+          }
           float sc = clamp(vDent, 0.0, 1.0);
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.46, 0.46, 0.44), vec3(0.62, 0.61, 0.58), step(0.75, sc)), sc * 0.7); }`);
     };
@@ -707,12 +727,12 @@ const Vehicle = (() => {
    */
   function buildRig(car, models, opts = {}) {
     const d = car.d, v = d.v, root = new THREE.Group(); root.name = 'brumby';
-    const rig = { root, car, wheels: [], dust: { value: 0 }, bodyMats: [], cut: false };
+    const rig = { root, car, wheels: [], dust: { value: 0 }, mud: { value: 0 }, bodyMats: [], cut: false };
     // body
     const bodyG = new THREE.Group(); root.add(bodyG); rig.bodyG = bodyG; let code = null;
     if (!v.model3d && v.body && typeof Bodies !== 'undefined') {   // a code-drawn body (bodies.js), in the build's paint
       const B = Bodies.build(v, d.shape, car.build.paint, opts);
-      for (const m of B.paintMats) dustMaterial(m, rig.dust, 0.42, 0.82);
+      for (const m of B.paintMats) dustMaterial(m, rig.dust, 0.42, 0.82, rig.mud);
       rig.bodyModel = B.group; rig.anchors = B.anchors; rig.driver = B.driver; bodyG.add(B.group); rig.bodyMats.push(...B.mats); code = B;
     } else if (models && models.body) {
       const b = models.body.clone(true), M = v.model;
@@ -721,7 +741,7 @@ const Vehicle = (() => {
         if (!o.isMesh) return;
         o.castShadow = true; o.receiveShadow = !opts.cheap;
         o.material = o.material.clone(); o.material.side = THREE.FrontSide;
-        dustMaterial(o.material, rig.dust, -0.17, -0.02);
+        dustMaterial(o.material, rig.dust, -0.17, -0.02, rig.mud);
         rig.bodyMats.push(o.material);
       });
       rig.bodyModel = b; bodyG.add(b);
@@ -924,7 +944,7 @@ const Vehicle = (() => {
       g.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
       g.rotation.z = Math.atan2(a.y - b.y, a.x - b.x);
     }
-    rig.dust.value = car.dust;
+    rig.dust.value = car.dust; rig.mud.value = car.mud || 0;
     // headlights: a cracked lens dims its beam, a smashed one is dark (damage.js beams: [left, right], left is +x)
     // the glow disc shows over the model's own headlight only while it is lit, or as dark broken glass once smashed
     const bm = car.fx.beams;

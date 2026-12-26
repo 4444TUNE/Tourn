@@ -232,6 +232,7 @@ window.CONFIG = {
   guideArrows: { value: 14, min: 0, max: 40, step: 1 },         // glowing chevrons on the track ahead of you (0: none)
   guideGap: { value: 5, min: 2, max: 12, step: 0.5 },           // m between chevrons
   easyOffRoute: { value: 22, min: 8, max: 60, step: 1 },        // m off the track before Dazza radios the way back
+  easyRooClear: { value: 250, min: 0, max: 1000, step: 10 },    // m either side of the convoy track with no roos about on the easy first run
   // ---- Precision (phys.js) ----
   physOriginRecentre: { value: 4000, min: 0, max: 20000, step: 250 }, // m from the physics origin before it moves to the wagon (0: never)
   // ---- Australia (aus.js): the real continent around the hand-built map ----
@@ -546,4 +547,53 @@ window.CONFIG = {
   rooNavHalf: { value: 40, min: 15, max: 100, step: 5 },            // m half-width of the Recast navmesh patch around a mob
   rooNavCell: { value: 0.8, min: 0.3, max: 2, step: 0.1 },          // m navmesh cell (Recast cs)
   rooNavGrid: { value: 2, min: 0.5, max: 6, step: 0.5 },            // m between the ground heights the patch is built from
+  // Pindan Motorsport Ground (sport.js, sportkit.js, motorsport.js)
+  mudPaddle: { value: 0.75, min: 0, max: 3, step: 0.05 },           // deep mud (vehicle.js): how much more a fast-spinning wheel grips by throwing it
+  mudPaddleV: { value: 11, min: 1, max: 40, step: 0.5 },            // m/s of tread speed that takes
+  mudDrag: { value: 0.36, min: 0, max: 2, step: 0.01 },             // of the weight on a wheel that holds it back with mud up to its hub
+  mudStir: { value: 0.2, min: 0, max: 1, step: 0.01 },             // of that weight it takes just to turn it in there
+  mudWade: { value: 95, min: 0, max: 1000, step: 5 },               // N for each m deep at 1 m/s, growing with the square of the speed
+  mudBelly: { value: 1.6, min: 0, max: 5, step: 0.05 },             // of the car's weight that drags for each m of mud over its belly
+  mudFloorSink: { value: 0.03, min: 0, max: 0.3, step: 0.005 },     // m a spinning wheel can dig into the firm floor under it
+  sportViewM: { value: 1500, min: 200, max: 5000, step: 50 },       // m from the ground's edge its strip, pit and tracks are drawn
+  sportNearM: { value: 620, min: 100, max: 3000, step: 20 },        // m from the start line its people, signs and stands are
+  dragStageM: { value: 1.7, min: 0.3, max: 6, step: 0.1 },          // m short of the line that still counts as staged
+  dragHoldSec: { value: 1.3, min: 0.1, max: 6, step: 0.1 },         // s both of you sit still before the lights start
+  dragAmberSec: { value: 0.6, min: 0.1, max: 2, step: 0.05 },       // s between the lamps
+  dragRollM: { value: 0.35, min: 0.05, max: 2, step: 0.05 },        // m off the line before the clock starts
+  dragMaxSec: { value: 60, min: 20, max: 300, step: 5 },            // s before a run down the strip is called off
+  dragReact: { value: 0.5, min: 0, max: 2, step: 0.05 },            // s after the green the sharpest local's nose crosses the line; yours takes about 0.6 from your foot going down
+  dragSlack: { value: 0.35, min: 0, max: 3, step: 0.05 },           // up to this many seconds slower than their best a local runs on the day
+  dragRung: { value: 60, min: 0, max: 1000, step: 10 },             // $ for beating a local the first time, times how far up the board they are
+  trialEdge: { value: 1.4, min: 0, max: 6, step: 0.1 },             // m past the edge of the trial that still counts as on it
+  trialBoxM: { value: 11, min: 3, max: 30, step: 1 },               // m of start box before the trial's line
+  trialPegSec: { value: 5, min: 0, max: 60, step: 1 },              // s for each peg knocked down
+  trialPullSec: { value: 20, min: 0, max: 120, step: 1 },           // s for a pull on the winch, or being put back on
+  trialCutM: { value: 16, min: 4, max: 60, step: 1 },               // m ahead of where you left it that you may come back on
+  trialMaxSec: { value: 600, min: 60, max: 3600, step: 30 },        // s before the trial is called off
+  raceLaps: { value: 2, min: 1, max: 10, step: 1 },                 // laps in the Butte Dash
+  raceCutM: { value: 60, min: 10, max: 300, step: 5 },              // m ahead of where you left the circuit that you may come back on
+  raceEdge: { value: 4, min: 0, max: 20, step: 0.5 },               // m past the edge of the circuit that still counts as on it
+  raceGateSec: { value: 3.4, min: 0.5, max: 10, step: 0.1 },        // s on the grid before the lights can change
+  raceMaxSec: { value: 900, min: 60, max: 3600, step: 30 },         // s before a race is called off
+  racePace: { value: 1, min: 0.5, max: 1.3, step: 0.01 },           // how hard the locals race: 1 is their best lap
+  raceKeepM: { value: 70, min: 10, max: 2000, step: 10 },           // m ahead of you a local starts to ease off, so nobody races alone
+  racePrize1: { value: 600, min: 0, max: 5000, step: 50 },          // $ for winning the Dash, once a day
+  racePrize2: { value: 350, min: 0, max: 5000, step: 50 },
+  racePrize3: { value: 200, min: 0, max: 5000, step: 50 },
+  meetPrize1: { value: 500, min: 0, max: 5000, step: 50 },          // $ for a run good enough for first at the day's meet, once a day
+  meetPrize2: { value: 300, min: 0, max: 5000, step: 50 },
+  meetPrize3: { value: 150, min: 0, max: 5000, step: 50 },
+  sportAgainMin: { value: 3, min: 0, max: 60, step: 1 },            // minutes to get back to a start line
+  sportPullMin: { value: 6, min: 0, max: 120, step: 1 },            // minutes for Nev to hook you up and pull you out
+  sportHearM: { value: 90, min: 0, max: 400, step: 5 },             // m you hear another engine from
+  repSportWin: { value: 8, min: 0, max: 50, step: 1 },              // reputation for a first win or a new board leader
+  reward_sportFirst: { value: 150, min: 0, max: 3000, step: 10 },   // for a first result on the strip or the circuit
+  reward_mudOut: { value: 600, min: 0, max: 5000, step: 50 },       // for getting right across the mud pit
+  reward_trial: { value: 250, min: 0, max: 3000, step: 10 },        // for a first trip round the trial
+  reward_openDay: { value: 250, min: 0, max: 3000, step: 10 },
+  reward_trialDay: { value: 400, min: 0, max: 3000, step: 10 },
+  reward_dashDay: { value: 450, min: 0, max: 3000, step: 10 },
+  reward_shield: { value: 1500, min: 0, max: 10000, step: 50 },
+  mudHealSec: { value: 45, min: 2, max: 600, step: 1 },             // s the ruts in the mud pit take to close over again
 };

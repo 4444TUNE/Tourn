@@ -8,7 +8,7 @@
 
   /** Every button, in the order they stand. code: the key it presses. quick: false for those only ever behind More. */
   const BUTTONS = [
-    { id: 'lights', label: 'Lights', code: 'KeyH' }, { id: 'air', label: 'Air', code: 'KeyT' }, { id: '4wd', label: '4WD', code: 'KeyF' },
+    { id: 'reset', label: 'Reset', code: 'KeyR' }, { id: 'lights', label: 'Lights', code: 'KeyH' }, { id: 'air', label: 'Air', code: 'KeyT' }, { id: '4wd', label: '4WD', code: 'KeyF' },
     { id: 'low', label: 'Low', code: 'KeyL' }, { id: 'winch', label: 'Winch', code: 'KeyG' }, { id: 'tow', label: 'Tow', code: 'KeyK' }, { id: 'sleep', label: 'Sleep', code: 'KeyZ' },
     { id: 'view', label: 'View', code: 'KeyC', quick: false }, { id: 'map', label: 'Map', code: 'KeyM', quick: false },
     { id: 'jobs', label: 'Jobs', code: 'KeyJ', quick: false }, { id: 'pause', label: 'Pause', code: 'Escape', quick: false },
@@ -24,7 +24,7 @@
    * The ids of the buttons to show now, without More. s: { onFoot, bogged, surface, kmh, drive4, low, psi, roadPsi, dark,
    * lights, winching (hooked on), stuckNear (a vehicle to pull out is in reach), flat, spares, boat (null, or { anchored, trolling, slow,
    * lights, dry (no fuel, or sinking), late (dark enough to turn in) }), bike (null, or { slow, lights, lamp (it has
-   * one), cut (off the track in a lap or a race), dry }) }.
+   * one), cut (off the track in a lap or a race), dry }), sport (null, or { reset (being put back on the track is some use now) }) }.
    */
   function quick(s) {
     if (s.boat) {
@@ -41,13 +41,14 @@
     if (s.low || (s.drive4 && !sealed && s.kmh < 25)) on.add('low');
     if (slow && (sealed ? s.psi < s.roadPsi - 6 : s.psi > 18)) on.add('air');   // tyres are only let down or pumped up standing still
     if (s.winching || (s.stuckNear && slow)) on.add('winch');
+    if (s.sport && s.sport.reset) { on.add('reset'); on.delete('air'); }
     if (s.flat && s.spares <= 0) on.add('tow');
     const out = BUTTONS.filter(b => on.has(b.id)).map(b => b.id);
     if (out.length > MAX_QUICK) return out.filter(id => id !== 'lights').slice(0, MAX_QUICK);
     return out;
   }
   /** The ids behind More: on foot, the vehicle's own buttons are left out. */
-  function tray(s) { return BUTTONS.filter(b => (s.boat ? BOAT[b.id] || b.quick === false : s.bike ? BIKE[b.id] || b.quick === false : b.id !== 'sleep' && (!s.onFoot || !VEHICLE.includes(b.id)))).map(b => b.id); }
+  function tray(s) { return BUTTONS.filter(b => (s.boat ? BOAT[b.id] || b.quick === false : s.bike ? BIKE[b.id] || b.quick === false : b.id !== 'sleep' && (b.id !== 'reset' || !!s.sport) && (!s.onFoot || !VEHICLE.includes(b.id)))).map(b => b.id); }
   /** What a button says and whether it is lit: { text, lit }. */
   function face(id, s) {
     const b = BUTTONS.find(q => q.id === id);
@@ -57,7 +58,7 @@
     return { text: b.label, lit: id === '4wd' ? !!s.drive4 : id === 'low' ? !!s.low : id === 'lights' ? !!s.lights : id === 'winch' ? !!s.winching : false };
   }
 
-  const NAME = { F: '4WD', L: 'Low', T: 'Air', G: 'Winch', K: 'Tow', H: 'Lights', J: 'Jobs', M: 'Map' };
+  const NAME = { F: '4WD', L: 'Low', T: 'Air', G: 'Winch', K: 'Tow', H: 'Lights', J: 'Jobs', M: 'Map', R: 'Reset' };
   const RULES = [
     [/<span class="k">([^<]*)<\/span>/g, '$1'],
     [/press F for 4WD, then L for low range/g, 'tap 4WD, then Low'],
@@ -72,7 +73,7 @@
     [/\b(then|and) Enter\b/g, '$1 tap the yellow button'],
     [/(?:,| and) press Enter\.$/, '.'],   // the end of a job's line: the yellow button is up by then, and says what it does
     [/\bpress Enter\b/g, 'tap the yellow button'], [/\bPress Enter\b/g, 'Tap the yellow button'],
-    [/\bpress ([FLTGKHJM])\b/g, (_, k) => 'tap ' + NAME[k]], [/\bPress ([FLTGKHJM])\b/g, (_, k) => 'Tap ' + NAME[k]],
+    [/\bpress ([FLTGKHJMR])\b/g, (_, k) => 'tap ' + NAME[k]], [/\bPress ([FLTGKHJMR])\b/g, (_, k) => 'Tap ' + NAME[k]],
     [/\b([Hh]old|with) G\b/g, '$1 Winch'],
     [/\bWalk with W A S D\b/g, 'Walk with the wheel'],
     [/; jobs on J\b/g, ': tap them for your jobs'], [/\bJobs: J\./g, 'Your jobs: tap the top left.'], [/ more on J\b/g, ' more'],

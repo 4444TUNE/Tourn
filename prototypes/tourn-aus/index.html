@@ -55,7 +55,7 @@
   #comp { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); min-width: 200px; padding: 6px 20px 8px; text-align: center; }
   #comp .ct { font-size: 11px; letter-spacing: 0.22em; color: var(--ochre2); font-weight: 700; }
   #comp .cc { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.15; }
-  #comp .cc.go { color: #9fe39a; } #comp .cc.bad { color: #ffb4a0; }
+  #comp .cc.go { color: #9fe39a; } #comp .cc.amb { color: #ffb31f; letter-spacing: 0.2em; } #comp .cc.bad { color: #ffb4a0; }
   #comp .cl { font-size: 12.5px; color: var(--dim); white-space: nowrap; }
   #prompt { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); padding: 7px 16px 7px 8px; font-size: 16px; white-space: nowrap; border-radius: 999px; }
   #keys { position: absolute; right: 18px; bottom: 18px; display: flex; gap: 14px; align-items: center; font-size: 13px; color: rgba(242,237,228,0.9); text-shadow: 0 1px 3px rgba(0,0,0,0.9); white-space: nowrap; }
@@ -222,6 +222,12 @@
   #journal .q .rw { font-size: 14px; color: var(--ochre2); margin-top: 4px; }
   #journal .offer { font-size: 15px; line-height: 25px; }
   #journal .offer span { color: var(--dim); }
+  #journal .meet { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 26px; padding: 12px 16px 14px; border-radius: 12px; background: rgba(217,144,47,0.1); }
+  #journal .meet > div { display: flex; flex-direction: column; gap: 3px; } #journal .meet .ey { font-size: 11px; letter-spacing: 0.18em; color: var(--ochre2); font-weight: 700; } #journal .meet > div > b { font-size: 21px; } #journal .meet span { font-size: 14px; color: var(--dim); line-height: 19px; }
+  #journal .sh { display: grid; grid-template-columns: 14px 1fr auto; gap: 1px 10px; font-size: 15px; } #journal .me { color: var(--ochre2) !important; }
+  #journal .cb { display: grid; grid-template-columns: 1fr auto 84px; gap: 14px; align-items: center; width: 100%; padding: 9px 14px; margin: 0 0 4px; text-align: left; font-size: 16px; color: var(--txt); background: rgba(255,255,255,0.04); border: 0; border-radius: 9px; cursor: pointer; }
+  #journal .cb:hover { background: rgba(255,255,255,0.08); } #journal .cb.sel { background: rgba(217,144,47,0.18); } #journal .cb span { color: var(--dim); font-variant-numeric: tabular-nums; } #journal .cb span:last-child { text-align: right; } #journal .cb .dia { margin-right: 9px; }
+  #journal .cbo { padding: 6px 14px 14px; font-size: 14.5px; color: var(--dim); } #journal .cbo p { margin: 4px 0 10px; line-height: 20px; } #journal .cbt { display: grid; grid-template-columns: 18px auto 1fr auto; gap: 3px 14px; } #journal .cbt b { color: var(--txt); } #journal .cbt span:last-child { text-align: right; }
   #journal .doneq { font-size: 15px; color: var(--dim); line-height: 24px; }
   #journal .clog { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; font-size: 14px; }
   #journal .clog div { line-height: 1.35; } #journal .clog b { display: block; font-size: 15px; } #journal .clog span { color: var(--dim); }
@@ -382,6 +388,7 @@
 <script src="assets/packed.js"></script>
 <script src="sea.js"></script>
 <script src="mx.js"></script>
+<script src="sport.js"></script>
 <script src="world.js"></script>
 <script src="lod.js"></script>
 <script src="geo.js"></script>
@@ -413,7 +420,9 @@
 <script src="trade.js"></script>
 <script src="marine.js"></script>
 <script src="./park.js"></script>
+<script src="sportkit.js"></script>
 <script src="dirt.js"></script>
+<script src="motorsport.js"></script>
 <script src="phone.js"></script>
 <script>
 'use strict';
@@ -543,7 +552,7 @@ function updateEnv(hour) {
   const rt = env.pm.fromScene(env.scene, 0, 0.5, 2000);
   if (env.rt) env.rt.dispose(); env.rt = rt; scene3.environment = rt.texture;
   // water carries its own full-strength reflection; everything else gets the scene's low fill
-  sea.material.envMap = rt.texture; sea.material.needsUpdate = true; World.setWaterEnv(rt.texture);
+  sea.material.envMap = rt.texture; sea.material.needsUpdate = true; World.setWaterEnv(rt.texture); SportKit.setEnv(rt.texture);
 }
 function setShadows() {
   sun.castShadow = !CHEAP && profile.shadows;
@@ -726,7 +735,7 @@ const say = (t) => (touch.on ? Phone.words(t) : t);
 /** Puts up the buttons this moment needs (phone.js), only touching the page on a change. */
 function drawTouch() {
   const near2 = Object.values(stuckV).some(s => !s.freed && Math.hypot(s.x - car.pos.x, s.z - car.pos.z) < tune.winchRange + 8);
-  const s = { boat: Marine.phone(), bike: Dirt.phone(), onFoot: !!state.onFoot, bogged: car.bogged, surface: car.surface, kmh: Math.abs(car.kmh), drive4: car.drive4, low: car.low, psi: car.psi, roadPsi: tune.roadPsi, dark: nightness(state.hour) > 0.3, lights: car.lights, winching: !!car.winch, stuckNear: near2, flat: car.flat >= 0, spares: car.spares };
+  const s = { boat: Marine.phone(), bike: Dirt.phone(), sport: Motor.phone(), onFoot: !!state.onFoot, bogged: car.bogged, surface: car.surface, kmh: Math.abs(car.kmh), drive4: car.drive4, low: car.low, psi: car.psi, roadPsi: tune.roadPsi, dark: nightness(state.hour) > 0.3, lights: car.lights, winching: !!car.winch, stuckNear: near2, flat: car.flat >= 0, spares: car.spares };
   const open = touch.trayT > 0, ids = open ? Phone.tray(s) : Phone.quick(s);
   const held = new Set(touch.keys.values());   // a button under a finger stays until it lifts
   const face = open + (s.boat ? 'b' : s.bike ? 'm' : s.onFoot ? 'f' : 'd') + Phone.BUTTONS.map(b => { const f = Phone.face(b.id, s); return (ids.includes(b.id) || held.has(b.code) ? f.text : '') + (f.lit ? '*' : ''); }).join('|');
@@ -815,7 +824,7 @@ function initWorld() {
   scene3.add(rig.root); scene3.add(rig.line);
   bot = makeBot(); person = makePerson(); scene3.add(person.root); person.root.visible = false; attachRod();
   makeNpcs(); crate = makeCrate(); marker = makeMarker();
-  dust.init(); Dirt.init(); initComps(); makeParked(); makeCampKit(); Marine.init();
+  dust.init(); Dirt.init(); Motor.init(); initComps(); makeParked(); makeCampKit(); Marine.init();
   worldReady = true;
 }
 function addStore() {
@@ -1014,7 +1023,7 @@ const questEnv = {
     if (key === 'sign') return { x: P.sign.x, z: P.sign.z, r: 45, name: 'the beach track sign' };
     if (key === 'bowser') return { x: P.bowser.x, z: P.bowser.z, r: P.bowser.r, name: 'the bowser' };
     if (key === 'bay') return { x: P.bay.x, z: P.bay.z, r: P.bay.r, name: 'the workshop bay' };
-    const m = Marine.place(key) || Dirt.place(key); if (m) return m;
+    const m = Marine.place(key) || Dirt.place(key) || Motor.place(key); if (m) return m;
     const d = World.DISCOVERIES.find(q => q.id === key); if (d) return d;
     return P[key] || null;
   },
@@ -1031,7 +1040,7 @@ const questEnv = {
     lowRange: () => car.drive4 && car.low,
     hasHome: () => Trade.G.props.length > 0,
     twoVehicles: () => Trade.G.cars.length > 1,
-    ...Marine.tests, ...Dirt.tests,
+    ...Marine.tests, ...Dirt.tests, ...Motor.tests,
   },
   pay(rw) {
     const out = [];
@@ -1123,7 +1132,7 @@ const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quater
 function emitWheelDust(dt) {
   if (!car || car.speed < 1.5 && !car.slipping) return;
   for (let i = 0; i < 4; i++) {
-    const w = car.wheels[i]; if (!w.ground) continue;
+    const w = car.wheels[i]; if (!w.ground || w.deep > 0.02) continue;   // deep mud throws clods, not dust: motorsport.js
     const sf = CATALOGUE.surfaces[w.surf] || {};
     let rate = (sf.dust || 0) * tune.dustRate * Math.min(1, car.speed / 14) * (i >= 2 ? 22 : 10) + (Math.abs(w.slip) > 1 ? 18 : 0) * (sf.soft || w.surf === 'sand' ? 1 : 0.3);
     rate *= 1 - 0.85 * (wx ? wx.wet : 0);   // wet ground throws spray and clods, not a dust plume
@@ -1249,9 +1258,9 @@ function placeOnGround(x, z, yaw) {
 function stepEasy(dt) {
   if (!easyOn() || state.onFoot || scene !== 'play') { easy.stuckT = 0; return; }
   const trying = upIn() > 0.3 || downIn() > 0.3;
-  easy.stuckT = trying && car.speed < 0.6 && car.running ? easy.stuckT + dt : Math.max(0, easy.stuckT - dt * 2);
+  easy.stuckT = trying && car.speed < 0.6 && car.running && !Motor.fair() ? easy.stuckT + dt : Math.max(0, easy.stuckT - dt * 2);
   if (easy.stuckT > tune.assistRescueSec) { easyRescue('stuck'); return; }
-  if (car.sideT > 1.5) { easyRescue('rolled'); return; }
+  if (car.sideT > 1.5) { if (Motor.fair()) Motor.helpUp(); else easyRescue('rolled'); return; }
   const step = Quests.isActive('convoy') ? Quests.stepOf('convoy') : null;
   const nearSign = Math.hypot(car.pos.x - P.sign.x, car.pos.z - P.sign.z) < 60;
   if (!easy.aired && step && step.test === 'psiAtMost' && ((nearSign && car.speed < 3) || (state.onRoute && state.routeS > SIGN_S + 30))) {
@@ -1344,7 +1353,7 @@ function reset() {
     car.build = Vehicle.newBuild(); Vehicle.rebuild(car);
     Object.assign(car, { fuel: tune.startFuel, fuelUsed: 0, psi: tune.roadPsi, failure: '', running: true, temp: 84, engineWear: 0, gearboxWear: 0, flat: -1, spares: 1, tyreHeat: 0, dust: 0, gear: 1, drive4: false, low: false, auto: tune.autoShift > 0.5, lights: false, events: [],
       dmg: Damage.create(), dmgMsgs: [], dentGen: car.dentGen + 1, oilLost: 0, odo: 0 });
-    Vehicle.place(car, START.x, START.z, START.yaw); fitRig(); Trade.reset(); Marine.reset(); Dirt.reset();
+    Vehicle.place(car, START.x, START.z, START.yaw); fitRig(); Trade.reset(); Marine.reset(); Dirt.reset(); Motor.reset();
     bot.s = SIGN_S - 8; bot.v = 0; bot.said = {}; routeHint = 0;
     camp.up = false; camp.lit = false; if (camp.root) camp.root.visible = false;
     for (const k of [...nav.patches.keys()]) dropPatch(k);
@@ -1364,7 +1373,7 @@ function save() {
   const sv = k => (stuckV[k] ? { x: stuckV[k].x, z: stuckV[k].z, yaw: stuckV[k].yaw, moved: stuckV[k].moved, freed: stuckV[k].freed } : null);
   try {
     store.set(SAVE_KEY, JSON.stringify({ v: 3, gar: Trade.save(), day: state.day, cash: state.cash, build: car.build, fuel: car.fuel, psi: car.psi, tows: state.tows, lost: state.lostDays, swag: state.swagNights, cab: state.cabNights, roos: state.rooHits, disc, used: car.fuelUsed, km: state.km,
-      q: Quests.save(), flags, carry: state.carry, pos: [car.pos.x, car.pos.z, Vehicle.yawOf(car)], van: sv('van'), ute: sv('ute'), kit, dmg: Damage.save(car.dmg), oil: car.oilLost, wx, boards, tz: state.tz, vis: visited, travels: state.travels, sea: Marine.save(), dirt: Dirt.save() }));
+      q: Quests.save(), flags, carry: state.carry, pos: [car.pos.x, car.pos.z, Vehicle.yawOf(car)], van: sv('van'), ute: sv('ute'), kit, dmg: Damage.save(car.dmg), oil: car.oilLost, wx, boards, tz: state.tz, vis: visited, travels: state.travels, sea: Marine.save(), dirt: Dirt.save(), motor: Motor.save() }));
   } catch (e) { /* storage may be off */ }
 }
 function loadSave() { try { return JSON.parse(store.get(SAVE_KEY) || 'null'); } catch (e) { return null; } }
@@ -1389,7 +1398,7 @@ function continueSave() {
   // boards: keep only entries that read as a result (a time, or a fraction of the way)
   const okEntry = e => e && typeof e.rig === 'string' && (Number.isFinite(e.time) ? e.time > 0 : Number.isFinite(e.frac) && e.frac >= 0 && e.frac < 1);
   if (s.boards) for (const id of Object.keys(CATALOGUE.comps)) if (s.boards[id] && okEntry(s.boards[id].mine)) boards[id] = { mine: s.boards[id].mine };
-  initComps(); Marine.load(s.sea); Dirt.load(s.dirt);
+  initComps(); Marine.load(s.sea); Dirt.load(s.dirt); Motor.load(s.motor);
   return true;
 }
 
@@ -1963,7 +1972,7 @@ const compRules = () => ({ stageKmh: tune.compStageKmh, boxLen: tune.compBoxLen,
   rollBack: tune.compRollBack, maxSec: tune.compMaxSec, coolSec: tune.compCoolSec });
 function initComps() {
   for (const [id, cp] of Object.entries(CATALOGUE.comps)) {
-    const def = World.COURSES[cp.course]; if (!def) { if (!boards[id]) boards[id] = { mine: null }; continue; }   // a lap board: dirt.js runs the clock
+    const def = cp.kind === 'drag' ? null : World.COURSES[cp.course]; if (!def) { if (!boards[id]) boards[id] = { mine: null }; continue; }   // a lap, a drag or a trial: dirt.js and motorsport.js run those clocks
     COURSES[id] = Object.assign(Comps.course(def), { lineH: World.height(def.x, def.z) });
     if (!boards[id]) boards[id] = { mine: null };
   }
@@ -1997,22 +2006,23 @@ function stepComps(dt) {
   const ev = Comps.step(comp.run, c, { x: R.x, z: R.z, kmh: bk ? bk.vf * 3.6 : car.kmh, h: World.height(R.x, R.z) - c.lineH, dt, away }, compRules());
   if (!ev) return;
   events.push({ comp: ev, id: comp.id, t: Math.round(comp.run.t * 100) / 100 });
-  if (ev === 'staged') { msg('Staged at ' + cp.name + '. The clock starts at the line under the banner: give it everything, and stay between the pegs.', '', 6); Sound.click(); }
+  if (ev === 'staged') { msg('Staged at ' + cp.name + (cp.kind === 'sprint' ? '. Straight in when you are ready, and whatever happens, keep going.' : '. The clock starts at the line under the banner: give it everything, and stay between the pegs.'), '', 6); Sound.click(); }
   else if (ev === 'go') { Sound.tap(); Sound.tap(); }
   else if (ev === 'finish' || ev === 'fail') compResult(comp.id, comp.run.result);
 }
 /** A run is over: post it, pay out, say how it went (and what the pits would tell you), note it for the jobs. */
 function compResult(id, r) {
   const cp = CATALOGUE.comps[id], b = boards[id], p = Comps.post(b, r, cp.bike ? Dirt.rigText() : rigText(), cp.locals);
-  let text = r.ok ? 'Over the lip in ' + r.time.toFixed(2) + ' s!' : Comps.WHY[r.why] + ' at ' + Math.round(r.frac * 100) + '%, ' + r.rise.toFixed(1) + ' m up.';
+  const top = Motor.shieldWon(), bog = cp.kind === 'sprint'; let text = bog ? Motor.bogText(r) : r.ok ? 'Over the lip in ' + r.time.toFixed(2) + ' s!' : Comps.WHY[r.why] + ' at ' + Math.round(r.frac * 100) + '%, ' + r.rise.toFixed(1) + ' m up.';
   text += p.improved ? ' ' + ordinal(p.rank) + ' on the board.' : ' Your best is still ' + Comps.score(b.mine, cp.kind) + '.';
   if (p.firstFinish && cp.first) {
     const cash = cp.first.cash ? tune[cp.first.cash] : 0; state.cash += cash; addRep(cp.first.rep);
-    text += ' First time over the top: $' + cash + " from the locals' tin" + (cp.first.rep ? ', +' + cp.first.rep + ' reputation.' : '.');
+    text += (bog ? ' First time across: $' : ' First time over the top: $') + cash + " from the locals' tin" + (cp.first.rep ? ', +' + cp.first.rep + ' reputation.' : '.');
   }
   if (p.record && cp.record && !flags['record_' + id]) { flags['record_' + id] = 1; addRep(tune[cp.record.rep]); text += ' Fastest on the board: ' + cp.record.title + '! +' + tune[cp.record.rep] + ' reputation.'; }
-  msg(text, r.ok ? '' : 'warn', 9);
-  if (!r.ok) msg(cp.bike ? bikeAdvice(r) : pitsAdvice(r), 'radio', 9);
+  text += Motor.meetPay(id, r.ok ? { time: r.time } : { frac: r.frac }) + Motor.shieldText(top);
+  msg(text, r.ok || bog ? '' : 'warn', 9);
+  if (!r.ok) { if (bog) Motor.tip('bog', r); else msg(cp.bike ? bikeAdvice(r) : pitsAdvice(r), 'radio', 9); }
   if (r.ok) Sound.clang(); else Sound.fail();
   events.push({ compResult: id, ok: r.ok ? 1 : 0, time: r.ok ? Math.round(r.time * 100) / 100 : 0, frac: Math.round(r.frac * 1000) / 1000, why: r.why || '', rank: p.rank, improved: p.improved ? 1 : 0 });
   Quests.note({ ev: 'comp', id, what: 'run' }); if (r.ok) Quests.note({ ev: 'comp', id, what: 'finish' });
@@ -2036,8 +2046,8 @@ function bikeAdvice(r) {
 }
 /** The comp panel on the HUD: shown at a course's start box, and through a run and its result. */
 function drawCompHud() {
-  let on = false; const lap = scene === 'play' ? Dirt.hud() : null;
-  if (lap) { on = true; $('cname').textContent = lap.name.toUpperCase(); $('cclock').textContent = lap.clock; $('cclock').className = 'cc ' + lap.cls; $('cline').textContent = lap.line; }
+  let on = false; const lap = scene === 'play' ? Dirt.hud() || Motor.hud() : null;
+  if (lap) { on = true; $('cname').textContent = lap.name.toUpperCase(); $('cclock').textContent = lap.clock; $('cclock').className = 'cc ' + lap.cls; $('cline').textContent = lap.line.replace(/ \. /g, ' \u00b7 '); }
   else if (comp.run && comp.id && scene === 'play' && (!state.onFoot || Dirt.on)) {
     const c = COURSES[comp.id], cp = CATALOGUE.comps[comp.id], run = comp.run, R = Dirt.bike || car.pos, f = Comps.frame(c, R.x, R.z);
     const nearBox = Math.abs(f.v) < c.lane + 10 && f.u > -c.box - 30 && f.u < 0;
@@ -2047,26 +2057,13 @@ function drawCompHud() {
       let clock = '', cls = '', line = '';
       if (run.phase === 'idle') { clock = 'STAGE'; line = 'Stop in the start box . ' + bestTxt; }
       else if (run.phase === 'staged') { clock = 'READY'; cls = 'go'; line = 'Clock starts at the line . ' + bestTxt; }
-      else if (run.phase === 'running') { clock = run.t.toFixed(2); line = Math.round(Math.max(0, run.best) / c.len * 100) + '% up . ' + run.rise.toFixed(1) + ' m'; }
-      else { const r = run.result; clock = r.ok ? r.time.toFixed(2) + ' s' : Math.round(r.frac * 100) + '%'; cls = r.ok ? 'go' : 'bad'; line = (r.ok ? 'Over the top' : Comps.WHY[r.why]) + ' . ' + bestTxt; }
-      $('cname').textContent = cp.name.toUpperCase(); $('cclock').textContent = clock; $('cclock').className = 'cc ' + cls; $('cline').textContent = line;
+      else if (run.phase === 'running') { clock = run.t.toFixed(2); line = cp.kind === 'sprint' ? Math.round(Math.max(0, run.best)) + ' m of ' + c.len : Math.round(Math.max(0, run.best) / c.len * 100) + '% up . ' + run.rise.toFixed(1) + ' m'; }
+      else { const r = run.result; clock = r.ok ? r.time.toFixed(2) + ' s' : cp.kind === 'sprint' ? Math.round(r.frac * c.len) + ' m' : Math.round(r.frac * 100) + '%'; cls = r.ok ? 'go' : 'bad'; line = (r.ok ? (cp.kind === 'sprint' ? 'Right across' : 'Over the top') : Comps.WHY[r.why]) + ' . ' + bestTxt; }
+      $('cname').textContent = cp.name.toUpperCase(); $('cclock').textContent = clock; $('cclock').className = 'cc ' + cls; $('cline').textContent = line.replace(/ \. /g, ' \u00b7 ');
     }
   }
   $('comp').classList.toggle('hide', !on); $('hud').classList.toggle('comp', on);
 }
-/** The journal's comps page: each comp's rules, your best and its board. */
-function compsHtml() {
-  let h = '';
-  for (const [id, cp] of Object.entries(CATALOGUE.comps)) {
-    const mine = boards[id] && boards[id].mine;
-    h += '<h3>' + cp.name.toUpperCase() + '</h3><div class="doneq">' + cp.blurb + ' ' + cp.rules + '</div>';
-    h += '<div class="doneq">Your best: <b>' + (mine ? Comps.score(mine, cp.kind) + '</b> (' + mine.rig + ')' : 'no run yet</b>') + (flags['record_' + id] ? ' . <b>' + cp.record.title + '</b>' : '') + '</div>';
-    h += '<div class="esky">' + boardRows(id).map(r => '<b' + (r.me ? ' style="color:var(--ochre2)"' : '') + '>' + r.rank + '. ' + r.name + '</b><span>' + r.rig + '</span><span></span><span' + (r.me ? ' style="color:var(--ochre2)"' : '') + '>' + r.score + '</span>').join('') + '</div>';
-  }
-  h += "<div class=\"doneq\" style=\"margin-top:12px\">The locals' times and rigs are simulated. Hill climbs: stop in the start box to stage, and the clock runs from the line to the finish. Motocross: any lap over the chequered line counts. <span class=\"k\">B</span>jobs</div>";
-  return h;
-}
-
 // ---- Discoveries and the camp ------------------------------------------------------------------------------------
 function checkPlaces() {
   const x = state.onFoot ? person.x : car.pos.x, z = state.onFoot ? person.z : car.pos.z;
@@ -2290,7 +2287,7 @@ function stepRoos(dt) {
     _v.set(0, 0, 1).applyQuaternion(car.quat); const l = Math.hypot(_v.x, _v.z) || 1, dm = car.d.v.dims;
     Object.assign(rooCar, { x: car.pos.x, z: car.pos.z, fx: _v.x / l, fz: _v.z / l, speed: car.fwdSpeed, lights: car.lights, front: dm.length / 2 + 0.15, halfW: dm.width / 2 });
   }
-  const hits = Wildlife.step(wild, dt, { hour: state.hour, density: 1, car: rooCar, env: rooEnv }, tune);
+  const hits = Wildlife.step(wild, dt, { hour: state.hour, density: easyOn() && easy.d < tune.easyRooClear ? 0 : 1, car: rooCar, env: rooEnv }, tune);
   for (const h of hits) rooStrike(h);
   const alive = Wildlife.mobs(wild); for (const k of [...nav.patches.keys()]) if (alive.indexOf(k) < 0) dropPatch(k);
   state.roos = wild.roos.filter(r => r.st !== 'dead').length;
@@ -2406,7 +2403,7 @@ function context() {
   if (rh && rh.part === 'garage') return garageCtx(rh.stop);
   if (at(P.bay, P.bay.r + 1.5)) return { text: 'into the workshop', act: enterShop };
   if (tc) return tc;
-  const mc = Marine.carContext() || Dirt.carContext(); if (mc) return mc;
+  const mc = Marine.carContext() || Dirt.carContext() || Motor.carContext(); if (mc) return mc;
   if (talkCtx) return talkCtx;
   if (at(P.camp, P.camp.r) && !state.camp && !camp.up) return { text: 'set up camp here', act: () => setUpCamp(campHere(P.camp.x, P.camp.z)) };
   if (camp.up && !state.camp && at(camp, 15)) return { text: 'pack up camp (' + tune.campPackMin + ' min)', act: () => packCamp(false) };
@@ -2443,10 +2440,10 @@ function collide() {
       if (d < rr && d > 1e-4) {
         const nx = dx / d, nz = dz / d, pen = rr - d;
         car.pos.x += nx * pen; car.pos.z += nz * pen;
-        const vn = car.vel.x * nx + car.vel.z * nz;
+        const vn = (car.vel.x - (c.vx || 0)) * nx + (car.vel.z - (c.vz || 0)) * nz;   // against another truck on the move, only the difference counts
         if (vn < 0) {
           car.vel.x -= 1.25 * vn * nx; car.vel.z -= 1.25 * vn * nz; car.angVel.multiplyScalar(0.7);
-          if (vn < -3) { Sound.clang(); msg('Hit a ' + (c.kind === 'pole' ? 'street light' : c.kind) + '.', 'warn', 2); }
+          if (vn < -3) { Sound.clang(); msg('Hit a ' + (c.kind === 'pole' ? 'street light' : c.kind === 'parked' ? 'parked car' : c.kind) + '.', 'warn', 2); }
         }
       }
     }
@@ -2534,6 +2531,7 @@ const scenes = {
             else msg(t ? 'Winch hooked to a tree ' + Math.round(Math.hypot(t.x - car.pos.x, t.z - car.pos.z)) + ' m ahead. Hold G to reel in, drive gently.' : 'No tree or bogged vehicle within ' + tune.winchRange + ' m ahead to winch to.', t ? '' : 'warn', 4);
           }
         }
+        Motor.keys();
         if (car.winch) car.winch.reeling = held('KeyG');
         if (pressed('KeyK')) {
           if (towConfirm > 0) { towConfirm = 0; startTow('called'); return; }
@@ -2545,8 +2543,8 @@ const scenes = {
       }
       if (state.onFoot) Vehicle.control(car, { up: 0, down: 0, steer: 0, hand: true }, dt);
       if (car.winch && car.winch.target) stepStuck(0); // the line's anchor follows the bogged vehicle
-      car.assist = easyOn() ? tune.assistSand : 0;   // the easy first run: forgiving sand and no bow wave
-      Marine.step(dt, true); Dirt.step(dt, true); if (scene !== 'play') return;
+      car.assist = easyOn() && !Motor.fair() ? tune.assistSand : 0;   // the easy first run: forgiving sand and no bow wave
+      Marine.step(dt, true); Dirt.step(dt, true); Motor.step(dt); if (scene !== 'play') return;
       if ((Marine.on || Dirt.on) && car.speed < 0.05) car.impact = 0; else Vehicle.step(car, dt);   // at sea or out on a bike, the parked wagon can rest
       if (car.impact > tune.impactMsgSpeed) impactHit(car.impact, car.impactKind);
       if (car.dmgMsgs.length) {   // what the hits bent or broke this step (damage.js), on one line
@@ -2557,6 +2555,7 @@ const scenes = {
       impactT = Math.max(0, impactT - dt);
       collide(); stepStuck(dt);
       for (const ev of car.events) {
+        if (ev === 'fail:rolled' && Motor.fair()) { Motor.helpUp(); break; }   // there is always somebody about at the motorsport ground
         if (ev.startsWith('fail:') && easyOn()) { easyRescue(ev.slice(5)); break; }   // first run: Dazza recovers you, free
         if (ev.startsWith('fail:')) { startTow(ev.slice(5)); car.events.length = 0; return; }
         if (ev === 'puncture') { msg('Sidewall torn on a rock: the ' + ['front left', 'front right', 'rear left', 'rear right'][car.flat] + ' tyre is flat. ' + (car.spares > 0 ? 'Stop and press Enter to fit the spare.' : 'No spare left. Call a tow (K).'), 'warn', 8); events.push({ flat: 1, puncture: 1 }); }
@@ -2830,7 +2829,7 @@ function drawWorld(titleCam) {
   if (rig.driver) rig.driver.visible = scene === 'play' && !state.onFoot && !rig.cut;   // someone at the wheel, seen through the glass
   if (scene === 'workshop') rig.root.position.y += 0.9;  // up on the hoist
   Marine.draw(dt, scene === 'play' || scene === 'fish' ? ALPHA : 1);
-  Dirt.draw(dt, ALPHA);
+  Dirt.draw(dt, ALPHA); Motor.draw(dt, px, pz);
   drawBot(ox, oz); drawGuide(ox, oz); if (state.onFoot && !Dirt.on && !Marine.standing(ox, oz)) drawPerson(ox, oz);
   if (fish.on) drawFishing(ox, oz);
   drawPeople(ox, oz, px, pz); drawCamp(ox, oz); drawRoos(ox, oz);
@@ -2877,7 +2876,7 @@ function drawWorld(titleCam) {
     const heard = scene === 'play' || scene === 'title' || scene === 'workshop' || scene === 'talk' || scene === 'deal' ? car : null;
     const sx = px - World.coastX(pz), f = fish.on ? fish.fight : null;
     const gust = Weather.windAt(wx, state.t) * (scene === 'workshop' ? 0.2 : 1);
-    Sound.update(Marine.on || Dirt.on ? null : heard, { bike: scene === 'play' ? Dirt.noise() : null, boat: Marine.on && (scene === 'play' || scene === 'fish') ? Marine.noise() : null, wind: Math.hypot(Dirt.on ? Dirt.bike.v * 1.2 : Marine.on ? Marine.boat.sog * 1.3 : scene === 'play' && !state.onFoot ? car.speed : 1.5, gust * 0.8), rain: scene === 'workshop' ? wx.rain * 0.5 : wx.rain, onFoot: !!state.onFoot, fire: camp.lit && Math.hypot(px - camp.x, pz - camp.z) < 30, night: scene === 'workshop' || titleCam ? 0 : nightness(skyH), surf: sx > -40 ? clamp(1 - (sx - 15) / 220, 0, 1) : 0,
+    Sound.update(Marine.on || Dirt.on ? null : heard, { bike: scene === 'play' ? Dirt.noise() || Motor.noise() : null, boat: Marine.on && (scene === 'play' || scene === 'fish') ? Marine.noise() : null, wind: Math.hypot(Dirt.on ? Dirt.bike.v * 1.2 : Marine.on ? Marine.boat.sog * 1.3 : scene === 'play' && !state.onFoot ? car.speed : 1.5, gust * 0.8), rain: scene === 'workshop' ? wx.rain * 0.5 : wx.rain, onFoot: !!state.onFoot, fire: camp.lit && Math.hypot(px - camp.x, pz - camp.z) < 30, night: scene === 'workshop' || titleCam ? 0 : nightness(skyH), surf: sx > -40 ? clamp(1 - (sx - 15) / 220, 0, 1) : 0,
       drag: f && f.slipping ? 0.4 + f.tension / RODS[kit.rod].lineKg : 0, reel: fish.on && held('Space') && !fish.lock && (fish.phase === 'fight' || fish.phase === 'wait') });
   }
   hudT -= dt; if (hudT <= 0) { hudT = 1 / 15; drawHud(); }
@@ -2920,6 +2919,7 @@ function openTalk(id) {
   }
   if (d.marine) talk.actions.splice(1, 0, ['B', 'The yard: boats, hire, engines, fuel', () => { closeTalk(); Marine.open(); }]);
   if (d.dirt) talk.actions.splice(1, 0, ['B', 'The shed: bikes, parts, repairs', () => { closeTalk(); Dirt.open(); }]);
+  if (d.sport) talk.actions.splice(1, 0, ['B', "Today's meet, the Shield and the boards", () => { closeTalk(); openJournal('comps'); }]);
   if (d.counter) talk.actions.splice(1, 0, ['C', 'The counter: bait, tackle, sell fish', () => openCounter()]);
   scene = 'talk'; renderTalk(); events.push({ talk: id }); Sound.click();
 }
@@ -2938,7 +2938,7 @@ let jtab = 'jobs'; // the journal's open tab: 'jobs', 'fish' (the catch log) or 
 function openJournal(tab) { if (tab) jtab = tab; scene = 'journal'; renderJournal(); events.push({ journal: 1, tab: jtab }); }
 function renderJournal() {
   const defs = Quests.defs, rep = Quests.rep, nt = Quests.nextTitle();
-  $('jrep').innerHTML = 'Reputation <b>' + rep + '</b> . ' + Quests.title() + (nt ? ' . ' + (nt.at - rep) + ' more to ' + nt.name : '') + ' . ' +
+  $('jrep').innerHTML = 'Reputation <b>' + rep + '</b> \u00b7 ' + Quests.title() + (nt ? ' \u00b7 ' + (nt.at - rep) + ' more to ' + nt.name : '') + ' \u00b7 ' +
     (rep >= tune.repDiscountAt ? "<b>Locals' discount: " + Math.round(tune.repDiscount * 100) + "% off at Kev's</b>" : "Locals' discount at Kev's from " + tune.repDiscountAt);
   $('jbar').style.width = Math.round(clamp(rep / (nt ? nt.at : rep || 1), 0, 1) * 100) + '%';
   let h = '<div class="rep">' + Weather.describe(wx, CATALOGUE.weather.kinds) + '. ' + Weather.outlook(wx, wxCfg(sunAt(state.hour))) + '</div><h3>ACTIVE JOBS</h3>';
@@ -2958,9 +2958,10 @@ function renderJournal() {
   if (done.length) h += '<h3>DONE</h3><div class="doneq">' + done.map(id => '<i class="dia g"></i>' + defs[id].name + (Quests.state.done[id] > 1 ? ' (x' + Quests.state.done[id] + ')' : '')).join('<br>') + '</div>';
   h += '<div class="doneq" style="margin-top:12px">Click a job, or press its number, to track it on the GPS, the map and the road.' + (touch.on ? '' : ' <span class="k">Tab</span>next job <span class="k">L</span>catch log') + '</div>';
   if (jtab === 'fish') h = catchLogHtml();
-  if (jtab === 'comps') h = compsHtml();
+  if (jtab === 'comps') h = Motor.page();
   $('jtjobs').classList.toggle('on', jtab === 'jobs'); $('jtfish').classList.toggle('on', jtab === 'fish'); $('jtcomps').classList.toggle('on', jtab === 'comps');
   $('jbody').innerHTML = h;
+  Motor.wire($('jbody'), renderJournal);
   $('jbody').querySelectorAll('button.q').forEach(el => el.addEventListener('click', () => { Quests.track(el.dataset.id); renderJournal(); }));
 }
 $('jclose').addEventListener('click', () => { scene = 'play'; });
@@ -3353,6 +3354,7 @@ function goalText() {
   if (state.camp) return 'Camp is set. Results next.';
   if (Marine.on) { const st = Quests.tracked && Quests.stepOf(Quests.tracked); return st && Quests.defs[Quests.tracked].sea && Marine.boat.fuel > 0 ? st.text : Marine.goal(); }
   if (Dirt.on) return Dirt.goal();
+  { const t = car.flat < 0 && !car.bogged ? Motor.goal() : ''; if (t) return t; }
   if (state.hour >= tune.tiredHour && !state.onFoot) return 'Tired: stop off the track, get out (Enter) and make camp before you nod off.';
   if (car.flat >= 0 && !state.onFoot) return 'Flat tyre: stop, then Enter to fit the spare.';
   if (car.bogged && !state.onFoot) return 'Bogged: reverse out, air down (T), 4WD low (F then L), winch (G) or tow (K).';
@@ -3418,8 +3420,8 @@ function drawHud() {
   if (tq) $('job').innerHTML = '<i class="dia"></i>' + Quests.defs[tq].name + (tt ? SEP + '<span class="n">' + fmtDist(Math.hypot(tt.x - me.x, tt.z - me.z)) + '</span>' : '') + (!touch.on && Quests.activeIds().length > 1 ? SEP + '<span class="n">' + (Quests.activeIds().length - 1) + ' more on J</span>' : '');
   drawCompHud();
   const ctx = scene === 'play' ? context() : null;
-  $('prompt').classList.toggle('hide', !ctx);
-  if (ctx) { $('prompt').innerHTML = touch.on ? ctx.text[0].toUpperCase() + ctx.text.slice(1) : '<span class="k">Enter</span>' + ctx.text; $('prompt').classList.toggle('quiet', ctx.act === getOut); }
+  $('prompt').classList.toggle('hide', !ctx || !ctx.text);
+  if (ctx && ctx.text) { $('prompt').innerHTML = touch.on ? ctx.text[0].toUpperCase() + ctx.text.slice(1) : '<span class="k">Enter</span>' + ctx.text; $('prompt').classList.toggle('quiet', ctx.act === getOut); }
   const bt = Marine.boat, bk = Dirt.bike;
   if (touch.on) { const f = bk ? bk.fuel / bk.d.tank : bt ? bt.fuel / bt.def.tank : car.fuel / car.d.tank; $('tfuel').style.cssText = 'width:' + Math.round(clamp(f, 0, 1) * 100) + '%' + ((bt || bk ? f < 0.12 : car.fuel < 6) ? ';background:var(--bad)' : ''); }
   $('spd').textContent = bk ? Dirt.speed() : bt ? Marine.speed() : Math.round(car.kmh); $('unit').textContent = bt ? 'knots' : 'km/h';
@@ -3510,6 +3512,7 @@ function keyStrip() {
   const k = (key, what) => '<span><span class="k">' + key + '</span>' + what + '</span>';
   if (Marine.on) return Marine.hints(k);
   if (Dirt.on) return Dirt.hints(k);
+  { const t = Motor.hints(k); if (t) return t; }
   if (state.onFoot) return k('W A S D', 'walk') + k('Shift', 'run') + k('Enter', 'use') + k('Esc', 'menu');
   if (car.bogged) return k('T', 'air down') + k('F', '4WD') + k('L', 'low') + k('G', 'winch') + k('K', 'tow');
   if (hintT < tune.keysHintSec) return k('W S', 'drive') + k('A D', 'steer') + k('F', '4WD') + k('C', 'view') + k('Esc', 'all keys');
@@ -3556,7 +3559,7 @@ function drawGps() {
   g.strokeStyle = 'rgba(255,214,140,0.85)'; g.lineWidth = 3 / scale * 0.9;
   for (const id of ['gravel', 'track', 'breakaway', 'ramprd']) { const r = World.ROAD[id]; g.beginPath(); for (let i = 0; i < r.x.length; i += 2) { const x = r.x[i] - V.x, z = r.z[i] - V.z; i ? g.lineTo(x, z) : g.moveTo(x, z); } g.stroke(); }
   g.strokeStyle = 'rgba(230,230,230,0.9)'; g.lineWidth = 5; const hw = World.ROAD.highway; g.beginPath(); for (let i = 0; i < hw.x.length; i += 3) { const x = hw.x[i] - V.x, z = hw.z[i] - V.z; i ? g.lineTo(x, z) : g.moveTo(x, z); } g.stroke();
-  Dirt.trace(g, x => x - V.x, z => z - V.z, 3);
+  Dirt.trace(g, x => x - V.x, z => z - V.z, 3); Motor.trace(g, x => x - V.x, z => z - V.z, 3);
   const flag = (x, z, col) => { g.fillStyle = col; g.beginPath(); g.arc(x - V.x, z - V.z, 9, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 2; g.stroke(); };
   flag(P.camp.x, P.camp.z, '#ff5a3c'); flag(P.roadhouse.x, P.roadhouse.z, '#f0b25a'); flag(bot.x, bot.z, '#6fb3c7');
   for (const d of World.DISCOVERIES) if (disc[d.id]) flag(d.x, d.z, '#8fd18a');
@@ -3638,7 +3641,7 @@ function drawCoastMap() {
   g.lineWidth = 3; g.strokeStyle = 'rgba(255,214,140,0.9)';
   for (const id of ['gravel', 'track', 'breakaway', 'ramprd']) { const r = World.ROAD[id]; g.beginPath(); for (let i = 0; i < r.x.length; i++) { i ? g.lineTo(X(r.x[i]), m(r.z[i])) : g.moveTo(X(r.x[i]), m(r.z[i])); } g.stroke(); }
   g.strokeStyle = '#e8e8e8'; g.lineWidth = 4; { const r = World.ROAD.highway; g.beginPath(); for (let i = 0; i < r.x.length; i++) { i ? g.lineTo(X(r.x[i]), m(r.z[i])) : g.moveTo(X(r.x[i]), m(r.z[i])); } g.stroke(); }
-  Dirt.trace(g, X, m, 2);
+  Dirt.trace(g, X, m, 2); Motor.trace(g, X, m, 2);
   const dot = (x, z, col, r = 9) => { g.fillStyle = col; g.beginPath(); g.arc(X(x), m(z), r, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#000'; g.lineWidth = 2; g.stroke(); };
   dot(P.roadhouse.x, P.roadhouse.z, '#f0b25a'); dot(P.camp.x, P.camp.z, '#ff5a3c');
   dot(P.bwTop.x, P.bwTop.z, '#c96b3c', 7);   // the Breakaway summit
@@ -3654,6 +3657,7 @@ function drawCoastMap() {
   for (const q of Marine.pins().concat(Dirt.pins())) if (q.x > x0 - 250 && q.x < 2300 && Math.abs(q.z) < 2300) dot(clamp(q.x, x0 + 28, 2020), clamp(q.z, -2020, 2020), q.col, q.boat ? 7 : 6);
   dot(P.marina.x, P.marina.z, '#2f8fb0', 8); g.lineWidth = 4; g.strokeStyle = '#000'; g.fillStyle = '#f2e6c8'; g.strokeText('Boat ramp', X(P.marina.x) + 14, m(P.marina.z) + 7); g.fillText('Boat ramp', X(P.marina.x) + 14, m(P.marina.z) + 7);
   { const q = P.mxPits; dot(q.x, q.z, '#ffb347', 8); g.lineWidth = 4; g.strokeStyle = '#000'; g.fillStyle = '#f2e6c8'; g.strokeText('Motocross', X(q.x) + 14, m(q.z) + 7); g.fillText('Motocross', X(q.x) + 14, m(q.z) + 7); }
+  { const q = P.msPits; dot(q.x, q.z, '#ffb347', 8); g.lineWidth = 4; g.strokeStyle = '#000'; g.fillStyle = '#f2e6c8'; g.textAlign = 'right'; g.strokeText('Motorsport', X(q.x) - 14, m(q.z) + 7); g.fillText('Motorsport', X(q.x) - 14, m(q.z) + 7); g.textAlign = 'left'; }
   { const v = viewer(); dot(v.x, v.z, '#ffffff', 10); if (state.onFoot && Math.hypot(v.x - car.pos.x, v.z - car.pos.z) > 40) dot(car.pos.x, car.pos.z, '#c9b9a0', 8); }
   const L = (col, t) => '<span class="chip"><i class="dot" style="background:' + col + '"></i>' + t + '</span>';
   $('maplegend').innerHTML = L('#fff', 'You') + L('#f0b25a', 'Pindan Roadhouse') + L('#ff5a3c', 'Hidden beach camp') + L('#e0562a', 'Beer Hill') + L('#6fb3c7', 'Dazza (bot)') +

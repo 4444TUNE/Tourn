@@ -152,6 +152,15 @@ const World = (function () {
   const MXD = (typeof window !== 'undefined' ? window : globalThis).CATALOGUE.circuits.pindanMx;
   PLACES.mxPits = { x: 882, z: 412, r: 17, name: 'Pindan Motocross Park' };
   PLACES.mxGate = { x: MXD.x + MXD.pts[0][0], z: MXD.z + MXD.pts[0][1] + MXD.box, r: 7, name: 'the start gate' };
+  // ---- Pindan Motorsport Ground: the old airstrip north of the gravel turn-off (sport.js cuts it into the land) ---
+  const CATA = (typeof window !== 'undefined' ? window : globalThis).CATALOGUE, SPD = CATA.sport;
+  PLACES.msPits = { x: SPD.pits.x, z: SPD.pits.z, r: 26, name: 'Pindan Motorsport Ground' };
+  PLACES.msLine = { x: SPD.strip.x, z: SPD.strip.z + 4, r: 9, name: 'the drag strip' };
+  PLACES.msBog = { x: SPD.bog.x, z: SPD.bog.z + SPD.bog.box, r: 8, name: 'the mud pit' };
+  PLACES.msTrial = { x: CATA.circuits.pindanTrial.pts[0][0], z: CATA.circuits.pindanTrial.pts[0][1] + 4, r: 7, name: 'the trial start' };
+  PLACES.msDash = { x: CATA.circuits.butteDash.pts[0][0], z: CATA.circuits.butteDash.pts[0][1] + 9, r: 9, name: 'the Butte Dash grid' };
+  COURSES.quarter = { x: SPD.strip.x, z: SPD.strip.z, yaw: SPD.strip.yaw, len: SPD.strip.len, lane: SPD.strip.lane, lanes: SPD.strip.lanes, box: 6 };
+  COURSES.mudBog = { x: SPD.bog.x, z: SPD.bog.z, yaw: SPD.bog.yaw, len: SPD.bog.len, lane: SPD.bog.hw + 0.6, box: SPD.bog.box };
   // Pads: ground levelled for a building or a camp (height taken before the pad is cut).
   const PADS = [
     { key: 'roadhouse', x: PLACES.roadhouse.x, z: PLACES.roadhouse.z, r: PLACES.roadhouse.r, drop: 0 },
@@ -439,6 +448,8 @@ const World = (function () {
   const ROAD = Object.fromEntries(ROADS.map(r => [r.id, r]));
   // The motocross track, built on the land as it lies: its line, its jumps and its banked corners (mx.js)
   const MX = Mx.build(MXD, (x, z) => rawH(x, z) - RH.micro), mxq = {}, MXB = { x0: MX.box.x0 - 14, x1: Math.max(MX.box.x1, 896), z0: MX.box.z0 - 14, z1: MX.box.z1 + 14 };
+  // The motorsport ground: strip, mud pit, trial ring and the circuit round the butte (sport.js)
+  const SP = Sport.build(SPD, { race: CATA.circuits.butteDash, trial: CATA.circuits.pindanTrial }, (x, z) => rawH(x, z) - RH.micro), spo = {};
   // Beer Hill's lane: wheel ruts from every run before yours, fanning a little either side of the line.
   // Drawn with the track ribbon only: they are not roads (no profile, no surface, no lookup).
   const LANE_RUTS = [[-2.4, 0.5, 0.3], [0.3, 0.4, 2.1], [2.8, 0.6, 4.4]].map(([off, amp, ph]) => {
@@ -476,7 +487,7 @@ const World = (function () {
   }
 
   // ---- The sampler: height and surface in one pass ------------------------------------------
-  const S = { h: 0, surf: 'dirt', water: -Infinity, road: '', roadD: Infinity, dune: 0, s: 0, rock: 0, gc: 0, chop: 0, lane: 0, bh: 0, mx: 0, park: 0 };   // mx: motocross track, 0-1; park: in the motocross park; chop: churned sand (Beer Hill's face), 0-1; lane: in its lane; bh: Beer Hill's sand look
+  const S = { h: 0, surf: 'dirt', water: -Infinity, road: '', roadD: Infinity, dune: 0, s: 0, rock: 0, gc: 0, chop: 0, lane: 0, bh: 0, mx: 0, park: 0, deep: 0, top: 0, grade: 0, wet: 0, mown: false, cover: 0 };   // deep: metres of mud standing over the firm ground, top: its level; grade: scraped bare, wet: dark and damp (0-1), mown: kept low, cover: metres inside the motorsport ground's finer mesh; mx: motocross track, 0-1; park: in the motocross park; chop: churned sand (Beer Hill's face), 0-1; lane: in its lane; bh: Beer Hill's sand look
   /** Straw cover 0..1 from the cover noise: soft-edged, so ground layers and colours blend rather than switch. */
   const cover = (g) => smooth(0.02, 0.34, g);
   // ---- The continent around the map (aus.js) ----------------------------------------------------
@@ -497,7 +508,7 @@ const World = (function () {
       else if (g.roadOn && !S.road) S.surf = g.surf;   // a continent road running in to meet the map's own drives on its own surface
       return S;
     }
-    return Object.assign(S, { h: g.h, surf: g.surf, water: g.water, road: '', roadD: Infinity, dune: g.dune, s: g.sea ? -1 : 999, rock: g.rock, gc: 0, chop: 0, lane: 0, bh: 0, mx: 0, park: 0 });
+    return Object.assign(S, { h: g.h, surf: g.surf, water: g.water, road: '', roadD: Infinity, dune: g.dune, s: g.sea ? -1 : 999, rock: g.rock, gc: 0, chop: 0, lane: 0, bh: 0, mx: 0, park: 0, deep: 0, top: 0, grade: 0, wet: 0, mown: false, cover: 0 });
   }
   function heroSample(x, z) {
     let h = rawH(x, z);
@@ -546,6 +557,8 @@ const World = (function () {
       S.park = 1; h -= RH.micro * 0.7 * (1 - onRoad); const q = Mx.shape(MX, x, z, mxq);
       if (q.on) { h = lerp(h, q.h, q.k); S.mx = 1 - smooth(MX.w - 0.4, MX.w + 2.6, q.d); if (q.d < MX.w + 5) S.lane = 1; }
     }
+    SP.shape(x, z, h, spo); S.deep = spo.deep; S.top = spo.top; S.grade = spo.grade; S.wet = spo.wet; S.mown = spo.mown; S.cover = spo.cover;
+    if (spo.on) { h = spo.h; if (spo.clear) { S.lane = 1; S.rock = 0; } }
     S.h = h;
     // water
     const xc = coastX(z), s = x - xc; S.s = s;
@@ -580,6 +593,7 @@ const World = (function () {
     if (dpx * dpx + dpz * dpz < (pr.r - 8) * (pr.r - 8) && surf !== 'bitumen') surf = 'gravel';
     if (Math.hypot(x - M.yard.x, z - M.yard.z) < 34 && surf !== 'ramp') surf = 'gravel';
     if (S.park && S.mx < 0.4 && inPits(x, z)) surf = 'gravel';
+    if (spo.on && spo.surf) surf = spo.surf;
     S.surf = surf;
     return S;
   }
@@ -656,6 +670,8 @@ const World = (function () {
       }
     }
     if (s.mx > 0.02) c = mix(c, mix(COL.loam, COL.loamLight, 0.4 + 0.45 * n), loamK(x, z));
+    if (s.grade > 0.02 && s.surf !== 'mud') c = mix(c, mix(COL.dirt, COL.dirtDark, 0.45 + 0.4 * n), s.grade * 0.9);
+    if (s.wet > 0.02) c = mix(c, COL.mud, s.wet * 0.75);
     const k = 0.92 + 0.12 * n;
     out[0] = c[0] * k; out[1] = c[1] * k; out[2] = c[2] * k;
     if (contT > 0) {   // the blend past the square's edge: into the continent's colour
@@ -701,6 +717,9 @@ const World = (function () {
     if (s.s < 0 && (s.surf === 'sand' || s.surf === 'wetsand')) { const k = smooth(0.12, 0.8, h + 0.12 * n2); out[LI.sand] = 0.6 + 0.4 * k; out[LI.pindan] = 0; out[LI.wetsand] = 0.4 * (1 - k); wet = 0.3 * (1 - k); }   // the cay: coral sand, only damp at the edge
     if (s.mx > 0.02) {   // the motocross track: dark loam carted in, ripped, watered and rolled, thinning into the red dirt at its edges
       const b = loamK(x, z); for (let q = 0; q < out.length; q++) out[q] *= 1 - b; out[LI.pindan] += 0.78 * b; out[LI.mud] += (0.2 + 0.12 * n1) * b; wet = lerp(wet, 0.16 + 0.12 * n1, b);
+    }
+    if (s.grade > 0.02 || s.wet > 0.02) {   // the motorsport ground: straw scraped off, packed red dirt, turning to mud round the pit
+      const b = clamp(s.grade + 0.12 * n2 * s.grade, 0, 1), m = clamp(s.wet * (1 + 0.35 * n2), 0, 1); for (let q = 0; q < out.length; q++) out[q] *= (1 - b * 0.92) * (1 - m); out[LI.pindan] += b * (1 - m); out[LI.gravel] += b * (1 - m) * (0.12 + 0.2 * Math.max(0, n2)); out[LI.mud] += m * 0.35; out[LI.pindan] += m * 0.65; wet = Math.max(wet, m * 0.55);
     }
     // Beer Hill: a blown sand hill on the red country, pale sand with the pindan showing through in patches
     if (s.bh > 0.01) {
@@ -1722,13 +1741,14 @@ const World = (function () {
     const { i, j, lod } = job, N = lod === 0 ? (quality.seg0 || LOD_SEG[0]) : LOD_SEG[lod], step = CELL / N;
     const x0 = -HALF + i * CELL, z0 = -HALF + j * CELL;
     const W = N + 3; // grid with a one-sample margin for normals
-    const hs = new Float32Array(W * W), dip = x0 < MXB.x1 && x0 + CELL > MXB.x0 && z0 < MXB.z1 && z0 + CELL > MXB.z0 ? new Float32Array(W * W) : null, cols = new Float32Array((N + 1) * (N + 1) * 3);
+    const hs = new Float32Array(W * W), dip = x0 < MXB.x1 && x0 + CELL > MXB.x0 && z0 < MXB.z1 && z0 + CELL > MXB.z0 || (x0 < SP.box.x1 && x0 + CELL > SP.box.x0 && z0 < SP.box.z1 && z0 + CELL > SP.box.z0) ? new Float32Array(W * W) : null, cols = new Float32Array((N + 1) * (N + 1) * 3);
     const tmp = [0, 0, 0], lw = new Float32Array(8), wts = new Float32Array((N + 1) * (N + 1) * 8), wets = new Float32Array((N + 1) * (N + 1)), rocks = new Float32Array((N + 1) * (N + 1));
     for (let b = 0; b < W; b++) {
       for (let a = 0; a < W; a++) {
         const x = x0 + (a - 1) * step, z = z0 + (b - 1) * step;
         const s = sample(x, z); hs[b * W + a] = s.h;
         if (dip && s.park && s.lane && mxq.d < MX.w + 6 - step * 1.5) dip[b * W + a] = 1.1;   // the track has a finer mesh of its own on top
+        if (dip && s.cover > step * 1.5) dip[b * W + a] = 1.1;                                   // and so have the strip, the pit, the trial and the circuit
         if (a >= 1 && b >= 1 && a <= N + 1 && b <= N + 1) {
           const k = ((b - 1) * (N + 1) + (a - 1)) * 3;
           cols[k] = s.surf.charCodeAt(0); cols[k + 1] = s.water; cols[k + 2] = s.dune; // stash, coloured below
@@ -1870,6 +1890,35 @@ const World = (function () {
     root.add(g0); landmarks.mxTrack = g0; return g0;
   }
 
+  /**
+   * A finely drawn piece of ground laid over the coarse one: o = { rows, cols, at(i, j) -> { x, z }, wrap (the last row meets the first),
+   * pieces (how many meshes, so the far ones can be skipped), tint(i, j, sample) -> brightness, sink (m its edge columns are tucked under), ends (tuck the first and last rows too) }.
+   * Returns { group, pos, nor } with every point's position and normal, for laying marks on top of it.
+   */
+  function groundMesh(o) {
+    const { rows, cols } = o, m = rows * cols, pos = new Float32Array(m * 3), nor = new Float32Array(m * 3), col = new Float32Array(m * 3), w0 = new Float32Array(m * 4), w1 = new Float32Array(m * 4), wet = new Float32Array(m), rk = new Float32Array(m), lw = new Float32Array(8), group = new THREE.Group();
+    if (!loamMat) { loamMat = makeTerrainMaterial(true); setTerrainQuality(quality); }
+    for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
+      const q = o.at(i, j), k = i * cols + j, s = sample(q.x, q.z), t = o.tint ? o.tint(i, j, s) : 1; pos[k * 3] = q.x; pos[k * 3 + 1] = s.h; pos[k * 3 + 2] = q.z; const g = s.grade, d = s.wet; wet[k] = layerWeights(q.x, q.z, s.h, lw); w0.set(lw.subarray(0, 4), k * 4); w1.set(lw.subarray(4, 8), k * 4);
+      col[k * 3] = t * lerp(lerp(1, 0.93, g), 0.86, d); col[k * 3 + 1] = t * lerp(lerp(1, 0.85, g), 0.52, d); col[k * 3 + 2] = t * lerp(lerp(1, 0.8, g), 0.32, d);
+    }
+    for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
+      const k = (i * cols + j) * 3, a = o.wrap ? ((i + rows - 1) % rows) * cols + j : Math.max(0, i - 1) * cols + j, b = o.wrap ? ((i + 1) % rows) * cols + j : Math.min(rows - 1, i + 1) * cols + j, c = i * cols + Math.max(0, j - 1), d = i * cols + Math.min(cols - 1, j + 1);
+      const ax = pos[b * 3] - pos[a * 3], ay = pos[b * 3 + 1] - pos[a * 3 + 1], az = pos[b * 3 + 2] - pos[a * 3 + 2], bx = pos[d * 3] - pos[c * 3], by = pos[d * 3 + 1] - pos[c * 3 + 1], bz = pos[d * 3 + 2] - pos[c * 3 + 2]; let x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx; const l = (y < 0 ? -1 : 1) * (Math.hypot(x, y, z) || 1); nor[k] = x / l; nor[k + 1] = y / l; nor[k + 2] = z / l;
+    }
+    const draw = Float32Array.from(pos), sink = o.sink === undefined ? 0.3 : o.sink; for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) if (j === 0 || j === cols - 1 || (o.ends && (i === 0 || i === rows - 1))) draw[(i * cols + j) * 3 + 1] -= sink;
+    const P = o.pieces || 1, last = o.wrap ? rows : rows - 1; let flip = null;
+    for (let p = 0; p < P; p++) {
+      const a = Math.floor(p * last / P), b = Math.floor((p + 1) * last / P), n = b - a + 1, idx = [], take = (src, sz) => { const out = new Float32Array(n * cols * sz); for (let i = 0; i < n; i++) { const r = (a + i) % rows; out.set(src.subarray(r * cols * sz, (r + 1) * cols * sz), i * cols * sz); } return out; };
+      if (flip === null) { const k = cols, A = draw, ux = A[k * 3] - A[0], uz = A[k * 3 + 2] - A[2], vx = A[3] - A[0], vz = A[5] - A[2]; flip = uz * vx - ux * vz < 0; }   // whichever way round faces the sky
+      for (let i = 0; i < n - 1; i++) for (let j = 0; j < cols - 1; j++) { const v = i * cols + j; if (flip) idx.push(v, v + 1, v + cols, v + 1, v + cols + 1, v + cols); else idx.push(v, v + cols, v + 1, v + 1, v + cols, v + cols + 1); }
+      const g = new THREE.BufferGeometry(), P3 = take(draw, 3), uv = new Float32Array(n * cols * 2); for (let k = 0; k < n * cols; k++) { uv[k * 2] = P3[k * 3]; uv[k * 2 + 1] = P3[k * 3 + 2]; }
+      for (const [nm, arr, sz] of [['position', P3, 3], ['normal', take(nor, 3), 3], ['color', take(col, 3), 3], ['aTP', uv, 2], ['aW0', take(w0, 4), 4], ['aW1', take(w1, 4), 4], ['aWet', take(wet, 1), 1], ['aRock', take(rk, 1), 1]]) g.setAttribute(nm, new THREE.BufferAttribute(arr, sz));
+      g.setIndex(idx); g.computeBoundingSphere(); const mesh = new THREE.Mesh(g, loamMat); mesh.receiveShadow = true; group.add(mesh);
+    }
+    return { group, pos, nor, rows, cols, flip };
+  }
+
   const _nv = { x: 0, y: 1, z: 0 };
   function* plantCell(cell, x0, z0) {
     const d = quality.vegDensity;
@@ -1882,6 +1931,7 @@ const World = (function () {
       const pr = PLACES.roadhouse, cp = PLACES.camp;
       if ((x - pr.x) ** 2 + (z - pr.z) ** 2 < 60 * 60 || (x - cp.x) ** 2 + (z - cp.z) ** 2 < 26 * 26) continue;
       if (s.park && (inPits(x, z) || r > 0.55)) continue;                                               // the park is slashed: tussocks, and no trees in the way
+      if (s.mown && r > 0.42 && r < 0.98) continue;
       if (s.lane || (x - PLACES.bhPits.x) ** 2 + (z - PLACES.bhPits.z) ** 2 < 18 * 18) continue;   // Beer Hill's lane and pits are driven bare
       const dc = Math.abs(x - creekX(z));
       let kind = null;
@@ -1901,13 +1951,14 @@ const World = (function () {
         for (let q = 0; q < n; q++) {
           const a = hash2(k * 13 + q, 77) * 6.283, dd = q ? 1 + hash2(k * 17 + q, 5) * 3.4 : 0;
           const rx = x + Math.cos(a) * dd, rz = z + Math.sin(a) * dd, u = hash2(k * 29 + q, cell.i + 3);
-          if (onRoadway(rx, rz, 1.6) || trailD(rx, rz) < 2.4) continue;
+          if (onRoadway(rx, rz, 1.6) || trailD(rx, rz) < 2.4 || sample(rx, rz).lane) continue;
           const sc = q ? 0.25 + u * 0.75 : 0.55 + u * 1.35;
           rocks.push([rx, q ? height(rx, rz) : sh, rz, sc, Math.floor(hash2(k + q * 7, 91) * ROCK_N), hash2(k, q + 1) * 6.283, (hash2(q, k + 5) - 0.5) * 0.6, (hash2(k + 9, q) - 0.5) * 0.6]);
         }
       } else kinds[kind].push([x, sh, z, hash2(k, cell.i + cell.j * 16)]);
       if (k % 200 === 199) yield;
     }
+    for (const r of SP.stones) if (r.x >= x0 && r.x < x0 + CELL && r.z >= z0 && r.z < z0 + CELL) rocks.push([r.x, height(r.x, r.z) - 0.05, r.z, r.sc, Math.floor(r.k * ROCK_N), r.turn, (r.k - 0.5) * 0.5, (r.k - 0.5) * 0.4]);   // the trial's rock garden
     for (const r of BW_ROCKS) if (r[0] >= x0 && r[0] < x0 + CELL && r[2] >= z0 && r[2] < z0 + CELL) rocks.push([r[0], height(r[0], r[2]), r[2], r[3], r[4], r[5], r[6], r[7]]);
     // loose stones and ground cover close in: cheap, many, no colliders
     if (cell.lod === 0) {
@@ -2080,7 +2131,7 @@ const World = (function () {
 
   return {
     HALF, CELL, PLACES, DISCOVERIES, POCKETS, ROADS, ROAD, FORD_X, FORD_Z, CREEK_WATER, FP,
-    sample, height, floors, floorAt, normalAt, waterAt, reefAt, MARINA, CAY, MX, TRAIL, trailD, addCollider, coastX, creekX, rawH, nearRoads, LAYERS, layerWeights, setWaterNormals, setWaterEnv, setHaze, setWet, MESAS, highwayX, BEER_HILL, COURSES, drawCompBoard, addCompBoard,
+    sample, height, floors, floorAt, normalAt, waterAt, reefAt, MARINA, CAY, MX, TRAIL, SP, trailD, addCollider, coastX, creekX, rawH, nearRoads, LAYERS, layerWeights, setWaterNormals, setWaterEnv, setHaze, setWet, MESAS, highwayX, BEER_HILL, COURSES, drawCompBoard, addCompBoard, groundMesh, canvasTex, rutTexture, isCell: () => cells.size,
     init, useModel, update, collidersNear, setOrigin, origin, stats, landmarks, anchors: () => anchors,
     mapStep, get mapCanvas() { return mapCanvas; }, get root() { return root; }, get vegGeo() { return vegGeo; },
     get vegMat() { return vegMat; }, get vegMats() { return vegMats; }, indexAtAlong, setQuality(q) { quality = q; setTerrainQuality(q); },

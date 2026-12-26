@@ -186,5 +186,5 @@ const Park = (() => {
     if (dropTo > drop) { dropV += 26 * dt; drop = Math.min(1, drop + dropV * dt); } else if (dropTo < drop) { dropV = 0; drop = Math.max(0, drop - dt * 1.6); } bars.rotation.x = -drop * 1.52;
   }
 
-  return { init, draw, setGate, setLights, slot, root, SHED, FRONT, STANDS, HOME, SLOTS, GATE_S, Kit, peg, get drop() { return drop; } };
+  return { init, draw, setGate, setLights, slot, root, SHED, FRONT, STANDS, HOME, SLOTS, GATE_S, Kit, peg, tools: { pic, fit, mid, speck, chequer, iron, mBox, board, peg, bunting, feather, sign, WOOD, STEEL, DARK, WHITE, ORANGE, RED }, get drop() { return drop; } };
 })();

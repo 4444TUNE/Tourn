@@ -166,5 +166,18 @@ function pt(over) { return Object.assign({ lat: -25, lon: 133, h: 300, base: 300
   ok('Uluru is east and south of the map, about 1800 km away', u.x > 1.6e6 && u.z > 0 && Math.hypot(u.x, u.z) > 1.7e6 && Math.hypot(u.x, u.z) < 1.9e6, u);
 }
 
+// ---- the building queue: a job half built, dropped, and asked for again ---------------------------------
+{
+  const A = fresh(), made = [], done = []; let t = 0; const now = () => t++;
+  function* make(j) { for (let i = 0; i < 3; i++) yield; j.mesh = 'built'; }
+  const mk = j => { made.push(j.id); return make(j); }, fin = j => done.push([j.id, j.mesh]);
+  const first = { key: 'a', id: 1 }, again = { key: 'a', id: 2 }, other = { key: 'b', id: 3 };
+  A.work([first], mk, fin, 3, now); ok('time runs out: half built, nothing handed over', made.length === 1 && done.length === 0, [made, done]);
+  A.work([again, other], mk, fin, 100, now);
+  ok('the new job of the same name is built itself, not handed over empty', JSON.stringify(done) === '[[2,"built"],[3,"built"]]', done);
+  const q = [{ key: 'c', id: 4 }]; for (let i = 0; i < 9 && q.length; i++) A.work(q, mk, fin, 2, now);
+  ok('a job left waiting carries on where it was', !q.length && made.filter(i => i === 4).length === 1 && done[2][1] === 'built', [made, done]);
+}
+
 console.log((fails ? 'FAILED ' : 'ok ') + (runs - fails) + '/' + runs + ' aus checks');
 process.exit(fails ? 1 : 0);
