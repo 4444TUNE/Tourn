@@ -8,7 +8,7 @@ What to look at before building, and what you may do with it. Assets cite these 
 - **Landscape references** (plants, soil, light, coast) are in the [look bible](../research/look-bible-australia.md), section 9.
 - The list is kept in [reference-library.json](reference-library.json). Edit that file, then this page.
 
-**Status:** 47 entries. 22 are drawings, specifications or maker's pages with sizes on them (**sizes** below): only those may back an asset's `sizes_from`. 15 are photographs with an open licence; 0 of those are stored here and have been looked at, the rest are links picked by title and still to be checked.
+**Status:** 47 entries. 22 are drawings, specifications or maker's pages with sizes on them (**sizes** below): only those may back an asset's `sizes_from`. 15 are photographs with an open licence; 0 of those are stored here. The rest are links chosen by title on Wikimedia Commons: its picture server refused this workspace, so nobody has looked at them yet. Open one before citing it.
 
 ## Houses
 

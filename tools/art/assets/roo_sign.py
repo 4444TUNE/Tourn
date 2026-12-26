@@ -157,6 +157,6 @@ if __name__ == "__main__":
     k.finish(sys.argv[sys.argv.index("--") + 1], build, collision, {
         "id": "roo_sign", "class": "roadside", "size_m": [2 * (HALF - TRIM), TOP + BURIED, 0.080], "origin": "attach",
         "origin_note": "centre of the post at ground level, so a knocked sign swings from the right place; the post goes 60 mm under for slopes",
-        "script": "tools/art/assets/roo_sign.py", "references": ["sign-fixing-wa", "sign-bolts-wa", "sign-install-wa", "sign-stray-animals-wa", "sign-spec-wa", "sign-photo-wa"],
+        "script": "tools/art/assets/roo_sign.py", "references": ["sign-fixing-wa", "sign-bolts-wa", "sign-install-wa", "sign-stray-animals-wa", "sign-spec-wa"],
         "sizes_from": ["sign-fixing-wa", "sign-bolts-wa", "sign-install-wa", "sign-stray-animals-wa", "sign-spec-wa"],
         "licence": "own work", "notes": "Sheeting is retroreflective: the game lights it toward the driver at night. Stand it at least 600 mm outside the shoulder."}, [1024, 512, 128])
