@@ -5,6 +5,7 @@ The look every part of the game follows. Status: in force from 26 December 2026.
 | Read this for | Document |
 |---|---|
 | What each Australian thing looks like, with sizes | [australian-identity.md](australian-identity.md) |
+| Light, shadows, air, roads, plants, water, reflections and weather | [world-look.md](world-look.md) |
 | How to build it in Blender | [blender-standard.md](blender-standard.md) |
 | How it gets approved | [approval.md](approval.md) |
 | What to look at while building | [reference-library.md](reference-library.md) |
@@ -83,6 +84,8 @@ Realistic adults and kids of every background you would meet in a WA town. Faces
 - **Order of believability:** ground, light, plants, road furniture, buildings, props, people. Fix the first weak one before adding to a later one.
 - **Water is the real colour of its bed and depth.** It has a wet edge, moves with wind, and reflects the sky at low angles only.
 - **Weather touches surfaces.** Rain darkens soil and lowers its roughness, puddles form in ruts, dust returns as it dries.
+
+Every one of these has measurable rules in [world-look.md](world-look.md), with a proof picture for each part of the world.
 
 ## 7. Screens and controls
 

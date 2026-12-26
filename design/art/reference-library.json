@@ -1,5 +1,5 @@
 {
- "about": "Every reference an asset may cite. 'link' means look at it online: nothing is copied into the project or used as a texture. A stored picture needs a licence that allows it, its author credited, and use set to 'stored'.",
+ "about": "Every reference an asset may cite. 'link' means look at it online: nothing is copied into the project or used as a texture. 'measured' marks a document with sizes on it: only those may back an asset's sizes. A stored picture needs a licence that allows it, its author credited, and use set to 'stored'.",
  "entries": [
   {
    "id": "brick-manual",
@@ -9,7 +9,8 @@
    "author": "Midland Brick",
    "licence": "Published document: facts and sizes only",
    "use": "link",
-   "study": "Brick and joint sizes, bonds, how walls meet openings"
+   "study": "Brick and joint sizes, bonds, how walls meet openings",
+   "measured": true
   },
   {
    "id": "double-brick-perth",
@@ -29,7 +30,8 @@
    "author": "City of Joondalup",
    "licence": "Published document: facts and sizes only",
    "use": "link",
-   "study": "Setbacks and garage share of the frontage"
+   "study": "Setbacks and garage share of the frontage",
+   "measured": true
   },
   {
    "id": "limestone-wall",
@@ -39,7 +41,8 @@
    "author": "Shire of Murray",
    "licence": "Published document: facts and sizes only",
    "use": "link",
-   "study": "Block size, courses, how walls step with the ground"
+   "study": "Block size, courses, how walls step with the ground",
+   "measured": true
   },
   {
    "id": "roofing-corrugated",
@@ -49,7 +52,8 @@
    "author": "Lysaght",
    "licence": "Published document: facts and sizes only",
    "use": "link",
-   "study": "Cover width, depth, laps and screw lines"
+   "study": "Cover width, depth, laps and screw lines",
+   "measured": true
   },
   {
    "id": "roofing-square-rib",
@@ -59,7 +63,8 @@
    "author": "Lysaght",
    "licence": "Published document: facts and sizes only",
    "use": "link",
-   "study": "Rib spacing and height on sheds"
+   "study": "Rib spacing and height on sheds",
+   "measured": true
   },
   {
    "id": "roadhouses-wa",
@@ -89,7 +94,8 @@
    "author": "Queensland TMR",
    "licence": "Published document: facts and sizes only",
    "use": "link",
-   "study": "Dash, gap and line widths"
+   "study": "Dash, gap and line widths",
+   "measured": true
   },
   {
    "id": "road-markings-national",
@@ -99,7 +105,8 @@
    "author": "Austroads",
    "licence": "Published document: facts and sizes only",
    "use": "link",
-   "study": "Where states differ"
+   "study": "Where states differ",
+   "measured": true
   },
   {
    "id": "guide-posts-wa",
@@ -109,7 +116,8 @@
    "author": "Main Roads WA",
    "licence": "Published document: facts and sizes only",
    "use": "link",
-   "study": "Spacing, colours, where they are left out"
+   "study": "Spacing, colours, where they are left out",
+   "measured": true
   },
   {
    "id": "sign-warning-series",
@@ -142,6 +150,105 @@
    "study": "The whole series, side by side"
   },
   {
+   "id": "sign-stray-animals-wa",
+   "topic": "signs",
+   "title": "Stray animal signs guideline",
+   "url": "https://www.mainroads.wa.gov.au/globalassets/technical-commercial/technical-library/road-and-traffic-engineering/traffic-management/policy-for-special-signs/stray-animal-signs/stray-animal-signs.pdf",
+   "author": "Main Roads WA",
+   "licence": "Published document: facts and sizes only",
+   "use": "link",
+   "study": "Which animal signs exist, their sizes, and the NEXT .. km plate",
+   "measured": true
+  },
+  {
+   "id": "sign-fixing-wa",
+   "topic": "signs",
+   "title": "Drawing 8720-0657: posts and fixings",
+   "url": "https://assets.mainroads.wa.gov.au/download/assets/8720-0657+-+Road+Traffic+Signs+Posts+for+Unbraced+Signs/e2ac8db2390411f1a9c0d24ca874e998",
+   "author": "Main Roads WA",
+   "licence": "Published document: facts and sizes only",
+   "use": "link",
+   "study": "Post sections, bolts, washers, how a sheet meets its post",
+   "measured": true
+  },
+  {
+   "id": "sign-bolts-wa",
+   "topic": "signs",
+   "title": "Drawing 9220-0180: bolt positions",
+   "url": "https://assets.mainroads.wa.gov.au/download/assets/9220-0180+-+Road+Traffic+Signs+Unbraced+Sign+Blanks/e2e68e0e390411f1a25496c713df27c1",
+   "author": "Main Roads WA",
+   "licence": "Published document: facts and sizes only",
+   "use": "link",
+   "study": "Hole positions for every sign shape",
+   "measured": true
+  },
+  {
+   "id": "sign-install-wa",
+   "topic": "signs",
+   "title": "Drawing 9548-0106: clearances and footings",
+   "url": "https://assets.mainroads.wa.gov.au/download/assets/9548-0106+-+Road+Traffic+Signs+Installation+-+Location+Details/d4ecd6a0390411f1af94023b04e9639f",
+   "author": "Main Roads WA",
+   "licence": "Published document: facts and sizes only",
+   "use": "link",
+   "study": "Height, distance from the road, buried footing",
+   "measured": true
+  },
+  {
+   "id": "sign-spec-wa",
+   "topic": "signs",
+   "title": "Specification 601: signs",
+   "url": "https://www.mainroads.wa.gov.au/globalassets/technical-commercial/technical-library/specifications/600-series-traffic-facilities/specification-601-signs.pdf",
+   "author": "Main Roads WA",
+   "licence": "Published document: facts and sizes only",
+   "use": "link",
+   "study": "Sheet thickness, marks on the back, post finish, green posts in national parks",
+   "measured": true
+  },
+  {
+   "id": "guide-post-spec-wa",
+   "topic": "signs",
+   "title": "Specification 602: guide posts",
+   "url": "https://www.mainroads.wa.gov.au/globalassets/technical-commercial/technical-library/specifications/600-series-traffic-facilities/specification-602-guide-posts.pdf",
+   "author": "Main Roads WA",
+   "licence": "Published document: facts and sizes only",
+   "use": "link",
+   "study": "Post shape and height, reflector sizes and positions",
+   "measured": true
+  },
+  {
+   "id": "culvert-posts-wa",
+   "topic": "signs",
+   "title": "Drawing 201331-0007: culvert posts",
+   "url": "https://www.mainroads.wa.gov.au/globalassets/technical-commercial/technical-library/signs-index/hazard-markers-mr-hm/201331-0007.pdf",
+   "author": "Main Roads WA",
+   "licence": "Published document: facts and sizes only",
+   "use": "link",
+   "study": "Striped posts and where they stand",
+   "measured": true
+  },
+  {
+   "id": "line-marking-wa",
+   "topic": "roads",
+   "title": "Drawing 201031-0010: line marking at intersections",
+   "url": "https://www.mainroads.wa.gov.au/globalassets/technical-commercial/technical-library/standard-contract-drawings/sign-and-pavement-markings/intersection-treatment/201031-0010-pavement-marking-intersections.pdf",
+   "author": "Main Roads WA",
+   "licence": "Published document: facts and sizes only",
+   "use": "link",
+   "study": "Line widths, dashes, stop and give way lines, reflectors",
+   "measured": true
+  },
+  {
+   "id": "overtaking-lanes-wa",
+   "topic": "roads",
+   "title": "Drawing 200631-0039: overtaking lanes",
+   "url": "https://www.mainroads.wa.gov.au/globalassets/technical-commercial/technical-library/standard-contract-drawings/sign-and-pavement-markings/overtaking-lines/200631-0039-pavement-marking-overtaking.pdf",
+   "author": "Main Roads WA",
+   "licence": "Published document: facts and sizes only",
+   "use": "link",
+   "study": "A whole overtaking lane: lines, signs, posts and reflectors",
+   "measured": true
+  },
+  {
    "id": "plates-wa",
    "topic": "vehicles",
    "title": "Vehicle registration plates of Western Australia",
@@ -159,7 +266,8 @@
    "author": "Main Roads WA",
    "licence": "Published document: facts and sizes only",
    "use": "link",
-   "study": "Legal lengths and combinations"
+   "study": "Legal lengths and combinations",
+   "measured": true
   },
   {
    "id": "poles-wa",
@@ -169,17 +277,19 @@
    "author": "Western Power",
    "licence": "Published document: facts and sizes only",
    "use": "link",
-   "study": "Pole heights and types"
+   "study": "Pole heights and types",
+   "measured": true
   },
   {
    "id": "fence-pastoral",
    "topic": "infrastructure",
-   "title": "Pastoral cattle fence drawing 200331-099",
-   "url": "https://www.mainroads.wa.gov.au/globalassets/technical-commercial/technical-library/standard-contract-drawings/fencing-1200-agriculture-fence/200331-099-1200-agriculture-pastoral-cattle-fence.pdf?v=4aa886",
+   "title": "Drawing 200331-0099: pastoral cattle fence",
+   "url": "https://assets.mainroads.wa.gov.au/download/assets/200331-0099-4+-+1200+Agriculture+Pastoral+Cattle+Fence/14e1ddce390411f1ab4e6e4079829710",
    "author": "Main Roads WA",
    "licence": "Published document: facts and sizes only",
    "use": "link",
-   "study": "Wires, pickets, droppers, strainers"
+   "study": "Wires, pickets, droppers, strainers",
+   "measured": true
   },
   {
    "id": "windmill-sizes",
@@ -199,7 +309,8 @@
    "author": "WA Department of Transport",
    "licence": "Published document: facts and sizes only",
    "use": "link",
-   "study": "Ramp, jetty, lanes and parking as one plan"
+   "study": "Ramp, jetty, lanes and parking as one plan",
+   "measured": true
   },
   {
    "id": "ramp-concept-wa",
@@ -209,7 +320,8 @@
    "author": "M P Rogers & Associates",
    "licence": "Published document: facts and sizes only",
    "use": "link",
-   "study": "A real WA ramp, breakwater and car park"
+   "study": "A real WA ramp, breakwater and car park",
+   "measured": true
   },
   {
    "id": "pbr-guide",
@@ -230,6 +342,171 @@
    "licence": "Check the repository",
    "use": "link",
    "study": "Scale, pivots, texture packing for GLB"
+  },
+  {
+   "id": "sign-photo-wa",
+   "topic": "signs",
+   "title": "Stray Animals signs, Caiguna, 2017 (01)",
+   "url": "https://commons.wikimedia.org/wiki/File:Stray_Animals_signs,_Caiguna,_2017_(01).jpg",
+   "author": "Bahnfrend",
+   "licence": "CC BY-SA 4.0",
+   "use": "link",
+   "study": "Real animal signs on the Nullarbor: board, posts, wear, ground at the base",
+   "photo": true
+  },
+  {
+   "id": "road-photo-north-west",
+   "topic": "roads",
+   "title": "00 1833 North West Coastal Highway - Western Australia",
+   "url": "https://commons.wikimedia.org/wiki/File:00_1833_North_West_Coastal_Highway_-_Western_Australia.jpg",
+   "author": "W. Bulach",
+   "licence": "CC BY-SA 4.0",
+   "use": "link",
+   "study": "North West Coastal Highway: shoulder colour, edge, verge, how far you can see",
+   "photo": true
+  },
+  {
+   "id": "road-photo-capricorn",
+   "topic": "roads",
+   "title": "00 1836 West Coastel Highway (National Route 1) - Tropic of Capricorn",
+   "url": "https://commons.wikimedia.org/wiki/File:00_1836_West_Coastel_Highway_(National_Route_1)_-_Tropic_of_Capricorn.jpg",
+   "author": "W. Bulach",
+   "licence": "CC BY-SA 4.0",
+   "use": "link",
+   "study": "The highway at the Tropic of Capricorn",
+   "photo": true
+  },
+  {
+   "id": "roadhouse-photo-nanutarra",
+   "topic": "buildings",
+   "title": "00 4587 Nanutarra Roadhouse, Coastal Hwy 1, Western Australia",
+   "url": "https://commons.wikimedia.org/wiki/File:00_4587_Nanutarra_Roadhouse,_Coastal_Hwy_1,_Western_Australia.jpg",
+   "author": "W. Bulach",
+   "licence": "CC BY-SA 4.0",
+   "use": "link",
+   "study": "A working roadhouse on Highway 1",
+   "photo": true
+  },
+  {
+   "id": "roadhouse-photo-kumarina",
+   "topic": "buildings",
+   "title": "Kumarina Roadhouse",
+   "url": "https://commons.wikimedia.org/wiki/File:Kumarina_Roadhouse.jpg",
+   "author": "Calistemon",
+   "licence": "CC BY-SA 3.0",
+   "use": "link",
+   "study": "Canopy, building and apron on the Great Northern Highway",
+   "photo": true
+  },
+  {
+   "id": "roadhouse-photo-paynes-find",
+   "topic": "buildings",
+   "title": "Gone Driveabout 26, Payne's Find Roadhouse, Western Australia, 25 Oct. 2010 - Flickr - PhillipC",
+   "url": "https://commons.wikimedia.org/wiki/File:Gone_Driveabout_26,_Payne%27s_Find_Roadhouse,_Western_Australia,_25_Oct._2010_-_Flickr_-_PhillipC.jpg",
+   "author": "Phillip Capper from Wellington, New Zealand",
+   "licence": "CC BY 2.0",
+   "use": "link",
+   "study": "An old roadhouse: iron, signs, wear",
+   "photo": true
+  },
+  {
+   "id": "road-train-photo",
+   "topic": "vehicles",
+   "title": "MGM C509 Quad Road Train",
+   "url": "https://commons.wikimedia.org/wiki/File:MGM_C509_Quad_Road_Train.jpg",
+   "author": "SquiddyFish",
+   "licence": "CC BY 4.0",
+   "use": "link",
+   "study": "A four-trailer road train side on: proportions, dolly gaps, wheel count",
+   "photo": true
+  },
+  {
+   "id": "coast-photo-cape-range",
+   "topic": "coast",
+   "title": "00 0856 Cape Range National Park in Westaustralien - Mangrove Bay",
+   "url": "https://commons.wikimedia.org/wiki/File:00_0856_Cape_Range_National_Park_in_Westaustralien_-_Mangrove_Bay.jpg",
+   "author": "W. Bulach",
+   "licence": "CC BY-SA 4.0",
+   "use": "link",
+   "study": "Mangrove Bay, Cape Range: water, mud, mangrove edge",
+   "photo": true
+  },
+  {
+   "id": "coast-photo-range",
+   "topic": "coast",
+   "title": "00 1854 Cape Range National Park - Westaustralien",
+   "url": "https://commons.wikimedia.org/wiki/File:00_1854_Cape_Range_National_Park_-_Westaustralien.jpg",
+   "author": "W. Bulach",
+   "licence": "CC BY-SA 4.0",
+   "use": "link",
+   "study": "Cape Range: limestone, scrub height, light",
+   "photo": true
+  },
+  {
+   "id": "house-photo-perth",
+   "topic": "houses",
+   "title": "AUS Perth, Stirling, Archibald Road 001",
+   "url": "https://commons.wikimedia.org/wiki/File:AUS_Perth,_Stirling,_Archibald_Road_001.jpg",
+   "author": "-wuppertaler",
+   "licence": "CC BY 4.0",
+   "use": "link",
+   "study": "A Perth street: brick, roof pitch, verge",
+   "photo": true
+  },
+  {
+   "id": "house-photo-perth-new",
+   "topic": "houses",
+   "title": "Alkimos Shorehaven 2014 houses S of Flare",
+   "url": "https://commons.wikimedia.org/wiki/File:Alkimos_Shorehaven_2014_houses_S_of_Flare.jpg",
+   "author": "orderinchaos",
+   "licence": "CC BY-SA 3.0",
+   "use": "link",
+   "study": "New coastal estate: garage fronts, small lots",
+   "photo": true
+  },
+  {
+   "id": "homestead-photo-pardoo",
+   "topic": "rural",
+   "title": "Pardoo Homestead 2008",
+   "url": "https://commons.wikimedia.org/wiki/File:Pardoo_Homestead_2008.JPG",
+   "author": "Philiphist",
+   "licence": "CC BY 3.0",
+   "use": "link",
+   "study": "A station homestead: verandah, roof, yard",
+   "photo": true
+  },
+  {
+   "id": "windmill-photo",
+   "topic": "rural",
+   "title": "CSIRO ScienceImage 4143 Metters windmill on cattlestation near Alice Springs NT",
+   "url": "https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_4143_Metters_windmill_on_cattlestation_near_Alice_Springs_NT.jpg",
+   "author": "Willem van Aken, CSIRO",
+   "licence": "CC BY 3.0",
+   "use": "link",
+   "study": "Wind pump on a cattle station: tower, wheel, tail, tank",
+   "photo": true
+  },
+  {
+   "id": "marina-photo-wa",
+   "topic": "marinas",
+   "title": "OIC port denison marina 1",
+   "url": "https://commons.wikimedia.org/wiki/File:OIC_port_denison_marina_1.jpg",
+   "author": "User:Orderinchaos",
+   "licence": "CC BY-SA 3.0",
+   "use": "link",
+   "study": "Port Denison: pens, piles, boats",
+   "photo": true
+  },
+  {
+   "id": "spinifex-photo",
+   "topic": "plants",
+   "title": "Triodia hummock grassland",
+   "url": "https://commons.wikimedia.org/wiki/File:Triodia_hummock_grassland.jpg",
+   "author": "Hesperian",
+   "licence": "CC BY-SA 3.0",
+   "use": "link",
+   "study": "Hummock grassland: spacing, clump shape, bare ground between",
+   "photo": true
   }
  ]
 }

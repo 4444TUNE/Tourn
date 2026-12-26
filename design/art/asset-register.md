@@ -10,7 +10,7 @@ Scores, in order: silhouette, edges, materials, wear, lighting and grounding, di
 
 | Asset | Class | Status | Scores | Worst point | Sheet |
 |---|---|---|---|---|---|
-| `roo_sign` | roadside | bench | 5, 4, 4, 4, 4, 4, 4, 5 | Does not light up in headlights yet: the game's lighting has to do that. The back is a little plain | [sheet](reviews/roo_sign.webp) |
+| `roo_sign` | roadside | bench | 5, 4, 4, 4, 4, 4, 4, 5 | Does not light up in headlights yet: the game's lighting has to do that. The ground meets the post too cleanly: it needs loose stones or a tuft | [sheet](reviews/roo_sign.webp) |
 
 **What the process caught on the first asset,** as a guide to how many rounds to expect: 12 triangles with no area, a wrong size on its own record, a footing brighter than the ground, a post that stood on nothing, rivets that read as punctuation, and speckle from a fault in the kit. The script found the first two. Looking at the sheet found the rest.
 

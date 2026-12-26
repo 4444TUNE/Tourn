@@ -342,13 +342,20 @@ def check_asset(manifest_path, std=None, root=ROOT):
     need = rules["references_min_hero"] if c["hero"] else rules["references_min"]
     if len(man.get("references") or []) < need:
         r.fail("SET-04", "%d reference(s); %s needs %d" % (len(man.get("references") or []), cls, need))
-    known = os.path.join(root, "design/art/reference-library.json")
-    if man.get("references") and os.path.exists(known):
+    known, library = os.path.join(root, "design/art/reference-library.json"), None
+    if os.path.exists(known):
         with open(known) as f:
-            ids = {e["id"] for e in json.load(f)["entries"]}
-        lost = [x for x in man["references"] if x not in ids]
+            library = {e["id"]: e for e in json.load(f)["entries"]}
+        lost = [x for x in man.get("references") or [] if x not in library]
         if lost:
             r.fail("SET-04", "not in the reference library: " + ", ".join(lost))
+    sizes = man.get("sizes_from")
+    if isinstance(sizes, str) and len(sizes) >= 20:
+        r.look("SET-06", "sizes are not from a drawing: " + sizes)
+    elif not sizes or isinstance(sizes, str):
+        r.fail("SET-06", "sizes_from must list the drawings its sizes came from, or say why there are none")
+    elif library is not None and [x for x in sizes if not library.get(x, {}).get("measured")]:
+        r.fail("SET-06", "no sizes on: " + ", ".join(x for x in sizes if not library.get(x, {}).get("measured")))
     if man.get("script") and not os.path.exists(os.path.join(root, man["script"])):
         r.fail("SET-05", "its Blender script is not in the project: %s" % man["script"])
     models = []

@@ -103,7 +103,7 @@ def glb(meshes, images=None, extra_material=None, material=None):
 
 SIZE = (0.4, 0.6, 0.4)
 GOOD = {"id": "crate", "class": "prop", "size_m": list(SIZE), "origin": "ground", "script": "tools/art/check_asset.py", "blender": "5.3.1",
-        "references": ["a"], "licence": "own work", "uv": "unique"}
+        "references": ["a"], "sizes_from": ["a"], "licence": "own work", "uv": "unique"}
 
 
 class Gate(unittest.TestCase):
@@ -253,6 +253,22 @@ class Gate(unittest.TestCase):
         with open(os.path.join(self.root, "design/art/reference-library.json"), "w") as f:
             json.dump({"entries": [{"id": "b"}]}, f)
         self.assertIn("SET-04", self.codes())
+
+    def test_sizes_must_come_from_something_measured(self):
+        os.makedirs(os.path.join(self.root, "design/art"))
+        with open(os.path.join(self.root, "design/art/reference-library.json"), "w") as f:
+            json.dump({"entries": [{"id": "a", "measured": True}, {"id": "b"}]}, f)
+        both = {"references": ["a", "b"]}
+        self.assertEqual(self.codes(record=dict(both, sizes_from=["a"])), [])
+        self.assertIn("SET-06", self.codes(record=dict(both, sizes_from=None)))
+        self.assertIn("SET-06", self.codes(record=dict(both, sizes_from=["b"])))           # a picture, with no sizes on it
+        self.assertIn("SET-06", self.codes(record=dict(both, sizes_from=["elsewhere"])))
+        self.assertIn("SET-06", self.codes(record=dict(both, sizes_from="ours")))          # too short to be a reason
+
+    def test_our_own_design_may_give_a_reason_but_a_person_sees_it(self):
+        ours = {"sizes_from": "Our own design: a crate two people can lift, sized against a pallet."}
+        self.assertEqual(self.codes(record=ours), [])
+        self.assertIn("SET-06", self.codes(record=ours, only_fail=False))
 
     def test_vehicle_without_glass(self):
         self.assertIn("MAT-02", self.codes(record={"class": "building"}))

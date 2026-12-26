@@ -13,6 +13,8 @@ paths:
 Anything a player can see follows `design/art/art-bible.md`.
 
 - **Before building** something visible, read its section in `design/art/australian-identity.md` and pick references from `design/art/reference-library.json`.
+- **Light, roads, plants, water, reflections and weather** follow `design/art/world-look.md`. A system isn't done until its proof picture passes.
+- **Real things are built from their drawing.** Open the source before modelling, check how it is held together, and name it in the record's `sizes_from`. A size marked S or A in the identity standards is a guess until you do.
 - **3D assets are built in Blender** by a script in `tools/art/assets/`, using `tools/art/kit/blender_kit.py`. No generated or downloaded models.
 - **Numbers live in `tools/art/standard.json`.** Never copy a budget into code or raise one to make an asset pass.
 - **Surfaces come from `assets/materials/`** first. Add a new one through `tools/art/materials.py`.

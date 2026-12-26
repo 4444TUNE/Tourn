@@ -74,6 +74,7 @@ Three maps for every solid material: **colour**, **normal**, and **shade + rough
 |---|---|
 | All three present, and not blank | TEX-01, TEX-03 |
 | Power-of-two size, no larger than the class allows | TEX-02 |
+| Baked at twice the size and averaged down, so lettering and painted edges are smooth. The kit does this | |
 | Colour stays between 30 and 240 in brightness | TEX-04 |
 | Colour and roughness both vary across the surface | TEX-05, TEX-06 |
 | Metal is 0 or 1, not in between | TEX-07 |
@@ -162,6 +163,7 @@ name.lod2.glb   far            tools/art/assets/name.py   how it was made
 - These GLBs are the masters: uncompressed geometry, WebP textures at 92% quality.
 - The game's build step will compress them (meshopt geometry, KTX2 textures). That step is part of Milestone 0 and does not exist yet.
 - The record holds class, true size, origin, script, Blender version, references and licence. Missing any is a fail (SET-01 to SET-05).
+- `sizes_from` lists the library entries the sizes were read from, and each must be a drawing, specification or maker's page (SET-06). Our own designs give the reason in a sentence instead, which a person then reads.
 
 ## Commands
 

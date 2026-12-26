@@ -6,7 +6,7 @@ No asset goes in the game until it has passed every step here. That includes sta
 
 | Step | What happens | Who | Passes when |
 |---|---|---|---|
-| 1. Brief | Record started: class, true size, where it is used, references picked | Builder | References are in the library: 3 or more for a major asset |
+| 1. Brief | Record started: class, true size, where it is used, references picked | Builder | References are in the library: 3 or more for a major asset. `sizes_from` names the drawings the sizes came from, or gives the reason there are none |
 | 2. Blockout | Plain shape at true size, next to a 1.75 m person | Builder | Silhouette is recognisable at 50 m with no texture |
 | 3. Machine check | `check_asset.py` | Script | No FAIL. Every LOOK is answered in the record |
 | 4. Bench sheet | `review_sheet.py`: four times of day, 2, 10 and 50 m, textures and layout | Builder | All eight points score 4 or 5 |
@@ -45,6 +45,12 @@ Score each 0 to 5. **4 is the pass mark on every one.** A high score never makes
 ## Keeping it honest
 
 `tests/integration/art` fails if any model in `assets/` breaks a rule, has no record, or is missing from the register. Run it before every commit that touches art. It is not yet automatic: Milestone 0 makes it run on every push.
+
+**What the checks cannot see.** The first `roo_sign` passed every rule and scored 4 or 5 on every point, and it was built wrong. It had rails that small Australian signs do not have, a round post, half a metre too little height and a plate two thirds the right size. Nobody had opened the drawing. Rule SET-06 now asks where the sizes came from, but only a person can tell whether the drawing was followed. So for anything real:
+
+- Open the drawing or a photograph **before** the blockout, not after the score.
+- Check how it is **held together**, not only its outline.
+- A size marked S or A in the [identity standards](australian-identity.md) is a guess until someone opens the source.
 
 ## The register
 

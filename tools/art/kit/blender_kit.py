@@ -142,6 +142,21 @@ def lathe(name, profile, seg, mat, axis="Z", at=(0, 0, 0), smooth=35, cuts=()):
     return solid(name, bm, mat, smooth)
 
 
+def tube(name, outline, rows, mat, cuts=()):
+    """A hollow post or rail: a closed (x, y) outline stood up through the heights in `rows`. Open at both ends, so cap it or bury it."""
+    bm = bmesh.new()
+    rings = [[bm.verts.new((p[0], p[1], z)) for p in outline] for z in rows]
+    n = len(outline)
+    for a, b in zip(rings, rings[1:]):
+        for i in range(n):
+            bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
+        bm.edges.get((a[0], b[0])).seam = True
+    for k in cuts:
+        for i in range(n):
+            bm.edges.get((rings[k][i], rings[k][(i + 1) % n])).seam = True
+    return solid(name, bm, mat)
+
+
 def bolt(at, size, mat, detail, toward=-1):
     """A hex bolt head and washer on a face that looks along Y. size is the thread diameter."""
     y = lambda d: at[1] + toward * d
@@ -437,6 +452,25 @@ def _gltf_occlusion(nt, socket):
     nt.links.new(socket, n.inputs["Occlusion"])
 
 
+def _halve(image, ch):
+    """An image baked at twice the size, averaged down. Blender takes one point per pixel, so without this every printed edge is a staircase."""
+    n = image.size[0] // 2
+    a = np.array(image.pixels[:]).reshape(n, 2, n, 2, 4)
+    if ch == "color":                                      # average light, not the stored numbers, or edges come out dark
+        a[..., :3] = np.where(a[..., :3] <= 0.04045, a[..., :3] / 12.92, ((a[..., :3] + 0.055) / 1.055) ** 2.4)
+    a = a.mean((1, 3))
+    if ch == "color":
+        a[..., :3] = np.where(a[..., :3] <= 0.0031308, a[..., :3] * 12.92, 1.055 * a[..., :3] ** (1 / 2.4) - 0.055)
+    if ch == "normal":
+        v = a[..., :3] * 2 - 1
+        a[..., :3] = v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-6) / 2 + 0.5
+    a[..., 3] = 1
+    out = bpy.data.images.new(image.name, n, n, float_buffer=False)
+    out.colorspace_settings.name = image.colorspace_settings.name
+    out.pixels = a.ravel()
+    return out
+
+
 def bake(low, high, px, reach=0.004):
     """Bake colour, roughness, metal, normals and shade from the detailed version onto a game version."""
     unwrap(low, px)
@@ -452,9 +486,11 @@ def bake(low, high, px, reach=0.004):
         o.select_set(o in (low, high))
     bpy.context.view_layer.objects.active = low
     b = sc.render.bake
-    b.use_selected_to_active, b.cage_extrusion, b.max_ray_distance, b.margin = True, reach, reach * 3, 8
-    for ch, kind, samples in (("color", "EMIT", 12), ("rough", "EMIT", 8), ("metal", "EMIT", 3), ("normal", "NORMAL", 8), ("shade", "AO", 32)):
-        i = im[ch] = bpy.data.images.new("%s_%s" % (low.name, ch), px, px, float_buffer=False)
+    b.use_selected_to_active, b.cage_extrusion, b.max_ray_distance = True, reach, reach * 3
+    for ch, kind, samples in (("color", "EMIT", 4), ("rough", "EMIT", 2), ("metal", "EMIT", 1), ("normal", "NORMAL", 2), ("shade", "AO", 32)):
+        big = 1 if kind == "AO" else 2
+        b.margin = 8 * big
+        i = im[ch] = bpy.data.images.new("%s_%s" % (low.name, ch), px * big, px * big, float_buffer=False)
         i.colorspace_settings.name = "sRGB" if ch == "color" else "Non-Color"
         t = nt.nodes.new("ShaderNodeTexImage")
         t.image, nt.nodes.active, undo = i, t, []
@@ -477,6 +513,9 @@ def bake(low, high, px, reach=0.004):
             for n in range(len(own)):
                 high.data.materials[n] = blank
         bpy.ops.object.bake(type=kind)
+        if big == 2:
+            im[ch] = t.image = _halve(i, ch)
+            bpy.data.images.remove(i)
         for n, was in enumerate(own):
             high.data.materials[n] = was
         for n, p, end, e in undo:

@@ -4,7 +4,8 @@ What makes each part of the world read as Australia, and the sizes to build it a
 
 **How sure each number is**
 
-- **S**: from a source listed at the end.
+- **C**: confirmed. Read off the original drawing, specification or maker's page, listed at the end.
+- **S**: from a source listed at the end, read through a search summary.
 - **D**: our decision for the game.
 - **A**: approximate, from general knowledge. Confirm it against a drawing or photo before a major asset is built from it.
 
@@ -59,8 +60,14 @@ Landscape detail (plants, soils, colours, light) already lives in the [look bibl
 |---|---|---|
 | Lane | 3.5 m highway, 3.0 to 3.3 m local | A |
 | Sealed shoulder | 0.5 to 1.5 m, then gravel | A |
-| Centre line | 100 mm wide, 3 m dash, 9 m gap | S6 (Vic, Qld; confirm WA) |
-| Edge line | 100 to 150 mm, solid | S6 |
+| Centre line | 80 mm wide, 3 m dash, 9 m gap | C, S19 |
+| No-overtaking pair | Two 80 mm lines, 80 mm apart; the side that may overtake is dashed 3 and 9 m | C, S19 |
+| Edge line | 80 to 120 mm, solid | C, S19 |
+| Continuity line across a side road | 100 to 200 mm wide, 1 m dash, 3 m gap | C, S19 |
+| Give way line | 600 mm blocks, 600 mm gaps, 300 mm deep; 600 mm deep where traffic arrives above 80 km/h | C, S19 |
+| Raised reflectors | Yellow beside a no-overtaking pair, every 12 m; white and yellow every 24 m through an overtaking lane; red on the left edge where a lane ends | C, S19, S20 |
+| Length of no-overtaking line before a hazard | 96 m at 60 km/h, 120 m at 80, 168 m at 110 (252 m wanted; 300 m or more on road train routes) | C, S20 |
+| Paint | White, whiter than AS 2700 Y35 even when worn; yellow between Y12 Wattle and Y15 Golden Yellow | C, S21 |
 | Cross-fall | 3% sealed, 4 to 5% gravel | A |
 | Chip | 7 to 14 mm stone | A |
 | Kerb | 150 mm, or a rounded mountable kerb in suburbs | A |
@@ -74,12 +81,24 @@ Landscape detail (plants, soils, colours, light) already lives in the [look bibl
 
 | Item | Size | |
 |---|---|---|
-| Warning diamond, yellow and black | 600 mm in town, 750 rural, 900 highway (side length) | S7 |
+| Warning diamond, yellow and black | 600 mm in town, 750 rural, 900 highway, 1200 in the open north (side length) | S7; 1200 C, S22 |
+| "NEXT .. km" plate under it | 750 x 450 mm, two lines | C, S22 |
+| Stray animals board | 2.4 x 2.6 m on two or more posts, where unfenced country starts | C, S22 |
 | Speed sign, red ring on white | 450 x 600 town, 600 x 800 rural, 900 x 1200 highway | S8 |
-| Guide post, white | 0.9 to 1.0 m high, every 150 m on straights | S9 |
-| Reflectors | Red on your left, white on your right | S9 |
+| Small sign post | 75 x 50 mm steel tube in cyclone country, galvanised; 76 x 38 mm elsewhere; yellow powder coat in towns | C, S23 |
+| Small sign fixing | Bolted flat to the post, no rails: two M10 bolts 450 mm apart on a diamond, heads and nuts in cup washers | C, S23, S24 |
+| Sheet | 2 mm aluminium, bare grey back, maker's marks stamped in 10 mm letters | C, S21 |
+| Clearance under a sign | 2.0 m; 2.5 m over a path; never under 1.5 m | C, S25 |
+| Distance from the road | At least 600 mm outside the shoulder or kerb; up to 5 m where wide loads travel | C, S25 |
+| Footing | 600 mm deep, concrete hidden under 50 mm of the local ground | C, S25 |
+| Street name | On its own 76 mm round post | C, S21 |
+| Guide post, white | 100 mm wide, 1.0 m above the road edge, 125 mm to the centre of a round reflector from the top | C, S26 |
+| Guide post spacing | Every 150 m on straights, 75 m in fog country; both sides, up to 200 mm outside the shoulder | C, S9 |
+| Guide posts on a bend (outside / inside) | Radius under 100 m: 6 / 12 m. 200 m: 15 / 30. 400 m: 40 / 40. 800 m: 60 / 60. Over 2 km: 150 / 150 | C, S9 |
+| Guide posts at a floodway | Pairs every 25 m | C, S9 |
+| Culvert post | Guide post size, black and white 45 degree stripes 64 mm wide, no reflector, 1.0 m outside the guide posts | C, S9, S27 |
+| Reflectors | 80 mm discs or 200 x 50 mm strips. Red on your left, white on your right | C, S26, S9 |
 | Direction sign | White on green; brown for tourist places; blue for services | A |
-| Clearance under a rural sign | 1.5 m; 2.2 m over a footpath | A |
 
 - **Lettering:** Overpass, the nearest free relative of the road alphabet.
 - **Symbols are drawn by us.** Shapes, colours and wording follow the real series so they mean the same thing; no supplier's artwork is copied.
@@ -111,11 +130,13 @@ Landscape detail (plants, soils, colours, light) already lives in the [look bibl
 |---|---|---|
 | Wooden power pole | 9.5 to 14 m, grey, steel cross-arm | S12 |
 | Pole spacing | 40 to 50 m in town, 100 to 200 m rural | A |
-| Stock fence | 3 barbed wires, 1.65 m star pickets up to 10 m apart, 2.4 m strainers | S13 |
+| Stock fence | 1.225 m high: three 2.5 mm barbed wires at 0.59, 0.87 and 1.2 m, sometimes a fourth at 0.29; 1.8 m star pickets up to 8 m apart | C, S13 |
+| Fence strainer | 75 mm steel pipe in concrete, at every corner and end, with 50 mm braces over a 3 m bay | C, S13 |
 | Wind pump | Wheel 1.8 to 4.3 m, tower 6 to 18 m | S14 |
 | Rainwater tank | 22,500 L, about 3.5 m wide and 2.6 m high | A |
-| Corrugated sheet | 762 mm cover, 16 mm deep, 76 mm wave | S15, S16 |
-| Square-rib sheet | 762 mm cover, 28 to 29 mm ribs | S15 |
+| Corrugated sheet | 762 mm cover, 16 mm deep (17 on some) | C, S15 |
+| Corrugation wave | 76 mm | S16 |
+| Square-rib sheet | 762 mm cover, 28 to 29 mm ribs, on roofs as flat as 2 degrees | C, S15 |
 
 - Overhead wires sag and tie the scene together. Old suburbs and towns have them; new estates do not.
 - Also needed: concrete box culverts, floodways, low timber and concrete bridges, phone towers, grain bins, water towers, single-line rural power, rest areas with a tank and a bin.
@@ -163,11 +184,13 @@ Look bible, sections 2.1, 2.2, 2.4 and 6.
 
 | Part | Size | |
 |---|---|---|
-| Ramp slope | 1 in 8, grooved concrete | S17 |
+| Ramp slope | 1 in 8 | C, S17 |
 | Ramp lane | 4.0 m single; 3.7 m or more each when several | S18 |
-| Floating jetty | 2.0 m or more wide | S17 |
-| Circulation lane | 8 m or more | S17 |
-| Car and trailer bay | 3 x 12.5 m | S18 (NSW) |
+| Floating jetty | 2.0 m or more wide | C, S17 |
+| Circulation lane | 8 m or more; 10 m turning radius; about 30 m straight to reverse down | C, S17 |
+| Car and trailer bays | A row 20.5 m deep, or 13 m when angled | C, S17 |
+| One car and trailer bay | 3 x 12.5 m | S18 (NSW) |
+| Car bay | 5.5 x 2.5 m | C, S17 |
 | Pontoon height above water | 0.4 to 0.5 m | A |
 | Pile | 400 to 600 mm, white cone cap, dark wet band | A |
 
@@ -177,7 +200,7 @@ Look bible, sections 2.1, 2.2, 2.4 and 6.
 
 ## Sources
 
-Read through web search summaries on 26 December 2026. The government and maker sites themselves are blocked from this workspace, so each S number should be opened and confirmed before it drives a major asset.
+Checked on 26 December 2026. Rows marked **C** above were read off the original document. The rest came through web search summaries, so open and confirm those before they drive a major asset. Drawings get revised: the numbers here are from the issue current that day.
 
 | | Source |
 |---|---|
@@ -186,16 +209,25 @@ Read through web search summaries on 26 December 2026. The government and maker 
 | S3 | [City of Joondalup garage fact sheet](https://www.joondalup.wa.gov.au/wp-content/uploads/2023/05/Fact-Sheet-Garage-2023.pdf) |
 | S4 | [Shire of Murray retaining wall report](https://www.murray.wa.gov.au/publicnotices/development-application-for-childcare-centre-at-lot-977-nancarrow-way-ravenswood/154/documents/p085-2026-retaining-wall-inspection-report.pdf) (one example) |
 | S5 | [United Petroleum commissioning checklist](https://public-library.safetyculture.io/products/united-petroleum-pc-commissioning-checklist) |
-| S6 | [Queensland TMR MRS45](https://www.tmr.qld.gov.au/~/media/busind/techstdpubs/Specifications%20and%20drawings/Specifications/3%20Roadworks%20Drainage%20Culverts%20and%20Geotechnical/MRS45.pdf), [Austroads AP-R578-18](https://austroads.gov.au/publications/asset-management/ap-r578-18/media/AP-578-18_Harmonisation_of_Pavement_Markings_and_National_Pavement_Marking_Specification.pdf) |
+| S6 | For comparison with the eastern states: [Queensland TMR MRS45](https://www.tmr.qld.gov.au/~/media/busind/techstdpubs/Specifications%20and%20drawings/Specifications/3%20Roadworks%20Drainage%20Culverts%20and%20Geotechnical/MRS45.pdf), [Austroads AP-R578-18](https://austroads.gov.au/publications/asset-management/ap-r578-18/media/AP-578-18_Harmonisation_of_Pavement_Markings_and_National_Pavement_Marking_Specification.pdf) |
 | S7 | [OptSigns, warning sign sizes](https://optsigns.com/?p=12941) (a supplier) |
 | S8 | [Signblitz R4-1](https://www.signblitz.com.au/signage/r4-1-sign-speed-limit/), [Seton](https://www.seton.net.au/signs-labels/regulatory-road-sign-r4-1-speed-limit-50-450x600mm-c1-alum.html) (suppliers) |
 | S9 | [Main Roads WA, design of guide posts](https://www.mainroads.wa.gov.au/technical-commercial/technical-library/road-traffic-engineering/roadside-items/design-of-guide-posts/), [City of Swan specification 263](https://www.swan.wa.gov.au/awcontent/Web/Documents/PlanBuildSubdivisionSpecifications/Subdivision%20specifications/Construction/Specification_263_-_Guide_Posts.pdf), [Transport for NSW section 16](https://standards.transport.nsw.gov.au/_entity/annotation/15d3fe16-9b39-ed11-9db1-000d3ae011f9) |
 | S10 | [Main Roads WA, road trains with long trailers](https://www.mainroads.wa.gov.au/globalassets/heavy-vehicles/getting-a-permit/road-trains-with-long-trailers/road-trains-with-long-trailers-period-permits-operating-conditions.pdf), [tri-drive network chart](https://www.mainroads.wa.gov.au/globalassets/heavy-vehicles/getting-a-permit/amms/tri-drive-prime-mover-trailer-concessional-network-level-2-vehicle-description-and-category-chart.pdf) |
 | S11 | [Vehicle registration plates of Western Australia](https://en.wikipedia.org/wiki/Vehicle_registration_plates_of_Western_Australia) |
 | S12 | [Western Power pole catalogue](https://www.westernpower.com.au/siteassets/documents/documents-and-policies/distribution-design-catalogue/distribution-design-catalogue-poles.pdf) |
-| S13 | [Main Roads WA drawing 200331-099](https://www.mainroads.wa.gov.au/globalassets/technical-commercial/technical-library/standard-contract-drawings/fencing-1200-agriculture-fence/200331-099-1200-agriculture-pastoral-cattle-fence.pdf?v=4aa886) |
+| S13 | [Main Roads WA drawing 200331-0099, issue 4](https://assets.mainroads.wa.gov.au/download/assets/200331-0099-4+-+1200+Agriculture+Pastoral+Cattle+Fence/14e1ddce390411f1ab4e6e4079829710) |
 | S14 | [Southern Cross windmills](https://southerncrosswindmills.com.au/windmill_pump/windmill-pump/) |
 | S15 | [Lysaght Custom Orb](https://lysaght.com/profiles/custom-orb), [Trimdek](https://lysaght.com/profiles/trimdek) |
 | S16 | [Corrugated galvanised iron](https://en.wikipedia.org/wiki/Corrugated_galvanised_iron) (general, not this maker) |
 | S17 | [WA Department of Transport, typical boating layout](https://transport.wa.gov.au/getmedia/10198b58-9a17-407d-9f5f-f057100ddaaa/RBFS_Typical-layout-of-boating-facility.pdf) |
 | S18 | [Drummond Cove concept design](https://www.cgg.wa.gov.au/Profiles/cgg/Assets/ClientData/Documents/Infrastructure/CHRMAP/Drummond_Cove_Boat_Launching_Facility_Concept_Design_2021.pdf), [NSW boat ramp guidelines talk](https://www.engineersaustralia.org.au/sites/default/files/resource-files/2017-01/Div_Syd_techPres_NSW_boat_ramp_guidelines_update_150615.pdf) |
+| S19 | [Main Roads WA drawing 201031-0010, line marking at intersections](https://www.mainroads.wa.gov.au/globalassets/technical-commercial/technical-library/standard-contract-drawings/sign-and-pavement-markings/intersection-treatment/201031-0010-pavement-marking-intersections.pdf) |
+| S20 | [Main Roads WA drawing 200631-0039, overtaking lanes](https://www.mainroads.wa.gov.au/globalassets/technical-commercial/technical-library/standard-contract-drawings/sign-and-pavement-markings/overtaking-lines/200631-0039-pavement-marking-overtaking.pdf) |
+| S21 | [Main Roads WA specification 601, signs](https://www.mainroads.wa.gov.au/globalassets/technical-commercial/technical-library/specifications/600-series-traffic-facilities/specification-601-signs.pdf), [specification 604, pavement marking](https://www.mainroads.wa.gov.au/globalassets/technical-commercial/technical-library/specifications/600-series-traffic-facilities/specification-604-pavement-marking.pdf) |
+| S22 | [Main Roads WA stray animal signs guideline](https://www.mainroads.wa.gov.au/globalassets/technical-commercial/technical-library/road-and-traffic-engineering/traffic-management/policy-for-special-signs/stray-animal-signs/stray-animal-signs.pdf) |
+| S23 | [Main Roads WA drawing 8720-0657, sign posts and fixings](https://assets.mainroads.wa.gov.au/download/assets/8720-0657+-+Road+Traffic+Signs+Posts+for+Unbraced+Signs/e2ac8db2390411f1a9c0d24ca874e998) |
+| S24 | [Main Roads WA drawing 9220-0180, bolt positions](https://assets.mainroads.wa.gov.au/download/assets/9220-0180+-+Road+Traffic+Signs+Unbraced+Sign+Blanks/e2e68e0e390411f1a25496c713df27c1) |
+| S25 | [Main Roads WA drawing 9548-0106, clearances and footings](https://assets.mainroads.wa.gov.au/download/assets/9548-0106+-+Road+Traffic+Signs+Installation+-+Location+Details/d4ecd6a0390411f1af94023b04e9639f) |
+| S26 | [Main Roads WA specification 602, guide posts](https://www.mainroads.wa.gov.au/globalassets/technical-commercial/technical-library/specifications/600-series-traffic-facilities/specification-602-guide-posts.pdf) |
+| S27 | [Main Roads WA drawing 201331-0007, culvert posts](https://www.mainroads.wa.gov.au/globalassets/technical-commercial/technical-library/signs-index/hazard-markers-mr-hm/201331-0007.pdf) |
