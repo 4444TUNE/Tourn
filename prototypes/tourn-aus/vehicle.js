@@ -453,6 +453,9 @@ const Vehicle = (() => {
   }
 
   // ---- One fixed step: substeps, then everything slower --------------------------------------
+  /** On ground that carries the wheels: not sand, mud or water. */
+  const firm = (car) => !(CATALOGUE.surfaces[car.surface] || {}).soft && car.surface !== 'water';
+
   function step(car, dt) {
     const d = car.d, q = car.quat, assist = clamp(car.assist || 0, 0, 1);
     // Jolt on or off (it loads a moment after the page, and the tweak panel can switch it)
@@ -483,6 +486,7 @@ const Vehicle = (() => {
     const gh = World.height(car.pos.x, car.pos.z), wl = World.waterAt(car.pos.x, car.pos.z);
     car.waterDepth = Math.max(0, wl - gh); car.waterBed = gh;
     if (car.shiftT > 0) car.shiftT -= dt;
+    if (car.holdT > 0) car.holdT -= dt;           // changed down flat out, on a hill: the automatic keeps that gear for a bit
     let kW = 0;
     const n = Math.max(1, Math.round(tune.substeps)), h = dt / n;
     for (let s = 0; s < n; s++) { substep(car, h); kW += car._drv.kW / n; }
@@ -510,16 +514,17 @@ const Vehicle = (() => {
       // down early, while the engine is still in its torque, as long as the lower gear will not over-rev
       const climbing = car.throttle > 0.9 && (car.acc || 0) < tune.autoHoldAcc;
       const kick = e.shiftDown + (e.shiftUp - e.shiftDown) * tune.autoKickFrac;
-      const kickDown = car.gear > 1 && climbing && rpmAt(car.gear) < kick && rpmAt(car.gear - 1) < e.shiftUp * 0.95;
+      const held = car.holdT > 0, kickDown = car.gear > 1 && climbing && rpmAt(car.gear) < kick && rpmAt(car.gear - 1) < e.shiftUp * 0.95;
       if (car._drv.locked) {
         // in low range, up only when the wagon's own speed (not a spinning wheel) would still hold the next gear off the clutch
         const rpmNext = car.gear < d.gears ? rpmAt(car.gear + 1) : 0;
         // on firm ground or in the mud pit, wheels lit up are no reason to change up: it would only have to come straight back down
         const spun = (!!(CATALOGUE.surfaces[car.surface] || {}).hard || car.mudDeep > 0.05) && rpmNext < e.shiftDown * 1.05;
-        if (car.rpm > e.shiftUp && car.gear < d.gears && car.throttle > 0.15 && !climbing && !spun && (!car.low || rpmNext > e.launch * 1.1)) { car.gear++; car.shiftT = tune.shiftTime; }
-        else if (car.gear > 1 && (car.rpm < e.shiftDown || kickDown)) { car.gear--; car.shiftT = tune.shiftTime * 0.7; }
+        if (car.rpm > e.shiftUp && car.gear < d.gears && car.throttle > 0.15 && !climbing && !held && !spun && (!car.low || rpmNext > e.launch * 1.1)) { car.gear++; car.shiftT = tune.shiftTime; }
+        else if (car.gear > 1 && (car.rpm < e.shiftDown || kickDown)) { if (car.throttle > 0.9 && firm(car)) car.holdT = tune.autoHoldSec; car.gear--; car.shiftT = tune.shiftTime * 0.7; }
       } else if (car.gear > 1 && (car.speed < 1.2 || rpmAt(car.gear) < e.shiftDown || kickDown)) {
         // clutch slipping (lugging up a climb, or stopped): judge the gear by the road, not the engine
+        if (car.throttle > 0.9 && firm(car)) car.holdT = tune.autoHoldSec;
         car.gear--; car.shiftT = tune.shiftTime * 0.7;
       }
     }
@@ -527,7 +532,10 @@ const Vehicle = (() => {
     _fw.set(0, 0, 1).applyQuaternion(q); _up.set(0, 1, 0).applyQuaternion(q);
     const fs0 = car.fwdSpeed || 0;
     car.speed = Math.hypot(car.vel.x, car.vel.z); car.fwdSpeed = car.vel.dot(_fw); car.kmh = car.speed * 3.6;
-    car.acc = (car.acc || 0) + ((car.fwdSpeed - fs0) / dt - (car.acc || 0)) * Math.min(1, dt * 4);   // smoothed, m/s/s
+    // smoothed, m/s/s. Held while the gearbox is between gears: that gap in the drive is not a hill, and read as one it sent the
+    // automatic straight back down a gear, so flat out on gravel it hunted between first and second at 30 km/h.
+    // In soft sand and mud the drag in that gap is real, and going straight back down is what keeps you moving.
+    if (!(car.shiftT > 0 && firm(car))) car.acc = (car.acc || 0) + ((car.fwdSpeed - fs0) / dt - (car.acc || 0)) * Math.min(1, dt * 4);
     car.odo += car.speed * dt;
     const counts = {}; let best = 'dirt', bc = 0, sinkSum = 0, spin = false;
     for (const w of car.wheels) {

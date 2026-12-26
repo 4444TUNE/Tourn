@@ -24,6 +24,7 @@ window.CONFIG = {
   campFromHour: { value: 15, min: 0, max: 22, step: 0.5 },     // camp anywhere: the earliest you can set up
   campMaxSlope: { value: 0.16, min: 0.02, max: 0.6, step: 0.01 }, // steepest ground a swag goes down on (rise over run)
   campRoadGap: { value: 6, min: 0, max: 60, step: 1 },         // m off a road or track's edge to camp
+  campTownGap: { value: 90, min: 0, max: 400, step: 10 },            // m from a town street before you can camp
   campLapseSec: { value: 7, min: 2, max: 20, step: 0.5 },      // real s the night at camp takes to pass
   campWakeHour: { value: 6.5, min: 5, max: 9, step: 0.25 },    // up with the sun after a night in the swag
   nightHorizon: { value: 1.5, min: 1, max: 3, step: 0.1 },         // night sky at the horizon over the haze colour: the ranges' silhouettes
@@ -172,6 +173,7 @@ window.CONFIG = {
   hillHold: { value: 1, min: 0, max: 1, step: 1 },             // 1: brakes hold when stopped with no input (assist)
   autoShift: { value: 1, min: 0, max: 1, step: 1 },            // 1: automatic shifting until Q/E is pressed
   autoHoldAcc: { value: 0.3, min: -2, max: 2, step: 0.1 },      // the automatic holds its gear flat out unless gaining this much speed (m/s/s)
+  autoHoldSec: { value: 5, min: 0, max: 20, step: 0.5 },       // s the automatic keeps the lower gear after changing down flat out, so it does not hunt on a climb
   autoKickFrac: { value: 0.45, min: 0, max: 1, step: 0.05 },   // flat out on a climb the automatic kicks down below this far from shiftDown to shiftUp
 
   // ---- Tyres and sand -----------------------------------------------------------------------
@@ -373,6 +375,51 @@ window.CONFIG = {
   towAccel: { value: 0.8, min: 0, max: 1.2, step: 0.05 },           // how much of the trailer's own weight the wagon feels speeding up and slowing
   backMaxKmh: { value: 9, min: 3, max: 40, step: 1 },              // km/h you back a trailer at with backHelp on
   backHelp: { value: 1, min: 0, max: 1, step: 1 },                  // 1: reversing, you steer the trailer and the wagon works out its own wheel
+  // ---- Caravans and camper trailers (vans.js, touring.js): weights, prices and figures are simulated ----
+  vanGearKg: { value: 250, min: 0, max: 800, step: 10 },            // kg of your gear in a van (x the van's own share)
+  swayBase: { value: 45, min: 0, max: 120, step: 1 },               // km/h a van would start to wag at with nothing on the ball
+  swayPerShare: { value: 800, min: 0, max: 2000, step: 10 },        // and km/h more for each whole share of its weight on the ball (0.1 is 80)
+  swayCtlKmh: { value: 20, min: 0, max: 60, step: 1 },              // km/h that sway control adds
+  swayDamp: { value: 0.24, min: 0.02, max: 0.6, step: 0.01 },       // how fast a wag dies away at a crawl
+  swayGust: { value: 0.05, min: 0, max: 1, step: 0.01 },            // rad/s2 a gust gives it for each m/s of wind
+  swayRoad: { value: 0.04, min: 0, max: 1, step: 0.01 },            // rad/s2 the road itself gives it
+  swaySteer: { value: 0.5, min: 0, max: 3, step: 0.05 },            // and a yank on the wheel
+  swayPull: { value: 0.3, min: 0, max: 1, step: 0.05 },             // how much of the wag the vehicle feels at the ball
+  vanShake: { value: 0.035, min: 0, max: 1, step: 0.005 },          // % of condition a second, 10 km/h over what a van takes on that road
+  vanSell: { value: 0.8, min: 0.2, max: 1, step: 0.05 },            // share of the price Jess gives for one
+  vanRepair: { value: 0.0011, min: 0, max: 0.01, step: 0.0001 },    // share of the price for each % of condition put right
+  vanRepairMin: { value: 9, min: 0, max: 200, step: 1 },            // $ a %, at least
+  vanPaint: { value: 850, min: 0, max: 5000, step: 10 },            // $ to change the stripes
+  vanFridgeA: { value: 2.1, min: 0, max: 10, step: 0.1 },           // Ah an hour the fridge draws
+  vanLightA: { value: 1.6, min: 0, max: 10, step: 0.1 },            // and the lights, after dark
+  vanCookL: { value: 6, min: 0, max: 50, step: 1 },                 // L of water to cook and wash up
+  vanNightL: { value: 22, min: 0, max: 120, step: 1 },              // L a night: a shower, a cuppa, teeth
+  vanRestBed: { value: 0.8, min: 0, max: 3, step: 0.1 },            // hours later you tire after a night in a proper bed
+  vanRestMeal: { value: 0.7, min: 0, max: 3, step: 0.1 },           // and after a good dinner
+  vanSetSec: { value: 4.5, min: 1, max: 15, step: 0.5 },            // real s setting up or packing up takes
+  vanSetHelp: { value: 0.6, min: 0.2, max: 1, step: 0.05 },         // time it takes with company to help
+  vanWindMax: { value: 11, min: 3, max: 40, step: 0.5 },            // m/s of wind an awning without walls stands
+  vanUseR: { value: 4.2, min: 1, max: 12, step: 0.1 },              // m from a van's side you can use it from
+  vanHitchR: { value: 9, min: 3, max: 20, step: 0.5 },              // m from a van's coupling you can hitch up
+  vanFlat: { value: 0.11, min: 0.02, max: 0.5, step: 0.01 },        // rise over run you can level a van on
+  vanLateFee: { value: 0.5, min: 0, max: 2, step: 0.05 },           // x a day's hire on top for each day it is late
+  vanFetch: { value: 180, min: 0, max: 2000, step: 10 },            // $ to have a van trucked back to the park
+  vanFetchKm: { value: 1.1, min: 0, max: 10, step: 0.1 },           // and $ a km past the first few
+  vanNightKeep: { value: 2, min: 0, max: 10, step: 0.5 },           // days longer fish keep in a cold van fridge
+  campApart: { value: 400, min: 50, max: 5000, step: 50 },          // m between two camps for the log to call them different
+  siteFee: { value: 38, min: 0, max: 300, step: 1 },                // $ a night on a powered site
+  siteSide: { value: 1.4, min: 0.3, max: 4, step: 0.05 },          // m a van can be off the middle of a site, across
+  siteAlong: { value: 2.6, min: 0.5, max: 8, step: 0.1 },           // and along
+  siteTurn: { value: 0.28, min: 0.05, max: 0.8, step: 0.01 },        // rad off square
+  loanJerry: { value: 20, min: 0, max: 60, step: 5 },                // litres Jess tips in when the tank is under half and she lends you the camper
+  siteHelpSec: { value: 20, min: 0, max: 120, step: 5 },              // seconds of trying before somebody offers to back Col's van in for you
+  siteHelp: { value: 15, min: 0, max: 200, step: 5 },               // $ for Jess's offsider to back it in for you
+  vanViewM: { value: 420, min: 60, max: 2000, step: 20 },           // m vans are drawn from
+  vanCamUp: { value: 1.5, min: 0, max: 6, step: 0.1 },              // m higher the chase camera stands to see over a van
+  vanAtOnce: { value: 3, min: 1, max: 6, step: 1 },                 // vans you can own
+  reward_firstTow: { value: 280, min: 0, max: 3000, step: 10 },
+  reward_greyNomads: { value: 220, min: 0, max: 3000, step: 10 },
+  reward_threeCamps: { value: 500, min: 0, max: 5000, step: 10 },
   reward_sealegs: { value: 150, min: 0, max: 3000, step: 10 },
   reward_cay: { value: 260, min: 0, max: 3000, step: 10 },
   reward_fad: { value: 340, min: 0, max: 3000, step: 10 },

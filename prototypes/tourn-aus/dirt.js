@@ -169,7 +169,7 @@ const Dirt = (() => {
   function rackAt(o) { const d = car.d, up = d.liftH + (d.r - d.shape.tyreR0) - d.cgH; return o.set(0, 0.5 + up, -(d.v.dims.length / 2 + RACK_OUT) - d.cgZ); }
   const rackSpot = () => { rackAt(_a).applyQuaternion(car.quat); return { x: car.pos.x + _a.x, z: car.pos.z + _a.z }; };
   /** The bike's weight, out behind the back wheels. */
-  function weigh() { const r = racked(); if (!r || Marine.towing()) return; rackAt(rackF.at); rackF.f.set(0, -(live(r).b.d.kg + RACK_KG) * 9.81, 0); car.towF = rackF; }
+  function weigh() { const r = racked(); if (!r || Tow.hauling()) return; rackAt(rackF.at); rackF.f.set(0, -(live(r).b.d.kg + RACK_KG) * 9.81, 0); car.towF = rackF; }
   /** Up on the rack; you end up at the driver's door. */
   function load(r) { if (r === on) { getOff(); const a = Vehicle.yawOf(car), w = car.d.v.dims.width / 2 + 0.7; person.x = car.pos.x + Math.cos(a) * w + Math.sin(a) * 0.4; person.z = car.pos.z - Math.sin(a) * w + Math.cos(a) * 0.4; person.yaw = person.camYaw = a; } keep(r); stand(r, 'rack', 0, 0, 0); Sound.clang(); events.push({ racked: r.id }); msg('Strapped down on the rack behind the ' + ride() + '.', '', 5); save(); }
   function unload(r) { const s = rackSpot(), a = Vehicle.yawOf(car), x = s.x - Math.sin(a) * 1.1, z = s.z - Math.cos(a) * 1.1; stand(r, 'park', x, z, a + Math.PI / 2); Sound.thunk(); events.push({ unracked: r.id }); }
@@ -276,7 +276,7 @@ const Dirt = (() => {
   function rideContext() {
     const b = live(on).b; if (b.down || b.v > 1.3 || (race && race.run.phase !== 'done')) return null;
     const g = Mx.at(MX, b.x, b.z, tmp), s = Comps.unwrap(g.s || 0, 0, MX.len); if (g.on && g.d < MX.w + 1 && s > Park.GATE_S - 9 && s < Park.GATE_S + 1.5) { const id = raceFor(on), cp = C.comps[id], n = Math.round(tune[cp.laps]); return { text: 'line up: ' + cp.name + ', ' + n + (n > 1 ? ' laps' : ' lap') + ' against ' + cp.racers.length, act: () => startRace(id) }; }
-    if (!on.loan && !racked() && !Marine.towing()) { const k = rackSpot(); if (Math.hypot(k.x - b.x, k.z - b.z) < tune.bikeRackR) return { text: 'load the bike on the rack', act: () => load(on) }; }
+    if (!on.loan && !racked() && !Tow.hauling()) { const k = rackSpot(); if (Math.hypot(k.x - b.x, k.z - b.z) < tune.bikeRackR) return { text: 'load the bike on the rack', act: () => load(on) }; }
     if (Math.hypot(b.x - P.bowser.x, b.z - P.bowser.z) < P.bowser.r + 2 && !on.loan) { const f = fillText(on, tune.fuelPrice); if (f) return f; }
     { const rh = stopAt(b.x, b.z); if (rh && rh.part === 'pump' && !on.loan) { const f = fillText(on, tune.fuelPrice * stopMark(rh.stop.p)); if (f) return f; } }
     if (atShed(b.x, b.z)) return { text: 'Pindan Dirt Bikes: the shed', act: open };
@@ -398,7 +398,7 @@ const Dirt = (() => {
     drawRack(built); drawMine(dt, alpha, ox, oz); drawLocals(dt, alpha, ox, oz, px, pz); lightUp(nightness(state.hour));
   }
   function drawRack() {
-    const r = racked(), y = Marine.towing(); if (!r || y) { if (rackG) rackG.visible = false; if (r && r.L && r.L.still) r.L.still.visible = false; if (!r) return; }
+    const r = racked(), y = Tow.hauling(); if (!r || y) { if (rackG) rackG.visible = false; if (r && r.L && r.L.still) r.L.still.visible = false; if (!r) return; }
     if (!rackG) { const k = BikeKit.Kit(), P = BikeKit.P, S = P('matte', '#1b1c1e'), Y = P('gloss', '#e8641f'); k.box(S, 1.95, 0.05, 0.16, 0, -0.03, 0).box(S, 1.95, 0.07, 0.02, 0, 0, 0.08).box(S, 1.95, 0.07, 0.02, 0, 0, -0.08).box(S, 0.06, 0.06, RACK_OUT + 0.1, 0, -0.05, RACK_OUT / 2).box(S, 0.05, 0.75, 0.05, 0, 0.33, 0.24, { rx: 0.12 }); for (const s of [1, -1]) { k.box(Y, 0.028, 0.86, 0.01, s * 0.34, 0.5, 0.12, { rz: s * 0.5, rx: 0.14 }); k.box(P('gloss', '#c8301f'), 0.12, 0.06, 0.03, s * 0.9, -0.03, -0.1); } rackG = k.mesh('rack'); }
     const L = live(r); if (!L.still) { L.still = stillOf(DEFS[r.kind], lookOf(r)); } if (rackG.parent !== rig.root) rig.root.add(rackG); if (L.still.parent !== rackG) { rackG.add(L.still); L.still.position.set(0, 0, 0); L.still.rotation.set(0, Math.PI / 2, 0); L.stillAt = 'rack'; }
     rackG.visible = L.still.visible = !y; rackAt(rackG.position);

@@ -409,9 +409,12 @@
 <script src="quests.js"></script>
 <script src="fishing.js"></script>
 <script src="boats.js"></script>
+<script src="vans.js"></script>
+<script src="tow.js"></script>
 <script src="hulls.js"></script>
 <script src="bikes.js"></script>
 <script src="bikekit.js"></script>
+<script src="vankit.js"></script>
 <script src="weather.js"></script>
 <script src="comps.js"></script>
 <script src="chars.js"></script>
@@ -423,6 +426,8 @@
 <script src="sportkit.js"></script>
 <script src="dirt.js"></script>
 <script src="motorsport.js"></script>
+<script src="vanpark.js"></script>
+<script src="touring.js"></script>
 <script src="phone.js"></script>
 <script>
 'use strict';
@@ -824,7 +829,7 @@ function initWorld() {
   scene3.add(rig.root); scene3.add(rig.line);
   bot = makeBot(); person = makePerson(); scene3.add(person.root); person.root.visible = false; attachRod();
   makeNpcs(); crate = makeCrate(); marker = makeMarker();
-  dust.init(); Dirt.init(); Motor.init(); initComps(); makeParked(); makeCampKit(); Marine.init();
+  dust.init(); Dirt.init(); Motor.init(); initComps(); makeParked(); makeCampKit(); Marine.init(); Touring.init();
   worldReady = true;
 }
 function addStore() {
@@ -991,7 +996,7 @@ function drawPeople(ox, oz, px, pz) {
   if (crate) { const p = PICK.crate; crate.visible = wantsPickup('crate'); crate.position.set(p.x - ox, World.height(p.x, p.z), p.z - oz); }
   // the tracked job's marker
   const t = Quests.tracked ? Quests.target(Quests.tracked) : null;
-  marker.visible = !!t && ['play', 'pause', 'map', 'talk', 'fish'].includes(scene);
+  marker.visible = !!t && !Touring.busy && ['play', 'pause', 'map', 'talk', 'fish'].includes(scene);
   if (marker.visible) {
     const dist = Math.hypot(px - t.x, pz - t.z), k = clamp(dist / 45, 1, 9), gy = World.height(t.x, t.z);
     const top = gy + (t.npc ? 2.6 : 5) * k ** 0.6 + 0.25 * Math.sin(state.t * 2.5);
@@ -1023,7 +1028,7 @@ const questEnv = {
     if (key === 'sign') return { x: P.sign.x, z: P.sign.z, r: 45, name: 'the beach track sign' };
     if (key === 'bowser') return { x: P.bowser.x, z: P.bowser.z, r: P.bowser.r, name: 'the bowser' };
     if (key === 'bay') return { x: P.bay.x, z: P.bay.z, r: P.bay.r, name: 'the workshop bay' };
-    const m = Marine.place(key) || Dirt.place(key) || Motor.place(key); if (m) return m;
+    const m = Marine.place(key) || Dirt.place(key) || Motor.place(key) || Touring.place(key); if (m) return m;
     const d = World.DISCOVERIES.find(q => q.id === key); if (d) return d;
     return P[key] || null;
   },
@@ -1040,7 +1045,7 @@ const questEnv = {
     lowRange: () => car.drive4 && car.low,
     hasHome: () => Trade.G.props.length > 0,
     twoVehicles: () => Trade.G.cars.length > 1,
-    ...Marine.tests, ...Dirt.tests, ...Motor.tests,
+    ...Marine.tests, ...Dirt.tests, ...Motor.tests, ...Touring.tests,
   },
   pay(rw) {
     const out = [];
@@ -1059,7 +1064,7 @@ const HOOKS = {
   spawnUte() { const sp = STUCK.ute.spots, k = Math.floor(rng() * sp.length); makeStuck('ute', sp[k][0], sp[k][1], sp[k][2]); },
   removeUte() { removeStuck('ute'); },
   lendTinny() { Marine.lendTinny(); kit.bait.prawn = baitLeft('prawn') + 8; kit.sel = 'prawn'; msg('Trev puts a bag of prawns in your esky. She is fuelled up: the green one, on the jetty.', '', 7); },
-  cones() { Dirt.startCones(); },
+  cones() { Dirt.startCones(); }, loanVan() { Touring.hooks.loanVan(); }, colVan() { Touring.hooks.colVan(); },
   uteLeaves() { msg('The driver shakes your hand, throws you a cold can and heads for the bitumen.', '', 6); },
   giftBait() { kit.bait.pilchard = baitLeft('pilchard') + 6; kit.sel = 'pilchard'; msg('Robbo hands you six pilchards wrapped in newspaper.', '', 6); },
   handFish(id) { // hand over fish from the esky to cover the step's weight, biggest first
@@ -1353,7 +1358,7 @@ function reset() {
     car.build = Vehicle.newBuild(); Vehicle.rebuild(car);
     Object.assign(car, { fuel: tune.startFuel, fuelUsed: 0, psi: tune.roadPsi, failure: '', running: true, temp: 84, engineWear: 0, gearboxWear: 0, flat: -1, spares: 1, tyreHeat: 0, dust: 0, gear: 1, drive4: false, low: false, auto: tune.autoShift > 0.5, lights: false, events: [],
       dmg: Damage.create(), dmgMsgs: [], dentGen: car.dentGen + 1, oilLost: 0, odo: 0 });
-    Vehicle.place(car, START.x, START.z, START.yaw); fitRig(); Trade.reset(); Marine.reset(); Dirt.reset(); Motor.reset();
+    Vehicle.place(car, START.x, START.z, START.yaw); fitRig(); Trade.reset(); Marine.reset(); Dirt.reset(); Motor.reset(); Touring.reset();
     bot.s = SIGN_S - 8; bot.v = 0; bot.said = {}; routeHint = 0;
     camp.up = false; camp.lit = false; if (camp.root) camp.root.visible = false;
     for (const k of [...nav.patches.keys()]) dropPatch(k);
@@ -1373,7 +1378,7 @@ function save() {
   const sv = k => (stuckV[k] ? { x: stuckV[k].x, z: stuckV[k].z, yaw: stuckV[k].yaw, moved: stuckV[k].moved, freed: stuckV[k].freed } : null);
   try {
     store.set(SAVE_KEY, JSON.stringify({ v: 3, gar: Trade.save(), day: state.day, cash: state.cash, build: car.build, fuel: car.fuel, psi: car.psi, tows: state.tows, lost: state.lostDays, swag: state.swagNights, cab: state.cabNights, roos: state.rooHits, disc, used: car.fuelUsed, km: state.km,
-      q: Quests.save(), flags, carry: state.carry, pos: [car.pos.x, car.pos.z, Vehicle.yawOf(car)], van: sv('van'), ute: sv('ute'), kit, dmg: Damage.save(car.dmg), oil: car.oilLost, wx, boards, tz: state.tz, vis: visited, travels: state.travels, sea: Marine.save(), dirt: Dirt.save(), motor: Motor.save() }));
+      q: Quests.save(), flags, carry: state.carry, pos: [car.pos.x, car.pos.z, Vehicle.yawOf(car)], van: sv('van'), ute: sv('ute'), kit, dmg: Damage.save(car.dmg), oil: car.oilLost, wx, boards, tz: state.tz, vis: visited, travels: state.travels, sea: Marine.save(), dirt: Dirt.save(), motor: Motor.save(), tour: Touring.save() }));
   } catch (e) { /* storage may be off */ }
 }
 function loadSave() { try { return JSON.parse(store.get(SAVE_KEY) || 'null'); } catch (e) { return null; } }
@@ -1398,7 +1403,7 @@ function continueSave() {
   // boards: keep only entries that read as a result (a time, or a fraction of the way)
   const okEntry = e => e && typeof e.rig === 'string' && (Number.isFinite(e.time) ? e.time > 0 : Number.isFinite(e.frac) && e.frac >= 0 && e.frac < 1);
   if (s.boards) for (const id of Object.keys(CATALOGUE.comps)) if (s.boards[id] && okEntry(s.boards[id].mine)) boards[id] = { mine: s.boards[id].mine };
-  initComps(); Marine.load(s.sea); Dirt.load(s.dirt); Motor.load(s.motor);
+  initComps(); Marine.load(s.sea); Dirt.load(s.dirt); Motor.load(s.motor); Touring.load(s.tour);
   return true;
 }
 
@@ -1710,7 +1715,7 @@ function updateCamera(dt, ox, oz) {
   }
   if (camera.fov !== 62) { camera.fov = 62; camera.updateProjectionMatrix(); }
   const yaw = Vehicle.yawOf(car) + orbit.yaw + (car.gear < 0 && car.fwdSpeed < -1 ? 0 : 0);
-  const tail = Marine.tail();   // a trailer on: stand back behind the whole rig and look at the middle of it
+  const tail = Touring.towing() ? Touring.tail() : Marine.tail();   // a trailer on: stand back behind the whole rig and look at the middle of it
   const dist = tune.camDist + Math.min(2.5, car.speed * 0.05) + tail.back, hgt = tune.camHeight + tail.up + orbit.pitch * 5;
   _v.set(r.position.x - Math.sin(yaw) * dist * Math.cos(orbit.pitch), r.position.y + hgt, r.position.z - Math.cos(yaw) * dist * Math.cos(orbit.pitch));
   const gy = World.height(_v.x + ox, _v.z + oz) + 0.8; if (_v.y < gy) _v.y = gy;
@@ -1764,6 +1769,8 @@ function finishTow() {
   if (b.to) { World.setOrigin(Math.round(at[0]), Math.round(at[1])); World.update(at[0], at[1], 60); Aus.update(World, at[0], at[1], 600, tune.ausView, tune.ausSplit); Aus.updateRoads(World, at[0], at[1], 400, tune.roadDrawM, tune.roadStep); buildTownsNow(at[0], at[1]); geoNow.fresh = true; stepGeo(); stepStops(); }
   save(); scene = 'play'; msg('Day ' + state.day + '. Morning at ' + (b.to ? 'the garage in ' + b.to.name : 'the roadhouse') + '. Cash ' + dollars(state.cash) + '.', '', 6);
 }
+/** The hour your eyes get heavy: later after a good night in the van (touring.js). */
+function tiredAt() { return tune.tiredHour + Touring.rested(); }
 /** The driver's long day: a tip at dusk, a warning at tiredHour, and past sleepHour a night slumped in the cab. */
 function fatigue() {
   if (state.camp) return;
@@ -1771,14 +1778,15 @@ function fatigue() {
     flags.duskTip = 1;
     msg(Marine.on ? 'Sun\'s down. Go slow and keep an eye on the depth, or drop the anchor (F) and turn in for the night (Z).' : 'Sun\'s down. Roos come out to feed now: ease off and run your lights (H). Camp anywhere flat off the track: get out (Enter) and pick a spot.', '', 10);
   }
-  if (state.hour >= tune.tiredHour && !flags.tired) { flags.tired = 1; msg('Late, and your eyes are heavy. Make camp soon: stop off the track, get out (Enter) on flat ground.', 'warn', 9); events.push({ tired: 1 }); }
-  if (state.hour >= tune.sleepHour) sleepInCab();
+  if (state.hour >= tiredAt() && !flags.tired) { flags.tired = 1; msg('Late, and your eyes are heavy. Make camp soon: ' + (Touring.towing() ? 'pull off the track on flat ground, stop and press Enter to set up the van.' : 'stop off the track, get out (Enter) on flat ground.'), 'warn', 9); events.push({ tired: 1 }); }
+  if (state.hour >= tune.sleepHour + Touring.rested()) sleepInCab();
 }
 /** Past sleepHour you pull over and sleep in the seat: a late, stiff start the next morning, no dinner, where you stopped. */
 function sleepInCab() {
   if (fish.on) stopFishing();
   if (Marine.on) { Marine.sleepAboard(true); return; }
   if (Dirt.on) Dirt.sleep();
+  if (Touring.nod()) return;   // a bunk close by beats the seat
   if (state.onFoot) { state.onFoot = 0; person.root.visible = false; }
   state.day++; state.cabNights++; state.hour = tune.lateWakeHour; flags.tired = 0;
   Vehicle.place(car, car.pos.x, car.pos.z, Vehicle.yawOf(car)); car.throttle = 0; cam.init = false; save();
@@ -2123,11 +2131,12 @@ function setSwag() {
 }
 /** Puts the kit down with the fire at (x, z); each piece sits on the ground under it. */
 function pitchCamp(x, z, yaw, where) {
-  Object.assign(camp, { x, z, yaw, where, up: true, y: World.height(x, z) });
-  camp.ring.visible = Math.hypot(x - P.camp.x, z - P.camp.z) > 1.5;   // the hidden beach has its own old ring
+  Object.assign(camp, { x, z, yaw, where, up: true, y: World.height(x, z), only: where === 'van' });
+  camp.ring.visible = where !== 'park' && Math.hypot(x - P.camp.x, z - P.camp.z) > 1.5;   // the hidden beach has its own old ring, and so has the caravan park
   const c = Math.cos(yaw), sn = Math.sin(yaw);
   for (const ch of camp.root.children) {
     if (ch === camp.fire) continue;
+    if (ch !== camp.ring) ch.visible = !camp.only;   // beside a van, only its fire: the chairs are under the awning
     if (ch.userData.y0 === undefined) ch.userData.y0 = ch.position.y;
     const wx = x + c * ch.position.x + sn * ch.position.z, wz = z - sn * ch.position.x + c * ch.position.z;
     ch.position.y = ch.userData.y0 + World.height(wx, wz) - camp.y;
@@ -2147,6 +2156,7 @@ function campHere(x, z) {
   if (Math.hypot(x - P.roadhouse.x, z - P.roadhouse.z) < P.roadhouse.r + 40) return no('not in the roadhouse yard');
   const S = World.sample(x, z);
   if (S.surf === 'water' || S.surf === 'wetsand' || S.water > S.h - 0.3) return no('too close to the water');
+  if (inStreets(x, z)) return no('not in the middle of town: find a spot past the last houses');
   const rs = World.nearRoads(x, z);
   for (let r = 0; r < World.ROADS.length; r++) if (rs[r].d - World.ROADS[r].width / 2 < tune.campRoadGap) return no('on the track: get ' + tune.campRoadGap + ' m off it');
   World.normalAt(x, z, _cn);
@@ -2185,12 +2195,14 @@ function setUpCamp(spot) {
 function keepTouring() {
   state.day++; state.hour = tune.campWakeHour; state.camp = 0; state.failure = ''; flags.tired = 0; camp.lit = false;
   car.running = true; car.rpm = car.d.e.idle; scene = 'play'; cam.init = false; save();
+  if (camp.where === 'park') { packCamp(true); msgs.length = 0; msg('Day ' + state.day + '. Magpies, and somebody frying bacon. You roll the swag and shake the grass off it.', '', 9); events.push({ morning: state.day }); return; }
   msg(camp.where === 'beach' ? 'Day ' + state.day + '. Sunrise over the hidden beach. Pack the swag (Enter beside it) and the coast is yours. Jobs: J.'
     : 'Day ' + state.day + '. First light in the scrub, the roos heading for cover. Pack up (Enter beside the swag) and hit the track. Jobs: J.', '', 9);
   events.push({ morning: state.day });
 }
 /** Rolls the swag and packs the kit into the wagon; auto: you drove off and went back for it. */
 function packCamp(auto) {
+  if (camp.only) { camp.up = camp.lit = camp.only = false; camp.root.visible = false; if (!auto) { msg('A bucket of water and a shovel of dirt: fire out.', '', 4); Sound.splash(); } return; }
   camp.up = false; camp.lit = false; camp.root.visible = false; state.hour += tune.campPackMin / 60;
   msg(auto ? 'You went back for the swag and chairs: camp packed into the back (' + tune.campPackMin + ' min).' : 'Swag rolled, chairs folded, fire out. Packed in ' + tune.campPackMin + ' min.', '', 5);
   events.push({ packed: auto ? 'auto' : 'hand' }); Sound.click();
@@ -2366,6 +2378,7 @@ function pickupAct(id) {
   msg(p.got || 'Got it.', '', 6); Quests.note({ ev: 'pickup', item: p.item });
 }
 function context() {
+  if (Touring.busy) return null;
   const me = state.onFoot ? person : car.pos;
   const n = nearNpc(me.x, me.z, state.onFoot ? tune.talkRange / 3 : tune.talkRange);
   const talkCtx = n && (state.onFoot || car.speed < 1.2) ? { text: 'talk to ' + n.def.name + (npcHas(n.id) ? ' (job)' : ''), act: () => openTalk(n.id) } : null;
@@ -2379,12 +2392,13 @@ function context() {
     if (talkCtx) return talkCtx;
     const mc = Dirt.footContext() || Marine.footContext(); if (mc) return mc;
     const dc = Math.hypot(person.x - car.pos.x, person.z - car.pos.z);
-    const atKit = camp.up && !state.camp && Math.hypot(person.x - camp.x, person.z - camp.z) < 4;
+    if (dc > 2.7) { const tv = Touring.footContext(); if (tv) return tv; }
+    const atKit = camp.up && !camp.only && !state.camp && Math.hypot(person.x - camp.x, person.z - camp.z) < 4;
     if (atKit && state.hour >= tune.campFromHour && dc < 30) return { text: 'another night here: light the fire', act: () => setUpCamp({ x: camp.x, z: camp.z, yaw: camp.yaw, where: camp.where }) };
     if (atKit) return { text: 'pack up camp (' + tune.campPackMin + ' min)', act: () => packCamp(false) };
     if (!camp.up && Math.hypot(person.x - P.camp.x, person.z - P.camp.z) < P.camp.r && !state.camp && dc < 30) return { text: 'set up camp: swag, chairs, a fire', act: () => setUpCamp(campHere(P.camp.x, P.camp.z)) };
     if (dc < 3.5) return { text: 'get back in', act: () => { state.onFoot = 0; person.root.visible = false; cam.init = false; } };
-    const tc = Trade.context(person.x, person.z, true) || Marine.yardContext(person.x, person.z); if (tc) return tc;
+    const tc = Trade.context(person.x, person.z, true) || Marine.yardContext(person.x, person.z) || Touring.yardContext(person.x, person.z); if (tc) return tc;
     const fs = fishSpot(person.x, person.z);
     if (fs) return { text: 'fish here: ' + HABITAT_NAME[fs.habitat].toLowerCase() + ' (' + Object.keys(BAITS).filter(id => baitLeft(id)).map(id => BAITS[id].short.toLowerCase() + ' ' + baitLeft(id)).join(', ') + ')', act: () => startFishing(fs) };
     if (!camp.up && !state.camp && dc < 30 && state.hour >= tune.campFromHour) {   // camp anywhere: where you stand, the wagon close by
@@ -2403,10 +2417,10 @@ function context() {
   if (rh && rh.part === 'garage') return garageCtx(rh.stop);
   if (at(P.bay, P.bay.r + 1.5)) return { text: 'into the workshop', act: enterShop };
   if (tc) return tc;
-  const mc = Marine.carContext() || Dirt.carContext() || Motor.carContext(); if (mc) return mc;
+  const mc = Marine.carContext() || Dirt.carContext() || Motor.carContext() || Touring.carContext(); if (mc) return mc;
   if (talkCtx) return talkCtx;
   if (at(P.camp, P.camp.r) && !state.camp && !camp.up) return { text: 'set up camp here', act: () => setUpCamp(campHere(P.camp.x, P.camp.z)) };
-  if (camp.up && !state.camp && at(camp, 15)) return { text: 'pack up camp (' + tune.campPackMin + ' min)', act: () => packCamp(false) };
+  if (camp.up && !camp.only && !state.camp && at(camp, 15)) return { text: 'pack up camp (' + tune.campPackMin + ' min)', act: () => packCamp(false) };
   if (comp.run && comp.run.phase === 'staged') { const cp = CATALOGUE.comps[comp.id]; return { text: cp.name + ': the rules', act: () => msg(cp.rules, '', 8) }; }
   return { text: 'get out and walk', act: getOut };
 }
@@ -2514,7 +2528,7 @@ const scenes = {
       if (pressed('Enter') && ctx) { ctx.act(); if (scene !== 'play') return; }
       if (Marine.on) Marine.keys();
       else if (Dirt.on) Dirt.keys();
-      else if (state.onFoot) stepPerson(dt);
+      else if (state.onFoot && !Touring.busy) stepPerson(dt);
       else {
         if (pressed('KeyQ') || pressed('KeyE')) { if (car.auto) msg('Manual gears: Q down, E up. The clutch is still automatic.', '', 4); Vehicle.shift(car, pressed('KeyQ') ? -1 : 1); }
         if (pressed('KeyF')) msg(Vehicle.toggle4wd(car), '', 3);
@@ -2538,13 +2552,13 @@ const scenes = {
           towConfirm = 3; msg('Press K again to call a tow back to the roadhouse. It costs money and the day.', 'warn', 3);
         }
         towConfirm = Math.max(0, towConfirm - dt);
-        const ped = Marine.pedals(upIn(), downIn());
-        Vehicle.control(car, { up: ped.up, down: ped.down, steer: Marine.steer(steerIn()), hand: held('Space') }, dt);
+        const van = Touring.towing() || Touring.busy, ped = van ? Touring.pedals(upIn(), downIn()) : Marine.pedals(upIn(), downIn());
+        Vehicle.control(car, { up: ped.up, down: ped.down, steer: van ? Touring.steer(steerIn()) : Marine.steer(steerIn()), hand: held('Space') || Touring.hold() }, dt);
       }
       if (state.onFoot) Vehicle.control(car, { up: 0, down: 0, steer: 0, hand: true }, dt);
       if (car.winch && car.winch.target) stepStuck(0); // the line's anchor follows the bogged vehicle
       car.assist = easyOn() && !Motor.fair() ? tune.assistSand : 0;   // the easy first run: forgiving sand and no bow wave
-      Marine.step(dt, true); Dirt.step(dt, true); Motor.step(dt); if (scene !== 'play') return;
+      Marine.step(dt, true); Dirt.step(dt, true); Touring.step(dt); Motor.step(dt); if (scene !== 'play') return;
       if ((Marine.on || Dirt.on) && car.speed < 0.05) car.impact = 0; else Vehicle.step(car, dt);   // at sea or out on a bike, the parked wagon can rest
       if (car.impact > tune.impactMsgSpeed) impactHit(car.impact, car.impactKind);
       if (car.dmgMsgs.length) {   // what the hits bent or broke this step (damage.js), on one line
@@ -2601,7 +2615,7 @@ const scenes = {
   },
   talk: {
     update(dt) {
-      state.t += dt; Marine.step(dt, false); Dirt.step(dt, false); Vehicle.control(car, { up: 0, down: 0, steer: 0, hand: true }, dt); Vehicle.step(car, dt);
+      state.t += dt; Marine.step(dt, false); Dirt.step(dt, false); Touring.step(dt); Vehicle.control(car, { up: 0, down: 0, steer: 0, hand: true }, dt); Vehicle.step(car, dt);
       const acts = talk ? talk.actions : [];
       for (const a of acts) { // an action keyed by a digit or a letter
         const k = a[0];
@@ -2683,7 +2697,7 @@ const scenes = {
     draw() { drawWorld(false); if (weld.on) drawWeld(); },
   },
   deal: {   // a car yard, a house for sale, or your own place (trade.js)
-    update(dt) { state.t += dt; Trade.update(); if (scene === 'deal') { Vehicle.control(car, { up: 0, down: 0, steer: 0, hand: true }, dt); Vehicle.step(car, dt); car.events.length = 0; } },
+    update(dt) { state.t += dt; Trade.update(); Touring.stepPanel(dt); if (scene === 'deal') { Vehicle.control(car, { up: 0, down: 0, steer: 0, hand: true }, dt); Vehicle.step(car, dt); car.events.length = 0; } },
     draw() { drawWorld(false); },
   },
   towed: {
@@ -2693,7 +2707,7 @@ const scenes = {
   camp: {
     update(dt) {
       campT += dt; state.t += dt; dust.step(dt);
-      if (campT > tune.campLapseSec || (campT > 0.6 && (pressed('Enter') || pressed('Space')))) { scene = 'results'; showResults(); }
+      if (campT > tune.campLapseSec || (campT > 0.6 && (pressed('Enter') || pressed('Space')))) { if (camp.van) { Touring.morning(); return; } scene = 'results'; showResults(); }
     },
     draw() { drawWorld(false); },
   },
@@ -2829,7 +2843,7 @@ function drawWorld(titleCam) {
   if (rig.driver) rig.driver.visible = scene === 'play' && !state.onFoot && !rig.cut;   // someone at the wheel, seen through the glass
   if (scene === 'workshop') rig.root.position.y += 0.9;  // up on the hoist
   Marine.draw(dt, scene === 'play' || scene === 'fish' ? ALPHA : 1);
-  Dirt.draw(dt, ALPHA); Motor.draw(dt, px, pz);
+  Dirt.draw(dt, ALPHA); Motor.draw(dt, px, pz); Touring.draw(dt, scene === 'play' ? ALPHA : 1);
   drawBot(ox, oz); drawGuide(ox, oz); if (state.onFoot && !Dirt.on && !Marine.standing(ox, oz)) drawPerson(ox, oz);
   if (fish.on) drawFishing(ox, oz);
   drawPeople(ox, oz, px, pz); drawCamp(ox, oz); drawRoos(ox, oz);
@@ -2851,6 +2865,7 @@ function drawWorld(titleCam) {
     camera.position.set(car.pos.x - ox + Math.sin(a) * r, car.pos.y + 2.2 + orbit.pitch * 4, car.pos.z - oz + Math.cos(a) * r);
     camera.lookAt(car.pos.x - ox, car.pos.y + 1.0, car.pos.z - oz);
     const side = $('shop').firstElementChild.offsetWidth; shift = side < innerWidth * 0.75 ? Math.round(side / 2) : 0;   // the job sits in the clear part of the screen, beside the panel
+  } else if ((Touring.busy || (scene === 'camp' && camp.van)) && Touring.camera(dt, ox, oz)) { /* camp going up, or the night going by */
   } else if (scene === 'camp' || scene === 'results') {
     // a slow circle round the fire, low enough for the night sky over the swag
     const a = state.t * 0.07 + camp.yaw, cx = camp.x + Math.sin(a) * 8.5, cz = camp.z + Math.cos(a) * 8.5;
@@ -2920,6 +2935,7 @@ function openTalk(id) {
   if (d.marine) talk.actions.splice(1, 0, ['B', 'The yard: boats, hire, engines, fuel', () => { closeTalk(); Marine.open(); }]);
   if (d.dirt) talk.actions.splice(1, 0, ['B', 'The shed: bikes, parts, repairs', () => { closeTalk(); Dirt.open(); }]);
   if (d.sport) talk.actions.splice(1, 0, ['B', "Today's meet, the Shield and the boards", () => { closeTalk(); openJournal('comps'); }]);
+  if (d.van && id === 'jess') talk.actions.splice(1, 0, ['B', 'The van yard: hire, buy, repairs', () => { closeTalk(); Touring.openYard(); }]);
   if (d.counter) talk.actions.splice(1, 0, ['C', 'The counter: bait, tackle, sell fish', () => openCounter()]);
   scene = 'talk'; renderTalk(); events.push({ talk: id }); Sound.click();
 }
@@ -2972,7 +2988,7 @@ $('jtcomps').addEventListener('click', () => { jtab = 'comps'; renderJournal(); 
 function catchLogHtml() {
   let h = '';
   const worth = kit.esky.reduce((a, f) => a + Fishing.value(f, state.day), 0);
-  h += '<h3>CATCH LOG . ' + Object.keys(kit.log).length + ' OF ' + Object.keys(FISH).length + ' SPECIES</h3><div class="doneq">Esky: ' + kit.esky.length + ' fish, ' + eskyKg().toFixed(1) + ' of ' + (tune.eskyKg + Marine.box()) + ' kg' + (kit.esky.length ? ', about $' + worth + ' at the counter' : '') + '. Bait: ' + Object.keys(BAITS).map(id => BAITS[id].short.toLowerCase() + ' ' + baitLeft(id)).join(', ') + '. ' + RODS[kit.rod].name + '. Sizes, limits and prices are simulated.</div>';
+  h += '<h3>CATCH LOG . ' + Object.keys(kit.log).length + ' OF ' + Object.keys(FISH).length + ' SPECIES</h3><div class="doneq">Esky: ' + kit.esky.length + ' fish, ' + eskyKg().toFixed(1) + ' of ' + iceRoom() + ' kg' + (kit.esky.length ? ', about $' + worth + ' at the counter' : '') + '. Bait: ' + Object.keys(BAITS).map(id => BAITS[id].short.toLowerCase() + ' ' + baitLeft(id)).join(', ') + '. ' + RODS[kit.rod].name + '. Sizes, limits and prices are simulated.</div>';
   h += '<div class="clog">' + Object.keys(FISH).map(id => { const L = kit.log[id], s = FISH[id], where = Object.keys(s.habitats).map(k => HABITAT_NAME[k].toLowerCase()).join(', ');
     return L ? '<div><b>' + s.name + '</b><span>' + L.n + ' caught, ' + L.kept + ' kept . best ' + L.best + ' cm, ' + L.bestKg.toFixed(2) + ' kg</span></div>' : '<div class="un"><b>' + s.name + ': not yet</b><span>' + where + '. ' + s.note + '</span></div>'; }).join('') + '</div>';
   const tot = Object.values(kit.log).reduce((a, L) => a + L.n, 0), rel = Object.values(kit.log).reduce((a, L) => a + L.rel, 0);
@@ -3024,6 +3040,8 @@ function fishSpots() {
 const eskyKg = () => Math.round(kit.esky.reduce((a, f) => a + f.kg, 0) * 100) / 100;
 const absHour = () => (state.day - 1) * 24 + state.hour;
 function baitLeft(id) { return kit.bait[id] || 0; }
+/** Kilos of fish there is room for: the esky, the boat's ice box, the van's fridge while it is with you. */
+function iceRoom() { return tune.eskyKg + Marine.box() + Touring.box(); }
 function nextBait() {
   const ids = Object.keys(BAITS), i = ids.indexOf(kit.sel);
   for (let k = 1; k <= ids.length; k++) { const id = ids[(i + k) % ids.length]; if (baitLeft(id) > 0) { kit.sel = id; return; } }
@@ -3031,6 +3049,7 @@ function nextBait() {
 /** Day rollover for the esky and the bag: day-old fish lose value, old fish go off, bag limits reset. */
 function fishDay() {
   if (kit.bagDay === state.day) return;
+  { const n = state.day - (kit.bagDay || state.day), k = Touring.keepsDays(); if (n > 0 && k) for (const f of kit.esky) { const c = clamp(k - (f.cold || 0), 0, n); f.day += c; f.cold = (f.cold || 0) + c; } }   // a cold van fridge holds them back a day or two
   kit.bag = {}; kit.bagDay = state.day;
   const before = kit.esky.length; kit.esky = kit.esky.filter(f => state.day - f.day < tune.spoilDays);
   if (kit.esky.length < before) msg((before - kit.esky.length) + ' fish in the esky went off and had to be thrown out. Sell or cook the catch sooner.', 'warn', 7);
@@ -3079,8 +3098,8 @@ function keepFish(keep) {
   const c = fish.landed; if (!c) return;
   const f = c.f, L = kit.log[f.sp];
   if (keep && !c.rel) {
-    const room = tune.eskyKg + Marine.box();
-    if (eskyKg() + f.kg > room) { msg('The ' + (Marine.box() ? 'esky and the ice box are' : 'esky is') + ' full (' + room + ' kg). Sell at the roadhouse or cook it at camp.', 'warn', 5); return; }
+    const room = iceRoom();
+    if (eskyKg() + f.kg > room) { msg('The ' + (Marine.box() ? 'esky and the ice box are' : Touring.box() ? 'esky and the van fridge are' : 'esky is') + ' full (' + room + ' kg). Sell at the roadhouse or cook it at camp.', 'warn', 5); return; }
     kit.esky.push({ sp: f.sp, len: f.len, kg: f.kg, day: state.day }); kit.bag[f.sp] = (kit.bag[f.sp] || 0) + 1; L.kept++;
     msg(FISH[f.sp].name + ', ' + f.len + ' cm, ' + f.kg.toFixed(2) + ' kg into the esky.', '', 4); events.push({ fish: 'kept', sp: f.sp });
   } else {
@@ -3355,7 +3374,8 @@ function goalText() {
   if (Marine.on) { const st = Quests.tracked && Quests.stepOf(Quests.tracked); return st && Quests.defs[Quests.tracked].sea && Marine.boat.fuel > 0 ? st.text : Marine.goal(); }
   if (Dirt.on) return Dirt.goal();
   { const t = car.flat < 0 && !car.bogged ? Motor.goal() : ''; if (t) return t; }
-  if (state.hour >= tune.tiredHour && !state.onFoot) return 'Tired: stop off the track, get out (Enter) and make camp before you nod off.';
+  { const t = Touring.goal(); if (t) return t; }
+  if (state.hour >= tiredAt() && !state.onFoot) return Touring.towing() ? 'Tired: pull off somewhere flat, stop and press Enter to set up the van.' : 'Tired: stop off the track, get out (Enter) and make camp before you nod off.';
   if (car.flat >= 0 && !state.onFoot) return 'Flat tyre: stop, then Enter to fit the spare.';
   if (car.bogged && !state.onFoot) return 'Bogged: reverse out, air down (T), 4WD low (F then L), winch (G) or tow (K).';
   if (geoNow.far && !state.onFoot && car.fuel < Math.min(tune.stopFuelHintL, car.d.tank * 0.3)) {
@@ -3400,7 +3420,7 @@ function drawHud() {
   $('fish').classList.toggle('hide', scene !== 'fish'); $('hud').classList.toggle('fishing', scene === 'fish');
   if (scene === 'fish') renderFishUI();
   $('shop').classList.toggle('hide', scene !== 'workshop'); $('deal').classList.toggle('hide', scene !== 'deal');
-  $('touch').classList.toggle('hide', !(touch.on && scene === 'play'));
+  $('touch').classList.toggle('hide', !(touch.on && scene === 'play' && !Touring.busy));
   $('rotate').classList.toggle('hide', !(isTouch && innerHeight > innerWidth && scene === 'play'));
   if (scene === 'title' || booting) drawTitle();
   if (scene === 'pause') drawPause();
@@ -3494,7 +3514,7 @@ function hudChips() {
   const out = [], c = (t, l) => out.push('<span class="chip' + (l ? ' ' + l : '') + '">' + t + '</span>');
   if (Marine.on) { Marine.chips(c); return out.join(''); }
   if (Dirt.on) { Dirt.chips(c); return out.join(''); }
-  const sf = (CATALOGUE.surfaces[car.surface] || {}).name || car.surface;
+  const sf = car.surface === 'grass' && Touring.onLawn() ? 'Lawn' : (CATALOGUE.surfaces[car.surface] || {}).name || car.surface;
   if (!touch.on) c(car.psi + ' psi');   // on a phone the Air button says it
   if (!touch.on || car.surface !== 'bitumen') c(sf + (wx.wet > 0.5 ? ', wet' : wx.wet > 0.15 ? ', damp' : ''));
   if (car.flat >= 0) c('Flat tyre', 'warn');
@@ -3503,6 +3523,7 @@ function hudChips() {
   if (car.clutchHeat > 0.6) c(car.clutchHeat > 1 ? 'Clutch smoking' : 'Clutch hot', car.clutchHeat > 1 ? 'warn' : 'amber');
   if (car.tyreHeat > 0.3) c('Tyres hot', 'amber');
   if (car.gearboxWear > 0.01) c('Gearbox ' + Math.round(car.gearboxWear * 100) + '%', car.gearboxWear > 0.3 ? 'warn' : 'amber');
+  Touring.chips(c);
   if (state.condition < 100 || car.oilLost > 0.05) c('Damage ' + hudDamage(), state.condition < 60 ? 'warn' : 'amber');
   return out.join('');
 }
@@ -3563,7 +3584,7 @@ function drawGps() {
   const flag = (x, z, col) => { g.fillStyle = col; g.beginPath(); g.arc(x - V.x, z - V.z, 9, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 2; g.stroke(); };
   flag(P.camp.x, P.camp.z, '#ff5a3c'); flag(P.roadhouse.x, P.roadhouse.z, '#f0b25a'); flag(bot.x, bot.z, '#6fb3c7');
   for (const d of World.DISCOVERIES) if (disc[d.id]) flag(d.x, d.z, '#8fd18a');
-  for (const q of Marine.pins().concat(Dirt.pins())) if (Math.hypot(q.x - V.x, q.z - V.z) < 300) flag(q.x, q.z, q.col);
+  for (const q of Marine.pins().concat(Dirt.pins(), Touring.pins())) if (Math.hypot(q.x - V.x, q.z - V.z) < 300) flag(q.x, q.z, q.col);
   // jobs: people with work (hollow), the tracked job's target (solid, pinned to the edge when far)
   const dia = (x, z, col, r, hollow) => {
     let dx = x - V.x, dz = z - V.z; const d = Math.hypot(dx, dz), lim = 236;
@@ -3654,8 +3675,9 @@ function drawCoastMap() {
   for (const n of Object.values(npcs)) { const h = npcHas(n.id); if (h) dia(n.x, n.z, h === 'turnin' ? '#8fd18a' : '#f0b25a', 8, true); }
   for (const id of Quests.activeIds()) { const t = Quests.target(id); if (t) dia(t.x, t.z, '#f0b25a', id === Quests.tracked ? 12 : 8, id !== Quests.tracked); }
   for (const f of fishSpots()) dot(f.x, f.z, '#5fd0e0', 6);
-  for (const q of Marine.pins().concat(Dirt.pins())) if (q.x > x0 - 250 && q.x < 2300 && Math.abs(q.z) < 2300) dot(clamp(q.x, x0 + 28, 2020), clamp(q.z, -2020, 2020), q.col, q.boat ? 7 : 6);
+  for (const q of Marine.pins().concat(Dirt.pins(), Touring.pins())) if (q.x > x0 - 250 && q.x < 2300 && Math.abs(q.z) < 2300) dot(clamp(q.x, x0 + 28, 2020), clamp(q.z, -2020, 2020), q.col, q.boat ? 7 : 6);
   dot(P.marina.x, P.marina.z, '#2f8fb0', 8); g.lineWidth = 4; g.strokeStyle = '#000'; g.fillStyle = '#f2e6c8'; g.strokeText('Boat ramp', X(P.marina.x) + 14, m(P.marina.z) + 7); g.fillText('Boat ramp', X(P.marina.x) + 14, m(P.marina.z) + 7);
+  g.lineWidth = 4; g.strokeStyle = '#000'; g.fillStyle = '#f2e6c8'; for (const [q, t] of [[P.vanpark, 'Caravan park'], [P.paperbark, 'Paperbark camp'], [P.ironstone, 'Ironstone camp']]) { dot(q.x, q.z, '#e8b264', 7); g.lineWidth = 4; g.strokeStyle = '#000'; g.fillStyle = '#f2e6c8'; g.strokeText(t, X(q.x) + 14, m(q.z) + 7); g.fillText(t, X(q.x) + 14, m(q.z) + 7); }
   { const q = P.mxPits; dot(q.x, q.z, '#ffb347', 8); g.lineWidth = 4; g.strokeStyle = '#000'; g.fillStyle = '#f2e6c8'; g.strokeText('Motocross', X(q.x) + 14, m(q.z) + 7); g.fillText('Motocross', X(q.x) + 14, m(q.z) + 7); }
   { const q = P.msPits; dot(q.x, q.z, '#ffb347', 8); g.lineWidth = 4; g.strokeStyle = '#000'; g.fillStyle = '#f2e6c8'; g.textAlign = 'right'; g.strokeText('Motorsport', X(q.x) - 14, m(q.z) + 7); g.fillText('Motorsport', X(q.x) - 14, m(q.z) + 7); g.textAlign = 'left'; }
   { const v = viewer(); dot(v.x, v.z, '#ffffff', 10); if (state.onFoot && Math.hypot(v.x - car.pos.x, v.z - car.pos.z) > 40) dot(car.pos.x, car.pos.z, '#c9b9a0', 8); }
@@ -3776,6 +3798,8 @@ function buildTownsNow(x, z) {
   Towns.update(World, x, z, 250, tune.townDrawM, townDetail());
   Aus.updateStreets(World, x, z, 250, tune.townStreetDrawM, tune.roadStep);
 }
+/** Among the streets of a town: no place to camp. */
+function inStreets(x, z) { return !!tune.townOn && !!Towns.streets.nearest(x + Aus.ANCHOR.x, z + Aus.ANCHOR.z, tune.campTownGap); }
 /** A spot to put the wagon down at (hero frame) that is not inside a building: else the nearest street, along it. */
 function clearOfBuildings(x, z, yaw) {
   if (!tune.townOn || !Towns.solidAt(x, z, 3)) return [x, z, yaw];
@@ -3948,7 +3972,7 @@ function fillCtx(price, where) {
   if (want < 1) return null;
   const cost = Math.round(want * price);
   return { text: 'fill up: ' + Math.round(want) + ' L for $' + cost + (where ? ' ($' + price.toFixed(2) + '/L)' : ''), act: () => {
-    car.fuel += want; state.cash -= cost; state.hour += 0.1; Sound.click(); msg('Tank full: ' + Math.round(car.fuel) + ' L' + (where ? ' at ' + where : '') + '.', '', 4);
+    car.fuel += want; state.cash -= cost; state.hour += 0.1; Touring.topUp(); Sound.click(); msg('Tank full: ' + Math.round(car.fuel) + ' L' + (where ? ' at ' + where : '') + '.', '', 4);
     events.push({ fuel: Math.round(want), at: where || 'home' }); Quests.note({ ev: 'fuel' }); } };
 }
 /** A town garage: every repair the shop would list, a new tyre for a flat or a missing spare, at the town's prices. */
@@ -4102,13 +4126,14 @@ function openMap() {
 }
 
 // ---- Driving to a place ----------------------------------------------------------------------------------------
-function travelOpts() { return { roadFactor: tune.travelRoadFactor, kmh: tune.travelKmh, dayHours: tune.travelDayHours, lPer100: tune.travelLper100, fuelPrice: tune.fuelPrice }; }
+function travelOpts() { return { roadFactor: tune.travelRoadFactor, kmh: tune.travelKmh * Touring.paceK(), dayHours: tune.travelDayHours, lPer100: tune.travelLper100 * Touring.fuelK(), fuelPrice: tune.fuelPrice }; }
 /** Why you cannot drive off to a place right now ('' when you can). */
 function travelBlock() {
   if (!Aus.ready) return 'Australia is still loading.';
   if (Quests.isActive('convoy')) return 'Finish the convoy to camp with Dazza first.';
   if (state.onFoot) return 'Get back in the ' + ride() + ' first.';
   if (state.camp) return 'Pack up camp first.';
+  if (Touring.hold()) return 'Pack up the van first.';
   if (car.failure || state.failure) return 'The ' + ride() + ' needs fixing first.';
   if (comp.run && comp.run.phase !== 'idle' && comp.run.phase !== 'done') return 'Finish your run first.';
   return '';
@@ -4151,12 +4176,12 @@ function doTravel(dest) {
   for (const k of [...nav.patches.keys()]) dropPatch(k);
   wild = Wildlife.create((seed ^ 0x2007) + state.travels * 7919);
   msgs.length = 0; msgsDirty = true;                       // the coast's old notes do not follow you across the country
-  geoNow.fresh = true; stepGeo(); stepStops(); stepSigns();
+  geoNow.fresh = true; stepGeo(); stepStops(); stepSigns(); const slept = Touring.arrived(t);
   events.push({ travel: dest.id, km: Math.round(t.km), cost: t.cost }); save();
   const zone = Places.zoneName(dest.state, tripDoy());
   $('tripeb').textContent = 'Day ' + state.day + ' . ' + fmtHour(state.hour) + ' ' + zone;
   $('tript').textContent = dest.name;
-  $('triph').textContent = (dest.note ? dest.note + '. ' : '') + (t.nights ? t.nights + (t.nights > 1 ? ' nights' : ' night') + ' in the swag on the way.' : 'There the same day.');
+  $('triph').textContent = (dest.note ? dest.note + '. ' : '') + (slept || (t.nights ? t.nights + (t.nights > 1 ? ' nights' : ' night') + ' in the swag on the way.' : 'There the same day.'));
   $('tripg').innerHTML = tiles([['By road, about', fmtKm(t.km)], ['At the wheel', fmtSpan(t.driveH)], ['Nights on the way', t.nights], ['Fuel bought', '$' + t.cost + ' (' + Math.round(t.litres) + ' L)'],
     ['Cash left', dollars(state.cash)], ['Local time', fmtHour(state.hour) + ' ' + zone]].concat(dest.prop ? [['Pulled up', 'Outside your place']] : sp ? [['Pulled up', 'At the ' + stopWord(dest) + ': fuel and a garage']] : off > 400 ? [['Pulled up', (off / 1000).toFixed(1) + ' km out, on the nearest dry, level ground']] : []), ['Local time']);
   $('tripgo').onclick = () => { scene = 'play'; };
@@ -4358,7 +4383,7 @@ function drawPause() {
   $('pauseday').textContent = 'Day ' + state.day + ', ' + fmtHour(state.hour);
   $('pauseinfo').innerHTML = dollars(state.cash) + SEP + CATALOGUE.engines[car.build.engine].name + '<br>' + Weather.describe(wx, CATALOGUE.weather.kinds, true);
   $('pwname').textContent = Dirt.on ? Dirt.on.name : Marine.on ? Marine.on.name : car.d.v.name;
-  $('pwagon').innerHTML = (Dirt.on ? Dirt.rows() : Marine.on ? Marine.rows() : wagonRows()).map(r => '<span>' + r[0] + '</span><span' + (r[2] === 'warn' ? ' style="color:var(--bad)"' : r[2] === 'amber' ? ' style="color:var(--ochre2)"' : '') + '>' + r[1] + '</span>').join('');
+  $('pwagon').innerHTML = (Dirt.on ? Dirt.rows() : Marine.on ? Marine.rows() : wagonRows().concat(Touring.pauseRows())).map(r => '<span>' + r[0] + '</span><span' + (r[2] === 'warn' ? ' style="color:var(--bad)"' : r[2] === 'amber' ? ' style="color:var(--ochre2)"' : '') + '>' + r[1] + '</span>').join('');
   const kg = $('pausekeys'); if (kg.dataset.ready !== String(touch.on)) { kg.dataset.ready = String(touch.on); kg.innerHTML = (touch.on ? Phone.CONTROLS : CONTROLS).map(c => '<span class="k">' + c[0] + '</span><span>' + c[1] + '</span>').join(''); }
   const m = $('pausemenu');
   if (!m.dataset.ready) {
@@ -4393,13 +4418,13 @@ function showOver() {
 }
 function showResults() {
   const b = car.build, C = CATALOGUE;
-  $('resh').textContent = state.gained + '. ' + (camp.where === 'beach' ? 'A swag, two chairs and a fire on the hidden beach.' : 'A swag, two chairs and a fire in the scrub, roos thumping about out past the light.');
+  $('resh').textContent = state.gained + '. ' + (camp.where === 'park' ? 'A swag by the fire at the caravan park, and more company than you bargained for.' : camp.where === 'beach' ? 'A swag, two chairs and a fire on the hidden beach.' : 'A swag, two chairs and a fire in the scrub, roos thumping about out past the light.');
   const parts = [b.tyres === 'at33' ? '33s' : '31s at ' + car.psi + ' psi', b.lift ? 'lift' : '', b.snorkel ? 'snorkel' : '', b.radiatorHD ? 'HD radiator' : '', b.compressor ? 'compressor' : ''].filter(Boolean).join(', ');
-  $('reseb').innerHTML = 'Day ' + state.day + SEP + (camp.where === 'beach' ? 'the hidden beach' : 'bush camp');
+  $('reseb').innerHTML = 'Day ' + state.day + SEP + (camp.where === 'beach' ? 'the hidden beach' : camp.where === 'park' ? 'Pindan Caravan Park' : 'bush camp');
   $('resg').innerHTML = tiles([['Trip score', state.score], ['Cash left', dollars(state.cash)], ['Days taken', state.day + (state.lostDays ? ' (' + state.lostDays + ' lost)' : '')],
     ['Distance', state.km.toFixed(1) + ' km'], ['Fuel used', car.fuelUsed.toFixed(1) + ' L'], ['Tows', state.tows],
     ['Places found', state.found + ' of 3'], ['Jobs done', Quests.doneIds().length + ', rep ' + Quests.rep + ' (' + Quests.title() + ')'], ['Fish caught', kit.caught + ' (' + Object.keys(kit.log).length + ' of ' + Object.keys(FISH).length + ' species)'],
-    ['Nights', state.swagNights + ' in the swag' + (state.cabNights ? ', ' + state.cabNights + ' in the cab' : '')], ['Roos hit', state.rooHits], ['Engine', C.engines[b.engine].name],
+    ['Nights', state.swagNights + ' in the swag' + (Touring.log.nights ? ', ' + Touring.log.nights + ' in the van' : '') + (state.cabNights ? ', ' + state.cabNights + ' in the cab' : '')], ['Roos hit', state.rooHits], ['Engine', C.engines[b.engine].name],
     ['Build', parts || 'stock'], ['Dinner', state.dinner || 'Tinned beans and damper on the coals: no fish in the esky']], ['Trip score']);
   $('resgo').onclick = keepTouring; $('resnew').onclick = () => { reset(); startTrip(false); };
 }

@@ -13,6 +13,7 @@ window.CATALOGUE = {
     brumby: {
       name: "Gibber Wagon '91",
       note: 'Fictional late-80s/90s coil-sprung touring wagon. Simulated values.',
+      towKg: 2500,                 // kg it may tow with brakes on the trailer, simulated
       chassisMass: 1790,          // kg without engine and wheels
       wheelbase: 2.58,            // m: matched to the ForgeGUI body's wheel arches (0.517 model units x 5)
       track: 1.58,                // m
@@ -44,6 +45,7 @@ window.CATALOGUE = {
     banjo: {
       name: "Banjo Single-Cab '98",
       note: 'Fictional late-90s single-cab tray ute. Simulated values.',
+      towKg: 3500,                 // kg it may tow with brakes on the trailer, simulated
       chassisMass: 1150, wheelbase: 3.08, track: 1.51, cgHeightBase: 0.80,
       dims: { length: 5.05, width: 1.80, height: 1.75 },
       engineBayZ: 1.45, susRest: 0.36, susTravel: 0.28,
@@ -59,6 +61,7 @@ window.CATALOGUE = {
     troopy: {
       name: "Mulga Troopy '04",
       note: 'Fictional 2000s troop-carrier wagon. Simulated values.',
+      towKg: 3000,                 // kg it may tow with brakes on the trailer, simulated
       chassisMass: 1800, wheelbase: 2.98, track: 1.55, cgHeightBase: 0.98,
       dims: { length: 4.95, width: 1.87, height: 1.98 },
       engineBayZ: 1.35, susRest: 0.38, susTravel: 0.28,
@@ -74,6 +77,7 @@ window.CATALOGUE = {
     kestrel: {
       name: "Kestrel Dual-Cab '19",
       note: 'Fictional late-2010s dual-cab ute. Simulated values.',
+      towKg: 3500,                 // kg it may tow with brakes on the trailer, simulated
       chassisMass: 1650, wheelbase: 3.08, track: 1.55, cgHeightBase: 0.84,
       dims: { length: 5.33, width: 1.86, height: 1.81 },
       engineBayZ: 1.4, susRest: 0.36, susTravel: 0.27,
@@ -89,6 +93,7 @@ window.CATALOGUE = {
     monarch: {
       name: "Monarch V8 Wagon '16",
       note: 'Fictional 2010s full-size luxury wagon. Simulated values.',
+      towKg: 3500,                 // kg it may tow with brakes on the trailer, simulated
       chassisMass: 2150, wheelbase: 2.85, track: 1.64, cgHeightBase: 0.92,
       dims: { length: 4.99, width: 1.98, height: 1.90 },
       engineBayZ: 1.3, susRest: 0.37, susTravel: 0.29,
@@ -347,6 +352,34 @@ window.CATALOGUE = {
         "Back off before the corner, then gas it out. Slow in, fast out. Everyone does it the other way round once.",
         "Come up short on a jump and it hurts. Roll it slow the first lap and have a look at the landing.",
         "The Joey out front is for anybody. Bring it back with both wheels and we're square.",
+      ],
+    },
+    jess: {
+      name: 'Jess', role: 'runs Pindan Caravan Park', x: -964.4, z: 974.2, yaw: Math.PI - 0.35, rig: 'lotte', height: 1.70, van: true,
+      look: { top: '#c9a3c0', legs: '#4a4f6a', skin: '#e8b898', hat: null },
+      idle: [
+        "Heavy stuff goes over the wheels. Load up the back and the whole van'll wag like a dog's tail.",
+        "If she starts to sway, get off the pedals and hold the wheel straight. Don't brake. Everybody wants to brake.",
+        "Backing in? Go slow, get out and look, and remember nobody here learned in a day. We do have chairs out, though.",
+        "Paperbark Crossing's free and it's lovely. Bring your own water and take your rubbish home.",
+      ],
+    },
+    col: {
+      name: 'Col', role: 'touring with Jean, eleven years so far', x: -985.4, z: 923.4, yaw: 0.25, rig: 'robbo', height: 1.74, van: true,
+      look: { top: '#9cc3d8', legs: '#3f5f6f', skin: '#a8714e', hat: '#d8cfb4' },
+      idle: [
+        "We only came for a fortnight. That was eleven years ago.",
+        "Best camp in the country? The next one. Jean writes them all down.",
+        "I've backed this van onto every kind of site there is. Jean's hand signals are a language of their own.",
+      ],
+    },
+    jean: {
+      name: 'Jean', role: 'navigates; keeps the touring log', x: -983.7, z: 922.3, yaw: 0, rig: 'shaz', height: 1.62, van: true,
+      look: { top: '#b49a6a', legs: '#33415a', skin: '#c99272', hat: null },
+      idle: [
+        "Four hundred and twelve camps in the book. Ironstone Rest got three stars. Lovely sunrise, no tap.",
+        "Col drives, I navigate, and we've only been lost when he's said we weren't.",
+        "Give it two nights anywhere. The first night you're still driving.",
       ],
     },
     robbo: {
@@ -682,6 +715,62 @@ window.CATALOGUE = {
           line: "There it is! There's the grin. Take a bike touring with you and there's a trail like that behind every town." },
       ],
       reward: { cash: 'reward_spinifex', rep: 8 },
+    },
+    firstTow: {
+      name: 'Hitch up', giver: 'jess', requires: ['morning'],
+      brief: 'Jess has a little camper trailer you can borrow. Tow it to Paperbark Crossing, spend the night, and bring it back.',
+      offer: [
+        "Never towed? Perfect. That's the loan camper at the far end of the row along the front fence, the green Bandicoot. She follows like a puppy.",
+        "Take her down the road to Paperbark Crossing, by the creek. Fold her out, cook some tea, get a good night's sleep and bring her back.",
+        "There's water, gas and a bag of snags in the kitchen. Steady round the corners and you won't know she's there.",
+      ],
+      onStart: 'loanVan',
+      steps: [
+        { text: "Hitch up Jess's loan camper: pull up just in front of it, stop, and press Enter.", ev: 'hitchedVan', what: 'loan', at: 'loanVan' },
+        { text: 'Tow it to Paperbark Crossing: back along the gravel to the creek. Take the corners wide and there is no hurry.', test: 'vanAtPaperbark', at: 'paperbark' },
+        { text: 'Stop on the flat ground, then press Enter to set up camp.', ev: 'vanSet', at: 'myVan' },
+        { text: 'Cook some tea: go up to the camper, press Enter and pick what goes in the pan.', ev: 'cooked', at: 'myVan' },
+        { text: 'Turn in for the night: go up to the camper and press Enter.', ev: 'vanNight', at: 'myVan' },
+        { text: 'Pack up, and tow the camper back to Pindan Caravan Park.', test: 'loanHome', at: 'vanpark' },
+        { text: 'Tell Jess how it went.', ev: 'talk', npc: 'jess', at: 'npc:jess',
+          line: "Look at you! Not a scratch on her. That's the whole secret: go slow, get the kettle on, watch the stars. If you want one for longer I hire them out, and there's a few for sale in the yard." },
+      ],
+      reward: { cash: 'reward_firstTow', rep: 10 },
+    },
+    greyNomads: {
+      name: 'Tea with Col and Jean', giver: 'col', requires: ['firstTow'],
+      brief: 'Col has done his shoulder. Back their pop-top onto site 5 for them, and stay for tea.',
+      offer: [
+        "You look handy. I've done me shoulder and she's booked onto site 5, over there by the fig. Would you back our van in for us?",
+        "Take your time. Jean'll wave. Nobody's ever worked out what the waving means, so just go slow and look behind you.",
+        "Then stop for tea! There's a barbecue in the camp kitchen and we've enough steak for a football team.",
+      ],
+      onStart: 'colVan',
+      steps: [
+        { text: "Hitch up Col and Jean's pop-top: pull up in front of it, stop, and press Enter.", ev: 'hitchedVan', what: 'col', at: 'colVan' },
+        { text: 'Back it onto site 5: drive past the site, then reverse in. Steer the way you want the van to go. Line it up on the slab.', test: 'colOnSite', at: 'colSite' },
+        { text: 'Unhitch: stop, and press Enter.', test: 'colParked', at: 'colSite' },
+        { text: 'Cook tea for three on the barbecue in the camp kitchen: walk up to it and press Enter.', ev: 'cooked', what: 'kitchen', at: 'campKitchen' },
+        { text: 'Join them at the fire: walk to the fire pit and press Enter.', ev: 'camp', where: 'park', at: 'parkFire' },
+        { text: "Say g'day to Col in the morning.", ev: 'talk', npc: 'col', at: 'npc:col',
+          line: "Morning! Four stars, Jean gave last night. That's the highest since Ironstone. Here, take this, and don't argue. We'll see you up the road." },
+      ],
+      reward: { cash: 'reward_greyNomads', rep: 12 },
+    },
+    threeCamps: {
+      name: 'Three nights out', giver: 'jess', requires: ['firstTow'], anywhere: true,
+      brief: 'Hire or buy a van and spend three nights in three different places.',
+      offer: [
+        "One night's a sleepover. Three nights in three places, that's touring.",
+        "Take one of ours or buy your own, I don't mind. Somewhere with a view, somewhere by water, somewhere with nobody for a hundred k. The log's on the van's own panel.",
+      ],
+      steps: [
+        { text: 'Get a van or camper: hire or buy one from Jess at Pindan Caravan Park.', test: 'hasVan', at: 'npc:jess' },
+        { text: 'Spend three nights in it, at three different camps. The touring log counts them.', test: 'threeCamps' },
+        { text: 'Show Jess the log.', ev: 'talk', npc: 'jess', at: 'npc:jess',
+          line: "Three from three. You've got the look now: bit dusty, no idea what day it is. Welcome to the club." },
+      ],
+      reward: { cash: 'reward_threeCamps', rep: 20 },
     },
     openDay: {
       name: 'Open day', giver: 'bev',
@@ -1020,6 +1109,32 @@ window.CATALOGUE = {
     holders: { name: 'Rod holders', price: 380, kg: 4, fx: 'Trolled lures hook up more often.' },
     box: { name: 'Big ice box', price: 690, kg: 22, fx: 'Doubles the fish you can bring home.' },
     lights: { name: 'Light bar', price: 520, kg: 5, fx: 'Lights the water ahead at night (H).', not: ['tin'] },
+  },
+  // ---- Caravans and camper trailers (vans.js, vankit.js). All fictional; every weight, price and figure is simulated ----------
+  // len, beam, h: the body in m, closed up; bar: the drawbar, body to ball; axles; tare: kg empty; atm: kg it may weigh loaded;
+  // ball: kg on the tow ball as built; gear: x tune.vanGearKg of your things; water L, ah battery, solar W; fridge: kg of fish it
+  // keeps; tough 0..1: how much rough road it takes; cda: m2 of wind; setup, pack: minutes; warmth: how good a night you get in it.
+  vans: {
+    bandicoot: { name: 'Bandicoot Soft-floor', kind: 'Camper trailer', draw: 'camper', len: 2.25, beam: 1.85, h: 1.32, bar: 1.65, axles: 1, tare: 950, atm: 1500, ball: 95, gear: 0.7, water: 80, ah: 100, solar: 0, fridge: 20, beds: 2, tough: 0.88, cda: 1.2, setup: 25, pack: 35, warmth: 0.7, price: 13900, hire: 75,
+      colours: ['#4f6b4a', '#c4502e', '#38424c', '#c2a36a'], blurb: 'Tows behind anything and goes anywhere the wagon does. Folds out into a canvas room with the kitchen on the tailgate.' },
+    quokka: { name: 'Quokka 15 Pop-top', kind: 'Pop-top van', draw: 'pop', len: 4.6, beam: 2.2, h: 2.2, bar: 1.4, axles: 1, tare: 1450, atm: 1950, ball: 150, gear: 1, water: 95, ah: 100, solar: 160, fridge: 30, beds: 2, tough: 0.42, cda: 3.6, setup: 14, pack: 16, warmth: 0.9, price: 28900, hire: 120,
+      colours: ['#3f7f8f', '#c98a2e', '#a8433a', '#5a6f4a'], blurb: 'Roof down on the road, roof up in camp. Light enough for the old wagon and happy anywhere with a proper road to it.' },
+    wombat: { name: 'Wombat 18', kind: 'Family caravan', draw: 'van', len: 5.6, beam: 2.4, h: 2.55, bar: 1.5, axles: 2, tare: 1920, atm: 2490, ball: 210, gear: 1.4, water: 160, ah: 150, solar: 300, fridge: 45, beds: 4, tough: 0.34, cda: 5.2, setup: 12, pack: 14, warmth: 1, price: 52900, hire: 165,
+      colours: ['#2f5f8f', '#7a4a7f', '#b8711c', '#3b6b52'], blurb: 'Bunks, a shower and a real kitchen. Close to all the old wagon may pull, so pack it over the wheels. One for the bitumen and good gravel.' },
+    wallaroo: { name: 'Wallaroo 19 Outback', kind: 'Off-road caravan', draw: 'offroad', len: 5.9, beam: 2.45, h: 2.62, bar: 1.75, axles: 2, tare: 2500, atm: 3300, ball: 280, gear: 1.8, water: 220, ah: 300, solar: 600, fridge: 60, beds: 2, tough: 0.9, cda: 5.8, setup: 12, pack: 14, warmth: 1, price: 84900, hire: 230,
+      colours: ['#d06a22', '#2f8f83', '#b23a2e', '#d9a11f'], blurb: 'Independent suspension, a big battery and water for a week. Goes where vans usually do not, behind something that can pull it.' },
+  },
+  vanOpts: {
+    battery: { name: 'Second battery', price: 1100, kg: 14, fx: '100 amp hours more: another night or two away from power.' },
+    solar: { name: 'Extra solar', price: 650, kg: 16, fx: '200 watts more on the roof or the lid.' },
+    sway: { name: 'Sway control', price: 900, kg: 6, fx: 'Brakes one wheel at a time to stop a wag: about 20 km/h more before it starts.' },
+    annexe: { name: 'Awning walls', price: 780, kg: 22, fx: 'Keeps the wind out: the awning stays up in a blow.' },
+  },
+  // What goes in the pan. rate: how fast a side cooks (share of done a second); worth: how good a dinner it is done right.
+  tucker: {
+    snags: { name: 'Snags and onion', price: 14, rate: 0.13, worth: 0.8, what: 'the snags' },
+    steak: { name: 'Steak and spuds', price: 26, rate: 0.19, worth: 1, what: 'the steak' },
+    fish: { name: 'Your own fish', price: 0, rate: 0.23, worth: 1, what: 'the fish' },
   },
   // Things moored or sunk offshore that hold fish. x, z: metres on the start map; r: how far round it the fish hang.
   seaMarks: {

@@ -1162,6 +1162,7 @@ Hardcore. Soft sand about 2–3 minutes in, then a creek. Bogging, stalling in d
 - [x] Boats, trailers and sea fishing: a boat ramp, jetty and marine yard on the coast, three boats to buy, hire, tow, launch and fit out, waves that grow with the wind, reefs, drop-offs, FADs and wrecks, trolling and bottom fishing, a sand island to land on, nights at anchor, marine rescue, and four jobs that start with a gentle first run
 - [x] Dirt bikes and motocross: a motocross park with a start gate, jumps and banked corners, a bush trail, four bikes to buy, build up, race and carry on a rack behind the wagon, riding with wheelies, slides, jumps and falls, the Joey Cup and Pindan Open against locals, Beer Hill on two wheels, and four jobs that start with a gentle first ride
 - [x] The rest of the motorsport: Pindan Motorsport Ground with a two-lane drag strip and starting lights, a mud pit that gets deeper as you go, a seven-obstacle 4WD trial and the Butte Dash off-road race, locals to beat in each, the Pindan Shield across five boards, a meet of the day, and four jobs that start with a free open day
+- [x] Caravans and camper trailers: Pindan Caravan Park with a van yard, four fictional vans to hire, buy, pay off, paint and fit out, towing with real weight, sway and reversing, setting up and packing up, water, battery, a pan to cook in and a bed, two free camps, powered sites, a touring log, nights in the van on long trips, and three jobs that start with a gentle night by the creek
 
 ## Your systems
 - vehicle physics and suspension · in the slice

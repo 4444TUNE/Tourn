@@ -56,6 +56,37 @@ const World = (function () {
   const MARINA = (() => { const z = 1020, x = coastX(z); return { x, z, ramp: { up: 38, down: 24, hw: 5.5, grade: 0.082, top: 2.7 }, yard: { x: x + 72, z, r: 50, h: 2.75 }, jetty: { z: z - 11, x0: x + 30, x1: x - 46, hw: 1.3, top: 1.5 } }; })();
   PLACES.marina = { x: MARINA.yard.x, z: MARINA.yard.z, r: 40, name: 'Pindan boat ramp' };
   PLACES.ramp = { x: MARINA.x + 18, z: MARINA.z, r: 12, name: 'the ramp' };
+  // ---- Pindan Caravan Park: a flat hollow in the dunes behind the boat ramp, and two free camps in the bush ---------
+  // x, z: the middle; hw, hd: half its size; h: its level; blend: m the banks take to meet the dunes. In park metres (u east,
+  // v south): loop: the raked road's rectangle and half width; drive: the way in off the ramp road; sites: a van's axle and
+  // which way its nose points; bays: where Merle parks yours; show: the vans for sale; taken: someone is already on it.
+  const VANPARK = {
+    x: -1000, z: 948, hw: 70, hd: 40, h: 6.25, blend: 24, loop: { u: 46, v0: -16, v1: 17, w: 3 }, drive: { u: 46, w: 3.4, v1: 64 },
+    sites: [-57, -41, -25, -9, 9, 25, 41].map((u, i) => ({ n: i + 1, u, v: -28.5, yaw: 0, hw: 7.4, hd: 8.5, taken: [0, 3].includes(i) })),
+    bays: [-50, -36, -22, -8, 6].map(u => ({ u, v: 28, yaw: Math.PI })), show: [32, 21.5, 11, 0.5].map(v => ({ u: 59.5, v, yaw: -Math.PI / 2 - 0.42 })),
+    office: { u: 30, v: 30.5, w: 10, d: 6 }, kitchen: { u: 23, v: 0.5 }, amenities: { u: -4, v: 1 }, pillow: { u: -29, v: 0.5 }, fire: { u: 36.5, v: 0.5 },
+  };
+  const VANCAMPS = [
+    { id: 'paperbark', x: -160, z: 986, r: 21, name: 'Paperbark Crossing', note: 'Free camp under the river gums, by the creek.', drive: [[-166, 922], [-163, 966]] },
+    { id: 'ironstone', x: 938, z: -440, r: 23, name: 'Ironstone Rest', note: 'Free 24-hour rest area off the highway.', drive: [[890, -440], [918, -440]] },
+  ];
+  PLACES.vanpark = { x: VANPARK.x + 10, z: VANPARK.z + 4, r: 58, name: 'Pindan Caravan Park' };
+  for (const c of VANCAMPS) PLACES[c.id] = { x: c.x, z: c.z, r: c.r, name: c.name };
+  /** What the ground is at (x, z) in the caravan park or a bush camp: { lawn 0..1, road (raked gravel), bare 0..1 (scraped dirt) }. */
+  function campGround(x, z, out) {
+    out.on = false; out.lawn = 0; out.road = false; out.bare = 0; const V = VANPARK, u = x - V.x, v = z - V.z, L = V.loop, D = V.drive;
+    if (Math.abs(u) < V.hw + 4 && v > -V.hd - 4 && v < D.v1) {
+      const du = Math.abs(u) - V.hw, dv = Math.abs(v) - V.hd, d = Math.max(du, dv), au = Math.abs(u), in1 = au < L.u + L.w && v > L.v0 - L.w && v < L.v1 + L.w, in0 = au < L.u - L.w && v > L.v0 + L.w && v < L.v1 - L.w, way = Math.abs(u - D.u) < D.w + 9 * smooth(D.v1 - 15, D.v1, v) ** 2 && v > L.v1;   // splayed where it meets the road, so a van's wheels stay on the gravel
+      if (d < 3) { out.on = true; out.lawn = 1 - smooth(-2, 3, d); }
+      if (in1 && !in0 || way || (u > 21 && u < D.u && v > 19 && v < 27) || (u > 50 && Math.abs(v - 16) < 23)) { out.on = true; out.road = true; }
+    }
+    for (const c of VANCAMPS) {
+      const dx = x - c.x, dz = z - c.z, r = c.r + 70; if (dx * dx + dz * dz > r * r) continue;
+      let d = Math.hypot(dx, dz) - c.r * (0.94 + 0.12 * Math.sin(Math.atan2(dx, dz) * 3 + c.x)); const [a, b] = c.drive, ex = b[0] - a[0], ez = b[1] - a[1], t = clamp(((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez), 0, 1); d = Math.min(d, Math.hypot(x - a[0] - ex * t, z - a[1] - ez * t) - 2.6);
+      const k = 1 - smooth(-1.5, 1.2, d); if (k > 0) { out.on = true; out.bare = Math.max(out.bare, k); }
+    }
+    return out;
+  }
   // ---- Turtle Cay: a sand island on its own reef flat, out in the bay. Only a boat gets you there. ---
   const CAY = { x: -1800, z: 700, r: 230 };
   function cayH(x, z) {
@@ -169,6 +200,7 @@ const World = (function () {
     { key: 'bhPits', x: PLACES.bhPits.x, z: PLACES.bhPits.z, r: PLACES.bhPits.r, drop: 0 },
     { key: 'mxPits', x: PLACES.mxPits.x, z: PLACES.mxPits.z, r: 27, drop: 0 },
     { key: 'marina', x: MARINA.yard.x, z: MARINA.yard.z, r: MARINA.yard.r, h: MARINA.yard.h },
+    ...VANCAMPS.map(c => ({ key: c.id, x: c.x, z: c.z, r: c.r * 1.75, drop: 0 })),
   ];
 
   // ---- Relief: rolling country, rocky ridges, washouts, breakaways and the ranges -------------
@@ -321,6 +353,8 @@ const World = (function () {
         const p = PADS[i], dx = x - p.x, dz = z - p.z, d2 = dx * dx + dz * dz;
         if (d2 < p.r * p.r) { const k = 1 - smooth(p.r * 0.6, p.r, Math.sqrt(d2)); h = lerp(h, padH[p.key], k); RH.rock *= 1 - k; RH.micro *= 1 - k; }
       }
+      const V = VANPARK, vu = Math.max(0, Math.abs(x - V.x) - V.hw), vv = Math.max(0, Math.abs(z - V.z) - V.hd);   // the caravan park's level
+      if (vu < V.blend && vv < V.blend) { const k = Math.max(1 - smooth(0, V.blend, Math.hypot(vu, vv)), z > V.z ? 1 - smooth(4.5, 15, Math.abs(x - V.x - V.drive.u)) : 0); h = lerp(h, V.h, k); RH.rock *= 1 - k; RH.micro *= 1 - k; }
       const M = MARINA, R = M.ramp, u = x - M.x, dz = Math.abs(z - M.z);   // the ramp's slope, and the pocket dug off its foot
       if (dz < R.hw + 7 && u < R.up + 8 && u > -82) {
         const k = (1 - smooth(R.hw, R.hw + 7, dz)) * (1 - smooth(R.up, R.up + 8, u)) * smooth(-82, -58, u);
@@ -449,7 +483,7 @@ const World = (function () {
   // The motocross track, built on the land as it lies: its line, its jumps and its banked corners (mx.js)
   const MX = Mx.build(MXD, (x, z) => rawH(x, z) - RH.micro), mxq = {}, MXB = { x0: MX.box.x0 - 14, x1: Math.max(MX.box.x1, 896), z0: MX.box.z0 - 14, z1: MX.box.z1 + 14 };
   // The motorsport ground: strip, mud pit, trial ring and the circuit round the butte (sport.js)
-  const SP = Sport.build(SPD, { race: CATA.circuits.butteDash, trial: CATA.circuits.pindanTrial }, (x, z) => rawH(x, z) - RH.micro), spo = {};
+  const SP = Sport.build(SPD, { race: CATA.circuits.butteDash, trial: CATA.circuits.pindanTrial }, (x, z) => rawH(x, z) - RH.micro), spo = {}, cgo = { on: false, lawn: 0, road: false, bare: 0 };
   // Beer Hill's lane: wheel ruts from every run before yours, fanning a little either side of the line.
   // Drawn with the track ribbon only: they are not roads (no profile, no surface, no lookup).
   const LANE_RUTS = [[-2.4, 0.5, 0.3], [0.3, 0.4, 2.1], [2.8, 0.6, 4.4]].map(([off, amp, ph]) => {
@@ -487,7 +521,7 @@ const World = (function () {
   }
 
   // ---- The sampler: height and surface in one pass ------------------------------------------
-  const S = { h: 0, surf: 'dirt', water: -Infinity, road: '', roadD: Infinity, dune: 0, s: 0, rock: 0, gc: 0, chop: 0, lane: 0, bh: 0, mx: 0, park: 0, deep: 0, top: 0, grade: 0, wet: 0, mown: false, cover: 0 };   // deep: metres of mud standing over the firm ground, top: its level; grade: scraped bare, wet: dark and damp (0-1), mown: kept low, cover: metres inside the motorsport ground's finer mesh; mx: motocross track, 0-1; park: in the motocross park; chop: churned sand (Beer Hill's face), 0-1; lane: in its lane; bh: Beer Hill's sand look
+  const S = { h: 0, surf: 'dirt', water: -Infinity, road: '', roadD: Infinity, dune: 0, s: 0, rock: 0, gc: 0, chop: 0, lane: 0, bh: 0, mx: 0, park: 0, deep: 0, top: 0, grade: 0, wet: 0, mown: false, cover: 0, lawn: 0 };   // deep: metres of mud standing over the firm ground, top: its level; grade: scraped bare, wet: dark and damp (0-1), mown: kept low, cover: metres inside the motorsport ground's finer mesh; mx: motocross track, 0-1; park: in the motocross park; chop: churned sand (Beer Hill's face), 0-1; lane: in its lane; bh: Beer Hill's sand look
   /** Straw cover 0..1 from the cover noise: soft-edged, so ground layers and colours blend rather than switch. */
   const cover = (g) => smooth(0.02, 0.34, g);
   // ---- The continent around the map (aus.js) ----------------------------------------------------
@@ -508,7 +542,7 @@ const World = (function () {
       else if (g.roadOn && !S.road) S.surf = g.surf;   // a continent road running in to meet the map's own drives on its own surface
       return S;
     }
-    return Object.assign(S, { h: g.h, surf: g.surf, water: g.water, road: '', roadD: Infinity, dune: g.dune, s: g.sea ? -1 : 999, rock: g.rock, gc: 0, chop: 0, lane: 0, bh: 0, mx: 0, park: 0, deep: 0, top: 0, grade: 0, wet: 0, mown: false, cover: 0 });
+    return Object.assign(S, { h: g.h, surf: g.surf, water: g.water, road: '', roadD: Infinity, dune: g.dune, s: g.sea ? -1 : 999, rock: g.rock, gc: 0, chop: 0, lane: 0, bh: 0, mx: 0, park: 0, deep: 0, top: 0, grade: 0, wet: 0, mown: false, cover: 0, lawn: 0 });
   }
   function heroSample(x, z) {
     let h = rawH(x, z);
@@ -559,6 +593,7 @@ const World = (function () {
     }
     SP.shape(x, z, h, spo); S.deep = spo.deep; S.top = spo.top; S.grade = spo.grade; S.wet = spo.wet; S.mown = spo.mown; S.cover = spo.cover;
     if (spo.on) { h = spo.h; if (spo.clear) { S.lane = 1; S.rock = 0; } }
+    campGround(x, z, cgo); S.lawn = cgo.lawn; if (cgo.on) { S.lane = 1; S.rock = 0; S.grade = Math.max(S.grade, cgo.bare * 0.8); }
     S.h = h;
     // water
     const xc = coastX(z), s = x - xc; S.s = s;
@@ -594,6 +629,7 @@ const World = (function () {
     if (Math.hypot(x - M.yard.x, z - M.yard.z) < 34 && surf !== 'ramp') surf = 'gravel';
     if (S.park && S.mx < 0.4 && inPits(x, z)) surf = 'gravel';
     if (spo.on && spo.surf) surf = spo.surf;
+    if (cgo.on && S.road === '') surf = cgo.road ? 'gravel' : cgo.lawn > 0.5 ? 'grass' : cgo.bare > 0.4 ? 'dirt' : surf;
     S.surf = surf;
     return S;
   }
@@ -640,7 +676,7 @@ const World = (function () {
   const COL = {
     dirt: C('#a5482b'), dirtDark: C('#7e3420'), grass: C('#8f6e3a'), sand: C('#ead9b6'), duneSand: C('#e8d2a6'),
     wetsand: C('#c3aa83'), mud: C('#5e4a32'), gravel: C('#a8916f'), bitumen: C('#3a3a3d'), rock: C('#8b3a21'),
-    rockDark: C('#5d2716'), loam: C('#4b2c1d'), loamLight: C('#6d3f29'), shallow: C('#bfe2d2'), mid: C('#4cb3be'), deep: C('#1d5a86'), creekBed: C('#5d5238'),
+    rockDark: C('#5d2716'), loam: C('#4b2c1d'), loamLight: C('#6d3f29'), shallow: C('#bfe2d2'), mid: C('#4cb3be'), deep: C('#1d5a86'), creekBed: C('#5d5238'), lawn: C('#5f7a34'), lawnDry: C('#8b8a4a'),
   };
   /** How much of the ground here is the track's loam, 0-1: ragged and soft at the edge, never a line. Reads the last sample(). */
   const loamK = (x, z) => smooth(0.12, 0.72, S.mx + 0.16 * vnoise(x / 1.9, z / 1.9) + 0.1 * vnoise(x / 0.7, z / 0.7));
@@ -672,6 +708,7 @@ const World = (function () {
     if (s.mx > 0.02) c = mix(c, mix(COL.loam, COL.loamLight, 0.4 + 0.45 * n), loamK(x, z));
     if (s.grade > 0.02 && s.surf !== 'mud') c = mix(c, mix(COL.dirt, COL.dirtDark, 0.45 + 0.4 * n), s.grade * 0.9);
     if (s.wet > 0.02) c = mix(c, COL.mud, s.wet * 0.75);
+    if (s.lawn > 0.02 && s.surf !== 'gravel') c = mix(c, mix(COL.lawn, COL.lawnDry, clamp(0.35 + n * 0.8, 0, 1)), s.lawn);
     const k = 0.92 + 0.12 * n;
     out[0] = c[0] * k; out[1] = c[1] * k; out[2] = c[2] * k;
     if (contT > 0) {   // the blend past the square's edge: into the continent's colour
@@ -721,6 +758,7 @@ const World = (function () {
     if (s.grade > 0.02 || s.wet > 0.02) {   // the motorsport ground: straw scraped off, packed red dirt, turning to mud round the pit
       const b = clamp(s.grade + 0.12 * n2 * s.grade, 0, 1), m = clamp(s.wet * (1 + 0.35 * n2), 0, 1); for (let q = 0; q < out.length; q++) out[q] *= (1 - b * 0.92) * (1 - m); out[LI.pindan] += b * (1 - m); out[LI.gravel] += b * (1 - m) * (0.12 + 0.2 * Math.max(0, n2)); out[LI.mud] += m * 0.35; out[LI.pindan] += m * 0.65; wet = Math.max(wet, m * 0.55);
     }
+    if (s.lawn > 0.02 && s.surf !== 'gravel') { const k = s.lawn; for (let q = 0; q < out.length; q++) out[q] *= 1 - k; out[LI.grass] += k * (0.9 + 0.1 * n1); out[LI.sand] += k * Math.max(0, n2 - 0.45) * 0.5; wet *= 1 - k; }   // the caravan park's lawn, worn to sand here and there
     // Beer Hill: a blown sand hill on the red country, pale sand with the pindan showing through in patches
     if (s.bh > 0.01) {
       const b = s.bh;
@@ -2131,7 +2169,7 @@ const World = (function () {
 
   return {
     HALF, CELL, PLACES, DISCOVERIES, POCKETS, ROADS, ROAD, FORD_X, FORD_Z, CREEK_WATER, FP,
-    sample, height, floors, floorAt, normalAt, waterAt, reefAt, MARINA, CAY, MX, TRAIL, SP, trailD, addCollider, coastX, creekX, rawH, nearRoads, LAYERS, layerWeights, setWaterNormals, setWaterEnv, setHaze, setWet, MESAS, highwayX, BEER_HILL, COURSES, drawCompBoard, addCompBoard, groundMesh, canvasTex, rutTexture, isCell: () => cells.size,
+    sample, height, floors, floorAt, normalAt, waterAt, reefAt, MARINA, CAY, VANPARK, VANCAMPS, MX, TRAIL, SP, trailD, addCollider, coastX, creekX, rawH, nearRoads, LAYERS, layerWeights, setWaterNormals, setWaterEnv, setHaze, setWet, MESAS, highwayX, BEER_HILL, COURSES, drawCompBoard, addCompBoard, groundMesh, canvasTex, rutTexture, isCell: () => cells.size,
     init, useModel, update, collidersNear, setOrigin, origin, stats, landmarks, anchors: () => anchors,
     mapStep, get mapCanvas() { return mapCanvas; }, get root() { return root; }, get vegGeo() { return vegGeo; },
     get vegMat() { return vegMat; }, get vegMats() { return vegMats; }, indexAtAlong, setQuality(q) { quality = q; setTerrainQuality(q); },

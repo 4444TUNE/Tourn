@@ -71,6 +71,7 @@
     [/\s*\((?:Enter|Esc|Space|[A-Z](?:,? (?:then )?[A-Z])?)\)/g, ''],
     [/\bEnter by\b/g, 'tap the yellow button by'],
     [/\b(then|and) Enter\b/g, '$1 tap the yellow button'],
+    [/, and press Enter\.$/, ', and tap the yellow button.'],   // "stop, and press Enter": the stopping is only half of it
     [/(?:,| and) press Enter\.$/, '.'],   // the end of a job's line: the yellow button is up by then, and says what it does
     [/\bpress Enter\b/g, 'tap the yellow button'], [/\bPress Enter\b/g, 'Tap the yellow button'],
     [/\bpress ([FLTGKHJMR])\b/g, (_, k) => 'tap ' + NAME[k]], [/\bPress ([FLTGKHJMR])\b/g, (_, k) => 'Tap ' + NAME[k]],

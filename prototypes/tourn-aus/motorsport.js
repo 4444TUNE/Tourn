@@ -218,7 +218,7 @@ const Motor = (() => {
   // ---- What Enter does, and the words -------------------------------------------------------------------------------------------------------------------------------
   /** At the wheel: { text, act } for the prompt, or null. */
   function carContext() {
-    const x = car.pos.x, z = car.pos.z, v = kmh(); if (!nearGround(x, z, 40) || Marine.towing()) return null; if (race && race.run.phase !== 'done') return { text: '', act: () => {} };
+    const x = car.pos.x, z = car.pos.z, v = kmh(); if (!nearGround(x, z, 40) || Tow.hauling()) return null; if (race && race.run.phase !== 'done') return { text: '', act: () => {} };
     if (v < 16) { const p = strip(axle().x, front.z), D = drag.run; if (Math.abs(p.v) < S.hw + 2 && p.u > -46 && p.u < S.len + S.shut) {
       if (p.u > 25 && (D.phase === 'idle' || D.phase === 'done')) return { text: 'back to the start line', act: dragAgain };
       if (D.phase === 'staged' || D.phase === 'tree') return { text: '', act: () => {} };   // nobody gets out at the lights

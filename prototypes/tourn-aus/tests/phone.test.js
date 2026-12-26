@@ -64,6 +64,14 @@ for (const m of src.matchAll(/'((?:[^'\\\n]|\\.)*)'/g)) if (/ /.test(m[1]) && /[
 const keyed = lines.filter(t => KEYISH.test(t) && !/^ ?<span class="k">|^<span class="k">/.test(t)), left = keyed.filter(t => KEYISH.test(Phone.words(t)));
 ok('the game has lines that name keys, and on a phone none does', keyed.length > 25 && left.length === 0, [keyed.length, left.slice(0, 4).map(t => [t, Phone.words(t)])]);
 const W = (a, b) => ok('"' + a.slice(0, 44) + '" reads right on a phone', Phone.words(a) === b, Phone.words(a));
+// the caravan jobs and messages
+W('Hitch up the camper: pull up just in front of it, stop, and press Enter.', 'Hitch up the camper: pull up just in front of it, stop, and tap the yellow button.');
+W('Unhitch: stop, and press Enter.', 'Unhitch: stop, and tap the yellow button.');
+W('Go up to the camper, press Enter and pick what goes in the pan.', 'Go up to the camper, tap the yellow button and pick what goes in the pan.');
+W('Turn in for the night: go up to the camper and press Enter.', 'Turn in for the night: go up to the camper.');
+W('Pull up in front of it, stop and press Enter to hitch on.', 'Pull up in front of it, stop and tap the yellow button to hitch on.');
+W('Camp is still set up behind you. Get out (Enter), go to the van and pack up first.', 'Camp is still set up behind you. Get out, go to the van and pack up first.');
+W('Spot on. Stop, then press Enter.', 'Spot on. Stop, then tap the yellow button.');
 W("Say g'day to Shaz out by the bowser: stop or walk up beside her and press Enter.", "Say g'day to Shaz out by the bowser: stop or walk up beside her.");
 W('Fill up at the bowser: stop beside it and press Enter. Fuel is 20 L.', 'Fill up at the bowser: stop beside it and tap the yellow button. Fuel is 20 L.');
 W('Air down to 18 psi for the sand: stop, then press T until it reads 18.', 'Air down to 18 psi for the sand: stop, then tap Air until it reads 18.');

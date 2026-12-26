@@ -61,6 +61,13 @@ function back(art0, n, steer) { const wb = 2.9, ov = 1.1, max = 0.6; let x = 0, 
   const l = back(0, 200, t => B.backSteer(t, 1, 2.9, 0.6)), r = back(0, 200, t => B.backSteer(t, -1, 2.9, 0.6)); ok('and steers it either way without folding', l.t.art < -0.3 && r.t.art > 0.3 && !l.jack && !r.jack && Math.abs(l.t.art + r.t.art) < 1e-6, [l.t.art, r.t.art]); }
 { const p = (kg, a, s, v, soft, w) => B.towPull(kg, a, s, v, soft, w, T); ok('it drags, more on sand and uphill, and pushes going down', p(1000, 0, 0, 5, 0, 0) < 0 && p(1000, 0, 0, 5, 1, 0) < p(1000, 0, 0, 5, 0, 0) && p(1000, 0, 0.1, 5, 0, 0) < -900 && p(1000, 0, -0.1, 5, 0, 0) > 500); ok('it is the same weight twice as much', Math.abs(p(2000, 0.5, 0.05, 3, 0.3, 0) / p(1000, 0.5, 0.05, 3, 0.3, 0) - 2) < 1e-9); ok('parked on the flat it pulls nothing', p(1000, 0, 0, 0, 0, 0) === 0 || Math.abs(p(1000, 0, 0, 0, 0, 0)) < 1e-9); }
 
+// ---- what a trailer catches on ----
+{ const post = { x: 10, z: 4, r: 0.3 }, g = B.gapTo(post, 12, 4); ok('a post: off its skin, and straight out', Math.abs(g.d - 1.7) < 1e-9 && Math.abs(g.x - 1) < 1e-9 && Math.abs(g.z) < 1e-9, g);
+  // a fence 50 m long: beside the middle of it you are a metre off it, not deep inside the circle round it
+  const f = { x: 0, z: 0, r: 25, yaw: 0, box: [25, 1, 0.1] }, a = B.gapTo(f, 3, 1.1), b = B.gapTo(f, -8, -5.1), e = B.gapTo(f, 28, 4.1); ok('a long fence is as thin as it looks', Math.abs(a.d - 1) < 1e-9 && a.z === 1 && Math.abs(b.d - 5) < 1e-9 && b.z === -1, [a, b]); ok('and past the end of it is off the corner', Math.abs(e.d - 5) < 1e-9 && Math.abs(e.x - 0.6) < 1e-9 && Math.abs(e.z - 0.8) < 1e-9, e);
+  const t = 0.7, w = { x: 5, z: -2, r: 6, yaw: t, box: [6, 1, 0.5] }, P = (p, q) => [5 + p * Math.cos(t) + q * Math.sin(t), -2 - p * Math.sin(t) + q * Math.cos(t)], h = B.gapTo(w, ...P(2, 2.5)); ok('turned any way', Math.abs(h.d - 2) < 1e-9 && Math.abs(h.x - Math.sin(t)) < 1e-9 && Math.abs(h.z - Math.cos(t)) < 1e-9, h);
+  const n = B.gapTo(w, ...P(1, 0.2)); ok('inside it, out is the nearest face', n.d < 0 && Math.abs(n.d + 0.3) < 1e-9 && Math.abs(n.x - Math.sin(t)) < 1e-9, n); }
+
 // ---- the yard's sums ------------------------------------------------------------------------------------------------------------
 { const o = CAT.boatOpts, b = { engine: 'mako150', opts: {}, hull: 100, motor: 100, hours: 0 }, v = (q) => B.value(D.con, E, o, Object.assign({}, b, q), T);
   ok('a boat sells for less than it cost, and less again worn or broken', v() < D.con.price && v({ hours: 300 }) < v() && v({ hull: 40 }) < v() && v({ opts: { sounder: true } }) > v(), [v(), v({ hours: 300 }), v({ hull: 40 })]);

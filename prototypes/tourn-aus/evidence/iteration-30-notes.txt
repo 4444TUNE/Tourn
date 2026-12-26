@@ -1,0 +1,61 @@
+PROTOTYPE - NOT FOR PRODUCTION
+Iteration 30: caravans and camper trailers
+
+WHAT
+- Pindan Caravan Park, off the gravel south-west of the roadhouse: an office, twelve sites, a camp kitchen, a fire pit,
+  Norfolk pines, and the van yard. Jess runs it. Col and Jean are the long-term guests.
+- Four fictional vans to hire by the day, buy, or pay off: the Bandicoot Soft-floor camper trailer, the Quokka 15 Pop-top,
+  the Wombat 18 family caravan and the Wallaroo 19 Outback. Colours, four extras, repairs, trade-in, and a truck home if one
+  is left somewhere.
+- Towing on the vehicle's own physics: the van's weight and wind drag pull on the ball, it swings when you back it, and it can
+  jackknife. Heavy gear packed at the back makes it wag at speed. Rough gravel taken too fast shakes it loose. Some vans are
+  too heavy for some vehicles, and the yard says so.
+- Setting up and packing up take game time and are drawn step by step: legs, roof, awning, mat, table, chairs. Wind stops the
+  awning going out, and a storm bends one that is.
+- Living in it: water, battery, solar, a fridge that goes warm, lights, a pan to cook in (turn it in the gold), a fire, and a
+  bed. A good feed and a good sleep keep you going longer the next day.
+- Two free camps, Paperbark Crossing by the creek and Ironstone Rest off the highway, powered sites at the park, or anywhere
+  level off the road and out of town. A touring log keeps the nights and places. Long trips can be broken up with nights in
+  the van.
+- Three jobs from Jess and Col: Hitch up (the gentle one: a loan camper, one night by the creek), Tea with Col and Jean
+  (back their van onto a site, with a helper if you want one, then cook), and Three nights out.
+- Phones: the yellow button does every step. The van's buttons come before its figures, the pan fits, and the driving
+  controls go away while camp is being set up.
+
+FOUND AND FIXED
+- Gears, in every vehicle, and not new. Changing up leaves a moment with no drive. The automatic read that as a hill and
+  changed straight back down. Flat out on gravel with a rise of one in a hundred, every vehicle sat near 30 km/h and changed
+  gear 46 times in 20 seconds. They now reach 80 to 117. Phones were hit hardest, because GO is always flat out. On a real
+  climb it now keeps the lower gear for 5 seconds before it tries again. Soft sand, mud and water keep the old rule: the drag
+  there is real, and Beer Hill was built round it.
+- Vans, and boat trailers too, hit thin air beside long fences: a fence was treated as a circle as wide as it is long. The
+  park loop now leaves a van at 100.
+- The three-nights job did not count a camp you had used before the job. Now it does.
+- A camp could be set up, or a swag rolled out, in the middle of a town street.
+- The awning was drawn out when it had been left in; the camp fire was drawn in the wrong place.
+
+NUMBERS (simulated; standard Gibber Wagon, on the highway)
+- 0 to 60 and top speed after 45 s: no van 5.4 s, 147 km/h. Bandicoot 7.4 s, 118. Quokka 8.7 s, 99.
+- Quokka, sway: packed at the back it lets go at 94 km/h. Same load with sway control: held at 100. Packed over the wheels:
+  held at 99.
+- Gravel at 80 km/h: the Wombat rattles and loses condition. At 50 it does not. The Wallaroo does not at either.
+- Pindan to Broome with the Quokka: 1,298 km, 2 nights on the way, 22.3 L/100 km against 15 without.
+- Beer Hill, standard wagon at 15 psi: 12.85 s, the same as when it was built. Diesel on 33s: 7.92 s (was 8.72).
+- First convoy leg on the autopilot: 69 s and undamaged. The last build's run hit a roo and was towed; with roos off it took
+  71 s. Dunes and the Breakaway: identical.
+- The park costs 360 to 400 draw calls and up to 0.84 million triangles, under the roadhouse's 504 and 1.11 million.
+
+CHECKS
+- 27 unit test files pass. New: vans (115 checks), and new ones in boats, phone and vehicles.
+- 32 deliberate breaks of the new rules were all caught by the tests.
+- Played through by script in a real browser: all three jobs from offer to pay, every van, hire, finance, sale, repairs,
+  extras, saving and loading with a van on, an old save, a broken save, storms, falling asleep, a trip to Broome.
+- Played again: boats (4 runs), bikes (1), motorsport (4), the convoy as a beginner, city travel.
+- Phone sizes 844 x 390 and 667 x 375 with real taps on the yellow button.
+
+LIMITS
+- Not tried on a real phone, and not timed on a real graphics card.
+- The vans are drawn by code: the ForgeGUI account has no credits left.
+- Figures cannot be recoloured yet, so Jess looks like Lotte, Jean and Bev like Shaz, and Col like Robbo.
+- You cannot walk around inside a van.
+- Tents, rooftop tents and other camp gear are not in yet. Camping with friends needs the multiplayer server.

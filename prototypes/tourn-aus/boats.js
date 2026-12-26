@@ -204,6 +204,18 @@
     return clamp((hold + err * 1.9) / maxSteer, -1, 1);
   }
 
+  /**
+   * How far a point is off a solid thing, and which way is out: { d (m, less than 0 inside it), x, z }. A tree or a post is round
+   * (x, z, r); a wall or a fence is a box (box: [half width, , half length], yaw), and its r is only the circle round the lot.
+   */
+  function gapTo(k, x, z) {
+    const dx = x - k.x, dz = z - k.z;
+    if (!k.box) { const D = Math.hypot(dx, dz) || 1e-6; return { d: D - k.r, x: dx / D, z: dz / D }; }
+    const c = Math.cos(k.yaw || 0), s = Math.sin(k.yaw || 0), a = dx * c - dz * s, b = dx * s + dz * c, ea = Math.abs(a) - k.box[0], eb = Math.abs(b) - k.box[2], sa = a < 0 ? -1 : 1, sb = b < 0 ? -1 : 1;
+    let na, nb, d; if (ea <= 0 && eb <= 0) { d = Math.max(ea, eb); na = ea > eb ? sa : 0; nb = ea > eb ? 0 : sb; } else { const pa = Math.max(0, ea), pb = Math.max(0, eb); d = Math.hypot(pa, pb); na = sa * pa / d; nb = sb * pb / d; }
+    return { d, x: na * c + nb * s, z: nb * c - na * s };
+  }
+
   // ---- Rules the marina and the helm go by ----------------------------------------------------------------------------------
   /** What kind of water this is to a fish: near a mark ('fad', 'ship'), over 'reef', out 'deep', or the open 'flats'. marks: [{ x, z, r, kind }]. */
   function habitat(x, z, depth, reef, marks) {
@@ -236,7 +248,7 @@
   /** The nearest berth to a boat within reach: berths [{ id, x, z }], taken: ids in use. Or null. */
   function berthNear(x, z, berths, taken, r) { let best = null, bd = r; for (const q of berths) { if (taken.includes(q.id)) continue; const d = Math.hypot(q.x - x, q.z - z); if (d < bd) { bd = d; best = q; } } return best; }
 
-  const api = { habitat, rode, towPull, value, repairCost, rescue, berthNear, ROWS, KN, derive, create, rebuild, draft, frame, point, step, harm, collide, trailer, follow, backSteer, wrap };
+  const api = { habitat, rode, towPull, value, repairCost, rescue, berthNear, ROWS, KN, derive, create, rebuild, draft, frame, point, step, harm, collide, trailer, follow, backSteer, gapTo, wrap };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.Boats = api;
 })();

@@ -271,41 +271,21 @@ const Marine = (() => {
 
   // ---- Towing --------------------------------------------------------------------------------------------------------------------
   const towing = () => fleet.find(r => r.tr && r.tr.hitched) || null;
-  const _v = new THREE.Vector3(), _f = new THREE.Vector3(), towF = { f: new THREE.Vector3(), at: new THREE.Vector3() }, ball = { x: 0, y: 0, z: 0 }, near = [];
-  /** The tow ball in the world, and where it is on the body. */
-  function ballAt() {
-    const d = car.d, up = d.liftH + (d.r - d.shape.tyreR0) - d.cgH; towF.at.set(0, 0.46 + up, -(d.v.dims.length / 2 + 0.1) - d.cgZ);
-    _v.copy(towF.at).applyQuaternion(car.quat); ball.x = car.pos.x + _v.x; ball.y = car.pos.y + _v.y; ball.z = car.pos.z + _v.z; return ball;
-  }
-  function straighten(r, yaw = Vehicle.yawOf(car)) { const t = live(r).t; ballAt(); t.yaw = yaw; t.x = ball.x - Math.sin(yaw) * t.len; t.z = ball.z - Math.cos(yaw) * t.len; t.v = t.a = 0; t.hx = ball.x; t.hz = ball.z; t.block = null; }
+  const _v = new THREE.Vector3(), _f = new THREE.Vector3(), { ball, ballAt } = Tow;
   function stepTow(dt) {
     const r = towing(); if (!r) { car.towF = null; return; }
-    const L = live(r), t = L.t, b = ballAt();
-    if (Math.hypot(b.x - t.hx, b.z - t.hz) > 6) straighten(r);   // a tow, a trip or a new day put the wagon somewhere else
-    t.hx = b.x; t.hz = b.z; Boats.follow(t, b.x, b.z, Vehicle.yawOf(car));
-    const s = Math.sin(t.yaw), c = Math.cos(t.yaw), v = car.vel.x * s + car.vel.z * c, a = (v - t.v) / dt; t.v = v; t.a += (cl(a, -12, 12) - t.a) * Math.min(1, dt / 0.25);
-    if (!(t.n++ % 6)) {
-      const q = World.sample(t.x, t.z), ground = q.h; t.water = Math.max(0, World.waterAt(t.x, t.z) - ground); t.soft = q.surf === 'sand' || q.surf === 'mud' || q.surf === 'wetsand' ? 1 : q.surf === 'bitumen' || q.surf === 'ramp' ? 0 : 0.3; t.slope = (b.y - 0.46 - ground) / t.len;
-      // a tree, a post or a wall it has caught on
-      t.block = null; World.collidersNear(t.x, t.z, near); const R = L.def.beam * 0.42 + 0.1;
-      for (const k of near.concat(extraColliders)) if (k.kind !== 'stone' && k.kind !== 'boat') { const dx = t.x - k.x, dz = t.z - k.z, D = Math.hypot(dx, dz); if (D < R + k.r && D > 0.01) { t.block = { x: dx / D, z: dz / D }; if (!seen.caught && Math.abs(v) > 0.5) { seen.caught = 1; msg('The trailer has caught on something. Go back the way you came and swing wider.', 'warn', 6); } break; } }
-      if (!t.block) seen.caught = 0;
-    }
-    const kg = t.kg + (r.at === 'trailer' ? L.b.d.dry + r.fuel * 0.74 : 0), F = Boats.towPull(kg, t.a, t.slope, v, t.soft, t.water, tune);
-    towF.f.set(s * F, -kg * 0.07 * G, c * F);
-    if (t.block) { const vn = car.vel.x * t.block.x + car.vel.z * t.block.z; if (vn < 0) { const k = Math.min(-vn * 26000, car.d.mass * 22); towF.f.x += t.block.x * k; towF.f.z += t.block.z * k; } }
-    if (t.jack && car.fwdSpeed < -0.2) { towF.f.x -= Math.sin(Vehicle.yawOf(car)) * car.fwdSpeed * 9000; towF.f.z -= Math.cos(Vehicle.yawOf(car)) * car.fwdSpeed * 9000; if (!seen.jack) { seen.jack = 1; msg('Folded right up. Pull forward to straighten it out.', 'warn', 5); } } else if (!t.jack) seen.jack = 0;
-    car.towF = towF;
+    const L = live(r); if (!L.pull) L.pull = { beam: L.def.beam, kg: () => L.t.kg + (r.at === 'trailer' ? L.b.d.dry + r.fuel * 0.74 : 0) };
+    Tow.step(dt, L.t, L.pull);
   }
-  const ped = { up: 0, down: 0 };
   /** The pedals while backing a trailer: walking pace, and a foot on the brake once it is in deep enough (backHelp). */
   function pedals(up, down) {
-    ped.up = up; ped.down = down; const r = towing(); if (!r || !tune.backHelp || !(car.gear < 0) || up > 0.1) return ped;
-    const v = -car.fwdSpeed * 3.6, over = v - tune.backMaxKmh, w = live(r).t.water, deep = w > tune.launchDepth + 0.25 && (r.at === 'trailer' || inReach(r));
-    ped.down = down * cl(-over / 2, 0, 1); if (over > 0) ped.up = Math.min(0.7, over / 6);
-    if (deep && down > 0.1) { ped.down = 0; ped.up = v > 0.3 ? 0.8 : 0.3; if (!seen.deep) { seen.deep = 1; msg('Far enough: her wheels are under. ' + (r.at === 'trailer' ? 'Press Enter to float her off.' : 'Press Enter to winch her on.'), '', 5); } } else if (w < 0.05) seen.deep = 0;
-    return ped;
+    const r = towing(); if (!r) { ped.up = up; ped.down = down; return ped; }
+    const q = Tow.pedals(up, down); if (!q.on) return q;
+    const w = live(r).t.water, deep = w > tune.launchDepth + 0.25 && (r.at === 'trailer' || inReach(r));
+    if (deep && down > 0.1) { q.down = 0; q.up = q.v > 0.3 ? 0.8 : 0.3; if (!seen.deep) { seen.deep = 1; msg('Far enough: her wheels are under. ' + (r.at === 'trailer' ? 'Press Enter to float her off.' : 'Press Enter to winch her on.'), '', 5); } } else if (w < 0.05) seen.deep = 0;
+    return q;
   }
+  const ped = { up: 0, down: 0 };
   const NO_TAIL = { back: 0, up: 0 }, tailOut = { back: 0, up: 0 };
   /** How much further back and higher the chase camera has to stand for what is behind the car. */
   function tail() {
@@ -313,14 +293,10 @@ const Marine = (() => {
     tailOut.back = L.tow.len + L.def.len * (full ? 0.45 : 0.2); tailOut.up = full ? tune.towCamUp * L.def.len / 5.9 : tune.towCamUp * 0.3; return tailOut;
   }
   /** The wheel for the car while towing: backing up, you steer the trailer and the wagon works out the rest. */
-  function steer(want) {
-    const r = towing(); if (!r || !tune.backHelp || !(car.gear < 0 || car.fwdSpeed < -0.3)) return want;
-    return Boats.backSteer(live(r).t, want, car.d.v.wheelbase, tune.steerMaxDeg * Math.PI / 180);
-  }
-  const couplingOf = r => { const t = live(r).t; return { x: t.x + Math.sin(t.yaw) * t.len, z: t.z + Math.cos(t.yaw) * t.len }; };
+  function steer(want) { const r = towing(); return r ? Tow.steer(live(r).t, want) : want; }
+  const couplingOf = r => Tow.coupling(live(r).t);
   function hitch(r) {
-    const t = live(r).t; ballAt(); const yaw = Math.atan2(ball.x - t.x, ball.z - t.z), mine = Vehicle.yawOf(car); r.tr.hitched = true; setCols(r, false);
-    straighten(r, Math.abs(Boats.wrap(yaw - mine)) < 0.6 ? yaw : mine); Sound.clang(); events.push({ hitched: r.id });
+    r.tr.hitched = true; setCols(r, false); Tow.catchOn(live(r).t); Sound.clang(); events.push({ hitched: r.id });
     msg('Hitched up, chains on, lights working. ' + (seen.back ? '' : 'Backing up: steer the way you want the trailer to go.'), '', 8); seen.back = 1; save();
   }
   function unhitch(r) { r.tr.hitched = false; car.towF = null; keep(r); setCols(r, true); Sound.thunk(); events.push({ unhitched: r.id }); msg('Trailer off, jockey wheel down.', '', 4); save(); }
@@ -376,7 +352,7 @@ const Marine = (() => {
     } else {
       ballAt(); let best = null, bd = tune.hitchR;
       for (const r of fleet) if (r.tr) { const k = couplingOf(r), d = Math.hypot(k.x - ball.x, k.z - ball.z); if (d < bd) { bd = d; best = r; } }
-      if (best) return { text: 'hitch up the ' + short(best) + (best.at === 'trailer' ? '' : ' trailer'), act: () => { if (Dirt.racked) msg('The bike rack is in the way: lift the bike off first.', 'warn', 5); else hitch(best); } };
+      if (best) return { text: 'hitch up the ' + short(best) + (best.at === 'trailer' ? '' : ' trailer'), act: () => { const w = Tow.why(); if (w) msg(w, 'warn', 5); else hitch(best); } };
     }
     return yardContext(car.pos.x, car.pos.z);
   }
@@ -756,13 +732,13 @@ const Marine = (() => {
     let one = 0; for (const r of fleet) if (r.tr.hitched && one++) r.tr.hitched = false;
     seq = Math.max(num(o.seq) ? o.seq : 1, 1, ...fleet.map(r => r.id + 1)); lend = num(o.lend) ? o.lend : 0; if (o.hire && lend >= state.day) { const r = check(o.hire); if (r) { drop(hire); hire = Object.assign(newHire(), r, { id: 0, name: "Trev's tinny", hire: true, opts: { sounder: true, holders: true } }); } }
     Object.assign(seen, o.seen || {}); Trade.G.loans = Trade.G.loans.filter(l => !l.on.startsWith('boat:') || byId(+l.on.slice(5)));
-    const h = towing(); if (h) straighten(h); if (num(o.on) && byId(o.on) && byId(o.on).at === 'water') { board(byId(o.on)); live(on).b.anchor = null; anchorHold(); }
+    const h = towing(); if (h) Tow.lineUp(live(h).t); if (num(o.on) && byId(o.on) && byId(o.on).at === 'water') { board(byId(o.on)); live(on).b.anchor = null; anchorHold(); }
   }
   /** Coming back to a game saved at sea: the anchor is down, so nothing has moved. */
   function anchorHold() { const b = live(on).b, d = depthAt(b.x, b.z); if (d <= tune.boatAnchorMax) b.anchor = { x: b.x + Math.sin(b.yaw) * b.d.L * 0.48, z: b.z + Math.cos(b.yaw) * b.d.L * 0.48, rode: Boats.rode(d, tune) }; }
 
   return { init, reset, step, draw, standing, camera: camera_, footY, surface, under, fishHere, helmContext, footContext, carContext, yardContext, keys, steer, pedals, towing, tail, open, lendTinny, sleepAboard, dash, speed, lever, rows, subject, chips, goal, hints, phone, noise, box, fishView, seaMap, chart, offshore, near: near2, place, tests, pins, save: save_, load: load_,
     toggleLights() { on.lights = on.lights ? 0 : 1; if (!on.opts.lights) msg(on.lights ? 'Navigation lights on.' : 'Navigation lights off.', '', 3); },
-    get on() { return on; }, get boat() { return on ? live(on).b : null; }, get fleet() { return fleet; }, get hire() { return hire; }, get lend() { return lend; }, get troll() { return troll; }, get finder() { return finder; }, BERTHS, live, board, hitch, unhitch, launch, load_, loadOn: load, straighten, buy(kind, fin) { shop = shop || { paint: {} }; buy(kind, fin); }, moveTo, rescue, get shop() { return shop; } };
+    get on() { return on; }, get boat() { return on ? live(on).b : null; }, get fleet() { return fleet; }, get hire() { return hire; }, get lend() { return lend; }, get troll() { return troll; }, get finder() { return finder; }, BERTHS, live, board, hitch, unhitch, launch, load_, loadOn: load, straighten: r => Tow.lineUp(live(r).t), buy(kind, fin) { shop = shop || { paint: {} }; buy(kind, fin); }, moveTo, rescue, get shop() { return shop; } };
 })();
 if (typeof window !== 'undefined') window.Marine = Marine;

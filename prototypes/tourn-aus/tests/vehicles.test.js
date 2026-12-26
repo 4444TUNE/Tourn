@@ -92,5 +92,13 @@ const IDS = Object.keys(C.vehicles);
   ok('and a snorkel lets it go faster', !at(0.5, 25, 2, { snorkel: true }).car.failure);
   const f = at(2.5, 0, 8); ok('in deep water it bobs near the surface and is not thrown out of it', Number.isFinite(f.car.pos.y) && f.top < 3.2, [f.car.pos.y, f.top]);
 }
+{ // the automatic on gravel, pedal to the floor: the gap in the drive while it changes is not a hill, so it must not drop straight back down
+  const drive = (id, surf, slope, sec, v0 = 0) => { const c = load(['vehicle.js'], {}), n = Math.hypot(1, slope); c.World = { height: (x, z) => z * slope, waterAt: () => -99, normalAt: (x, z, o) => { o.x = 0; o.y = 1 / n; o.z = -slope / n; return o; }, sample: (x, z) => ({ h: z * slope, surf, water: -99, road: '', rock: 0, dune: 0 }) };
+    const W = c.Vehicle, car = W.create(W.newBuild(id), 0, 0, 0); car.running = true; car.vel.z = v0 / 3.6; let shifts = 0, g = car.gear, held = false; for (let i = 0; i < sec * 60; i++) { car.throttle = 1; car.brake = 0; car.handbrake = 0; W.step(car, 1 / 60); if (car.holdT > 0) held = true; if (car.gear !== g) { shifts++; g = car.gear; } } return { kmh: car.speed * 3.6, shifts, gear: car.gear, held }; };
+  for (const id of IDS) { const r = drive(id, 'gravel', 0.01, 20); ok(id + ': a gentle rise on gravel, flat out for 20 s, gets well past second gear without hunting ' + JSON.stringify(r), r.kmh > 60 && r.shifts <= 5); }
+  { const r = drive('brumby', 'grass', 0.02, 20); ok('and the same across spinifex ' + JSON.stringify(r), r.kmh > 60 && r.shifts <= 8); }
+  { const r = drive('brumby', 'sand', 0.05, 12, 45); ok('in soft sand it changes down as it always did, with no holding on: Beer Hill was built round that ' + JSON.stringify(r), r.shifts > 0 && !r.held); }
+  for (const id of ['brumby', 'troopy']) { const hill = drive(id, 'gravel', 0.12, 20); ok(id + ': up a long hill it holds a low gear and does not hunt ' + JSON.stringify(hill), hill.gear <= 2 && hill.shifts <= 8 && hill.kmh > 15); }
+}
 console.log(fails ? fails + ' of ' + runs + ' FAILED' : 'all ' + runs + ' passed');
 process.exit(fails ? 1 : 0);
