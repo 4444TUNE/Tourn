@@ -8,7 +8,7 @@ What to look at before building, and what you may do with it. Assets cite these 
 - **Landscape references** (plants, soil, light, coast) are in the [look bible](../research/look-bible-australia.md), section 9.
 - The list is kept in [reference-library.json](reference-library.json). Edit that file, then this page.
 
-**Status:** 47 entries. 22 are drawings, specifications or maker's pages with sizes on them (**sizes** below): only those may back an asset's `sizes_from`. 15 are photographs with an open licence; 0 of those are stored here. The rest are links chosen by title on Wikimedia Commons: its picture server refused this workspace, so nobody has looked at them yet. Open one before citing it.
+**Status:** 48 entries. 22 are drawings, specifications or maker's pages with sizes on them (**sizes** below): only those may back an asset's `sizes_from`. 15 are photographs with an open licence; 0 of those are stored here. Those photographs were chosen by title and nobody has looked at them yet. Open one before citing it.
 
 ## Houses
 
@@ -83,6 +83,7 @@ What to look at before building, and what you may do with it. Assets cite these 
 | `windmill-sizes` | [Southern Cross windmills](https://southerncrosswindmills.com.au/windmill_pump/windmill-pump/), Southern Cross Windmills | Wheel and tower sizes. Name and tail logo are theirs: ours differ |
 | `homestead-photo-pardoo` | [Pardoo Homestead 2008](https://commons.wikimedia.org/wiki/File:Pardoo_Homestead_2008.JPG), Philiphist, CC BY 3.0 | A station homestead: verandah, roof, yard |
 | `windmill-photo` | [CSIRO ScienceImage 4143 Metters windmill on cattlestation near Alice Springs NT](https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_4143_Metters_windmill_on_cattlestation_near_Alice_Springs_NT.jpg), Willem van Aken, CSIRO, CC BY 3.0 | Wind pump on a cattle station: tower, wheel, tail, tank |
+| `drum-listing` | [205 litre steel drum](https://wikipedia.com/wiki/Oil_drums), Wikipedia and drum suppliers, as quoted in search results | Length and width of a 44 gallon drum. **The pages have not been opened**, so it cannot back an asset's sizes on its own |
 
 ## Beaches and coast
 

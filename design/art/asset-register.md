@@ -2,17 +2,27 @@
 
 Every asset, its last passed step, and the worst thing about it. Steps and scoring are in [approval.md](approval.md).
 
-**Approved for the new game: 0.** Approval needs photographs taken in the rebuilt game, which does not run yet. `bench` is the highest status open today.
+**Approved for the new game: 0.** Approval also needs photographs on a real phone, and there has been no phone to test on. `in game` is the highest status open today.
 
 ## New assets
 
 Scores, in order: silhouette, edges, materials, wear, lighting and grounding, distance, neighbours, budget. These are the builder's own scores; nobody else has reviewed them yet.
 
-| Asset | Class | Status | Scores | Worst point | Sheet |
-|---|---|---|---|---|---|
-| `roo_sign` | roadside | bench | 5, 4, 4, 4, 4, 4, 4, 5 | Does not light up in headlights yet: the game's lighting has to do that. The ground meets the post too cleanly: it needs loose stones or a tuft | [sheet](reviews/roo_sign.webp) |
+| Asset | Folder | Class | Status | Scores | Worst point | Sheet |
+|---|---|---|---|---|---|---|
+| `drum_letterbox` | props | roadside | in game | 5, 4, 4, 4, 4, 4, 4, 4 | The post goes into the ground too cleanly: it needs loose stones or a tuft. The drum's size is from search results, not a page that was opened. About a twentieth of its texture is spent on the inside, which nobody can see | [sheet](../../assets/previews/props/drum_letterbox.webp) |
+| `drum_letterbox_cream` | props | roadside | in game | 5, 4, 4, 4, 4, 4, 4, 4 | The same as above. It is also the same shape as the blue one, so do not stand the two side by side | [sheet](../../assets/previews/props/drum_letterbox_cream.webp) |
+| `roo_sign` | roads | roadside | in game | 5, 4, 4, 4, 4, 4, 4, 5 | Does not light up in headlights yet: the game's lighting has to do that. The ground meets the post too cleanly: it needs loose stones or a tuft | [sheet](../../assets/previews/roads/roo_sign.webp) |
 
-**What the process caught on the first asset,** as a guide to how many rounds to expect: 12 triangles with no area, a wrong size on its own record, a footing brighter than the ground, a post that stood on nothing, rivets that read as punctuation, and speckle from a fault in the kit. The script found the first two. Looking at the sheet found the rest.
+Photographs from the game: [2 m](../../production/qa/evidence/blender-pipeline/game-letterbox-2m.webp), [9 m](../../production/qa/evidence/blender-pipeline/game-letterbox-9m.webp), [52 m](../../production/qa/evidence/blender-pipeline/game-letterbox-52m.webp), [the cream one](../../production/qa/evidence/blender-pipeline/game-cream-2m.webp), [the sign](../../production/qa/evidence/blender-pipeline/game-sign-5m.webp), and one stretch of road at [7 am](../../production/qa/evidence/blender-pipeline/game-road-0700.webp), [noon](../../production/qa/evidence/blender-pipeline/game-road-1200.webp), [sunset](../../production/qa/evidence/blender-pipeline/game-road-sunset.webp) and [night](../../production/qa/evidence/blender-pipeline/game-road-night.webp).
+
+**What the process caught,** as a guide to how many rounds to expect:
+
+| Found by | Fault |
+|---|---|
+| The script | Triangles with no area, a wrong size on a record, parts baked black, a layout folded over itself, bumps missing their directions |
+| Looking at the sheet | A footing brighter than the ground, a post that stood on nothing, rivets that read as punctuation, white lettering on a cream lid |
+| Looking in the game at 2 m | A post showing through the plate in front of it, black dashes along tie wire, flat sides on a round drum, names with a stray `.001` |
 
 Beside its neighbours, in a Blender test scene: [sign, road and ground](reviews/roadside.webp).
 

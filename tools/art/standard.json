@@ -1,6 +1,23 @@
 {
   "about": "Tour'n Aus asset standard: the numbers behind design/art/blender-standard.md. check_asset.py and the Blender kit both read this file, so change a number here and nowhere else.",
-  "version": 1,
+  "version": 2,
+  "blender": "5.3.1",
+  "categories": {
+    "buildings": "Houses, shops, sheds, roadhouses",
+    "vehicles": "Cars, utes, trucks, bikes, caravans, trailers, wheels and their parts",
+    "roads": "Road surfaces, signs, guide posts, barriers, kerbs, culverts",
+    "infrastructure": "Power poles, fences, windmills, tanks, bores, towers",
+    "vegetation": "Trees, shrubs, grasses, fallen timber",
+    "terrain": "Rocks, breakaways, termite mounds, ground pieces",
+    "marine": "Boats, jetties, pontoons, ramps, buoys",
+    "characters": "People and animals",
+    "props": "Everything you could pick up, park beside or knock over"
+  },
+  "naming": {
+    "max_length": 40,
+    "no_versions": ["new", "old", "final", "copy", "test", "temp", "wip", "backup"],
+    "no_makers": ["toyota", "nissan", "ford", "holden", "mitsubishi", "isuzu", "mazda", "suzuki", "honda", "yamaha", "kawasaki", "ktm", "landcruiser", "patrol", "hilux", "ranger", "triton", "dmax", "jeep", "subaru", "kenworth", "mack", "volvo", "shell", "ampol", "caltex", "coles", "woolworths", "bunnings", "telstra"]
+  },
   "rules": {
     "size_tolerance": 0.02,
     "origin_tolerance_m": 0.01,
@@ -22,10 +39,12 @@
     "metal_between_share_max": 0.1,
     "collision_tris_per_hull": 128,
     "collision_bounds_drift": 0.05,
+    "lod_switch_m": [10, 50],
+    "hide_at_sizes": 250,
     "references_min": 1,
     "references_min_hero": 3
   },
-  "manifest_required": ["id", "class", "size_m", "origin", "script", "blender", "references", "licence", "uv"],
+  "manifest_required": ["id", "category", "class", "size_m", "origin", "script", "blender", "references", "licence", "uv"],
   "classes": {
     "hero_vehicle":    {"lod_tris": [80000, 25000, 3000], "draws": 12, "tex_px": 2048, "px_per_m": 512,  "hero": true,  "size_range_m": [2, 12],   "hulls": 12, "glass": true,  "file_kb": 9000},
     "traffic_vehicle": {"lod_tris": [20000, 6000, 1000],  "draws": 3,  "tex_px": 1024, "px_per_m": 256,  "hero": false, "size_range_m": [2, 60],   "hulls": 6,  "glass": true,  "file_kb": 2500},

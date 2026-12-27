@@ -1,0 +1,74 @@
+{
+ "about": "Written by tools/art/make.py index. The game loads assets by id from this list.",
+ "assets": [
+  {
+   "id": "drum_letterbox",
+   "category": "props",
+   "class": "roadside",
+   "folder": "props/drum_letterbox",
+   "lods": [
+    "drum_letterbox.lod0.glb",
+    "drum_letterbox.lod1.glb",
+    "drum_letterbox.lod2.glb"
+   ],
+   "collision": "drum_letterbox.col.glb",
+   "size_m": [
+    0.597,
+    1.5085,
+    0.901
+   ],
+   "origin": "attach",
+   "switch_m": [
+    10,
+    50
+   ],
+   "hide_m": 377
+  },
+  {
+   "id": "drum_letterbox_cream",
+   "category": "props",
+   "class": "roadside",
+   "folder": "props/drum_letterbox_cream",
+   "lods": [
+    "drum_letterbox_cream.lod0.glb",
+    "drum_letterbox_cream.lod1.glb",
+    "drum_letterbox_cream.lod2.glb"
+   ],
+   "collision": "drum_letterbox_cream.col.glb",
+   "size_m": [
+    0.597,
+    1.5085,
+    0.901
+   ],
+   "origin": "attach",
+   "switch_m": [
+    10,
+    50
+   ],
+   "hide_m": 377
+  },
+  {
+   "id": "roo_sign",
+   "category": "roads",
+   "class": "roadside",
+   "folder": "roads/roo_sign",
+   "lods": [
+    "roo_sign.lod0.glb",
+    "roo_sign.lod1.glb",
+    "roo_sign.lod2.glb"
+   ],
+   "collision": "roo_sign.col.glb",
+   "size_m": [
+    1.0234,
+    3.577,
+    0.08
+   ],
+   "origin": "attach",
+   "switch_m": [
+    10,
+    50
+   ],
+   "hide_m": 894
+  }
+ ]
+}

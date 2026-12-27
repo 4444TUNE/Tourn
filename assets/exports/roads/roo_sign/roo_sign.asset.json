@@ -1,0 +1,32 @@
+{
+ "id": "roo_sign",
+ "category": "roads",
+ "class": "roadside",
+ "size_m": [
+  1.0234,
+  3.577,
+  0.08
+ ],
+ "origin": "attach",
+ "origin_note": "centre of the post at ground level, so a knocked sign swings from the right place; the post goes 60 mm under for slopes",
+ "references": [
+  "sign-fixing-wa",
+  "sign-bolts-wa",
+  "sign-install-wa",
+  "sign-stray-animals-wa",
+  "sign-spec-wa"
+ ],
+ "sizes_from": [
+  "sign-fixing-wa",
+  "sign-bolts-wa",
+  "sign-install-wa",
+  "sign-stray-animals-wa",
+  "sign-spec-wa"
+ ],
+ "licence": "own work",
+ "notes": "Sheeting is retroreflective: the game lights it toward the driver at night. Stand it at least 600 mm outside the shoulder.",
+ "script": "assets/source/roads/roo_sign/roo_sign.py",
+ "uv": "unique",
+ "blender": "5.3.1",
+ "built_from": "90e2ccfbebc3aad3"
+}

@@ -36,7 +36,7 @@ tests/sandboxes/
 docs/consistency-failures.md
 
 # === Blender for tools/art (design/art/blender-standard.md) ===
-.venv-art/
+.venv-art
 __pycache__/
 
 # === Build Output ===

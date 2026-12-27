@@ -1,0 +1,92 @@
+{
+ "place": "Exmouth, Western Australia",
+ "day": "15 October",
+ "script": "tools/art/skies.py",
+ "licence": "own work",
+ "times": {
+  "07:00": {
+   "file": "0700.hdr",
+   "sun_high_deg": 15.4,
+   "sun_bearing_deg": 94.33,
+   "sun_color": [
+    1.0,
+    0.8155,
+    0.5193
+   ],
+   "sun_irradiance": 116.2548,
+   "sky_on_ground": [
+    4.85205,
+    8.96401,
+    16.95637
+   ],
+   "horizon": [
+    10.24582,
+    12.82041,
+    13.55871
+   ]
+  },
+  "12:00": {
+   "file": "1200.hdr",
+   "sun_high_deg": 77.5,
+   "sun_bearing_deg": 9.86,
+   "sun_color": [
+    1.0,
+    0.951,
+    0.8486
+   ],
+   "sun_irradiance": 148.34116,
+   "sky_on_ground": [
+    7.88786,
+    15.31181,
+    30.45981
+   ],
+   "horizon": [
+    9.86691,
+    14.52504,
+    18.91717
+   ]
+  },
+  "sunset": {
+   "file": "sunset.hdr",
+   "sun_high_deg": 4.17,
+   "sun_bearing_deg": 261.32,
+   "sun_color": [
+    1.0,
+    0.511,
+    0.0987
+   ],
+   "sun_irradiance": 58.08817,
+   "sky_on_ground": [
+    2.73538,
+    4.22104,
+    6.78008
+   ],
+   "horizon": [
+    7.43589,
+    6.33037,
+    4.02403
+   ]
+  },
+  "night": {
+   "file": "night.hdr",
+   "sun_high_deg": 48.0,
+   "sun_bearing_deg": 60.0,
+   "sun_color": [
+    0.66,
+    0.78,
+    1.0
+   ],
+   "sun_irradiance": 0.0028,
+   "sky_on_ground": [
+    0.00021,
+    0.00032,
+    0.00069
+   ],
+   "horizon": [
+    0.00013,
+    0.00018,
+    0.00034
+   ]
+  }
+ }
+}

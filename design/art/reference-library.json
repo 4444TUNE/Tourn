@@ -507,6 +507,17 @@
    "use": "link",
    "study": "Hummock grassland: spacing, clump shape, bare ground between",
    "photo": true
+  },
+  {
+   "id": "drum-listing",
+   "topic": "rural",
+   "title": "205 litre steel drum sizes, as quoted in search results (Wikipedia 'Oil drums', tdonline.co.uk TD 205 open top, taylor-davis.co.uk). The pages themselves have not been opened",
+   "url": "https://wikipedia.com/wiki/Oil_drums",
+   "author": "Wikipedia contributors and drum suppliers",
+   "licence": "Facts and sizes only",
+   "use": "link",
+   "study": "Length 880 mm, 584 mm over the rims, 597 mm over the rolling hoops",
+   "measured": false
   }
  ]
 }

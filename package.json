@@ -1,0 +1,15 @@
+{
+  "name": "tourn-aus",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev": "pnpm --filter game dev",
+    "build": "pnpm --filter game build",
+    "check": "pnpm --filter game check",
+    "test": "pnpm --filter game test"
+  },
+  "devDependencies": {
+    "gltf-validator": "2.0.0-dev.3.10"
+  }
+}

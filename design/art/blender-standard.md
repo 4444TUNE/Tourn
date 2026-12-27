@@ -5,8 +5,9 @@ How every custom 3D asset is built. The rules marked with a code are enforced by
 ## Tools
 
 - **Blender Python (`bpy`) 5.3.1**, installed with pip on Python 3.13. Do not use Ubuntu's packaged 4.0.2: it bakes black textures without an error.
-- **Every asset is a script** in `tools/art/assets/`, built with the shared kit in `tools/art/kit/blender_kit.py`. Running it again gives the same model.
-- Scripts stay in `tools/`. They never ship inside the game.
+- **What this Blender can do** was tested and is written down in [blender-capabilities.md](blender-capabilities.md).
+- **Every asset is a recipe**, a script in `assets/source/<category>/<name>/`, built with the factory in `tools/art/factory/`. Running it again gives the same model.
+- Recipes, `.blend` files and records never ship inside the game.
 - Work done by hand in Blender is welcome. Save the `.blend`, and let a script do the bake, detail levels, collision and export.
 
 ## 1. Scale, direction and origin
@@ -33,6 +34,7 @@ A part that moves (door, wheel, steering wheel, winch hook) is its own asset or 
 | Vehicle panels are clean quads that follow the curve, with even spacing, so reflections run smoothly | |
 | Anything that bends (tyre, awning, person) has loops where it bends | |
 | Parts that pass through each other are fine if the join is hidden. No faces nobody can ever see | |
+| Sheets that touch in life are set apart in the game versions where nobody can see it: 4 mm near, 8 mm mid, 20 mm far. Closer, they flicker through each other | |
 
 **Primitives are for blocking out.** A finished model never shows a plain box, cylinder or ball: it has thickness, edges, joints, fixings and a reason for its shape.
 
@@ -97,7 +99,7 @@ Three maps for every solid material: **colour**, **normal**, and **shade + rough
 
 ## 6. Shared surfaces
 
-`tools/art/materials.py` builds each surface from real geometry at real size, then bakes it so it repeats without a seam. The results are in `assets/materials/`.
+`tools/art/surfaces.py` builds each surface from real geometry at real size, then bakes it so it repeats without a seam. The results are in `assets/materials/`.
 
 | Surface | Repeats every | Use |
 |---|---|---|
@@ -151,48 +153,97 @@ Each level is **built**, not crushed: drop bolts, then straps, then rounding, th
 
 Ramps, kerbs and steps are smoothed enough that a wheel rolls over them. Leaves, wires and loose trim have none.
 
-## 10. Files
+## 10. Files and names
 
 ```
-name.lod0.glb   near           name.col.glb      collision
-name.lod1.glb   mid            name.asset.json   its record
-name.lod2.glb   far            tools/art/assets/name.py   how it was made
+assets/source/roads/roo_sign/      roo_sign.py       the recipe
+                                   roo_sign.blend    the project, saved by the build
+assets/exports/roads/roo_sign/     roo_sign.lod0.glb near      roo_sign.col.glb      collision
+                                   roo_sign.lod1.glb mid       roo_sign.asset.json   its record
+                                   roo_sign.lod2.glb far
+assets/previews/roads/             roo_sign.webp     its review sheet
 ```
 
-- Names are lowercase with underscores: `roo_sign`, `ute_dual_cab`. No version numbers.
+| Rule | Code |
+|---|---|
+| Names are lowercase words joined by underscores: `roo_sign`, `ute_dual_cab`. No version numbers, no `final`, no `.001` | NAME-01 |
+| The name is the same in the folder, files, meshes, materials, textures and record. Meshes end in `_lod0`, `_lod1`, `_col` | NAME-02 |
+| The record says which category folder it belongs in | SET-07 |
+
 - These GLBs are the masters: uncompressed geometry, WebP textures at 92% quality.
 - The game's build step will compress them (meshopt geometry, KTX2 textures). That step is part of Milestone 0 and does not exist yet.
-- The record holds class, true size, origin, script, Blender version, references and licence. Missing any is a fail (SET-01 to SET-05).
+- The record holds class, category, true size, origin, script, Blender version, references and licence. Missing any is a fail (SET-01 to SET-05).
 - `sizes_from` lists the library entries the sizes were read from, and each must be a drawing, specification or maker's page (SET-06). Our own designs give the reason in a sentence instead, which a person then reads.
+
+## 11. What the factory does for you
+
+| Job | Where | Notes |
+|---|---|---|
+| Modelling shapes | `factory/shapes.py` | `box`, `lathe`, `tube`, `plate`, `ring`, `sweep`, `loft`, `bolt`, `words`, `drawn` |
+| Working on meshes | `factory/mesh.py` | `join`, `mirrored`, `copies`, `round_edges`, `dents`, `roughen`, and `faults`, which finds bad geometry |
+| Geometry nodes | `factory/nodes.py` | `wire`, `along` (chains, posts), `scatter` (stones, tufts), `sagging` |
+| Materials | `factory/materials.py` | Paint, worn paint, rust, galvanised steel, fence wire, timber, concrete, rubber, plastic, glass |
+| Texture layout | `factory/uv.py` | Unwraps, packs, and measures the result |
+| Baking | `factory/bake.py` | Works out its own reach. Refuses a bad layout or a surface with nothing to bake from |
+| Detail levels | `factory/lod.py` | Budgets, how far the outline moved, and automatic reduction for rocks |
+| Collision | `factory/collision.py` | Boxes, uprights, drums lying down, and hulls |
+| Export | `factory/export.py` | Writes each GLB, then loads it back and compares size, triangles, materials and textures |
+| Review pictures | `factory/preview.py` | Four times of day, 2, 10 and 50 m, textures and layout |
+
+Use what is there before writing new geometry code. Add what is missing to the factory, with a test.
 
 ## Commands
 
-Set up the pinned Blender once:
+Set up the pinned Blender once. It needs Python 3.13:
 
 ```bash
-python3.13 -m venv .venv-art && .venv-art/bin/pip install bpy==5.3.1 pillow
+bash tools/art/setup.sh
 ```
 
-Build an asset:
+Start a new asset from the template:
 
 ```bash
-.venv-art/bin/python tools/art/assets/roo_sign.py -- assets/models/roadside/roo_sign
+python3 tools/art/make.py new props water_tank
 ```
 
-Check it:
+See a rough version from any angle while working on it (under a minute):
 
 ```bash
-python3 tools/art/check_asset.py assets/models/roadside/roo_sign/roo_sign.asset.json
+python3 tools/art/make.py look drum_letterbox --turn 30 --high 1.6 --away 3
 ```
 
-Make its review sheet:
+Build one, a category, or everything that is out of date:
 
 ```bash
-.venv-art/bin/python tools/art/review_sheet.py -- assets/models/roadside/roo_sign/roo_sign.asset.json design/art/reviews/roo_sign.webp
+python3 tools/art/make.py build drum_letterbox
 ```
 
-Test the checker itself:
+```bash
+python3 tools/art/make.py build --category roads
+```
+
+```bash
+python3 tools/art/make.py all
+```
+
+`all` builds, checks, makes review sheets and writes the game's list. Each asset gets its own Blender, so one bad recipe cannot stop the others, and `-j 4` runs four at once.
+
+Test the checker, then the factory, then every finished asset:
 
 ```bash
 python3 -m unittest discover -s tests/unit/art
+```
+
+```bash
+.venv-art/bin/python -W ignore tests/integration/art/test_factory.py
+```
+
+```bash
+python3 -m unittest tests/integration/art/test_project_assets.py
+```
+
+Prove the assets in the game:
+
+```bash
+pnpm build && node tests/integration/game/proof.mjs
 ```

@@ -9,7 +9,7 @@
   683,
   683
  ],
- "script": "tools/art/materials.py",
+ "script": "tools/art/surfaces.py",
  "blender": "5.3.1",
  "licence": "own work"
 }

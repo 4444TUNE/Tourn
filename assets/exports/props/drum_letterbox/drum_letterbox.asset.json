@@ -1,0 +1,22 @@
+{
+ "id": "drum_letterbox",
+ "category": "props",
+ "class": "roadside",
+ "size_m": [
+  0.597,
+  1.5085,
+  0.901
+ ],
+ "origin": "attach",
+ "origin_note": "centre of the post at ground level; the post goes 60 mm under for slopes; the lid faces the road",
+ "references": [
+  "drum-listing"
+ ],
+ "sizes_from": "the drum is 880 x 597 mm from supplier listings read only through search results; the post, bearer and lid are farm-made, so their sizes are ours",
+ "licence": "own work",
+ "notes": "The names on the lids are made up. No fuel company's colours or marks.",
+ "script": "assets/source/props/drum_letterbox/drum_letterbox.py",
+ "uv": "unique",
+ "blender": "5.3.1",
+ "built_from": "4dbd2dc177896ad3"
+}

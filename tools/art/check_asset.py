@@ -18,6 +18,8 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw
 
+import naming
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 COMPONENT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
@@ -310,6 +312,9 @@ def check_collision(data, near, cls, std, r):
     col, c, rules = Model(data), std["classes"][cls], std["rules"]
     if len(col.parts) > c["hulls"]:
         r.fail("COL-02", "%d collision shapes; %s allows %d" % (len(col.parts), cls, c["hulls"]))
+    odd = [n.get("name", "?") for n in col.doc.get("nodes", []) if "mesh" in n and not n.get("name", "").startswith("col_")]
+    if odd:
+        r.fail("NAME-02", "collision shapes must be named col_<part>: " + ", ".join(odd))
     for i, p in enumerate(col.parts):
         n, area = triangle_normals(p)
         keep = area > 1e-10
@@ -321,6 +326,16 @@ def check_collision(data, near, cls, std, r):
     drift = np.abs(np.subtract(col.bounds(), near.bounds())).max() / np.ptp(near.bounds(), axis=0).max()
     if drift > rules["collision_bounds_drift"]:
         r.fail("COL-05", "collision is %d%% off the model's size" % round(drift * 100))
+
+
+def check_names(m, name, level, r):
+    """Names inside the file say which asset and level they belong to, so a stray one can be traced in the game's debugger."""
+    want, doc = "%s_lod%d" % (name, level), m.doc
+    wrong = [n.get("name", "?") for n in doc.get("nodes", []) if "mesh" in n and n.get("name") != want and not n.get("name", "").startswith(want + "_")]
+    wrong += [x.get("name", "?") for x in doc.get("materials", []) if x.get("name") != name and not x.get("name", "").startswith(name + "_")]
+    wrong += [x.get("name", "?") for x in doc.get("images", []) if x.get("name", "").rsplit("_", 1)[0] != want or x["name"].rsplit("_", 1)[1] not in ("color", "normal", "orm")]
+    if wrong:
+        r.fail("NAME-02", "detail level %d has names that do not belong: %s" % (level, ", ".join(sorted(set(wrong))[:4])))
 
 
 def check_asset(manifest_path, std=None, root=ROOT):
@@ -339,6 +354,13 @@ def check_asset(manifest_path, std=None, root=ROOT):
     c, rules, base = std["classes"][cls], std["rules"], manifest_path[:-len(".asset.json")]
     if os.path.basename(base) != man.get("id"):
         r.fail("SET-03", "file name and id differ")
+    for fault in naming.faults(man.get("id")):
+        r.fail("NAME-01", fault)
+    home = naming.category_of(os.path.abspath(manifest_path))
+    if man.get("category") not in std["categories"]:
+        r.fail("SET-07", "unknown category '%s'" % man.get("category"))
+    elif home and home != man["category"]:
+        r.fail("SET-07", "it says %s but sits in %s" % (man["category"], home))
     need = rules["references_min_hero"] if c["hero"] else rules["references_min"]
     if len(man.get("references") or []) < need:
         r.fail("SET-04", "%d reference(s); %s needs %d" % (len(man.get("references") or []), cls, need))
@@ -368,6 +390,7 @@ def check_asset(manifest_path, std=None, root=ROOT):
         with open(f, "rb") as h:
             try:
                 models.append(Model(h.read()))
+                check_names(models[-1], man.get("id"), i, r)
             except ValueError as e:
                 r.fail("FILE-01", "detail level %d: %s" % (i, e))
                 models.append(None)

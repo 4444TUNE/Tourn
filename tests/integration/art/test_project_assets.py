@@ -12,7 +12,7 @@ import check_asset as gate  # noqa: E402
 
 class ProjectAssets(unittest.TestCase):
     def setUp(self):
-        self.records = glob.glob(os.path.join(ROOT, "assets/models/**/*.asset.json"), recursive=True)
+        self.records = glob.glob(os.path.join(ROOT, "assets/exports/**/*.asset.json"), recursive=True)
         with open(os.path.join(ROOT, "design/art/asset-register.md")) as f:
             self.register = f.read()
 
@@ -24,7 +24,7 @@ class ProjectAssets(unittest.TestCase):
 
     def test_no_model_without_a_record(self):
         known = {p[:-len(".asset.json")] for p in self.records}
-        models = glob.glob(os.path.join(ROOT, "assets/models/**/*.glb"), recursive=True)
+        models = glob.glob(os.path.join(ROOT, "assets/exports/**/*.glb"), recursive=True)
         self.assertEqual([m for m in models if m.rsplit(".", 2)[0] not in known], [])
 
     def test_every_asset_and_surface_is_in_the_register(self):

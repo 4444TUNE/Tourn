@@ -22,12 +22,12 @@ vehicle takes. A milestone starts when everything it needs has passed.
 
 1. Tag the current game as the reference copy and stop adding features to it.
 2. Repository private, own licence for the game, framework's MIT notice kept for its own files. (Owner's clicks.)
-3. Pin Blender 5.3.1 in the cloud environment so every session has it. Try the hosted Blender once as a second renderer,
-   without using credits.
-4. New app beside the old one: pnpm, Vite, strict TypeScript, React, Babylon.js pinned.
+3. Pin Blender 5.3.1 in the cloud environment so every session has it. `tools/art/setup.sh` installs it; saving that to the
+   environment needs your approval.
+4. New app beside the old one: pnpm, Vite, strict TypeScript, React, Babylon.js pinned. **Started**: `apps/game` runs, with a small proving ground to walk around, real light at four times of day, collision and the first assets. React comes in with the first real screen.
 5. Move the 20 rules and data files into a typed package. Their tests run on every push.
-6. The asset checker and the review sheet: three distances, four times of day, scores kept. **Built**, except the photographs taken in the game.
-7. The Blender kit: bevels, trims, paint, rubber, glass, galvanised iron, red dust, baking, detail levels, collision. **Started**: rubber and glass are still to do.
+6. The asset checker and the review sheet: three distances, four times of day, scores kept. **Built**, including the photographs taken in the game.
+7. The Blender kit: bevels, trims, paint, rubber, glass, galvanised iron, red dust, baking, detail levels, collision. **Built**, as an asset factory that makes one asset or a whole folder of them: `tools/art/`.
 
 **Milestone 1**
 

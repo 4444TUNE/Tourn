@@ -1,6 +1,10 @@
 # Available Skills (Slash Commands)
 
-75 slash commands organized by phase. Type `/` in Claude Code to access any of them.
+75 slash commands organized by phase. Type `/` in Claude Code to access any of them. This project adds one of its own:
+
+| Command | Purpose |
+|---------|---------|
+| `/blender` | Make or change a 3D asset with real Blender: build, bake, detail levels, collision, export, check, and prove it in the game |
 
 > **Renamed in 1.3.0:** `/help` is now `/next-step`, `/settings` is now
 > `/project-settings` and `/changelog` is now `/write-changelog`, because other

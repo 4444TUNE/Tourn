@@ -1,0 +1,15 @@
+{
+  "about": "Where finished assets are proved in the game. Metres; x is east, z is south, heading is degrees clockwise from facing south.",
+  "ground": { "size": 800, "cells": 200, "seed": 7, "near": 0.35, "far": 9, "level_to": 14 },
+  "road": { "width": 3.7, "shoulder": 1.1, "length": 700 },
+  "spawn": { "x": -1.2, "z": 9, "heading": 180 },
+  "time": "07:00",
+  "visibility_km": 60,
+  "placements": [
+    { "id": "drum_letterbox", "x": -4.6, "z": 0.4, "heading": 24 },
+    { "id": "drum_letterbox_cream", "x": -4.4, "z": -31, "heading": 8 },
+    { "id": "roo_sign", "x": -3.9, "z": -13, "heading": 0 },
+    { "id": "roo_sign", "x": 3.9, "z": -64, "heading": 180 },
+    { "id": "drum_letterbox", "x": 4.8, "z": -96, "heading": -18 }
+  ]
+}

@@ -66,7 +66,7 @@ def cube_mesh(size, cells, gap=0.02, overlap=False, no_uv=False, flip=0, loose=0
     return np.array(pos, np.float32), np.array(nor, np.float32), None if no_uv else np.array(uv, np.float32), np.array(tri, np.uint32)
 
 
-def glb(meshes, images=None, extra_material=None, material=None):
+def glb(meshes, images=None, extra_material=None, material=None, name="crate_lod0"):
     """Pack meshes (one draw call each) and a shared texture set into a GLB."""
     blob, views, accessors, prims = b"", [], [], []
 
@@ -86,12 +86,12 @@ def glb(meshes, images=None, extra_material=None, material=None):
         if uv is not None:
             at["TEXCOORD_0"] = accessor(uv, "VEC2")
         prims.append({"attributes": at, "indices": accessor(tri.reshape(-1, 1), "SCALAR"), "material": 0})
-    doc = {"asset": {"version": "2.0"}, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0}], "meshes": [{"primitives": prims}],
-           "materials": [dict({"name": "body", "pbrMetallicRoughness": {}}, **(material or {}))] + ([extra_material] if extra_material else [])}
+    doc = {"asset": {"version": "2.0"}, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0, "name": name}], "meshes": [{"primitives": prims, "name": name}],
+           "materials": [dict({"name": name.rsplit("_lod", 1)[0], "pbrMetallicRoughness": {}}, **(material or {}))] + ([extra_material] if extra_material else [])}
     if images:
         doc["images"], doc["textures"] = [], []
-        for im in images:
-            doc["images"].append({"bufferView": view(im), "mimeType": "image/png"})
+        for im, kind in zip(images, ("color", "normal", "orm")):
+            doc["images"].append({"bufferView": view(im), "mimeType": "image/png", "name": "%s_%s" % (name, kind)})
             doc["textures"].append({"source": len(doc["textures"])})
         doc["materials"][0].update(normalTexture={"index": 1}, pbrMetallicRoughness={"baseColorTexture": {"index": 0}, "metallicRoughnessTexture": {"index": 2}})
     doc.update(bufferViews=views, accessors=accessors, buffers=[{"byteLength": len(blob)}])
@@ -102,18 +102,20 @@ def glb(meshes, images=None, extra_material=None, material=None):
 
 
 SIZE = (0.4, 0.6, 0.4)
-GOOD = {"id": "crate", "class": "prop", "size_m": list(SIZE), "origin": "ground", "script": "tools/art/check_asset.py", "blender": "5.3.1",
+GOOD = {"id": "crate", "category": "props", "class": "prop", "size_m": list(SIZE), "origin": "ground", "script": "tools/art/check_asset.py", "blender": "5.3.1",
         "references": ["a"], "sizes_from": ["a"], "licence": "own work", "uv": "unique"}
 
 
 class Gate(unittest.TestCase):
     """One crate, written to a temporary folder, with one thing broken at a time."""
 
-    def codes(self, near=None, mid=None, collision=None, images=None, record=None, drop=(), near_kw=None, only_fail=True):
+    def codes(self, near=None, mid=None, collision=None, images=None, record=None, drop=(), near_kw=None, only_fail=True, lod0=None, folder=""):
         near = near or [cube_mesh(SIZE, 8, **(near_kw or {}))]
-        files = {"lod0.glb": glb(near, textures() if images is None else images), "lod1.glb": mid or glb([cube_mesh(SIZE, 3)], textures(64)),
-                 "col.glb": collision or glb([cube_mesh(SIZE, 1)])}
-        with tempfile.TemporaryDirectory() as d:
+        files = {"lod0.glb": lod0 or glb(near, textures() if images is None else images), "lod1.glb": mid or glb([cube_mesh(SIZE, 3)], textures(64), name="crate_lod1"),
+                 "col.glb": collision or glb([cube_mesh(SIZE, 1)], name="col_crate")}
+        with tempfile.TemporaryDirectory() as t:
+            d = os.path.join(t, folder)
+            os.makedirs(d, exist_ok=True)
             for name, data in files.items():
                 if name not in drop:
                     with open(os.path.join(d, "crate." + name), "wb") as f:
@@ -159,6 +161,27 @@ class Gate(unittest.TestCase):
         self.assertIn("EDGE-01", self.codes(images=[]))
         self.assertIn("EDGE-01", self.codes(only_fail=False))
         self.assertNotIn("EDGE-01", self.codes())
+
+    def test_a_bad_asset_name(self):
+        self.assertIn("NAME-01", self.codes(record={"id": "crate_v2"}))
+
+    def test_wrong_names_inside_the_file(self):
+        for near in ("Cube.001", "crate_lod1", "body"):
+            with self.subTest(near):
+                self.assertIn("NAME-02", self.codes(lod0=glb([cube_mesh(SIZE, 8)], textures(), name=near)))
+
+    def test_wrong_texture_names(self):
+        self.assertIn("NAME-02", self.codes(lod0=glb([cube_mesh(SIZE, 8)], textures()).replace(b"crate_lod0_normal", b"Image_0123_normal")))
+
+    def test_collision_shapes_must_say_what_they_are(self):
+        self.assertIn("NAME-02", self.codes(collision=glb([cube_mesh(SIZE, 1)], name="Cube")))
+
+    def test_unknown_category(self):
+        self.assertIn("SET-07", self.codes(record={"category": "stuff"}))
+
+    def test_a_category_that_is_not_the_folder_it_sits_in(self):
+        self.assertIn("SET-07", self.codes(folder="assets/exports/roads/crate"))
+        self.assertEqual(self.codes(folder="assets/exports/props/crate"), [])
 
     def test_too_many_draw_calls(self):
         self.assertIn("MAT-01", self.codes([cube_mesh(SIZE, 4), cube_mesh(SIZE, 4)]))
