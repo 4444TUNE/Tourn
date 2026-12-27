@@ -10,6 +10,8 @@ import HavokPhysics from '@babylonjs/havok';
 import havokFile from '@babylonjs/havok/lib/esm/HavokPhysics.wasm?url';
 import { Catalogue } from './assets/catalogue';
 import { AssetLibrary, type Placed } from './assets/library';
+import { Models } from './vehicles/play/model';
+import { specOf } from './vehicles/spec';
 import oldMap from './data/proving-ground.json';
 import testMap from './data/test-ground.json';
 import { Clock } from './player/clock';
@@ -24,6 +26,7 @@ import { Sky } from './world/sky';
 import { RoadNet } from './traffic/net';
 import traffic from './data/traffic.json';
 import { TestGround, type TestGroundData } from './world/testground';
+import { GroundLight } from './world/bounce';
 import { TestLand } from './world/testland';
 
 /** The places the game can open at. */
@@ -47,6 +50,9 @@ export interface Game {
 /** Physics always moves in steps of this many seconds, so the game plays the same at 30 or 144 frames a second. */
 const STEP = 1 / 60;
 
+/** What the player starts in. */
+const FIRST = 'gibber';
+
 const json = async (url: string): Promise<unknown> => {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url} did not load (${r.status}).`);
@@ -67,18 +73,20 @@ export async function startGame(canvas: HTMLCanvasElement, content: string, name
 
   const ground = name === 'test-ground' ? new TestGround(testMap as unknown as TestGroundData, CATALOGUE.surfaces) : null, map = ground?.data ?? oldMap;
   const sky = new Sky(scene, content, (skies as { times: Record<TimeName, SkyEntry> }).times, map.visibility_km);
-  const library = new AssetLibrary(scene, new Catalogue(index, `${content}/exports`));
+  const catalogue = new Catalogue(index, `${content}/exports`), library = new AssetLibrary(scene, catalogue), testLand = ground && new TestLand(ground, content, scene), first = specOf({ vehicle: FIRST, parts: [] }, CATALOGUE);
   const onLand = (x: number, z: number) => new Vector3(x, ground ? ground.shape(x, z) : heightAt(x, z, oldMap.ground), z);
-  const land = ground ? [new TestLand(ground, content, scene).build()] : [buildGround(oldMap.ground, content, scene), buildRoad(oldMap.road, oldMap.ground, content, scene)];
-  const [placed] = await Promise.all([Promise.all((ground ? [] : oldMap.placements).map((p) => library.place(p.id, onLand(p.x, p.z), p.heading))), sky.setTime(map.time as TimeName), ...land]);
+  if (testLand) sky.bounce = new GroundLight(scene, await testLand.colours());
+  const models = new Models(scene, catalogue, sky.bounce);
+  const land = testLand ? [testLand.build()] : [buildGround(oldMap.ground, content, scene), buildRoad(oldMap.road, oldMap.ground, content, scene)];
+  const [placed] = await Promise.all([Promise.all((ground ? [] : oldMap.placements).map((p) => library.place(p.id, onLand(p.x, p.z), p.heading))), sky.setTime(map.time as TimeName), ground && models.has(first) ? models.load(first) : null, ...land]);
   for (const p of placed) sky.casts(p.view);
 
   const input = new Input(canvas), clock = new Clock(scene, STEP);
   const walker = new Walker(scene, input, onLand(map.spawn.x, map.spawn.z), map.spawn.heading, STEP, clock);
   scene.activeCamera = walker.camera;
   finish(scene, walker);
-  const driving = ground ? new Driving({ scene, ground, land: (x, z) => ground.shape(x, z), sky, clock, step: STEP, net: new RoadNet(ground.data.roads), size: ground.data.size }, input, walker, canvas.parentElement!) : null;
-  driving?.start('gibber', map.spawn); driving?.traffic.fill(others ?? traffic.test_ground.count);
+  const driving = ground ? new Driving({ scene, ground, land: (x, z) => ground.shape(x, z), sky, clock, step: STEP, net: new RoadNet(ground.data.roads), size: ground.data.size, models }, input, walker, canvas.parentElement!) : null;
+  driving?.start(FIRST, map.spawn); driving?.traffic.fill(others ?? traffic.test_ground.count);
 
   engine.runRenderLoop(() => scene.render());
   addEventListener('resize', () => engine.resize());

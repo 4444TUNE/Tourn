@@ -1,3 +1,15 @@
+/** A moving part of an asset, named after the bone it is on. All in the game's axes. */
+export interface Joint {
+  /** What it turns about, through the bone's own place. */
+  axis: [number, number, number];
+  /** Degrees it turns to be wide open: doors and lids. */
+  open?: number;
+  /** Degrees at nothing and at `top`: the needle of a gauge. */
+  from?: number;
+  to?: number;
+  top?: number;
+}
+
 /** One finished asset, as written to assets/exports/index.json by tools/art/make.py. */
 export interface AssetEntry {
   id: string;
@@ -13,6 +25,10 @@ export interface AssetEntry {
   switch_m: number[];
   /** Distance in metres past which it is not drawn. */
   hide_m: number;
+  /** What moves, by bone. */
+  joints?: Record<string, Joint>;
+  /** The colour its paint was baked in, and the dust baked over it, so the game can paint it another. */
+  paint?: { colour: string; dust: string };
 }
 
 /** The list of everything the game can put in the world, looked up by id. */
@@ -42,6 +58,10 @@ export class Catalogue {
     return entry;
   }
 
+  has(id: string): boolean {
+    return this.entries.has(id);
+  }
+
   ids(): string[] {
     return [...this.entries.keys()];
   }
@@ -60,5 +80,10 @@ function faultIn(row: AssetEntry): string | null {
   if (distances.some((d, i) => !(d > (distances[i - 1] ?? 0)))) return 'has switch distances that do not grow';
   if (!row.collision) return 'has no collision file';
   if (!Array.isArray(row.size_m) || row.size_m.length !== 3 || row.size_m.some((m) => !(m > 0))) return 'has no real size';
+  for (const [bone, j] of Object.entries(row.joints ?? {})) {
+    if (!Array.isArray(j.axis) || j.axis.length !== 3 || !(Math.hypot(...j.axis) > 0)) return `has a joint "${bone}" that turns about nothing`;
+    if (j.top !== undefined && (!(j.top > 0) || j.from === undefined || j.to === undefined)) return `has a gauge "${bone}" with no scale`;
+  }
+  if (row.paint && ![row.paint.colour, row.paint.dust].every((c) => /^#[0-9a-f]{6}$/i.test(c))) return 'has paint that is not a colour';
   return null;
 }

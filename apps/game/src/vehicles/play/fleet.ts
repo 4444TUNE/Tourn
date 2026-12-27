@@ -4,14 +4,16 @@ import type { Clock } from '../../player/clock';
 import type { RoadNet } from '../../traffic/net';
 import type { Sky } from '../../world/sky';
 import type { Ground } from '../sim/ground';
-import { specOf } from '../spec';
+import { specOf, type Spec } from '../spec';
 import { CATALOGUE } from '../catalogue';
 import type { Build } from '../types';
 import { Drivable } from './drivable';
+import type { Look } from './look';
+import type { Models } from './model';
 import { testRig } from './testrig';
 import { Dust, Marks } from './trace';
 
-export interface FleetWorld { scene: Scene; ground: Ground; land: (x: number, z: number) => number; sky: Sky; clock: Clock; step: number; /** The lanes of this map and how big it is, m. */ net: RoadNet; size: [number, number] }
+export interface FleetWorld { scene: Scene; ground: Ground; land: (x: number, z: number) => number; sky: Sky; clock: Clock; step: number; /** The lanes of this map and how big it is, m. */ net: RoadNet; size: [number, number]; /** Finished vehicles. Without it, or for one that has none yet, the test chassis stands in. */ models?: Models }
 
 export class Fleet {
   readonly all: Drivable[] = [];
@@ -30,8 +32,19 @@ export class Fleet {
 
   /** Put a vehicle in the world. `heading` is degrees clockwise from facing south. */
   add(build: Build, x: number, z: number, heading: number): Drivable {
-    const spec = specOf(build, CATALOGUE), d = new Drivable(spec, this.w.ground, testRig(spec, this.w.scene), this.w.scene);
-    d.place(x, z, heading); d.draw(1); for (const m of d.look.casts) this.w.sky.casts(m); this.all.push(d); return d;
+    const { models, scene, sky } = this.w, spec = specOf(build, CATALOGUE), done = models?.make(spec) ?? null, d = new Drivable(spec, this.w.ground, done ?? this.rig(spec), scene);
+    d.place(x, z, heading); d.draw(1); for (const m of d.look.casts) sky.casts(m); this.all.push(d);
+    if (!done && models?.has(spec)) models.load(spec).then(() => this.dress(d), (e: unknown) => console.error(`${spec.id}: its model did not load, so it stays a test chassis.`, e));
+    return d;
+  }
+
+  /** The test chassis, lit from the ground like everything else. */
+  private rig(spec: Spec): Look { const look = testRig(spec, this.w.scene); for (const m of look.casts) this.w.sky.bounce?.on(m.material); return look; }
+
+  /** Swap the test chassis for the finished model, now that it is here. */
+  private dress(d: Drivable): void {
+    const look = this.all.includes(d) ? this.w.models!.make(d.spec) : null; if (!look) return;
+    for (const m of d.look.casts) this.w.sky.uncasts(m); d.wear(look); for (const m of look.casts) this.w.sky.casts(m);
   }
 
   remove(d: Drivable): void {

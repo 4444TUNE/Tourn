@@ -299,3 +299,37 @@ body {
     text-align: left;
   }
 }
+
+/* On foot: what is in reach, one short line, only while it is. */
+.offers {
+  position: fixed;
+  inset: auto 0 max(76px, calc(env(safe-area-inset-bottom) + 48px)) 0;
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+  margin: 0;
+  color: var(--text);
+  font: 600 17px/1 Overpass, system-ui, sans-serif;
+  text-shadow: 0 1px 5px rgb(0 0 0 / 0.85);
+  pointer-events: none;
+}
+.offers span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.offers kbd {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding-top: 2px;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--glass);
+  color: var(--accent);
+  font: inherit;
+  font-size: 15px;
+  text-shadow: none;
+}

@@ -12,6 +12,29 @@ const GROUND = new TestGround(testGround as unknown as TestGroundData, CATALOGUE
 /** The middle of each kind of ground on the course, and a straight line across it. */
 const LINES: [string, [number, number], number][] = [['asphalt', [-150, -70], 30], ['gravel', [40, -70], 30], ['sand', [-150, 70], 30], ['off-road', [40, 29], 30]];
 
+const WAYS = ['door_front_r', 'bonnet'].map((id) => ({ id, name: id }));
+
+describe('what a vehicle looks like', () => {
+  it('wears a finished model that turns up late, and the plain one goes', async () => {
+    const w = await world(GROUND), d = w.add('gibber', -100, -70, 0), plain = d.look, late = blank(w.scene, WAYS);
+    expect(d.doors.toggle('bonnet'), 'the plain one has no bonnet to open').toBe(false);
+    d.wear(late); expect(plain.root.isDisposed()).toBe(true); expect(d.look).toBe(late);
+    expect(Math.hypot(late.root.position.x - d.sim.pos.x, late.root.position.z - d.sim.pos.z), 'and it stands where the vehicle does').toBeLessThan(0.6);
+    expect(d.doors.toggle('bonnet')).toBe(true);
+  });
+
+  it('shows its dents on a model that turns up after the crash', async () => {
+    const w = await world(GROUND), d = w.add('gibber', -100, -70, 0); d.damage.hit([0, 0.8, 2.2], [0, 0, -1], 9); d.draw(1);
+    const late = blank(w.scene, WAYS); d.wear(late); expect(late.bent).toBe(1); d.draw(1); expect(late.bent, 'and works it out only once').toBe(1);
+  });
+
+  it('swings a door on screen, and shuts it when it drives off', async () => {
+    const w = await world(GROUND), d = w.add('gibber', -150, -70, -90), look = blank(w.scene, WAYS); d.wear(look); d.driven = true; d.doors.toggle('door_front_r');
+    w.step(2); d.draw(1); expect(look.opened).toEqual({ door_front_r: 1 });
+    w.step(6, () => { hold(d.sim, 8); }); d.draw(1); expect(d.sim.kmh).toBeGreaterThan(15); expect(look.opened).toEqual({ door_front_r: 0 });
+  });
+});
+
 describe('a vehicle in the world', () => {
   it.each(LINES)('drives on %s exactly as the simulation says it should', async (what, [x, z], kmh) => {
     for (const id of ['gibber', what === 'sand' ? 'troopy' : 'kingfisher']) {

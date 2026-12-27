@@ -13,6 +13,7 @@ import type { Ground } from '../sim/ground';
 import { Damage, type Point } from '../sim/damage';
 import { Vehicle } from '../sim/vehicle';
 import type { Spec } from '../spec';
+import { Doors } from './doors';
 import { Lamps } from './lamps';
 import { LAYER } from './layers';
 import type { Look } from './look';
@@ -24,6 +25,8 @@ export class Drivable {
   readonly sim: Vehicle;
   readonly damage: Damage;
   readonly lamps = new Lamps();
+  /** What is open. */
+  doors: Doors;
   readonly body: PhysicsBody;
   /** The centre of gravity in the world, as Havok has it. */
   readonly node: TransformNode;
@@ -35,13 +38,16 @@ export class Drivable {
   private still = 0;
   /** Which shape of the bodywork is on screen. */
   private bent = 0;
+  /** How far each door on screen is open. */
+  private readonly swung = new Map<string, number>();
   private readonly was = { p: new Vector3(), q: new Quaternion(), travel: [] as number[], angle: [] as number[], steer: [] as number[] };
   private readonly is = { p: new Vector3(), q: new Quaternion() };
   private readonly set = { v: new Vector3(), w: new Vector3() };
   private readonly got = { v: new Vector3(), w: new Vector3() };
   private struck: { at: Vector3; hard: number } | null = null;
 
-  constructor(readonly spec: Spec, private readonly ground: Ground, readonly look: Look, scene: Scene) {
+  constructor(readonly spec: Spec, private readonly ground: Ground, public look: Look, scene: Scene) {
+    this.doors = new Doors(look.ways);
     this.sim = new Vehicle(spec); this.damage = new Damage(this.sim);
     this.node = new TransformNode(`${spec.id} body`, scene); this.node.rotationQuaternion = new Quaternion();
     this.body = new PhysicsBody(this.node, PhysicsMotionType.DYNAMIC, false, scene);
@@ -59,12 +65,17 @@ export class Drivable {
     this.carry(); this.wake();
   }
 
+  /** Change what it looks like: a finished model that has just arrived. The old one goes. */
+  wear(look: Look): void {
+    this.look.dispose(); this.look = look; this.doors = new Doors(look.ways); this.swung.clear(); this.bent = 0; this.draw(1);
+  }
+
   /** Start simulating it again. */
   wake(): void { this.asleep = false; this.still = 0; this.body.disablePreStep = false; }
 
   /** Before Havok moves: run the simulation and ask Havok to follow it. */
   before(dt: number): void {
-    const v = this.sim; this.knock = 0;
+    const v = this.sim; this.knock = 0; this.doors.update(dt, v.kmh);
     this.was.p.copyFrom(this.is.p); this.was.q.copyFrom(this.is.q); this.remember();
     if (this.asleep) { this.set.v.setAll(0); this.set.w.setAll(0); return; }
     if (!this.driven) { const c = v.controls; c.throttle = 0; c.brake = 0; c.steer = 0; c.hand = 1; }
@@ -105,6 +116,7 @@ export class Drivable {
     const mix = (a: number[], i: number, now: number) => (a[i] ?? now) + (now - (a[i] ?? now)) * late;
     this.look.pose(this.sim, (i) => mix(this.was.travel, i, this.sim.wheels[i]!.travel), (i) => mix(this.was.angle, i, this.sim.wheels[i]!.angle), (i) => mix(this.was.steer, i, this.sim.wheels[i]!.steer));
     this.look.light(this.lamps.state);
+    for (const w of this.look.ways) { const open = this.doors.share(w.id); if (open !== (this.swung.get(w.id) ?? 0)) { this.swung.set(w.id, open); this.look.open(w.id, open); } }
     if (this.bent !== this.damage.shape) { this.bent = this.damage.shape; this.look.bend(this.damage.wear.dents); }
   }
 

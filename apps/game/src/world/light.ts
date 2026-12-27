@@ -9,6 +9,8 @@ export interface SkyEntry {
   /** What the whole sky gives a flat card on the ground, sun left out. */
   sky_on_ground: [number, number, number];
   horizon: [number, number, number];
+  /** What the picture shows below its horizon: endless sunlit red dirt. */
+  ground: [number, number, number];
 }
 
 export type TimeName = '07:00' | '12:00' | 'sunset' | 'night';

@@ -9,10 +9,14 @@ import { Beams } from '../vehicles/play/beam';
 import type { Drivable } from '../vehicles/play/drivable';
 import { Eyes } from '../vehicles/play/eyes';
 import { Fleet, type FleetWorld } from '../vehicles/play/fleet';
+import type { Way } from '../vehicles/play/look';
 import { Hands } from '../vehicles/play/hands';
 import { Traffic, heading } from '../traffic/traffic';
 import type { Input } from './input';
 import type { Walker } from './walker';
+
+/** The bone of the door on the right, where the wheel is. */
+const DRIVERS = 'door_front_r';
 
 export class Driving {
   readonly fleet: Fleet;
@@ -32,15 +36,15 @@ export class Driving {
     this.fleet = new Fleet(w); this.eyes = new Eyes(walker.camera, w.land); this.beams = new Beams(w.scene, () => w.sky.dark);
     this.traffic = new Traffic(this.fleet, w.net, () => w.sky.dark, () => (this.current ? null : walker.feet), () => (this.current ? this.current.sim.pos : walker.feet));
     this.hud = new Hud(screen); this.picker = new Picker(screen, CATALOGUE, (id) => this.change(id));
-    const act: Record<PadButton, () => void> = { seat: () => this.seat(), view: () => { if (this.current) this.eyes.next(); }, lights: () => { this.current?.lamps.next(); }, list: () => { this.picker.open = !this.picker.open; }, left: () => this.current?.lamps.signal('left'), right: () => this.current?.lamps.signal('right') };
+    const act: Record<PadButton, () => void> = { seat: () => this.seat(), view: () => { if (this.current) this.eyes.next(); }, lights: () => { this.current?.lamps.next(); }, list: () => { this.picker.open = !this.picker.open; }, left: () => this.current?.lamps.signal('left'), right: () => this.current?.lamps.signal('right'), door: () => this.door() };
     this.pads = new Pads(screen, (b) => act[b]()); input.pads = this.pads;
     input.on('KeyF', 3, act.seat); input.on('KeyC', 8, act.view); input.on('KeyL', 12, act.lights); input.on('KeyV', 9, act.list); input.on('KeyQ', 4, act.left); input.on('KeyE', 5, act.right);
-    input.on('KeyH', 13, () => this.current?.lamps.signal('hazard')); input.on('Digit4', 2, () => this.wheels()); input.on('KeyR', null, () => this.right()); input.on('Escape', null, () => { this.picker.open = false; });
+    input.on('KeyH', 13, () => this.current?.lamps.signal('hazard')); input.on('Digit4', 2, () => this.wheels()); input.on('KeyR', null, () => this.right()); input.on('KeyG', 14, act.door); input.on('Escape', null, () => { this.picker.open = false; });
     input.on('KeyX', null, () => this.gear(1)); input.on('KeyZ', null, () => this.gear(-1));
     w.scene.onBeforeRenderObservable.add(() => {
       const dt = Math.min(0.1, w.scene.getEngine().getDeltaTime() / 1000); input.poll(dt); this.beams.follow(this.current, this.fleet.all, w.scene.activeCamera?.position ?? walker.camera.position);
       if (this.current) { const look = input.take(); this.eyes.update(dt, this.current, look.turn, look.tilt); }
-      this.edge(); this.hud.update(this.current); const news = this.current?.damage.news.splice(0); if (news?.length) this.hud.tell(news.slice(-3).join('\n'));
+      this.edge(); this.hud.update(this.current); this.offer(); const news = this.current?.damage.news.splice(0); if (news?.length) this.hud.tell(news.slice(-3).join('\n'));
     });
   }
 
@@ -50,7 +54,7 @@ export class Driving {
   /** Sit in a vehicle. */
   enter(d: Drivable): void {
     if (this.current) this.leave();
-    this.current = d; d.driven = true; d.wake(); this.hands.reset(); this.walker.walking = false; this.eyes.cut(); this.picker.mark(d.spec.id); this.pads.show(this.touch, true);
+    this.current = d; d.driven = true; d.wake(); this.hands.reset(); d.doors.pass(DRIVERS); this.walker.walking = false; this.eyes.cut(); this.picker.mark(d.spec.id); this.pads.show(this.touch, true);
     this.fleet.drivers.set(d, (dt) => this.hands.drive(this.input.press(), dt, d.sim));
   }
 
@@ -58,7 +62,7 @@ export class Driving {
   leave(): void {
     const d = this.current; if (!d) return;
     const v = d.sim, out = (d.spec.data.hull.halfWidth + 0.7) * -1, seat = d.spec.data.seats[0]![2], x = v.pos.x + v.left.x * out + v.fwd.x * seat, z = v.pos.z + v.left.z * out + v.fwd.z * seat;
-    d.driven = false; this.fleet.drivers.delete(d); this.current = null; this.pads.show(this.touch, false);
+    d.driven = false; d.doors.pass(DRIVERS); this.fleet.drivers.delete(d); this.current = null; this.pads.show(this.touch, false);
     this.walker.stand(new Vector3(x, this.w.land(x, z) + 0.02, z), (Math.atan2(-v.fwd.x, v.fwd.z) * 180) / Math.PI); this.walker.walking = true;
   }
 
@@ -66,6 +70,32 @@ export class Driving {
   seat(): void {
     if (this.current) { if (this.current.sim.kmh < 6) this.leave(); return; }
     const f = this.walker.feet, d = this.fleet.near(f.x, f.z, tune.reach_m); if (d) this.enter(d);
+  }
+
+  /** The door, lid or bonnet somebody standing here is looking at, close enough to take hold of. */
+  private way(): { d: Drivable; way: Way } | null {
+    const eye = this.walker.camera.position, look = this.walker.camera.getTarget().subtract(eye).normalize(), t = tune.doors; let best: { d: Drivable; way: Way } | null = null, least = Infinity;
+    for (const d of this.fleet.all) {
+      if (d.driven || d.sim.kmh > 1 || Vector3.Distance(eye, d.look.root.position) > 6) continue;
+      for (const way of d.look.ways) {
+        const h = d.look.hand(way.id); if (!h) continue;
+        const to = new Vector3(...h).applyRotationQuaternionInPlace(d.look.root.rotationQuaternion!).addInPlace(d.look.root.position).subtractInPlace(eye), away = Math.hypot(to.x, to.z), off = Math.acos(Math.min(1, Vector3.Dot(to.normalize(), look)));
+        const score = away + off * t.aim; if (away < t.reach_m && off < 1.1 && score < least) { least = score; best = { d, way }; }
+      }
+    }
+    return best;
+  }
+
+  /** Open or shut whatever is in front of you; at the wheel, your own door. */
+  door(): void {
+    const c = this.current; if (c) { if (c.sim.kmh < tune.doors.shut_above_kmh) c.doors.toggle(DRIVERS); return; }
+    const w = this.way(); w?.d.doors.toggle(w.way.id);
+  }
+
+  /** On foot, say what there is to do here. */
+  private offer(): void {
+    const f = this.walker.feet, on = this.current ? null : this.fleet.near(f.x, f.z, tune.reach_m), w = on ? this.way() : null, act = w && `${w.d.doors.opening(w.way.id) ? 'Shut' : 'Open'} the ${w.way.name}`;
+    this.hud.offer([on ? ['F', 'Get in'] : null, act ? ['G', act] : null].filter((o) => o !== null) as [string, string][], this.touch); this.pads.offer(!!on, act);
   }
 
   /** Swap the one being driven for another, on the same spot. */

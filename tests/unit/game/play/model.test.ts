@@ -1,0 +1,89 @@
+import { Color3 } from '@babylonjs/core/Maths/math.color';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { repainted } from '../../../../apps/game/src/vehicles/play/coat';
+import { Doors } from '../../../../apps/game/src/vehicles/play/doors';
+import { LAMPS, type LampState } from '../../../../apps/game/src/vehicles/play/lamps';
+import { GLOW, LENS, glowing } from '../../../../apps/game/src/vehicles/play/lens';
+import { levelAt, needle } from '../../../../apps/game/src/vehicles/play/model';
+import tune from '../../../../apps/game/src/data/driving.json';
+
+const DT = 1 / 60;
+const WAYS = ['door_front_r', 'door_front_l', 'bonnet', 'tailgate', 'hatch'].map((id) => ({ id, name: id }));
+const run = (d: Doors, seconds: number, kmh = 0) => { for (let t = 0; t < seconds; t += DT) d.update(DT, kmh); };
+
+describe('doors', () => {
+  it('swings open and shut over the time it is told to', () => {
+    const d = new Doors(WAYS); expect(d.toggle('bonnet')).toBe(true);
+    run(d, tune.doors.swing_s / 2); expect(d.share('bonnet')).toBeGreaterThan(0.3); expect(d.share('bonnet')).toBeLessThan(0.7);
+    run(d, tune.doors.swing_s); expect(d.share('bonnet')).toBe(1);
+    expect(d.toggle('bonnet')).toBe(false); run(d, tune.doors.swing_s * 1.1); expect(d.share('bonnet')).toBe(0);
+  });
+
+  it('shuts behind whoever got in', () => {
+    const d = new Doors(WAYS); d.pass('door_front_r'); run(d, tune.doors.swing_s); expect(d.share('door_front_r')).toBeGreaterThan(0.9);
+    run(d, tune.doors.stands_open_s + tune.doors.swing_s); expect(d.share('door_front_r')).toBe(0);
+  });
+
+  it('lifts the back window before the tailgate drops, and shuts them the other way round', () => {
+    const d = new Doors(WAYS); d.toggle('tailgate'); run(d, DT * 3); expect(d.share('hatch')).toBeGreaterThan(0); expect(d.share('tailgate')).toBe(0);
+    run(d, tune.doors.swing_s * 3); expect(d.share('hatch')).toBe(1); expect(d.share('tailgate')).toBe(1);
+    d.toggle('hatch'); run(d, DT * 3); expect(d.share('tailgate')).toBeLessThan(1); expect(d.share('hatch')).toBe(1);
+    run(d, tune.doors.swing_s * 3); expect(d.share('hatch')).toBe(0); expect(d.share('tailgate')).toBe(0);
+  });
+
+  it('opens a tailgate with nothing above it straight away', () => {
+    const d = new Doors([{ id: 'tailgate', name: 'tailgate' }]); d.toggle('tailgate'); run(d, tune.doors.swing_s * 1.1); expect(d.share('tailgate')).toBe(1);
+  });
+
+  it('shuts everything when the vehicle pulls away', () => {
+    const d = new Doors(WAYS); for (const w of WAYS) if (!d.opening(w.id)) d.toggle(w.id); run(d, 3); run(d, 3, tune.doors.shut_above_kmh + 1);
+    for (const w of WAYS) expect(d.share(w.id)).toBe(0);
+  });
+
+  it('takes no notice of a door the vehicle does not have', () => {
+    const d = new Doors([]); expect(d.toggle('bonnet')).toBe(false); d.pass('door_front_r'); run(d, 1); expect(d.share('door_front_r')).toBe(0);
+  });
+});
+
+describe('detail levels', () => {
+  const SWITCH = [12, 60], HIDE = 1200;
+  it('draws the near one close up, the far one far off, and nothing past the edge', () => {
+    expect([5, 30, 300, 1500].map((m) => levelAt(m, SWITCH, HIDE, -2))).toEqual([0, 1, 2, -1]);
+  });
+  it('does not flicker for somebody standing on a border', () => {
+    let now = levelAt(12.1, SWITCH, HIDE, -2), changes = 0; expect(now).toBe(1);
+    for (let i = 0; i < 40; i++) { const next = levelAt(12 + Math.sin(i) * 0.3, SWITCH, HIDE, now); if (next !== now) changes++; now = next; }
+    expect(changes).toBeLessThanOrEqual(1);
+  });
+  it('comes back from being hidden', () => { expect(levelAt(1190, SWITCH, HIDE, -1)).toBe(2); expect(levelAt(1230, SWITCH, HIDE, 2)).toBe(2); expect(levelAt(1300, SWITCH, HIDE, 2)).toBe(-1); });
+});
+
+describe('gauges', () => {
+  const speed = { axis: [0, 0, 1] as [number, number, number], from: -130, to: 130, top: 180 };
+  it('points at the number it means', () => { expect(needle(speed, 0)).toBe(-130); expect(needle(speed, 90)).toBe(0); expect(needle(speed, 180)).toBe(130); });
+  it('rests against the stops', () => { expect(needle(speed, -20)).toBe(-130); expect(needle(speed, 900)).toBeLessThan(140); });
+});
+
+describe('repainting', () => {
+  const was = new Color3(0.8, 0.75, 0.65), dust = new Color3(0.42, 0.26, 0.15), now = new Color3(0.05, 0.1, 0.06), close = (a: Color3, b: Color3) => { expect(a.r).toBeCloseTo(b.r, 5); expect(a.g).toBeCloseTo(b.g, 5); expect(a.b).toBeCloseTo(b.b, 5); };
+  it('changes clean paint all the way', () => { close(repainted(was, was, dust, now), now); });
+  it('leaves dust alone', () => { close(repainted(dust, was, dust, now), dust); });
+  it('mixes the two where the dust is thin', () => { close(repainted(Color3.Lerp(was, dust, 0.3), was, dust, now), Color3.Lerp(now, dust, 0.3)); });
+  it('does nothing when the colour is the one it was baked in', () => { const c = new Color3(0.6, 0.5, 0.4); close(repainted(c, was, dust, was), c); });
+});
+
+describe('the lamp strip', () => {
+  const dark = Object.fromEntries(LAMPS.map((l) => [l, 0])) as LampState;
+  it('is black with everything off', () => { expect(glowing(dark, 1, new Uint8Array((LAMPS.length + 1) * 4)).filter((_, i) => i % 4 !== 3).every((v) => v === 0)).toBe(true); });
+  it('lights only the lamp that is on, one square along for the dark one', () => {
+    const out = glowing({ ...dark, brakeLeft: 1 }, 1, new Uint8Array((LAMPS.length + 1) * 4)), at = (1 + LAMPS.indexOf('brakeLeft')) * 4; expect(out[at]).toBeGreaterThan(60);
+    out.forEach((v, i) => { if (i % 4 !== 3 && (i < at || i > at + 3)) expect(v).toBe(0); });
+  });
+  it('has its lamps in the order Blender puts them in', () => {
+    const kit = readFileSync(resolve(import.meta.dirname, '../../../../tools/art/factory/carparts.py'), 'utf8'), row = /^LAMPS = \(([^)]*)\)/m.exec(kit)![1]!;
+    expect([...row.matchAll(/"(\w+)"/g)].map((m) => m[1])).toEqual([...LAMPS]);
+  });
+  it('never asks a square for more than full', () => { for (const l of LAMPS) expect(LENS[l][2]).toBeLessThanOrEqual(GLOW); });
+});

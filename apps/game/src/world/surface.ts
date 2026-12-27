@@ -10,9 +10,12 @@ const TURN = [Math.cos(0.54), Math.sin(0.54)] as const;
 /** Where a point on the land falls on a surface's tile. */
 export const tileAt = (x: number, z: number, tile: [number, number]): [number, number] => [(x * TURN[0] - z * TURN[1]) / tile[0], (-x * TURN[1] - z * TURN[0]) / tile[1]];
 
+/** What a surface's own record says: the size of a tile, m, and its colour seen from far off, as light sent back. */
+export const record = async (id: string, content: string) => (await (await fetch(`${content}/materials/${id}/material.json`)).json()) as { tile_m: [number, number]; average: [number, number, number] };
+
 /** One of our own tiling surfaces from assets/materials, at its true size. */
 export async function surface(id: string, content: string, scene: Scene): Promise<{ material: PBRMaterial; tile: [number, number] }> {
-  const about = (await (await fetch(`${content}/materials/${id}/material.json`)).json()) as { tile_m: [number, number] };
+  const about = await record(id, content);
   const load = (map: string, color: boolean) => {
     const t = new Texture(`${content}/materials/${id}/${map}.webp`, scene, { invertY: false, gammaSpace: color });
     t.anisotropicFilteringLevel = 16;

@@ -10,6 +10,7 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { Scene } from '@babylonjs/core/scene';
+import type { GroundLight } from './bounce';
 import { buildStars } from './stars';
 import { exposureFor, hazeDensity, sunTravel, type SkyEntry, type TimeName } from './light';
 
@@ -33,7 +34,7 @@ export class Sky {
     this.shadows = new CascadedShadowGenerator(2048, this.sun);
     this.shadows.numCascades = 4;
     this.shadows.shadowMaxZ = 160;
-    this.shadows.lambda = 0.88;
+    this.shadows.lambda = 0.95; // most of the detail goes close to the camera: at 0.88 the thin shadow under a rub strip came out in steps
     this.shadows.cascadeBlendPercentage = 0.08;
     this.shadows.stabilizeCascades = true;
     this.shadows.usePercentageCloserFiltering = true;
@@ -76,11 +77,15 @@ export class Sky {
   /** How much a lamp stands out: 1 on a clear night, a few hundredths under the noon sun. */
   dark = 0;
 
+  /** Light coming back up off this map's own ground, where the map has one. */
+  bounce: GroundLight | null = null;
+
   /** Change to one of the four set times. */
   async setTime(name: TimeName): Promise<void> {
     const sky = this.skies[name];
     const picture = await this.picture(name);
     const e = exposureFor(name, sky);
+    this.bounce?.under(sky);
     this.sun.direction = Vector3.FromArray(sunTravel(sky));
     this.sun.diffuse = Color3.FromArray(sky.sun_color);
     this.sun.specular = this.sun.diffuse;

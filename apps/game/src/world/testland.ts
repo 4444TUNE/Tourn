@@ -10,9 +10,10 @@ import { PhysicsBody } from '@babylonjs/core/Physics/v2/physicsBody';
 import { PhysicsShapeMesh } from '@babylonjs/core/Physics/v2/physicsShape';
 import type { Scene } from '@babylonjs/core/scene';
 import { LAYER } from '../vehicles/play/layers';
+import { groundMap, type GroundMap, type Rgb } from './bounce';
 import { noise } from './ground';
 import { RoadPath } from './roads';
-import { Painted, surface, tileAt, Unrepeat } from './surface';
+import { Painted, record, surface, tileAt, Unrepeat } from './surface';
 import { pool } from './water';
 import { inside, type FeatureData, type Rect, type RoadData, type TestGround } from './testground';
 
@@ -44,6 +45,15 @@ export class TestLand {
     await Promise.all(jobs);
     for (const r of [...d.roads].sort((a, b) => Number(!!a.loop) - Number(!!b.loop))) await this.road(r);
     await this.paint();
+  }
+
+  /** What colour the land is everywhere, for the light that comes back up off it. */
+  async colours(): Promise<GroundMap> {
+    const ids = Object.keys(LOOKS), colour = new Map((await Promise.all(ids.map((id) => record(LOOKS[id]!, this.content)))).map((r, i) => [ids[i]!, r.average])), g = this.ground, base = g.data.base;
+    return groundMap(g.data.size, 2, (x, z): Rgb => {
+      const id = g.surfaceId(x, z), c = colour.get(id) ?? colour.get(base)!, t = id === base ? this.earth(x, z) : [0.94, 0.94, 0.94]; // the overlays are tinted a shade under their picture too
+      return [c[0] * t[0]!, c[1] * t[1]!, c[2] * t[2]!];
+    }, (x, z) => g.shape(x, z));
   }
 
   /** The dirt: broad patches of darker and paler red, and a scuffed look along the tracks. */

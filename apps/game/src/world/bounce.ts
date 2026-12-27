@@ -1,0 +1,109 @@
+/**
+ * Daylight coming back up off the ground. The sky pictures were made over endless red dirt, so on their own they throw red light
+ * under everything, even a car on grey bitumen. This takes that red back out and puts in the light of the ground that is
+ * really there: a small map of what the land is made of, looked up for every point drawn.
+ */
+import { Constants } from '@babylonjs/core/Engines/constants';
+import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
+import type { Material } from '@babylonjs/core/Materials/material';
+import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
+import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
+import { Texture } from '@babylonjs/core/Materials/Textures/texture';
+import type { UniformBuffer } from '@babylonjs/core/Materials/uniformBuffer';
+import { ToHalfFloat } from '@babylonjs/core/Misc/halfFloat';
+import type { Scene } from '@babylonjs/core/scene';
+import { sunTravel, type SkyEntry } from './light';
+
+export type Rgb = [r: number, g: number, b: number];
+
+/** The land from above: red, green and blue sent back, and height in metres, four numbers for each cell, rows running south. */
+export interface GroundMap { west: number; north: number; cell: number; wide: number; deep: number; data: Float32Array }
+
+/** Map the land. Each cell is the mean of itself and its eight neighbours, because light comes off a patch, not a point. */
+export function groundMap(size: [number, number], cell: number, colour: (x: number, z: number) => Rgb, height: (x: number, z: number) => number): GroundMap {
+  const wide = Math.ceil(size[0] / cell), deep = Math.ceil(size[1] / cell), west = -size[0] / 2, north = -size[1] / 2, raw = new Float32Array(wide * deep * 3), data = new Float32Array(wide * deep * 4);
+  for (let j = 0; j < deep; j++) for (let i = 0; i < wide; i++) raw.set(colour(west + (i + 0.5) * cell, north + (j + 0.5) * cell), (j * wide + i) * 3);
+  for (let j = 0; j < deep; j++) for (let i = 0; i < wide; i++) {
+    const at = (j * wide + i) * 4; let n = 0;
+    for (let b = Math.max(0, j - 1); b <= Math.min(deep - 1, j + 1); b++) for (let a = Math.max(0, i - 1); a <= Math.min(wide - 1, i + 1); a++) { n++; for (let c = 0; c < 3; c++) data[at + c]! += raw[(b * wide + a) * 3 + c]!; }
+    for (let c = 0; c < 3; c++) data[at + c]! /= n;
+    data[at + 3] = height(west + (i + 0.5) * cell, north + (j + 0.5) * cell);
+  }
+  return { west, north, cell, wide, deep, data };
+}
+
+/** The light falling on flat ground at one time of day, split into sun and sky, and what the sky picture has below its horizon. All in the picture's own units. */
+export function onGround(sky: SkyEntry, tall: number): { sun: Rgb; sky: Rgb; was: Rgb; shade: [x: number, z: number, length: number] } {
+  const [tx, ty, tz] = sunTravel(sky), flat = Math.hypot(tx, tz), up = -ty, part = (v: readonly number[], k: number): Rgb => [v[0]! * k, v[1]! * k, v[2]! * k];
+  return { sun: part(sky.sun_color, (sky.sun_irradiance * up) / Math.PI), sky: part(sky.sky_on_ground, 1 / Math.PI), was: [...sky.ground], shade: [-tx / flat, -tz / flat, Math.min(40, (tall * flat) / up)] };
+}
+
+/** About how tall a vehicle is, m: how far its own shadow reaches over the ground beside it. */
+const TALL = 1.8;
+
+export class GroundLight {
+  readonly texture: RawTexture;
+  /** West edge, north edge, and one over the width and depth, m. */
+  readonly box: [number, number, number, number];
+  now: ReturnType<typeof onGround> | null = null;
+
+  constructor(scene: Scene, map: GroundMap) {
+    const half = new Uint16Array(map.data.length); map.data.forEach((v, i) => { half[i] = ToHalfFloat(v); });
+    this.texture = new RawTexture(half, map.wide, map.deep, Constants.TEXTUREFORMAT_RGBA, scene, false, false, Texture.BILINEAR_SAMPLINGMODE, Constants.TEXTURETYPE_HALF_FLOAT);
+    this.texture.name = 'ground light'; this.texture.wrapU = this.texture.wrapV = Texture.CLAMP_ADDRESSMODE; this.texture.gammaSpace = false;
+    this.box = [map.west, map.north, 1 / (map.wide * map.cell), 1 / (map.deep * map.cell)];
+  }
+
+  /** The time of day has changed. */
+  under(sky: SkyEntry): void { this.now = onGround(sky, TALL); }
+
+  /** Light this material from the real ground. Asking twice does nothing more. */
+  on(material: Material | null): void { if (material && !material.pluginManager?.getPlugin('Bounce')) new Bounce(material, this); }
+}
+
+const VEC = { groundBox: 4, groundSun: 3, groundSky: 3, groundWas: 3, groundShade: 3 } as const;
+
+/** The shader half: swaps the red ground in the sky picture for the ground nearby, in soft light and in reflections. */
+export class Bounce extends MaterialPluginBase {
+  constructor(material: Material, private readonly light: GroundLight) { super(material, 'Bounce', 205, {}, true, true); } // before the cabin's own light (212), which works on the result
+
+  override getClassName(): string { return 'Bounce'; }
+  override isCompatible(language: number): boolean { return language === 0; } // GLSL: the game draws with WebGL 2
+  override getSamplers(samplers: string[]): void { samplers.push('groundMap'); }
+  override getActiveTextures(list: BaseTexture[]): void { list.push(this.light.texture); }
+  override hasTexture(t: BaseTexture): boolean { return t === this.light.texture; }
+  override getUniforms() {
+    return { ubo: Object.entries(VEC).map(([name, size]) => ({ name, size, type: `vec${size}` })), fragment: Object.entries(VEC).map(([name, size]) => `uniform vec${size} ${name};`).join('') };
+  }
+  override bindForSubMesh(u: UniformBuffer): void {
+    const { box, now, texture } = this.light; u.updateFloat4('groundBox', ...box); u.setTexture('groundMap', texture);
+    if (now) { u.updateFloat3('groundSun', ...now.sun); u.updateFloat3('groundSky', ...now.sky); u.updateFloat3('groundWas', ...now.was); u.updateFloat3('groundShade', ...now.shade); }
+  }
+
+  override getCustomCode(shader: string) {
+    return shader !== 'fragment' ? null : {
+      CUSTOM_FRAGMENT_DEFINITIONS: 'uniform sampler2D groundMap;',
+      CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `
+#ifdef REFLECTION
+{
+  // Both times: first what share of the light is the picture's red ground, never more than all of it, then that share swapped.
+  // soft light: the ground a step out from this point, darker on the side where the vehicle's own shadow falls
+  vec4 nearGround = texture2D(groundMap, (vPositionW.xz + normalW.xz * 1.2 - groundBox.xy) * groundBox.zw);
+  float shaded = (1. - exp(-groundShade.z / 2.)) * smoothstep(0., .6, -dot(normalW.xz, groundShade.xy));
+  vec3 came = max(reflectionOut.environmentIrradiance, vec3(1e-7));
+  vec3 old = max(groundWas, vec3(1e-7));
+  finalIrradiance *= 1. + min(vec3(1.), old * (.5 - .5 * normalW.y) / came) * (nearGround.rgb * (groundSun * (1. - shaded) + groundSky) / old - 1.);
+  // reflections: where the mirrored sight line really meets the ground
+  vec3 ray = reflect(-viewDirectionW, normalW);
+  float drop = max(-ray.y, mix(.02, .55, roughness)); // a rough surface looks all round, and most of the ground it sees is at its feet, not out at the horizon
+  float run = clamp((vPositionW.y - nearGround.a) / drop, 0., 60.), flat_ = length(ray.xz);
+  vec3 met = texture2D(groundMap, (vPositionW.xz + ray.xz * run - groundBox.xy) * groundBox.zw).rgb;
+  float inShade = smoothstep(.2, .8, -dot(ray.xz, groundShade.xy) / max(flat_, .001)) * (1. - smoothstep(.5, 1., run * flat_ / groundShade.z));
+  float below = clamp(.5 - .5 * ray.y / max(roughness, .02), 0., 1.); // a rough surface sees some ground even when it faces the sky
+  vec3 seen = max(reflectionOut.environmentRadiance.rgb, vec3(1e-7));
+  finalRadianceScaled *= 1. + min(vec3(1.), old * below / seen) * (met * (groundSun * (1. - inShade) + groundSky) / old - 1.);
+}
+#endif`,
+    };
+  }
+}

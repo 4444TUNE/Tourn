@@ -21,7 +21,7 @@ const wasm = readFileSync(resolve(import.meta.dirname, '../../../../apps/game/no
 export interface World { scene: Scene; add(id: string, x: number, z: number, heading: number, parts?: string[]): Drivable; step(seconds: number, each?: (t: number) => void): void }
 
 /** A look that draws nothing but remembers what it was asked to show. */
-export const blank = (scene: Scene): Look & { bent: number } => ({ root: new TransformNode('look', scene), casts: [], bent: 0, pose() {}, light() {}, bend() { this.bent++; }, inside() {}, dispose() { this.root.dispose(); } });
+export const blank = (scene: Scene, ways: Look['ways'] = []): Look & { bent: number; opened: Record<string, number> } => ({ root: new TransformNode('look', scene), casts: [], ways, bent: 0, opened: {}, pose() {}, light() {}, bend() { this.bent++; }, open(id, share) { this.opened[id] = share; }, hand: () => null, inside() {}, dispose() { this.root.dispose(); } });
 
 export async function world(ground: Ground): Promise<World> {
   const scene = new Scene(new NullEngine()); scene.useRightHandedSystem = true;

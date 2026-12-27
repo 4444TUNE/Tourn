@@ -15,7 +15,7 @@
       "hull": { "belly": 0.33, "nose": [0.5, 2.2], "tail": [0.52, -2.42], "roof": [1.87, -2.2, 0.45], "halfWidth": 0.9 },
       "bay": { "length": 1.1, "width": 0.84, "height": 0.84, "mounts": "gibber-six", "coolingKw": 62, "fuel": "petrol", "loom": "carburettor", "exhaustMm": 57, "at": [0.78, 1.32] },
       "tow": { "kg": 2500, "ball": [0.5, -2.52] }, "seats": [[-0.39, 0.98, 0.1], [0.39, 0.98, 0.1], [-0.4, 1.0, -0.8], [0.4, 1.0, -0.8]], "tank": 95,
-      "colours": ["#e8e2d2", "#7d8a86", "#2f3f35", "#8d2f24", "#c9b48a"], "parts": [],
+      "colours": ["#e8e2d2", "#7d8a86", "#2f3f35", "#8d2f24", "#c9b48a"], "parts": [], "model": { "body": "gibber_wagon", "wheel": "touring_wheel" },
       "class": { "to100": [12.5, 17], "stop100": [46, 60], "g": [0.6, 0.78], "top": [148, 175] }
     },
     "troopy": {

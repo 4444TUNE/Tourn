@@ -127,6 +127,8 @@ export interface VehicleData {
   limiter?: number;
   colours: string[];
   parts: string[];
+  /** Its finished models, by asset id. A vehicle without one is drawn as a test chassis. */
+  model?: { body: string; wheel: string };
   /** What this class of vehicle does on dry asphalt: the range the simulation has to land in. */
   class: { to100?: [number, number]; to60?: [number, number]; stop100?: [number, number]; stop60?: [number, number]; g: [number, number]; top: [number, number] };
 }

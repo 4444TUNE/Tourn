@@ -6,7 +6,7 @@ import { facing } from '../../../apps/game/src/player/facing';
 import { heightAt, noise } from '../../../apps/game/src/world/ground';
 import { exposureFor, hazeDensity, sunTravel, type SkyEntry } from '../../../apps/game/src/world/light';
 
-const sky = (change: Partial<SkyEntry> = {}): SkyEntry => ({ file: 'x.hdr', sun_high_deg: 30, sun_bearing_deg: 90, sun_color: [1, 1, 1], sun_irradiance: 100, sky_on_ground: [10, 10, 10], horizon: [1, 1, 1], ...change });
+const sky = (change: Partial<SkyEntry> = {}): SkyEntry => ({ file: 'x.hdr', sun_high_deg: 30, sun_bearing_deg: 90, sun_color: [1, 1, 1], sun_irradiance: 100, sky_on_ground: [10, 10, 10], horizon: [1, 1, 1], ground: [1, 1, 1], ...change });
 const round = (v: readonly number[]) => v.map((x) => Math.round(x * 1000) / 1000 + 0);
 
 describe('ground', () => {

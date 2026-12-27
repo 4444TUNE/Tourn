@@ -21,6 +21,8 @@ const LIGHTS: [Light, string, string, string][] = [
 
 export class Hud {
   private readonly root = document.createElement('div');
+  private readonly offers = document.createElement('p');
+  private offered = '';
   private readonly speed: HTMLElement;
   private readonly gear: HTMLElement;
   private readonly way: HTMLElement;
@@ -34,7 +36,13 @@ export class Hud {
     this.root.innerHTML = `<p class="news" role="status"></p><div class="lights">${LIGHTS.map(([id, face, tone, name]) => `<i data-l="${id}" class="${tone}" title="${name}">${face}</i>`).join('')}</div><div class="dial"><b class="gear"></b><b class="speed">0</b><span class="unit">km/h</span><b class="way"></b></div>`;
     const find = (q: string) => this.root.querySelector<HTMLElement>(q)!;
     this.speed = find('.speed'); this.gear = find('.gear'); this.way = find('.way'); this.news = find('.news'); for (const [id] of LIGHTS) this.lights.set(id, find(`[data-l=${id}]`));
-    parent.append(this.root);
+    this.offers.className = 'offers'; this.offers.hidden = true; parent.append(this.root, this.offers);
+  }
+
+  /** What somebody on foot can do here: a key and what it does, each. Thumbs have buttons instead. */
+  offer(what: [key: string, does: string][], thumbs: boolean): void {
+    const said = thumbs ? '' : what.map((o) => o.join()).join(); if (said === this.offered) return; this.offered = said; this.offers.hidden = !said;
+    this.offers.replaceChildren(...(said ? what : []).map(([key, does]) => { const o = document.createElement('span'), k = document.createElement('kbd'); k.textContent = key; o.append(k, does); return o; }));
   }
 
   /** What the driver should know, a line each, shown for a few seconds. */

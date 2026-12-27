@@ -1,7 +1,7 @@
 # Vehicles, driving and traffic
 
-Status: the simulation, the modification rules, driving in the browser and traffic work and are tested. Finished
-vehicle models are the open part: see [What each vehicle looks like today](#what-each-vehicle-looks-like-today).
+Status: the simulation, the modification rules, driving in the browser and traffic work and are tested. One vehicle of
+seventeen, the Gibber Wagon, has a finished body. The rest are the open part: see [What each vehicle looks like today](#what-each-vehicle-looks-like-today).
 
 ## Overview
 
@@ -28,6 +28,13 @@ which is why a wagon bogged at road pressure drives out at 18 psi.
 **Water** lifts, drags and drowns an engine whose intake goes under. A snorkel raises the intake.
 
 **Damage** bends the body where it was hit and reaches the parts behind: radiator, steering, axles, lamps.
+
+**Doors and lids.** On a finished vehicle all four doors, the bonnet, the tailgate and the hatch open and shut. Walk up,
+look at one and press G; the screen names what you are looking at. At the wheel G is your own door, up to 8 km/h. Getting
+in or out opens and shuts the driver's door for you. A crash can still dent them, and a dented vehicle still opens.
+
+**Inside.** The driver's view is from the real seat. The speedometer and rev counter are real dials whose needles follow
+the simulation, the wheel turns as far as the steering box says, and the dials light up with the headlights.
 
 **Hands.** Keys and on-screen pedals ease on. The wheel gives less lock the faster you go and follows a slide. On soft
 ground a held pedal backs off when the wheel starts to dig, as a foot would; a controller trigger is left alone.
@@ -66,6 +73,19 @@ wiring, exhaust and driveshaft, and will the diffs live. Paint is stored on the 
 
 Babylon.js draws it, Havok handles bodies hitting each other, and the test ground is `apps/game/src/data/test-ground.json`.
 
+## How it is lit
+
+The sky pictures were made over endless red dirt, so they throw red light up under everything. On grey bitumen that turned
+white cars pink. `world/bounce.ts` takes that red back out and puts in the colour of the ground that is really there, from a
+map of the land with a cell every 2 m. So a wagon on red dirt goes red along its doors, and the same wagon on the skid pan
+does not. The side away from the sun gets less, because its own shadow lies on that ground. Reflections in paint, chrome and
+glass use the same map, at the spot the mirrored sight line really meets the ground. Rough things such as tyres look all
+round, so what they pick up is mostly the ground at their feet.
+
+Inside a cabin the light is dimmer, more even and less coloured: `cabin` in `data/driving.json`, and `bay` for under the bonnet
+and the floor. Window glass is nearly black apart from a little dust, so you see the sky in it by day (`glass.dust`). A
+coloured lens swallows most of the daylight that falls on it, which keeps an unlit indicator orange in low sun (`glass.lens`).
+
 ## Tuning knobs
 
 `data/vehicles/*.json` for vehicles, engines, gearboxes, tyres, parts, trailers, surfaces and damage. `data/driving.json`
@@ -86,6 +106,14 @@ None is a maker's figure, and no real make is named.
 
 ## What each vehicle looks like today
 
-All seventeen can be driven. **None has a finished body yet.** Each is drawn as a test chassis: an open frame at its true
-size with its real wheels, suspension, seats, right-hand wheel, dash, mirrors and working lamps. It is for the test
-ground only and must not ship. Bodies are built in Blender one at a time and go through `design/art/approval.md`.
+All seventeen can be driven. **One has a finished body:** the Gibber Wagon (`gibber`), our own design of an early-90s boxy
+touring wagon. It has a full cabin, engine bay, chassis, live axles, working lamps and seven things that open, and it sits
+on a separate wheel, `touring_wheel`, so other wheels can go on it.
+
+The other sixteen are drawn as a test chassis: an open frame at its true size with its real wheels, suspension, seats,
+right-hand wheel, dash, mirrors and working lamps. It is for the test ground only and must not ship. Bodies are built in
+Blender one at a time, with the car kit in `tools/art/factory/bodywork.py` and `carparts.py`, and go through
+`design/art/approval.md`.
+
+Known gaps on the finished one: mirrors show sky and ground, not what is behind you; bars, racks, lifts and other parts
+change how it drives but not yet how it looks; a bigger tyre scales the whole wheel, rim and all.

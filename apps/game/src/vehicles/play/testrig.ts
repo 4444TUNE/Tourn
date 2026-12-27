@@ -5,9 +5,6 @@
  */
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Material } from '@babylonjs/core/Materials/material';
-import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
-import { Texture } from '@babylonjs/core/Materials/Textures/texture';
-import { Constants } from '@babylonjs/core/Engines/constants';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
@@ -16,6 +13,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import type { Spec, WheelSpec } from '../spec';
 import { LAMPS, type LampState } from './lamps';
+import { GLOW, LENS, LampStrip, rgb, strip } from './lens';
 import type { Look } from './look';
 import { Panels } from './panels';
 import { Shapes } from './shapes';
@@ -29,39 +27,17 @@ const PALETTE = {
 type Swatch = keyof typeof PALETTE;
 const SWATCHES = Object.keys(PALETTE) as Swatch[], SQUARES = SWATCHES.length + LAMPS.length;
 const C = (s: Swatch) => SWATCHES.indexOf(s), L = (l: (typeof LAMPS)[number]) => SWATCHES.length + LAMPS.indexOf(l);
-/** A lamp unlit, and lit: its lens colour, and how brightly it glows. */
-const LENS: Record<(typeof LAMPS)[number], [off: string, on: string, power: number]> = {
-  headLeft: ['#c9ccd0', '#fff2dc', 9], headRight: ['#c9ccd0', '#fff2dc', 9], tailLeft: ['#4a0b09', '#ff0a02', 0.45], tailRight: ['#4a0b09', '#ff0a02', 0.45], brakeLeft: ['#4f0c0a', '#ff0a02', 1.5], brakeRight: ['#4f0c0a', '#ff0a02', 1.5],
-  turnLeft: ['#6a3a08', '#ff7a08', 2.4], turnRight: ['#6a3a08', '#ff7a08', 2.4], reverse: ['#b9bcc0', '#ffffff', 5], dash: ['#101214', '#ffd9a0', 0.12],
-};
-const GLOW = 10;
-
-function strip(scene: Scene, put: (i: number) => [number, number, number]): RawTexture {
-  const d = new Uint8Array(SQUARES * 4);
-  for (let i = 0; i < SQUARES; i++) { const [r, g, b] = put(i); d[i * 4] = r; d[i * 4 + 1] = g; d[i * 4 + 2] = b; d[i * 4 + 3] = 255; }
-  return new RawTexture(d, SQUARES, 1, Constants.TEXTUREFORMAT_RGBA, scene, false, false, Texture.NEAREST_SAMPLINGMODE);
-}
-const rgb = (hex: string): [number, number, number] => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
 
 /** The material every palette mesh of one vehicle shares, and its lamp strip. */
 function paint(scene: Scene, colour: string): { material: PBRMaterial; light(s: LampState): void; dispose(): void } {
-  const m = new PBRMaterial('test chassis', scene), glow = new Uint8Array(SQUARES * 4);
-  const albedo = strip(scene, (i) => rgb(i === 0 ? colour : i < SWATCHES.length ? PALETTE[SWATCHES[i]!][0] : LENS[LAMPS[i - SWATCHES.length]!][0]));
+  const m = new PBRMaterial('test chassis', scene), lamps = new LampStrip(scene, SWATCHES.length);
+  const albedo = strip(scene, SQUARES, (i) => rgb(i === 0 ? colour : i < SWATCHES.length ? PALETTE[SWATCHES[i]!][0] : LENS[LAMPS[i - SWATCHES.length]!][0]));
   albedo.gammaSpace = true;
-  const orm = strip(scene, (i) => (i < SWATCHES.length ? [255, PALETTE[SWATCHES[i]!][1] * 255, PALETTE[SWATCHES[i]!][2] * 255] : [255, 46, 0])), lit = strip(scene, () => [0, 0, 0]);
-  lit.gammaSpace = true; orm.gammaSpace = false;
-  Object.assign(m, { albedoTexture: albedo, metallicTexture: orm, emissiveTexture: lit, metallic: 1, roughness: 1, useRoughnessFromMetallicTextureAlpha: false, useRoughnessFromMetallicTextureGreen: true, useMetallnessFromMetallicTextureBlue: true, sideOrientation: Material.CounterClockWiseSideOrientation });
+  const orm = strip(scene, SQUARES, (i) => (i < SWATCHES.length ? [255, PALETTE[SWATCHES[i]!][1] * 255, PALETTE[SWATCHES[i]!][2] * 255] : [255, 46, 0]));
+  orm.gammaSpace = false;
+  Object.assign(m, { albedoTexture: albedo, metallicTexture: orm, emissiveTexture: lamps.texture, metallic: 1, roughness: 1, useRoughnessFromMetallicTextureAlpha: false, useRoughnessFromMetallicTextureGreen: true, useMetallnessFromMetallicTextureBlue: true, sideOrientation: Material.CounterClockWiseSideOrientation });
   m.emissiveColor = Color3.White(); m.emissiveIntensity = GLOW;
-  let last = '';
-  return {
-    material: m,
-    light(s) {
-      const key = LAMPS.map((l) => s[l].toFixed(2)).join(); if (key === last) return; last = key;
-      LAMPS.forEach((l, i) => { const [r, g, b] = rgb(LENS[l][1]), k = s[l] * (LENS[l][2] / GLOW) ** (1 / 2.2), at = (SWATCHES.length + i) * 4; glow[at] = r * k; glow[at + 1] = g * k; glow[at + 2] = b * k; glow[at + 3] = 255; });
-      lit.update(glow);
-    },
-    dispose() { albedo.dispose(); orm.dispose(); lit.dispose(); m.dispose(); },
-  };
+  return { material: m, light: (s) => lamps.light(s), dispose() { albedo.dispose(); orm.dispose(); lamps.dispose(); m.dispose(); } };
 }
 
 /** A wheel, axle along x, its outer face at +x. */
@@ -240,7 +216,7 @@ export function testRig(spec: Spec, scene: Scene): Look {
   }
   const tip = new Quaternion();
   return {
-    root, casts,
+    root, casts, ways: [],
     pose(_, travel, angle, steer) {
       const lift = (i: number) => travel(i) - spec.axles[spec.wheels[i]!.axle]!.droop;
       spec.wheels.forEach((w, i) => {
@@ -252,6 +228,7 @@ export function testRig(spec: Spec, scene: Scene): Look {
     },
     light: (s) => skin.light(s),
     bend: (dents) => panels.bend(dents),
+    open() {}, hand: () => null,
     inside() {},
     dispose() { root.dispose(); for (const m of kinds.values()) m.dispose(); skin.dispose(); },
   };
