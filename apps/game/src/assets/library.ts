@@ -12,6 +12,7 @@ import { PhysicsBody } from '@babylonjs/core/Physics/v2/physicsBody';
 import { PhysicsShapeContainer, PhysicsShapeConvexHull, type PhysicsShape } from '@babylonjs/core/Physics/v2/physicsShape';
 import type { Scene } from '@babylonjs/core/scene';
 import '@babylonjs/loaders/glTF/2.0';
+import { LAYER } from '../vehicles/play/layers';
 import type { AssetEntry, Catalogue } from './catalogue';
 
 interface Loaded {
@@ -97,9 +98,12 @@ export class AssetLibrary {
     for (const lump of lumps) {
       lump.computeWorldMatrix(true);
       lump.bakeCurrentTransformIntoVertices();
-      whole.addChild(new PhysicsShapeConvexHull(lump, this.scene));
+      const part = new PhysicsShapeConvexHull(lump, this.scene);
+      part.filterMembershipMask = LAYER.thing;
+      whole.addChild(part);
     }
     box.meshes.slice().forEach((m: AbstractMesh) => m.dispose());
+    whole.filterMembershipMask = LAYER.thing;
     return whole;
   }
 }

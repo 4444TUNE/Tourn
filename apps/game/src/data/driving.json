@@ -1,0 +1,14 @@
+{
+  "about": "How the player's hands, eyes and the dash behave while driving. Nothing here changes what a vehicle can do, only how it is asked.",
+  "hands": {
+    "steer_on_s": 0.34, "steer_off_s": 0.2, "steer_fast_kmh": 110, "steer_fast_slower": 2.1,
+    "gas_on_s": 0.22, "gas_off_s": 0.12, "brake_on_s": 0.2, "brake_off_s": 0.1,
+    "corner_g": 1.15, "slide_help": 0.85, "feather_from": 0.2, "feather_full": 1.2, "feather_least": 0.1, "feather_free": 0.4, "swap_direction_kmh": 1.8
+  },
+  "lamps": { "flashes_per_minute": 90, "cancel_from": 0.22, "cancel_below": 0.06, "low_reach_m": 65, "high_reach_m": 170, "others_lit": 2, "others_reach_m": 220 },
+  "chase": { "back_lengths": 0.95, "back_m": 1.5, "up_heights": 0.62, "up_m": 0.72, "view_deg": 56, "view_fast_deg": 66, "fast_kmh": 160, "settle_s": 0.16, "swing_s": 0.42, "look_returns_s": 1.6, "over_ground_m": 0.45 },
+  "driver": { "eyes_over_seat_m": 0.66, "eyes_behind_seat_m": 0.02, "looks_down": 0.03, "view_deg": 72, "sway_m": 0.05 },
+  "rider": { "eyes_over_seat_m": 0.72, "eyes_behind_seat_m": 0.24, "looks_down": 0.2, "view_deg": 78, "sway_m": 0.03 },
+  "reach_m": 2.2,
+  "edge_m": 6
+}

@@ -1,0 +1,15 @@
+{
+ "id": "rock",
+ "tile_m": [
+  2.4,
+  2.4
+ ],
+ "px": 1024,
+ "px_per_m": [
+  427,
+  427
+ ],
+ "script": "tools/art/surfaces.py",
+ "blender": "5.3.1",
+ "licence": "own work"
+}

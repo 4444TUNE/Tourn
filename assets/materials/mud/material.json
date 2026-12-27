@@ -1,0 +1,15 @@
+{
+ "id": "mud",
+ "tile_m": [
+  1.8,
+  1.8
+ ],
+ "px": 1024,
+ "px_per_m": [
+  569,
+  569
+ ],
+ "script": "tools/art/surfaces.py",
+ "blender": "5.3.1",
+ "licence": "own work"
+}

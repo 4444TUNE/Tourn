@@ -380,6 +380,7 @@ export class Vehicle {
   select(gear: number): boolean {
     const box = this.spec.gearbox, d = this.drive;
     if (gear < (box.reverse ? -1 : 0) || gear > box.ratios.length || gear === d.gear) return false;
+    if (gear === this.nextGear && this.shifting > 0) return true;   // already on its way: asking again must not start it over
     if (gear < 0 && this.speed > 1.5) return false;
     if (gear > 0 && this.speed < -1.5) return false;
     if (gear > 0 && Math.abs(this.syncRpm(gear)) > this.spec.engine.redline * 1.06) return false;   // it would buzz the engine

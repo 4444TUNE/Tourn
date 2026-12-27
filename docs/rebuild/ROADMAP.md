@@ -38,7 +38,7 @@ vehicle takes. A milestone starts when everything it needs has passed.
 11. The road kit: bitumen, shoulder, gravel, guide posts, signs, culvert.
 12. Plants: spinifex, coastal gum, wattle, dry grass, rocks.
 13. The hero wagon: body, glass and lamps, interior, opening parts, damage zones, detail levels, collision.
-14. The driving model moved over, checked against the recorded times.
+14. The driving model. **Built new, not moved**: 17 vehicles, modifications, damage, trailers and left-side traffic on a test ground, `design/gdd/driving.md`.
 15. The roadhouse: building, canopy, bowsers, signs, workshop bay.
 16. The driving screen: speed, GPS, one goal, touch controls.
 17. Engine and tyre sound.

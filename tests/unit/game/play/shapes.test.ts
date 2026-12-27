@@ -1,0 +1,53 @@
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { ShaderStore } from '@babylonjs/core/Engines/shaderStore';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Scene } from '@babylonjs/core/scene';
+import '@babylonjs/core/Shaders/ShadersInclude/lightFragment';
+import { describe, expect, it } from 'vitest';
+import { lit, shineToo } from '../../../../apps/game/src/vehicles/play/beam';
+import { Panels, bend } from '../../../../apps/game/src/vehicles/play/panels';
+import { Shapes } from '../../../../apps/game/src/vehicles/play/shapes';
+import type { Dent } from '../../../../apps/game/src/vehicles/sim/damage';
+
+const scene = new Scene(new NullEngine());
+const KINDS: [string, (s: Shapes) => Shapes][] = [
+  ['bar', (s) => s.bar(0, 0.03, [[0, 0, 0], [0, 0, 1], [0.4, 0.3, 1.4]])], ['lathe', (s) => s.lathe(0, new Vector3(1, 0, 0), new Vector3(1, 0, 0), [[0, 0.1], [0.1, 0.3], [0.2, 0.2]])], ['ball', (s) => s.ball(0, 0.2, [0, 1, 0])],
+  ['box', (s) => s.box(0, [0, 0, 0], [1, 0.5, 0.3], 0.02, [0.3, 0.5, 0.1])], ['guard', (s) => s.guard(0, [0, 0.4, 0], 0.4, 0.3, 0.2, 2.9)],
+];
+const data = (f: (s: Shapes) => Shapes, updatable = false) => { const m = f(new Shapes(4, 0.18)).mesh('x', scene, updatable); return { m, p: m.getVerticesData('position')!, n: m.getVerticesData('normal')!, i: m.getIndices()! }; };
+
+describe('the shapes a test chassis is made of', () => {
+  it.each(KINDS)('a %s faces outwards on every side', (_, f) => {
+    const { p, n, i } = data(f), v = (a: ArrayLike<number>, k: number) => new Vector3(a[k * 3]!, a[k * 3 + 1]!, a[k * 3 + 2]!); let wrong = 0;
+    for (let t = 0; t < i.length; t += 3) { const [a, b, c] = [i[t]!, i[t + 1]!, i[t + 2]!], face = Vector3.Cross(v(p, b).subtract(v(p, a)), v(p, c).subtract(v(p, a))); if (face.length() > 1e-9 && Vector3.Dot(face, v(n, a).add(v(n, b)).add(v(n, c))) <= 0) wrong++; }
+    expect(wrong).toBe(0); for (let k = 0; k < n.length; k += 3) expect(Math.hypot(n[k]!, n[k + 1]!, n[k + 2]!)).toBeCloseTo(1, 4);
+  });
+
+  it('a long bar is cut into short rings so it can bend in the middle', () => { const { p } = data((s) => s.bar(0, 0.03, [[0, 0, 0], [0, 0, 1]])); expect(new Set(Array.from(p).filter((_, k) => k % 3 === 2).map((z) => z.toFixed(3))).size).toBeGreaterThan(5); });
+});
+
+describe('bent bodywork', () => {
+  const dent: Dent = { at: [0, 0, 1], push: [0, 0, -1], radius: 0.4, depth: 0.2 }, sheet = KINDS[0]![1];
+  it('moves inwards near the knock and nowhere else', () => {
+    const { p, n } = data(sheet), at = new Float32Array(p.length), facing = new Float32Array(p.length), moved = bend(p, n, [dent], at, facing); expect(moved).toBeGreaterThan(5); let deepest = 0;
+    for (let k = 0; k < p.length; k += 3) { const far = Math.hypot(p[k]!, p[k + 1]!, p[k + 2]! - 1), d = at[k + 2]! - p[k + 2]!; expect(d).toBeLessThanOrEqual(1e-6); if (far > 0.4) expect(at[k + 2]).toBeCloseTo(p[k + 2]!, 6); deepest = Math.min(deepest, d); expect(Math.hypot(facing[k]!, facing[k + 1]!, facing[k + 2]!)).toBeCloseTo(1, 3); }
+    expect(deepest).toBeLessThan(-0.1);
+  });
+
+  it('is exactly as new once mended', () => {
+    const { m, p } = data(sheet, true), was = Float32Array.from(p), panels = new Panels([m]); panels.bend([dent]); expect(Float32Array.from(m.getVerticesData('position')!)).not.toEqual(was);
+    panels.bend([]); expect(Float32Array.from(m.getVerticesData('position')!)).toEqual(was);
+  });
+});
+
+describe('the headlight pattern', () => {
+  it("shapes the shine as well as the light, in this version of Babylon's shader, once", () => {
+    const store = { lightFragment: ShaderStore.IncludesShadersStore.lightFragment! }; shineToo(store); expect(store.lightFragment).toContain('info.specular*=thrown{X}'); const once = store.lightFragment; shineToo(store); expect(store.lightFragment).toBe(once);
+  });
+  it("goes to the player's own lamps first, then to the nearest others that are on", () => {
+    const at = (x: number, on = 1) => ({ lamps: { state: { headLeft: on, headRight: on } }, sim: { pos: { x, z: 0 } } }), me = at(0), near = at(30), far = at(90), further = at(150), dark = at(10, 0), gone = at(900), all = [gone, further, me, far, dark, near];
+    expect(lit(me, all, { x: 0, z: 0 }, 2, 220)).toEqual([me, near, far]); expect(lit(null, [near, gone], { x: 0, z: 0 }, 2, 220)).toEqual([null, near, null]); expect(lit(at(0, 0), [], { x: 0, z: 0 }, 2, 220)[0]).toBeNull();
+  });
+
+  it('says so if Babylon ever changes that shader', () => { expect(() => shineToo({ lightFragment: 'something else' })).toThrow(/beam\.ts/); });
+});

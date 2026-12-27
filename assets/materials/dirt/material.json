@@ -1,0 +1,15 @@
+{
+ "id": "dirt",
+ "tile_m": [
+  2.0,
+  2.0
+ ],
+ "px": 1024,
+ "px_per_m": [
+  512,
+  512
+ ],
+ "script": "tools/art/surfaces.py",
+ "blender": "5.3.1",
+ "licence": "own work"
+}

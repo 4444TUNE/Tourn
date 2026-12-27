@@ -40,6 +40,11 @@ Judged on the [material board](reviews/materials.webp). A surface is only approv
 | `roof_tile` | bench | Every tile in a column is lit the same way; needs small tilts |
 | `chip_seal` | bench | Fresh and even: needs wheel tracks, patches and bleeding laid over it |
 | `red_gravel` | bench | Flat at a distance until the ground blend breaks it up |
+| `asphalt` | bench, on the test ground | Pale stones read as speckle at low sun; no seams or patches yet |
+| `sand` | bench, on the test ground | Ripples all run one way |
+| `dirt` | bench, on the test ground | Even from far away: needs stones and dry plants on it |
+| `rock` | bench, on the test ground | Stretches on the steep sides of a slab; slabs all much the same size |
+| `mud` | bench, on the test ground | Puddles repeat in rows from standing height; hard square edge where it meets dirt |
 
 ## Models from the old game
 

@@ -109,6 +109,11 @@ Three maps for every solid material: **colour**, **normal**, and **shade + rough
 | `roof_tile` | 1.2 x 1.32 m | Older houses |
 | `chip_seal` | 1.0 x 1.0 m | Sealed roads |
 | `red_gravel` | 1.5 x 1.5 m | Outback roads, yards |
+| `asphalt` | 1.5 x 1.5 m | Worn town and highway bitumen |
+| `sand` | 2.0 x 2.0 m | Beaches, dunes, sand tracks |
+| `dirt` | 2.0 x 2.0 m | Red ground, dirt tracks |
+| `rock` | 2.4 x 2.4 m | Rock steps, slabs |
+| `mud` | 1.8 x 1.8 m | Ruts, creek edges |
 
 Repeats must not show within 30 m: the game blends a second scale, dirt decals and damage over them.
 

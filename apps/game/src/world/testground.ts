@@ -23,6 +23,8 @@ export interface TestGroundData {
   land: { seed: number; height: number; every: number; /** m the land climbs at its edges. */ rim: number };
   roads: RoadData[]; pads: PadData[]; features: FeatureData[];
   spawn: { x: number; z: number; heading: number };
+  /** Which of the set times it opens at, and how far you can see. */
+  time: string; visibility_km: number;
 }
 
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);

@@ -192,7 +192,127 @@ def red_gravel(rng):
                   sheet("fines", size, bed, f.done(0, 0.0016))]
 
 
-SURFACES = {f.__name__: f for f in (brick_cream, brick_red, limestone_block, roof_steel, roof_rust, roof_tile, chip_seal, red_gravel)}
+def asphalt(rng):
+    """Dense hot-mix: 7 to 10 mm stone rolled flush into black binder, worn smooth on top and greyed by the sun."""
+    size, n1 = (1.5, 1.5), 178
+    step = size[0] / n1
+    g = (np.stack(np.meshgrid(np.arange(n1), np.arange(n1)), -1).reshape(-1, 2) + rng.uniform(-.46, .46, (n1 * n1, 2)) + 0.5) * step
+    g = g[rng.random(len(g)) > 0.22]
+    n = len(g)
+    r = np.clip(rng.lognormal(math.log(.0034), .34, n), .0017, .0062)
+    s = Tile("chip", size)
+    s.base = s.ramp(s.each(), "#6A6762", "#7C7771", "#8B857D", "#736F6A", "#979088", "#817B74")
+    s.base = s.mix(s.math("MULTIPLY", s.step(s.noise(0.02, 5, seed=1), 0.40, 0.75), 0.35), s.base, k.colour("#5E5B57"))
+    s.rough, s.height = s.blend(s.noise(0.01, 4, seed=3), 0.66, 0.84), s.noise(0.0014, 3, seed=4)
+    b = Tile("binder", size)
+    dust = b.step(b.noise(0.09, 8, rough=0.65, seed=5), 0.48, 0.74)
+    b.base = b.mix(b.math("MULTIPLY", dust, 0.35), b.mix(b.noise(0.03, 6, seed=6), k.colour("#454341"), k.colour("#565350")), k.colour("#80604D"))
+    b.rough, b.height = b.blend(dust, 0.70, 0.94), b.noise(0.0035, 4, seed=7)
+    at = np.column_stack([g, -r * 0.34 + rng.normal(0, .00035, n)])
+    return size, [pieces("chips", size, stones(rng, 16, .6), rng.integers(0, 16, n), turned(rng, n, at, r, 0.12), rng.random(n), s.done(0, 0.00025), 0.02),
+                  sheet("binder", size, -0.0004 + field((400, 400), 1.5, rng) * 0.0004, b.done(0, 0.0006))]
+
+
+def sand(rng):
+    """Dry coastal sand: soft wind ripples about 90 mm apart, broken by old foot and tyre marks, a few shell chips."""
+    size, (ny, nx) = (2.0, 2.0), (700, 700)
+    y, x = np.meshgrid(np.arange(ny) / ny, np.arange(nx) / nx, indexing="ij")
+    bend, strong = field((ny, nx), 2.7, rng), field((ny, nx), 2.2, rng)
+    phase = (22 * y + 3 * x + 0.62 * bend) % 1                                    # whole waves across the tile, so it repeats
+    ripple = np.where(phase < .68, phase / .68, (1 - phase) / .32)               # a long windward slope and a short lee
+    ripple = ripple * ripple * (3 - 2 * ripple)
+    z = 0.0052 * ripple * np.clip(0.55 + 0.42 * strong, 0.05, 1.25) + 0.006 * field((ny, nx), 2.6, rng) + 0.0004 * field((ny, nx), 0.8, rng)
+    s = Tile("sand", size)
+    s.base = s.ramp(s.noise(0.0016, 2, seed=1), "#BFA37B", "#D6BC93", "#E3CDA8", "#CDB187", "#EAD8B8")
+    s.base = s.mix(s.math("MULTIPLY", s.step(s.noise(0.22, 7, seed=2), 0.38, 0.72), 0.30), s.base, k.colour("#C79F73"))
+    s.rough, s.height = s.blend(s.noise(0.05, 5, seed=3), 0.90, 0.99), s.noise(0.0014, 3, seed=4)
+    n = 260
+    at, r = rng.random((n, 2)) * size, rng.uniform(.0014, .0045, n)
+    h = z[(at[:, 1] / size[1] * ny).astype(int), (at[:, 0] / size[0] * nx).astype(int)]
+    c = Tile("shell", size)
+    c.base, c.rough, c.height = c.ramp(c.each(), "#EFE6D6", "#D8C6AE", "#B08F75", "#F4EEE2"), 0.7, c.noise(0.002, 3, seed=5)
+    return size, [sheet("sand", size, z, s.done(0, 0.0007)),
+                  pieces("shell", size, stones(rng, 10, .35), rng.integers(0, 10, n), turned(rng, n, np.column_stack([at, h]), r, 0.5), rng.random(n), c.done(0, 0.0002), 0.02)]
+
+
+def dirt(rng):
+    """Bare pindan: fine red loam packed hard, crusted and lightly cracked, with crumbs, a few pebbles and dry straw."""
+    size, (ny, nx) = (2.0, 2.0), (700, 700)
+    lump = field((ny, nx), 1.8, rng)
+    z = 0.0042 * lump + 0.0011 * field((ny, nx), 1.05, rng)
+    f = Tile("loam", size)
+    f.base = f.mix(f.step(f.noise(0.16, 9, rough=0.62, seed=1), 0.25, 0.78), k.colour("#9C5535"), k.colour("#B77350"))
+    f.base = f.mix(f.math("MULTIPLY", f.step(f.noise(0.010, 6, seed=2), 0.46, 0.74), 0.45), f.base, k.colour("#7F4027"))
+    f.base = f.mix(f.math("MULTIPLY", f.step(f.noise(0.045, 7, seed=3), 0.52, 0.78), 0.35), f.base, k.colour("#CB9470"))
+    f.rough = f.blend(f.noise(0.05, 5, seed=4), 0.91, 0.99)
+    f.height = f.math("ADD", f.math("MULTIPLY", f.noise(0.0028, 5, seed=5), 0.55), f.math("MULTIPLY", f.noise(0.016, 6, seed=6), 0.6))
+    n = 5200
+    r = np.clip(0.0016 * (1 - rng.random(n)) ** (-1 / 2.6), .0016, .012)
+    at = rng.random((n, 2)) * size
+    h = z[(at[:, 1] / size[1] * ny).astype(int), (at[:, 0] / size[0] * nx).astype(int)] + r * rng.uniform(-.4, .35, n)
+    c = Tile("crumb", size)
+    c.base = c.ramp(c.each(), "#8A4A2F", "#A9633F", "#B97A55", "#74402B", "#96573A")
+    c.rough, c.height = 0.95, c.noise(0.002, 4, seed=7)
+    m = 150
+    straw_at, bend, turn = rng.random((m, 2)) * size, rng.uniform(.012, .045, m), rng.uniform(0, 2 * math.pi, m)
+    sh = z[(straw_at[:, 1] / size[1] * ny).astype(int), (straw_at[:, 0] / size[0] * nx).astype(int)] + .0010
+    move = np.zeros((m, 3, 4))
+    move[:, 0, 0], move[:, 0, 1], move[:, 1, 0], move[:, 1, 1] = np.cos(turn) * bend, -np.sin(turn) * .0011, np.sin(turn) * bend, np.cos(turn) * .0011
+    move[:, 2, 2], move[:, 0, 3], move[:, 1, 3], move[:, 2, 3] = .0008, straw_at[:, 0], straw_at[:, 1], sh
+    w = Tile("straw", size)
+    w.base, w.rough, w.height = w.ramp(w.each(), "#C9AE74", "#A98A56", "#DCC48F"), 0.85, w.noise(0.002, 2, seed=8)
+    return size, [sheet("loam", size, z, f.done(0, 0.0019)),
+                  pieces("crumbs", size, stones(rng, 14, .78), rng.integers(0, 14, n), turned(rng, n, np.column_stack([at, h]), r, 0.6), rng.random(n), c.done(0, 0.0004), 0.02),
+                  pieces("straw", size, stones(rng, 4, 1.0), rng.integers(0, 4, m), move, rng.random(m), w.done(0, 0.0001), 0.06)]
+
+
+def rock(rng):
+    """Weathered red sandstone in broken plates, with dirt lying in the joints."""
+    size, (ny, nx) = (2.4, 2.4), (800, 800)
+    y, x = np.meshgrid(np.arange(ny) / ny * size[1], np.arange(nx) / nx * size[0], indexing="ij")
+    n = 26
+    seed = rng.random((n, 2)) * size
+    wx, wy = x + 0.055 * field((ny, nx), 1.9, rng), y + 0.055 * field((ny, nx), 1.9, rng)
+    d = np.stack([np.hypot((wx - sx + size[0] / 2) % size[0] - size[0] / 2, ((wy - sy + size[1] / 2) % size[1] - size[1] / 2) * 1.35) for sx, sy in seed])
+    order = np.argsort(d, 0)
+    near, second = np.take_along_axis(d, order[:1], 0)[0], np.take_along_axis(d, order[1:2], 0)[0]
+    gap, own = second - near, order[0]
+    lift, tip = rng.normal(0, .011, n), rng.normal(0, .035, (n, 2))
+    lx, ly = (x - seed[own, 0] + size[0] / 2) % size[0] - size[0] / 2, (y - seed[own, 1] + size[1] / 2) % size[1] - size[1] / 2
+    face = lift[own] + tip[own, 0] * lx + tip[own, 1] * ly + 0.0035 * field((ny, nx), 1.7, rng) + 0.0012 * field((ny, nx), 1.0, rng)
+    edge = np.clip(gap / .045, 0, 1)
+    z = face * edge - 0.030 * (1 - edge * edge * (3 - 2 * edge))
+    s = Tile("rock", size)
+    s.base = s.ramp(s.each(), "#7B4631", "#96593D", "#A9694A", "#8A4F36", "#B27C5C")
+    s.base = s.mix(s.math("MULTIPLY", s.step(s.noise(0.20, 8, (1, .35, 1), seed=1), 0.42, 0.66), 0.45), s.base, k.colour("#6A3A2B"))
+    s.base = s.mix(s.math("MULTIPLY", s.step(s.noise(0.05, 8, rough=0.7, seed=2), 0.60, 0.72), 0.55), s.base, k.colour("#C2A488"))
+    low = s.math("SUBTRACT", 1.0, s.step(s.up, -0.026, -0.010))
+    s.base = s.mix(s.math("MULTIPLY", low, 0.85), s.base, k.colour("#9E5C3C"))
+    s.rough = s.blend(s.noise(0.03, 5, seed=3), 0.76, 0.93)
+    s.height = s.math("ADD", s.math("MULTIPLY", s.noise(0.0045, 5, seed=4), 0.5), s.math("MULTIPLY", s.noise(0.03, 7, rough=0.65, seed=5), 0.7))
+    return size, [sheet("rock", size, z, s.done(0, 0.0026), rng.permutation(np.linspace(0, 1, n))[own])]
+
+
+def mud(rng):
+    """Churned wet pindan: slick lumps, tyre-pressed ridges and shallow water shining in the hollows."""
+    size, (ny, nx) = (1.8, 1.8), (700, 700)
+    x = np.meshgrid(np.arange(ny) / ny, np.arange(nx) / nx, indexing="ij")[1]
+    churn = field((ny, nx), 2.0, rng)
+    z = 0.013 * churn + 0.0026 * field((ny, nx), 1.25, rng) + 0.0045 * np.sin(2 * np.pi * (7 * x + 0.35 * field((ny, nx), 2.4, rng))) * np.clip(field((ny, nx), 2.3, rng), 0, 1)
+    level = np.quantile(z, .27)
+    wet = z < level
+    z = np.where(wet, level + (z - level) * 0.04, z)
+    s = Tile("mud", size)
+    pool = s.math("SUBTRACT", 1.0, s.step(s.up, float(level) - .0004, float(level) + .0016))
+    s.base = s.mix(s.step(s.noise(0.10, 8, seed=1), 0.28, 0.75), k.colour("#5A3121"), k.colour("#7A4730"))
+    s.base = s.mix(s.math("MULTIPLY", s.step(s.up, float(level) + .010, float(level) + .026), 0.55), s.base, k.colour("#955C40"))   # drier on the tops
+    s.base = s.mix(s.math("MULTIPLY", pool, 0.6), s.base, k.colour("#4C2B1E"))
+    s.rough = s.blend(pool, s.blend(s.noise(0.04, 6, seed=2), 0.38, 0.72), 0.10)
+    s.height = s.math("MULTIPLY", s.math("SUBTRACT", 1.0, pool), s.math("ADD", s.math("MULTIPLY", s.noise(0.004, 4, seed=3), 0.35), s.math("MULTIPLY", s.noise(0.022, 6, seed=4), 0.8)))
+    return size, [sheet("mud", size, z, s.done(0, 0.0022))]
+
+
+SURFACES = {f.__name__: f for f in (brick_cream, brick_red, limestone_block, roof_steel, roof_rust, roof_tile, chip_seal, red_gravel, asphalt, sand, dirt, rock, mud)}
 
 
 def bake(name, out, px=1024):
@@ -234,7 +354,7 @@ def board(out, path):
         sc, sun, cam, lamp = rs.setup()
         rs.daylight(sc, sun, lamp, "07:00")
         sc.cycles.samples, S = 20, 40.0
-        up = not n.startswith(("chip", "red_gravel", "roof"))
+        up = n.startswith(("brick", "limestone"))
         o = mesh("wall", np.array([[0, 0, 0], [S, 0, 0], [S, S, 0], [0, S, 0]]), np.array([[0, 1, 2, 3]]), None, smooth=False)
         o.data.uv_layers.new(name="UVMap").data.foreach_set("uv", [0, 0, S / size[0], 0, S / size[0], S / size[1], 0, S / size[1]])
         m = bpy.data.materials.new(n)

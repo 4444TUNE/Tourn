@@ -10,7 +10,7 @@ const DIST = process.env.TOURN_DIST ?? join(ROOT, 'apps/game/dist');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json', '.webp': 'image/webp', '.glb': 'model/gltf-binary' };
 
 /** Serve the finished build, open it, and wait for the world. `faults` collects every error, warning and failed request. */
-export async function openGame({ width = 1280, height = 720, scale = 1, touch = false } = {}) {
+export async function openGame({ width = 1280, height = 720, scale = 1, touch = false, map = 'proving-ground', traffic = 0 } = {}) {
   const server = createServer(async (req, res) => {
     const file = resolve(DIST, '.' + decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/\/$/, '/index.html'));
     try {
@@ -28,7 +28,7 @@ export async function openGame({ width = 1280, height = 720, scale = 1, touch = 
   page.on('pageerror', (e) => faults.push(`error: ${e.message}`));
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GL Driver Message|GPU stall/.test(m.text()) && faults.push(`${m.type()}: ${m.text()}`));
   page.on('response', (r) => r.status() >= 400 && !r.url().endsWith('favicon.ico') && faults.push(`${r.status()}: ${r.url()}`));
-  await page.goto(`http://127.0.0.1:${server.address().port}/?bench`);
+  await page.goto(`http://127.0.0.1:${server.address().port}/?bench&map=${map}&traffic=${traffic}`);
   try {
     await page.waitForFunction(() => window.tourn || /could not start/.test(document.querySelector('#note').textContent), null, { timeout: 90_000 });
   } catch (e) {

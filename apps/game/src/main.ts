@@ -1,4 +1,4 @@
-import { startGame, type Game } from './game';
+import { MAPS, startGame, type Game, type MapName } from './game';
 
 declare global {
   interface Window {
@@ -11,9 +11,12 @@ const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
 const note = document.querySelector<HTMLElement>('#note')!;
 
 try {
-  const game = await startGame(canvas, new URL('content', document.baseURI).href);
-  if (import.meta.env.DEV || new URLSearchParams(location.search).has('bench')) window.tourn = game;
-  note.textContent = matchMedia('(pointer: coarse)').matches ? 'Left thumb walks, right thumb looks' : 'Click to look around. W A S D to walk, Shift to run';
+  const asked = new URLSearchParams(location.search), map = asked.get('map') as MapName | null;
+  const game = await startGame(canvas, new URL('content', document.baseURI).href, map && MAPS.includes(map) ? map : 'test-ground', asked.has('traffic') ? Number(asked.get('traffic')) || 0 : undefined);
+  if (import.meta.env.DEV || asked.has('bench')) window.tourn = game;
+  const thumbs = matchMedia('(pointer: coarse)').matches;
+  if (game.driving) note.textContent = thumbs ? 'Left thumb steers. Pedals are on the right' : 'W A S D to drive, F to get out, V for another vehicle';
+  else note.textContent = thumbs ? 'Left thumb walks, right thumb looks' : 'Click to look around. W A S D to walk, Shift to run';
   setTimeout(() => note.classList.add('gone'), 6000);
 } catch (e) {
   console.error(e);

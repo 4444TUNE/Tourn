@@ -65,6 +65,17 @@ export class Sky {
     this.shadows.addShadowCaster(mesh, false);
   }
 
+  /** Stop something throwing a shadow. */
+  uncasts(mesh: AbstractMesh): void {
+    this.shadows.removeShadowCaster(mesh, false);
+  }
+
+  /** How brightly fine dust in the air is lit now: a share of the sun and of the sky. */
+  readonly airlight = new Color3(1, 1, 1);
+
+  /** How much a lamp stands out: 1 on a clear night, a few hundredths under the noon sun. */
+  dark = 0;
+
   /** Change to one of the four set times. */
   async setTime(name: TimeName): Promise<void> {
     const sky = this.skies[name];
@@ -77,11 +88,14 @@ export class Sky {
     this.scene.environmentTexture = picture;
     this.scene.environmentIntensity = e;
     this.scene.fogColor = Color3.FromArray(sky.horizon).scale(e);
+    // lit from the side as much as from above, so a low sun makes dust glow
+    this.sun.diffuse.scaleToRef((this.sun.intensity * 0.4) / Math.PI, this.airlight).addToRef(Color3.FromArray(sky.sky_on_ground).scale(e / Math.PI), this.airlight);
     const seen = picture.clone();
     seen.coordinatesMode = Texture.SKYBOX_MODE;
     this.paint.reflectionTexture?.dispose();
     this.paint.reflectionTexture = seen;
     this.stars.setEnabled(name === 'night');
+    this.dark = Math.min(1, (e / 330) ** 0.35);
     this.time = name;
   }
 

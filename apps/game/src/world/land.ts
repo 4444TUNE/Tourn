@@ -1,7 +1,3 @@
-import { Material } from '@babylonjs/core/Materials/material';
-import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
-import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
-import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
@@ -10,59 +6,12 @@ import { PhysicsBody } from '@babylonjs/core/Physics/v2/physicsBody';
 import { PhysicsShapeMesh } from '@babylonjs/core/Physics/v2/physicsShape';
 import type { Scene } from '@babylonjs/core/scene';
 import { heightAt, noise, type GroundShape } from './ground';
+import { surface, tileAt, Unrepeat } from './surface';
 
 export interface RoadShape {
   width: number;
   shoulder: number;
   length: number;
-}
-
-/** Tiles are laid at an angle to the road, so their joins never run along your line of sight. */
-const TURN = [Math.cos(0.54), Math.sin(0.54)] as const;
-
-/** One of our own tiling surfaces from assets/materials, at its true size. */
-async function surface(id: string, content: string, scene: Scene): Promise<{ material: PBRMaterial; tile: [number, number] }> {
-  const about = (await (await fetch(`${content}/materials/${id}/material.json`)).json()) as { tile_m: [number, number] };
-  const load = (map: string, color: boolean) => {
-    const t = new Texture(`${content}/materials/${id}/${map}.webp`, scene, { invertY: false, gammaSpace: color });
-    t.anisotropicFilteringLevel = 16;
-    return t;
-  };
-  const m = new PBRMaterial(id, scene);
-  m.albedoTexture = load('color', true);
-  m.bumpTexture = load('normal', false);
-  m.metallicTexture = load('orm', false);
-  m.useRoughnessFromMetallicTextureAlpha = false;
-  m.useRoughnessFromMetallicTextureGreen = true;
-  m.useMetallnessFromMetallicTextureBlue = true;
-  m.useAmbientOcclusionFromMetallicTextureRed = true;
-  m.metallic = 1;
-  m.roughness = 1;
-  m.sideOrientation = Material.CounterClockWiseSideOrientation; // wound like glTF, as our models are
-  m.invertNormalMapX = !scene.useRightHandedSystem;
-  m.invertNormalMapY = scene.useRightHandedSystem;
-  return { material: m, tile: about.tile_m };
-}
-
-/** Lays the same picture over itself, turned and much larger, so a tile's own spots never line up into a pattern. */
-class Unrepeat extends MaterialPluginBase {
-  constructor(material: PBRMaterial) {
-    super(material, 'Unrepeat', 200, {}, true, true);
-  }
-
-  override getClassName(): string {
-    return 'Unrepeat';
-  }
-
-  override getCustomCode(shader: string): Record<string, string> | null {
-    if (shader !== 'fragment') return null;
-    return {
-      CUSTOM_FRAGMENT_UPDATE_ALBEDO: `
-        vec2 wideUV = mat2(0.79, 0.61, -0.61, 0.79) * vAlbedoUV * 0.113;
-        vec3 wide = texture2D(albedoSampler, wideUV).rgb / max(texture2DLodEXT(albedoSampler, wideUV, 12.0).rgb, vec3(0.01));
-        surfaceAlbedo *= mix(vec3(1.0), clamp(wide * wide, 0.45, 1.7), 0.75);`,
-    };
-  }
 }
 
 /** A sheet of points draped over the land, `lift` metres above it, coloured and faded point by point. */
@@ -74,7 +23,7 @@ function drape(name: string, xs: number[], zs: number[], g: GroundShape, tile: [
   for (const z of zs) {
     for (const x of xs) {
       positions.push(x, heightAt(x, z, g) + lift(x), z);
-      uvs.push((x * TURN[0] - z * TURN[1]) / tile[0], (-x * TURN[1] - z * TURN[0]) / tile[1]);
+      uvs.push(...tileAt(x, z, tile));
       colors.push(...tint(x, z));
     }
   }

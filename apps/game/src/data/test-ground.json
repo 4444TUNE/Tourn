@@ -22,5 +22,7 @@
     { "id": "steps",  "name": "Rock steps",    "kind": "steps",  "pad": "offroad", "rect": [44, 95, 116, 111], "heights": [0.14, 0.22, 0.3, 0.38], "surface": "rock" },
     { "id": "ford",   "name": "Creek crossing", "kind": "ford",  "pad": "offroad", "rect": [134, 24, 160, 110], "height": 0.95, "water": 0.5 }
   ],
-  "spawn": { "x": -8, "z": -24, "heading": 0 }
+  "time": "07:00",
+  "visibility_km": 60,
+  "spawn": { "x": 1.7, "z": -60, "heading": 0 }
 }
