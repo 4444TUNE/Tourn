@@ -188,6 +188,9 @@ def index(o=None):
         levels, big = len(naming.STANDARD["classes"][r["class"]]["lod_tris"]), max(r["size_m"])
         rows.append({"id": n, "category": cat, "class": r["class"], "folder": "%s/%s" % (cat, n), "lods": ["%s.lod%d.glb" % (n, i) for i in range(levels)], "collision": n + ".col.glb",
                      "size_m": r["size_m"], "origin": r["origin"], "switch_m": [round(m * max(1, big / 4), 1) for m in rules["lod_switch_m"][:levels - 1]], "hide_m": round(big * rules["hide_at_sizes"])})
+        for extra in ("joints", "paint"):                    # moving parts, and the colour the paint was baked in
+            if extra in r:
+                rows[-1][extra] = r[extra]
     where = os.path.join(ROOT, "assets/exports/index.json")
     with open(where, "w") as f:
         json.dump({"about": "Written by tools/art/make.py index. The game loads assets by id from this list.", "assets": rows}, f, indent=1)

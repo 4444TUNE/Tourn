@@ -100,16 +100,24 @@ class Surface:
         self.put(self.where, s.inputs[0])
         return s.outputs[2]
 
-    def weather(self, dust="#A4623F", amount=0.5, splash=0.5):
-        """Dust where dust goes: on top, in corners, in run-off streaks, and thrown up from the road to `splash` metres."""
+    def weather(self, dust="#A4623F", amount=0.5, splash=0.5, rolling=False, patchy=0.55):
+        """Dust where dust goes: on top, in corners, in run-off streaks, and thrown up from the road to `splash` metres.
+
+        rolling=True is for wheels and shafts, which have no top or bottom: dust only packs into hollows and lies as an even film.
+        `patchy` is how blotchy it lies: broken up on rough old things, nearly even on the smooth panels of a car, where blotches read as clouds.
+        """
         breakup = self.step(self.noise(0.035, 9, rough=0.68, seed=3), 0.30, 0.72)
         streaks = self.step(self.noise(0.012, 5, (1, 1, 22), seed=9), 0.46, 0.80)
         film = self.math("MULTIPLY", self.step(self.noise(0.45, 4, seed=5), 0.25, 0.85), 0.16)
         low = self.math("SUBTRACT", 1.0, self.step(self.level(), 0.02, splash))
-        d = self.math("ADD", self.math("MULTIPLY", self.upness(), 0.85), self.math("MULTIPLY", self.hollow(0.03), 0.9))
-        d = self.math("ADD", d, self.math("MULTIPLY", low, 0.75))
-        d = self.math("MULTIPLY", d, self.blend(breakup, 0.45, 1.0))
-        d = self.math("ADD", self.math("ADD", d, film), self.math("MULTIPLY", streaks, 0.16))
+        d = self.math("MULTIPLY", self.hollow(0.03), 0.9)
+        if not rolling:
+            d = self.math("ADD", self.math("MULTIPLY", self.upness(), 0.85), d)
+            d = self.math("ADD", d, self.math("MULTIPLY", low, 0.75))
+        d = self.math("MULTIPLY", d, self.blend(breakup, 1.0 - patchy, 1.0))
+        d = self.math("ADD", d, film)
+        if not rolling:
+            d = self.math("ADD", d, self.math("MULTIPLY", streaks, 0.16))
         d = self.math("MULTIPLY", d, amount * 1.4)
         tone = self.mix(self.noise(0.02, 6, seed=7), colour(dust), tuple(min(1, x * 1.5) for x in colour(dust)[:3]) + (1,))
         self.base = self.mix(d, self.base, tone)
@@ -220,7 +228,7 @@ def galvanised(name="galvanised", dust=0.45, splash=0.5):
     return s.weather(amount=dust, splash=splash).done(0.0012, 0.00012)
 
 
-def painted(name, hexa, rough=0.45, chips=0.5, under="#6E7072", under_metal=1.0, dust=0.45, fade=0.12, splash=0.5, film=False):
+def painted(name, hexa, rough=0.45, chips=0.5, under="#6E7072", under_metal=1.0, dust=0.45, fade=0.12, splash=0.5, film=False, rolling=False, soil="#A4623F", patchy=0.55):
     """Paint on metal: sun-faded, worn through at the edges, dusty. film=True for stuck-on sheeting and lettering, which fades but has no edge to chip."""
     s = Surface(name)
     base = colour(hexa)
@@ -232,20 +240,20 @@ def painted(name, hexa, rough=0.45, chips=0.5, under="#6E7072", under_metal=1.0,
     s.base = s.mix(worn, s.base, colour(under))
     s.metal = s.math("MULTIPLY", s.step(worn, 0.4, 0.6), under_metal)
     s.height = s.math("SUBTRACT", s.math("MULTIPLY", s.noise(0.006, 4), 0.35), worn)
-    return s.weather(amount=dust, splash=splash).done(0 if film else 0.0010, 0.00018)
+    return s.weather(soil, dust, splash, rolling, patchy).done(0 if film else 0.0010, 0.00018)
 
 
-def moulded(name, hexa, rough=0.55, dust=0.5, splash=0.6):
-    """Moulded plastic that has sat in the sun."""
+def moulded(name, hexa, rough=0.55, dust=0.5, splash=0.6, soil="#A4623F", patchy=0.2):
+    """Moulded plastic that has sat in the sun. `soil` is the colour of the dust: on black, red dirt needs a paler one or it reads as rust."""
     s = Surface(name)
-    chalk = s.step(s.noise(0.12, 6, seed=1), 0.3, 0.75)
+    chalk = s.math("MULTIPLY", s.blend(s.upness(), 0.35, 1.0), s.blend(s.noise(0.25, 3, seed=1), 0.6, 1.0))      # paler on top, where the sun gets it, and even: strong noise on dark plastic looks like clouds
     base = colour(hexa)
-    s.base = s.mix(chalk, base, tuple(x + (0.75 - x) * 0.10 for x in base[:3]) + (1,))
+    s.base = s.mix(chalk, base, tuple(x + (0.75 - x) * 0.03 for x in base[:3]) + (1,))
     s.rough = s.blend(chalk, rough, rough + 0.18)
     scuffs = s.step(s.noise(0.010, 4, (1, 1, 9), seed=6), 0.60, 0.72)
     s.base = s.mix(s.math("MULTIPLY", scuffs, 0.35), s.base, tuple(x * 0.55 for x in base[:3]) + (1,))
     s.height = s.math("SUBTRACT", s.math("MULTIPLY", s.noise(0.003, 3), 0.5), scuffs)
-    return s.weather(amount=dust, splash=splash).done(0.0015, 0.00015)
+    return s.weather(soil, dust, splash, patchy=patchy).done(0.0015, 0.00015)
 
 
 def concrete(name, dust=0.42, splash=0.05):
@@ -304,12 +312,48 @@ def timber(name, grain="Z", new="#6F655B", old="#8F8A83", dust=0.18, splash=0.4,
     return s.weather(amount=dust, splash=splash).done(0.0025, 0.0022)
 
 
-def rubber(name, dust=0.6, splash=0.6):
+def rubber(name, dust=0.6, splash=0.6, rolling=False, soil="#A4623F"):
     """Tyre or seal rubber: near-black, greyed by the sun, dust in every groove."""
     s = Surface(name)
     s.base = s.mix(s.step(s.noise(0.10, 6, seed=1), 0.3, 0.75), colour("#2B2B2C"), colour("#3E3D3C"))
     s.rough, s.height = s.blend(s.noise(0.02, 5, seed=2), 0.78, 0.94), s.math("MULTIPLY", s.noise(0.0025, 4, seed=3), 0.5)
-    return s.weather(amount=dust, splash=splash).done(0.0012, 0.0002)
+    return s.weather(soil, dust, splash, rolling).done(0.0012, 0.0002)
+
+
+def plated(name, hexa="#B4B7B9", rough=0.24, dust=0.35, splash=0.5, rolling=False, soil="#A4623F"):
+    """Bright plating: chrome, zinc-plated bolts, polished alloy. Dulled by the road, never a mirror."""
+    s = Surface(name)
+    dull = s.step(s.noise(0.02, 6, seed=1), 0.35, 0.75)
+    s.base = s.mix(dull, colour(hexa), tuple(x * 0.78 for x in colour(hexa)[:3]) + (1,))
+    s.rough, s.metal = s.blend(dull, rough, rough + 0.22), 1.0
+    s.height = s.noise(0.004, 3, seed=2)
+    return s.weather(soil, dust, splash, rolling).done(0.0006, 0.00006)
+
+
+def woven(name, dark, light, pile=False, dust=0.12):
+    """Seat cloth, belts and headlining: a fine two-tone weave, greyer where it is sat on. pile=True for carpet."""
+    s = Surface(name)
+    fleck = s.step(s.noise(0.0022 if pile else 0.0016, 3, seed=1), 0.38, 0.62)
+    use = s.step(s.noise(0.16, 5, seed=2), 0.35, 0.8)
+    s.base = s.mix(s.math("MULTIPLY", use, 0.35), s.mix(fleck, colour(dark), colour(light)), tuple(x * 0.6 + 0.09 for x in colour(light)[:3]) + (1,))
+    s.rough = s.blend(fleck, 0.84, 0.97)
+    s.height = s.math("ADD", s.math("MULTIPLY", fleck, 0.7), s.math("MULTIPLY", s.noise(0.02, 4, seed=3), 0.5))
+    return s.weather("#B08A6C", dust, 0.0).done(0.003, 0.0011 if pile else 0.0004)
+
+
+def lens(name, hexa, flutes=0.0065, dust=0.10):
+    """Moulded lamp plastic: deep colour, glossy, with the fine upright prisms that spread the light."""
+    s = Surface(name)
+    xyz = s.node("SeparateXYZ")
+    s.put(s.where, xyz.inputs[0])
+    along = s.math("ADD", xyz.outputs[0], xyz.outputs[1], clamp=False)
+    ridge = s.math("PINGPONG", along, flutes / 2, clamp=False)
+    ridge = s.math("DIVIDE", ridge, flutes / 2, clamp=False)
+    base = colour(hexa)
+    s.base = s.mix(s.math("MULTIPLY", ridge, 0.35), base, tuple(min(1, x * 1.6 + 0.02) for x in base[:3]) + (1,))
+    s.rough = s.blend(s.noise(0.02, 5, seed=2), 0.10, 0.24)
+    s.height = ridge
+    return s.weather("#B08A6C", dust, 0.7).done(0, 0.0012)
 
 
 def glass(name, tint="#E9F2EE", rough=0.04):

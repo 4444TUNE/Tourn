@@ -6,16 +6,69 @@ import bmesh
 import numpy as np
 
 
+FINE = "fine"                                                 # how much texture a face gets, against 1 for everything else
+HOLD = "hold"                                                 # corners that unfold with their neighbours like a paper box, instead of being cut
+
+
+def fine(o, amount, where=None):
+    """Give faces more texture (a dial at 3) or less (the hidden side of a wheel at 0.4). `where(centre, normal)` picks them; the default is all."""
+    a = o.data.attributes.get(FINE) or o.data.attributes.new(FINE, "FLOAT", "FACE")
+    for p in o.data.polygons:
+        if where is None or where(p.center, p.normal):
+            a.data[p.index].value = amount
+    return o
+
+
+def hold(o, where):
+    """Keep a sharp corner joined in the layout. `where(edge, points)` picks edges. For small blocks: one unfolded box wastes far less of the square than five loose sides."""
+    a = o.data.attributes.get(HOLD) or o.data.attributes.new(HOLD, "INT", "EDGE")
+    for e in o.data.edges:
+        if where(e, [o.data.vertices[i].co for i in e.vertices]):
+            a.data[e.index].value = 1
+    return o
+
+
+def _weigh(o):
+    """Scale each flattened piece by the share its faces asked for, then forget the asking."""
+    if FINE not in o.data.attributes:
+        return
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    want, uv = bm.faces.layers.float[FINE], bm.loops.layers.uv.active
+    left = set(bm.faces)
+    while left:
+        piece, todo = [], [left.pop()]
+        while todo:
+            f = todo.pop()
+            piece.append(f)
+            for e in f.edges:
+                for g in e.link_faces if not e.seam else ():
+                    if g in left:
+                        left.discard(g)
+                        todo.append(g)
+        by = piece[0][want] or 1.0
+        if by != 1.0:
+            for f in piece:
+                for c in f.loops:
+                    c[uv].uv *= by
+    bm.faces.layers.float.remove(want)
+    bm.to_mesh(o.data)
+    bm.free()
+
+
 def unwrap(o, px, angle=50):
-    """Cut texture seams at real corners and at marked rings, flatten, and pack at one even scale."""
+    """Cut texture seams at real corners and at marked rings, flatten, and pack at one even scale, or as `fine` asked."""
     bpy.ops.object.select_all(action="DESELECT")
     o.select_set(True)
     bpy.context.view_layer.objects.active = o
     bm = bmesh.new()
     bm.from_mesh(o.data)
+    want, kept = bm.faces.layers.float.get(FINE), bm.edges.layers.int.get(HOLD)
     for e in bm.edges:
-        if len(e.link_faces) != 2 or math.degrees(e.calc_face_angle(0)) > angle:
+        if len(e.link_faces) != 2 or math.degrees(e.calc_face_angle(0)) > angle and not (kept and e[kept]) or want and abs((e.link_faces[0][want] or 1) - (e.link_faces[1][want] or 1)) > 1e-4:
             e.seam = True
+    if kept:
+        bm.edges.layers.int.remove(kept)
     bm.to_mesh(o.data)
     bm.free()
     if not o.data.uv_layers:
@@ -25,6 +78,11 @@ def unwrap(o, px, angle=50):
     bpy.ops.uv.unwrap(method="ANGLE_BASED", margin=0)
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.average_islands_scale()
+    bpy.ops.object.mode_set(mode="OBJECT")
+    _weigh(o)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.select_all(action="SELECT")
     for gap in (0, 3.3 / px):                                # the first pass fills the square, so the second one's gap is a true three pixels
         bpy.ops.uv.pack_islands(rotate=True, margin_method="ADD", margin=gap, shape_method="CONCAVE")
     bpy.ops.object.mode_set(mode="OBJECT")

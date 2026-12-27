@@ -48,6 +48,118 @@
    "hide_m": 377
   },
   {
+   "id": "gibber_wagon",
+   "category": "vehicles",
+   "class": "hero_vehicle",
+   "folder": "vehicles/gibber_wagon",
+   "lods": [
+    "gibber_wagon.lod0.glb",
+    "gibber_wagon.lod1.glb",
+    "gibber_wagon.lod2.glb"
+   ],
+   "collision": "gibber_wagon.col.glb",
+   "size_m": [
+    2.246,
+    1.784,
+    4.883
+   ],
+   "origin": "half way between the axles, on the ground",
+   "switch_m": [
+    12.2,
+    61.0
+   ],
+   "hide_m": 1221,
+   "joints": {
+    "door_front_l": {
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "open": -66
+    },
+    "door_front_r": {
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "open": 66
+    },
+    "door_rear_l": {
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "open": -68
+    },
+    "door_rear_r": {
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "open": 68
+    },
+    "bonnet": {
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "open": -52
+    },
+    "tailgate": {
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "open": -90
+    },
+    "hatch": {
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "open": 82
+    },
+    "steering_wheel": {
+     "axis": [
+      0,
+      -0.4695,
+      0.8829
+     ]
+    },
+    "needle_speed": {
+     "axis": [
+      0,
+      -0.4384,
+      0.8988
+     ],
+     "from": -130,
+     "to": 130,
+     "top": 180
+    },
+    "needle_revs": {
+     "axis": [
+      0,
+      -0.4384,
+      0.8988
+     ],
+     "from": -130,
+     "to": 130,
+     "top": 6000
+    }
+   },
+   "paint": {
+    "colour": "#E8E2D2",
+    "dust": "#B08A6C"
+   }
+  },
+  {
    "id": "roo_sign",
    "category": "roads",
    "class": "roadside",
@@ -69,6 +181,29 @@
     50
    ],
    "hide_m": 894
+  },
+  {
+   "id": "touring_wheel",
+   "category": "vehicles",
+   "class": "wheel",
+   "folder": "vehicles/touring_wheel",
+   "lods": [
+    "touring_wheel.lod0.glb",
+    "touring_wheel.lod1.glb",
+    "touring_wheel.lod2.glb"
+   ],
+   "collision": "touring_wheel.col.glb",
+   "size_m": [
+    0.267,
+    0.788,
+    0.788
+   ],
+   "origin": "centre",
+   "switch_m": [
+    10,
+    50
+   ],
+   "hide_m": 197
   }
  ]
 }

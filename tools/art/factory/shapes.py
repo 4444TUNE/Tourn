@@ -56,8 +56,9 @@ def box(name, size, at, mat, edge=0.0, steps=0):
     return solid(name, bm, mat)
 
 
-def lathe(name, profile, seg, mat, axis="Z", at=(0, 0, 0), smooth=35, cuts=()):
-    """Spin a profile of (radius, height) pairs. A zero radius closes the end. `cuts` marks texture seams at those profile rows."""
+def lathe(name, profile, seg, mat, axis="Z", at=(0, 0, 0), smooth=35, cuts=(), splits=1):
+    """Spin a profile of (radius, height) pairs. A zero radius closes the end. `cuts` marks texture seams at those profile rows; `splits` cuts each band
+    into that many lengths, because long arcs pack badly."""
     bm = bmesh.new()
     rings = []
     for r, h in profile:
@@ -76,8 +77,8 @@ def lathe(name, profile, seg, mat, axis="Z", at=(0, 0, 0), smooth=35, cuts=()):
         for i in range(seg):
             bm.edges.get((rings[k][i], rings[k][(i + 1) % seg])).seam = True
     for a, b in zip(rings, rings[1:]):
-        if len(a) > 1 and len(b) > 1:
-            bm.edges.get((a[0], b[0])).seam = True
+        for i in {round(seg * j / splits) % seg for j in range(splits)} if len(a) > 1 and len(b) > 1 else ():
+            bm.edges.get((a[i], b[i])).seam = True
     turn = {"Z": Matrix(), "Y": Matrix.Rotation(math.radians(90), 4, "X"), "X": Matrix.Rotation(math.radians(90), 4, "Y")}[axis]
     bmesh.ops.transform(bm, matrix=Matrix.Translation(at) @ turn, verts=bm.verts)
     return solid(name, bm, mat, smooth)

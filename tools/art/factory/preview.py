@@ -11,7 +11,7 @@ import tempfile
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 from .core import FONT, ROOT, standard
 
@@ -78,11 +78,56 @@ def daylight(sc, sun, lamp, when):
     sc.view_settings.exposure, lamp.hide_render = ev, when != "night"
 
 
+def one_sided(materials):
+    """Hide the backs of these surfaces from the camera, as the game does. Without it a hole in a model, such as a pillar with no inside, looks filled in."""
+    for m in materials:
+        nt = m.node_tree
+        end = next((n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"), None)
+        if not end or not end.inputs[0].links or nt.nodes.get("one sided"):
+            continue
+        front, mix = end.inputs[0].links[0].from_socket, nt.nodes.new("ShaderNodeMixShader")
+        mix.name = "one sided"
+        back, seen = nt.nodes.new("ShaderNodeNewGeometry"), nt.nodes.new("ShaderNodeLightPath")
+        both = nt.nodes.new("ShaderNodeMath")
+        both.operation = "MULTIPLY"
+        nt.links.new(back.outputs["Backfacing"], both.inputs[0])
+        nt.links.new(seen.outputs["Is Camera Ray"], both.inputs[1])
+        nt.links.new(both.outputs[0], mix.inputs[0])
+        nt.links.new(front, mix.inputs[1])
+        nt.links.new(nt.nodes.new("ShaderNodeBsdfTransparent").outputs[0], mix.inputs[2])
+        nt.links.new(mix.outputs[0], end.inputs[0])
+
+
 def bring(path):
     """Load one exported file and return its objects."""
-    before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=path)
+    before, had = set(bpy.data.objects), set(bpy.data.materials)
+    bpy.ops.import_scene.gltf(filepath=path, disable_bone_shape=True)
+    one_sided([m for m in bpy.data.materials if m not in had and m.use_backface_culling])
     return [o for o in bpy.data.objects if o not in before]
+
+
+def opened(objs, joints, share=1.0, only=None):
+    """Swing a model's doors, bonnet and so on open by a share of their full travel. `joints` is the record's; its axes are the game's."""
+    rig = next(o for o in objs if o.type == "ARMATURE")
+    for name, j in joints.items():
+        if "open" not in j or only and name not in only:
+            continue
+        p, (x, y, z) = rig.pose.bones[name], j["axis"]
+        at = p.bone.matrix_local.translation
+        turn = Matrix.Rotation(math.radians(j["open"] * share), 4, Vector((x, -z, y)))
+        p.matrix = Matrix.Translation(at) @ turn @ Matrix.Translation(-at) @ p.bone.matrix_local
+    bpy.context.view_layer.update()
+
+
+def stand_up(objs):
+    """Things that turn about their middle, like wheels, are photographed standing on the ground."""
+    bpy.context.view_layer.update()
+    low = min((o.matrix_world @ Vector(c)).z for o in objs if o.type == "MESH" for c in o.bound_box)
+    if low < -0.12:
+        for o in objs:
+            if o.parent is None:
+                o.location.z -= low
+        bpy.context.view_layer.update()
 
 
 def sheet(manifest, out):
@@ -98,6 +143,9 @@ def sheet(manifest, out):
     sc, sun, cam, lamp = setup()
     ground()
     levels = [bring("%s.lod%d.glb" % (base, i)) for i in range(len(cls["lod_tris"]))]
+
+    for objs in levels:
+        stand_up(objs)
 
     def show(k):
         for i, objs in enumerate(levels):
@@ -182,7 +230,7 @@ def look(manifest, out, turn=30, high=1.6, away=2.6, lens=50, when="07:00", leve
     sc, sun, cam, lamp = setup()
     ground()
     objs = bring("%s.lod%d.glb" % (manifest[:-len(".asset.json")], level))
-    bpy.context.view_layer.update()
+    stand_up(objs)
     pts = np.array([o.matrix_world @ Vector(c) for o in objs if o.type == "MESH" for c in o.bound_box])
     mid = Vector(at) if at else Vector((pts.min(0) + pts.max(0)) / 2)
     daylight(sc, sun, lamp, when)

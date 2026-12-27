@@ -68,6 +68,12 @@ What to look at before building, and what you may do with it. Assets cite these 
 | `plates-wa` | [Vehicle registration plates of Western Australia](https://en.wikipedia.org/wiki/Vehicle_registration_plates_of_Western_Australia), Wikipedia contributors | Plate sizes and layouts. Our plates use our own wording |
 | `road-trains-wa` | [Road trains with long trailers](https://www.mainroads.wa.gov.au/globalassets/heavy-vehicles/getting-a-permit/road-trains-with-long-trailers/road-trains-with-long-trailers-period-permits-operating-conditions.pdf), Main Roads WA | **Sizes.** Legal lengths and combinations |
 | `road-train-photo` | [MGM C509 Quad Road Train](https://commons.wikimedia.org/wiki/File:MGM_C509_Quad_Road_Train.jpg), SquiddyFish, CC BY 4.0 | A four-trailer road train side on: proportions, dolly gaps, wheel count |
+| `tyre-31-listings` | [31x10.50R15 all-terrain tyres](https://tiresize.com/tires/Toyo/Open-Country-AT-31X10.50R15.htm), tyre sellers, as quoted in search results | Overall size, section, tread depth and rim width. **The pages have not been opened** |
+| `wheel-15x8-listing` | [15x8 six-stud steel wheel](https://trundlesautomotive.co.nz/products/dynamic-steel-sunraysia-rims), Trundles Automotive, as quoted in search results | Stud circle, centre hole, offset. **The page has not been opened** |
+| `headlamp-seven-inch` | [Seven inch round sealed beam headlamp](https://replacementlightbulbs.com/lamph6024.html), Replacement Light Bulbs, as quoted in search results | 177.8 mm across, 127 mm deep, three lugs. **The page has not been opened** |
+| `wagon-photo-front` | [Nissan Patrol front](https://commons.wikimedia.org/wiki/File:Nissan_Patrol_front_20080227.jpg), Rudolf Stricker, CC BY-SA 3.0 | Upright nose and screen, tyre in its arch, all-terrain tread, dark glass with the sky in it. The maker's grille, lamps, wheel and badges are not ours to copy |
+| `wagon-photo-side` | [Boxy wagon from the side](https://commons.wikimedia.org/wiki/File:1988_-_1994_Ford_Maverick_(Rebadged_Nissan_Patrol_Y60).jpg), Bidgee, GFDL 1.2 | Glasshouse, overhangs, doors. **The photograph has not been opened** |
+| `wagon-photo-dash` | [1990s touring wagon dash](https://commons.wikimedia.org/wiki/File:Toyota_Land_Cruiser_FZJ80_dashboard.jpg), tochichi, CC BY-SA 2.0 | Where gauges, vents, radio and grab handle sit. **The photograph has not been opened** |
 
 ## Infrastructure
 

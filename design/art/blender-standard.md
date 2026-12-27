@@ -175,7 +175,10 @@ assets/previews/roads/             roo_sign.webp     its review sheet
 | The name is the same in the folder, files, meshes, materials, textures and record. Meshes end in `_lod0`, `_lod1`, `_col` | NAME-02 |
 | The record says which category folder it belongs in | SET-07 |
 
-- These GLBs are the masters: uncompressed geometry, WebP textures at 92% quality.
+- These GLBs are the masters: uncompressed geometry, WebP textures at the quality in `standard.json`.
+- **Bump textures are saved separately, and better.** Photograph compression eats faint, smooth changes first, and in a bump
+  texture those are the rounded edges of a panel. It left rows of small square dents in the first wagon's guards, plain to
+  see from 2 m. Each one is now saved exactly if it fits in `bump_kb`, or else at the best quality that does.
 - The game's build step will compress them (meshopt geometry, KTX2 textures). That step is part of Milestone 0 and does not exist yet.
 - The record holds class, category, true size, origin, script, Blender version, references and licence. Missing any is a fail (SET-01 to SET-05).
 - `sizes_from` lists the library entries the sizes were read from, and each must be a drawing, specification or maker's page (SET-06). Our own designs give the reason in a sentence instead, which a person then reads.
@@ -187,6 +190,8 @@ assets/previews/roads/             roo_sign.webp     its review sheet
 | Modelling shapes | `factory/shapes.py` | `box`, `lathe`, `tube`, `plate`, `ring`, `sweep`, `loft`, `bolt`, `words`, `drawn` |
 | Working on meshes | `factory/mesh.py` | `join`, `mirrored`, `copies`, `round_edges`, `dents`, `roughen`, and `faults`, which finds bad geometry |
 | Geometry nodes | `factory/nodes.py` | `wire`, `along` (chains, posts), `scatter` (stones, tufts), `sagging` |
+| Car bodies | `factory/bodywork.py` | Panels cut out of a curved skin with rolled edges and even shut lines, the matching inner skin, glass, seals, and `skeleton`/`fit` for everything that moves |
+| Car parts | `factory/carparts.py` | Lamps, handles, mirrors, wipers, plates, seats' rolls, springs, dampers, hoses, and `lit`, which ties a part to a lamp |
 | Materials | `factory/materials.py` | Paint, worn paint, rust, galvanised steel, fence wire, timber, concrete, rubber, plastic, glass |
 | Texture layout | `factory/uv.py` | Unwraps, packs, and measures the result |
 | Baking | `factory/bake.py` | Works out its own reach. Refuses a bad layout or a surface with nothing to bake from |
@@ -194,6 +199,22 @@ assets/previews/roads/             roo_sign.webp     its review sheet
 | Collision | `factory/collision.py` | Boxes, uprights, drums lying down, and hulls |
 | Export | `factory/export.py` | Writes each GLB, then loads it back and compares size, triangles, materials and textures |
 | Review pictures | `factory/preview.py` | Four times of day, 2, 10 and 50 m, textures and layout |
+
+**Big things with many surfaces and moving parts,** such as a vehicle, use a longer recipe. `gibber_wagon` is the example.
+
+| In the recipe | What it does |
+|---|---|
+| `SETS` | Which materials share a texture set at each level, and how big it is. Paint, trim, cabin, underside, lamps and glass stay apart, because the game treats each differently |
+| `BONES`, and `joints` in the record | What moves, where it turns, and how far it opens. The game reads the record; nothing is written twice |
+| `LIDS`, `SHUT` | What is lifted out of the way while shade is baked, so a shut line is not a black hole, and which sets are shaded closed |
+| `BARE` | Surfaces that take no baked shade, such as a mirror |
+| `EYES` | Places a person can look from. The build stops if more than `seen_through_max` of what they see is the back of a face |
+| `paint` in the record | The colour and dust it was baked with, so the game can repaint it without a new bake |
+| `lit(part, lamp)` | Says which lamp a part belongs to. The game shines only those faces, and only where their own colour is pale. A lens, a reflector and the figures on a dial shine; the black round them doesn't |
+
+The export also packs directions, layouts and bone shares into smaller numbers, and leaves the lamp layout off anything without a lamp. It is checked by loading the file back.
+
+**Big smooth surfaces need calm wear.** `painted`, `moulded` and `weather` take `patchy`, from 0 (even) to 1 (blotchy). Something the size of a letterbox can take the usual .55. A door, a bumper or a dash looks like a cloudy sky at that, so vehicles use .2 to .35.
 
 Use what is there before writing new geometry code. Add what is missing to the factory, with a test.
 

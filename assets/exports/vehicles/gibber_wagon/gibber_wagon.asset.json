@@ -1,0 +1,114 @@
+{
+ "id": "gibber_wagon",
+ "category": "vehicles",
+ "class": "hero_vehicle",
+ "size_m": [
+  2.246,
+  1.784,
+  4.883
+ ],
+ "origin": "half way between the axles, on the ground",
+ "references": [
+  "wagon-photo-front",
+  "wagon-photo-side",
+  "wagon-photo-dash",
+  "headlamp-seven-inch",
+  "plates-wa"
+ ],
+ "sizes_from": "No drawing: length, width, height, wheelbase and track are the game's own figures (vehicles.json, gibber). Lamp size is the 7 inch sealed beam's, plate size the state's; every panel, the grille, lamps' surrounds and dash are our own design",
+ "licence": "own work",
+ "notes": "Fictional early-90s touring wagon, our own design. Right-hand drive, km/h. No wheels: they are their own asset. Moving parts are bones; see joints.",
+ "paint": {
+  "colour": "#E8E2D2",
+  "dust": "#B08A6C"
+ },
+ "joints": {
+  "door_front_l": {
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "open": -66
+  },
+  "door_front_r": {
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "open": 66
+  },
+  "door_rear_l": {
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "open": -68
+  },
+  "door_rear_r": {
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "open": 68
+  },
+  "bonnet": {
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "open": -52
+  },
+  "tailgate": {
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "open": -90
+  },
+  "hatch": {
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "open": 82
+  },
+  "steering_wheel": {
+   "axis": [
+    0,
+    -0.4695,
+    0.8829
+   ]
+  },
+  "needle_speed": {
+   "axis": [
+    0,
+    -0.4384,
+    0.8988
+   ],
+   "from": -130,
+   "to": 130,
+   "top": 180
+  },
+  "needle_revs": {
+   "axis": [
+    0,
+    -0.4384,
+    0.8988
+   ],
+   "from": -130,
+   "to": 130,
+   "top": 6000
+  }
+ },
+ "script": "assets/source/vehicles/gibber_wagon/gibber_wagon.py",
+ "uv": "unique",
+ "blender": "5.3.1",
+ "built_from": "765302a9c240c5db"
+}

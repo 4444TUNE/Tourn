@@ -10,6 +10,11 @@
   569
  ],
  "script": "tools/art/surfaces.py",
+ "average": [
+  0.4417,
+  0.4348,
+  0.3826
+ ],
  "blender": "5.3.1",
  "licence": "own work"
 }

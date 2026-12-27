@@ -334,9 +334,16 @@ def bake(name, out, px=1024):
         Image.fromarray((np.clip(a, 0, 1) * 255).round().astype(np.uint8)).save(os.path.join(folder, ch + ".webp"), quality=94, method=6)
     with open(os.path.join(folder, "material.json"), "w") as f:
         json.dump({"id": name, "tile_m": [round(v, 4) for v in size], "px": px, "px_per_m": [round(px / v) for v in size], "script": "tools/art/surfaces.py",
-                   "blender": bpy.app.version_string, "licence": "own work"}, f, indent=1)
+                   "average": average(folder), "blender": bpy.app.version_string, "licence": "own work"}, f, indent=1)
         f.write("\n")
     k.say("saved", folder)
+
+
+def average(folder):
+    """The colour of a whole surface seen from far off: the share of red, green and blue light it sends back. The game lights things from below with it."""
+    from PIL import Image
+    a = np.asarray(Image.open(os.path.join(folder, "color.webp")).convert("RGB"), float) / 255
+    return [round(float(x), 4) for x in np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4).mean((0, 1))]
 
 
 def board(out, path):

@@ -1,0 +1,23 @@
+{
+ "id": "touring_wheel",
+ "category": "vehicles",
+ "class": "wheel",
+ "size_m": [
+  0.267,
+  0.788,
+  0.788
+ ],
+ "origin": "centre",
+ "references": [
+  "tyre-31-listings",
+  "wheel-15x8-listing",
+  "wagon-photo-front"
+ ],
+ "sizes_from": "Tyre size is its own name (31x10.50R15); tread depth, rim width, stud circle and centre hole are from sellers' listings as quoted in search results. The disc is our own design",
+ "licence": "own work",
+ "notes": "31x10.50R15 all-terrain on a white 15x8 steel wheel. Turns about X, outside face at +X. Tread pattern, disc and tyre name are our own.",
+ "script": "assets/source/vehicles/touring_wheel/touring_wheel.py",
+ "uv": "unique",
+ "blender": "5.3.1",
+ "built_from": "63edeb54ef919291"
+}

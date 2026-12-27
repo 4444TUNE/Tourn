@@ -87,6 +87,28 @@ class Batch(unittest.TestCase):
         self.record("drum", "props", "drum", blender="4.0.2")
         self.assertEqual(make.state("drum", path, "props"), "stale")
 
+    def test_a_recipe_in_several_files_is_out_of_date_when_any_of_them_changes(self):
+        path = naming.files("drum", "props")["recipe"]
+        beside = os.path.join(os.path.dirname(path), "lid.py")
+        with open(beside, "w") as f:
+            f.write("ROUND = 1\n")
+        self.record("drum", "props", "drum")
+        self.assertEqual(make.state("drum", path, "props"), "ready")
+        with open(beside, "a") as f:
+            f.write("ROUND = 2\n")
+        self.assertEqual(make.state("drum", path, "props"), "stale")
+
+    def test_the_catalogue_says_what_moves_and_what_colour_it_was_painted(self):
+        joints, paint = {"door_l": {"axis": [0, 1, 0], "open": 66}}, {"colour": "#e8e2d2", "dust": "#b08a6c"}
+        self.record("drum", "props", "drum")
+        self.record("post", "roads", "post", joints=joints, paint=paint)
+        with mock.patch("builtins.print"):
+            make.index()
+        with open(os.path.join(self.root, "assets/exports/index.json")) as f:
+            rows = {r["id"]: r for r in json.load(f)["assets"]}
+        self.assertEqual((rows["post"]["joints"], rows["post"]["paint"]), (joints, paint))
+        self.assertFalse({"joints", "paint"} & set(rows["drum"]))
+
     def test_one_failure_does_not_stop_the_rest(self):
         def fake(code, recipe, name, **_):
             return name != "drum_red", "it broke"

@@ -153,7 +153,8 @@ def one(name, tmp):
     a = shoot(os.path.join(tmp, "sky.hdr"), 1024, 512, 32) * WHITE
     store(path, a)
     return {"file": os.path.basename(path), "sun_high_deg": round(sun_high, 2), "sun_bearing_deg": round(sun_from, 2), "sun_color": [round(x, 4) for x in tint], "sun_irradiance": round(light, 5),
-            "sky_on_ground": [round(float(x), 5) for x in (seen[1] * WHITE if name != "night" else a[:256].mean((0, 1)) * math.pi)], "horizon": [round(float(x), 5) for x in a[238:252].mean((0, 1))]}
+            "sky_on_ground": [round(float(x), 5) for x in (seen[1] * WHITE if name != "night" else a[:256].mean((0, 1)) * math.pi)], "horizon": [round(float(x), 5) for x in a[238:252].mean((0, 1))],
+            "ground": [round(float(x), 5) for x in a[384:].mean((0, 1))]}
 
 
 if __name__ == "__main__":

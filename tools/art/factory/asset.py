@@ -7,6 +7,12 @@ A recipe is assets/source/<category>/<name>/<name>.py with:
     build(detail, **look)   returns one object: "hi" is the version detail is baked from; 0, 1, 2 are near, mid, far
     collision()             returns simple closed shapes from factory.collision
     VARIANTS  optional: {"other_id": {look options}} for more assets from the same recipe
+
+Something with many surfaces and moving parts, such as a vehicle, has these in place of TEXTURES and "hi":
+
+    SETS      one dictionary for each detail level: {set name: (materials baked into it, texture size)}
+    BONES     {name: (where it turns, the bone it hangs from)}; RECORD["joints"] tells the game which way each one moves
+    LIDS      bones lifted away while shade is baked, such as a bonnet; SHUT names the sets shaded with them on
 """
 import importlib.util
 import json
@@ -17,16 +23,20 @@ import bpy
 
 import naming
 
-from .bake import bake
+from .bake import bake, bake_sets
+from .bodywork import fit, skeleton
 from .core import ROOT, T0, say, standard, start  # noqa: F401
 from .export import export, lighten, read_back
 from .lod import budget, drift
-from .mesh import faults, split, triangles
+from .mesh import backs, faults, split, triangles
 
 
 def load(path):
     """Import a recipe file."""
     name = os.path.splitext(os.path.basename(path))[0]
+    home = os.path.dirname(os.path.abspath(path))
+    if home not in sys.path:                                 # a big recipe is split over several files in its folder
+        sys.path.insert(0, home)
     spec = importlib.util.spec_from_file_location("recipe_" + name, path)
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
@@ -51,26 +61,45 @@ def produce(recipe, name=None, draft=False, out=None, only=None):
     elif draft or only is not None:
         raise ValueError("a draft needs its own folder; it must never land in assets/")
     os.makedirs(at["folder"], exist_ok=True)
-    high = r.build("hi", **look)
-    say(name, "hi", triangles(high), "triangles")
+    sets = getattr(r, "SETS", None)
+    high = None if sets else r.build("hi", **look)
+    if high:
+        say(name, "hi", triangles(high), "triangles")
     limits, near, sent = budget(r.RECORD["class"], std), None, []
-    if len(r.TEXTURES) != len(limits):
-        raise ValueError("%s needs %d detail levels; TEXTURES has %d" % (r.RECORD["class"], len(limits), len(r.TEXTURES)))
-    for i, px in enumerate(r.TEXTURES):
+    if len(sets or r.TEXTURES) != len(limits):
+        raise ValueError("%s needs %d detail levels; the recipe has %d" % (r.RECORD["class"], len(limits), len(sets or r.TEXTURES)))
+    for i, px in enumerate(sets or r.TEXTURES):
+        there = set(bpy.data.objects)
         low = split(r.build(i, **look))
+        for o in set(bpy.data.objects) - there - {low}:      # parts a recipe made and did not use
+            bpy.data.objects.remove(o)
         low.name = low.data.name = "%s_lod%d" % (name, i)
         f, n = faults(low), triangles(low)
         if f["loose"] or f["empty"] or f["inside_out"]:
             raise ValueError("%s has faults: %s" % (low.name, {k: v for k, v in f.items() if v}))
         if n > limits[i]:
             raise ValueError("%s has %d triangles; %s allows %d" % (low.name, n, r.RECORD["class"], limits[i]))
+        for eye in getattr(r, "EYES", ()) if i < len(limits) - 1 else ():
+            holes = backs([low], inside=[eye])               # the game leaves out the backs of faces, so a part built the wrong way round is a hole
+            if sum(share for share, _ in holes.values()) > std["rules"]["seen_through_max"]:
+                raise ValueError("%s can be seen through from %s: %s" % (low.name, eye, "; ".join("%s %.1f%% of the view, near %s" % (n, 100 * share, at) for n, (share, at) in list(holes.items())[:4])))
         near = near or low
         if drift(low, near) > std["rules"]["lod_bounds_drift"][i]:
             raise ValueError("%s changes the outline by %.0f%%" % (low.name, 100 * drift(low, near)))
         if only not in (None, i):
             continue
-        bake(low, high, max(128, px // 4) if draft else px)
-        export([low], at["lod"](i))
+        if sets:
+            first = low is near
+            low = bake_sets(low, {s: (ms, max(64, n // 4) if draft else n) for s, (ms, n) in px.items()}, getattr(r, "LIDS", ()), getattr(r, "SHUT", ()), getattr(r, "BARE", ()), thrifty=draft)
+            near = low if first else near
+            low.data.name = low.name = "%s_lod%d" % (name, i)
+            if hasattr(r, "after"):                          # last touches that need the finished mesh, such as which lamp each lens belongs to
+                r.after(low)
+            rig = skeleton("%s_lod%d_rig" % (name, i), r.BONES)
+            fit(low, rig)
+        else:
+            bake(low, high, max(128, px // 4) if draft else px)
+        export([low, rig] if sets else [low], at["lod"](i))
         sent.append((at["lod"](i), [low], True))
     hulls = r.collision()
     export(hulls, at["collision"], textures=False)

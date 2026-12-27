@@ -518,6 +518,72 @@
    "use": "link",
    "study": "Length 880 mm, 584 mm over the rims, 597 mm over the rolling hoops",
    "measured": false
+  },
+  {
+   "id": "tyre-31-listings",
+   "topic": "vehicles",
+   "title": "31x10.50R15 all-terrain tyres, as quoted in search results (tiresize.com and tyre makers). The pages themselves have not been opened",
+   "url": "https://tiresize.com/tires/Toyo/Open-Country-AT-31X10.50R15.htm",
+   "author": "Tyre sellers",
+   "licence": "Facts and sizes only",
+   "use": "link",
+   "study": "Overall 30.2 to 30.8 inches, section 9.9 to 10.9 inches, tread 13.5 to 19 thirty-seconds, rim 7 to 9 inches wide",
+   "measured": false
+  },
+  {
+   "id": "wheel-15x8-listing",
+   "topic": "vehicles",
+   "title": "15x8 six-stud steel wheel, as quoted in search results (trundlesautomotive.co.nz). The page itself has not been opened",
+   "url": "https://trundlesautomotive.co.nz/products/dynamic-steel-sunraysia-rims",
+   "author": "Trundles Automotive",
+   "licence": "Facts and sizes only: the maker's disc pattern is not to be copied",
+   "use": "link",
+   "study": "Six studs on a 139.7 mm circle, 111 mm centre hole, zero offset, 1200 kg",
+   "measured": false
+  },
+  {
+   "id": "wagon-photo-front",
+   "topic": "vehicles",
+   "title": "Boxy live-axle wagon from the front quarter, a later model than ours",
+   "url": "https://commons.wikimedia.org/wiki/File:Nissan_Patrol_front_20080227.jpg",
+   "author": "Rudolf Stricker",
+   "licence": "CC BY-SA 3.0",
+   "use": "link",
+   "study": "How upright the nose and screen stand, how the tyre fills its arch, the shoulder blocks and raised lettering of an all-terrain tyre, and how dark window glass is with the sky in it. The maker's grille, lamps, wheel and badges are not to be copied",
+   "photo": true
+  },
+  {
+   "id": "wagon-photo-side",
+   "topic": "vehicles",
+   "title": "Boxy live-axle wagon from the side, 1988 to 1994. The photograph has not been opened: only its page and licence were read, because the site was refusing requests",
+   "url": "https://commons.wikimedia.org/wiki/File:1988_-_1994_Ford_Maverick_(Rebadged_Nissan_Patrol_Y60).jpg",
+   "author": "Bidgee",
+   "licence": "GFDL 1.2 (read 2026-12-27): link only",
+   "use": "link",
+   "study": "Glasshouse to body height, overhangs and how the doors divide the side. No maker's detail is to be copied",
+   "measured": false
+  },
+  {
+   "id": "wagon-photo-dash",
+   "topic": "vehicles",
+   "title": "Dashboard of a 1990s touring wagon. The photograph has not been opened: only its page and licence were read, because the site was refusing requests",
+   "url": "https://commons.wikimedia.org/wiki/File:Toyota_Land_Cruiser_FZJ80_dashboard.jpg",
+   "author": "tochichi",
+   "licence": "CC BY-SA 2.0",
+   "use": "link",
+   "study": "Where the gauges, vents, radio and grab handle sit in a wagon of this age. The maker's dash is not to be copied",
+   "measured": false
+  },
+  {
+   "id": "headlamp-seven-inch",
+   "topic": "vehicles",
+   "title": "Seven inch round sealed beam headlamp (H6024), as quoted in search results (replacementlightbulbs.com). The page itself has not been opened",
+   "url": "https://replacementlightbulbs.com/lamph6024.html",
+   "author": "Replacement Light Bulbs",
+   "licence": "Facts and sizes only",
+   "use": "link",
+   "study": "177.8 mm across, 127 mm deep, three lugs",
+   "measured": false
   }
  ]
 }

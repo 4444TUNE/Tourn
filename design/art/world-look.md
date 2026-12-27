@@ -15,6 +15,8 @@ Numbers marked *calc* come from physics. The rest are our targets, and the perfo
 | Evening lasts as long as the place allows | 22 to 25 minutes of twilight at Exmouth |
 | Night is dark | You can't read a map without a lamp. Stars, moon, fires and headlights are the only light |
 
+**The ground light must be the ground you are on.** The sky pictures were made over endless red dirt, so by themselves they light everything from below as if it stood on red dirt, even in the middle of a bitumen car park. White paint goes pink. The game takes that red out and puts in the colour of the real ground, from a map of the land (`apps/game/src/world/bounce.ts`). Anything new that shows the sky's light must go through the same step, and any new ground must give its average colour: `surfaces.py` writes it in each `material.json`.
+
 Nothing clips: red dirt at noon and white sand both keep their detail in the same picture.
 
 ## 2. Shadows
@@ -80,7 +82,7 @@ One blue sheet with a scrolling texture is a fail.
 
 ## 7. Reflections
 
-1. **Always, on every device:** the current sky and ground colour. A red ute on red dirt shows red in its lower doors.
+1. **Always, on every device:** the current sky and ground colour. A red ute on red dirt shows red in its lower doors, and on bitumen it doesn't. This works today.
 2. **Near places:** what is around a servo, workshop or street, captured on site.
 3. **On a computer:** live reflections on paint, glass, wet road and calm water.
 

@@ -18,6 +18,7 @@
     "no_versions": ["new", "old", "final", "copy", "test", "temp", "wip", "backup"],
     "no_makers": ["toyota", "nissan", "ford", "holden", "mitsubishi", "isuzu", "mazda", "suzuki", "honda", "yamaha", "kawasaki", "ktm", "landcruiser", "patrol", "hilux", "ranger", "triton", "dmax", "jeep", "subaru", "kenworth", "mack", "volvo", "shell", "ampol", "caltex", "coles", "woolworths", "bunnings", "telstra"]
   },
+  "textures": {"webp_quality": 84, "bump_kb": 360},
   "rules": {
     "size_tolerance": 0.02,
     "origin_tolerance_m": 0.01,
@@ -25,6 +26,7 @@
     "lod_bounds_drift": [0, 0.03, 0.08],
     "flipped_share_max": 0.002,
     "bent_share_max": 0.01,
+    "seen_through_max": 0.005,
     "hard_edge_angle_deg": 55,
     "hard_edge_min_m": 0.03,
     "hard_edge_share_max": 0.25,

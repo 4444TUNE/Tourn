@@ -333,7 +333,8 @@ def check_names(m, name, level, r):
     want, doc = "%s_lod%d" % (name, level), m.doc
     wrong = [n.get("name", "?") for n in doc.get("nodes", []) if "mesh" in n and n.get("name") != want and not n.get("name", "").startswith(want + "_")]
     wrong += [x.get("name", "?") for x in doc.get("materials", []) if x.get("name") != name and not x.get("name", "").startswith(name + "_")]
-    wrong += [x.get("name", "?") for x in doc.get("images", []) if x.get("name", "").rsplit("_", 1)[0] != want or x["name"].rsplit("_", 1)[1] not in ("color", "normal", "orm")]
+    sets = {want} | {x.get("name") for x in doc.get("materials", []) if x.get("name", "").startswith(want + "_")}      # one texture set for each material
+    wrong += [x.get("name", "?") for x in doc.get("images", []) if x.get("name", "").rsplit("_", 1)[0] not in sets or x["name"].rsplit("_", 1)[1] not in ("color", "normal", "orm")]
     if wrong:
         r.fail("NAME-02", "detail level %d has names that do not belong: %s" % (level, ", ".join(sorted(set(wrong))[:4])))
 

@@ -2,6 +2,8 @@
 
 A recipe imports it as `import factory as k` and is built by tools/art/make.py. What is in each part:
 
+    bodywork   panels cut from one body skin, gaps, rolled edges, bones for moving parts
+    carparts   lamps, mirrors, seats, steering wheels, springs, axles: what most vehicles share
     core       starting Blender, messages, the shared numbers     shapes     plates, posts, lathes, sweeps, lofts, bolts, lettering
     mesh       closing, rounding, joining, copying, dents         nodes      Geometry Nodes: wire, things along a line, scatter
     materials  paint, rust, galvanised, timber, rubber, glass     uv         unwrapping, real-size tiling, measuring a layout
@@ -13,9 +15,9 @@ import bpy  # noqa: F401  first: the other Blender modules only exist once this 
 import bmesh  # noqa: F401
 from mathutils import Matrix, Vector  # noqa: F401
 
-from . import asset, bake, collision, core, export, lod, materials, mesh, nodes, shapes, uv  # noqa: F401
+from . import asset, bake, bodywork, carparts, collision, core, export, lod, materials, mesh, nodes, shapes, uv  # noqa: F401
 from .core import FONT, ROOT, say, standard, start  # noqa: F401
-from .materials import (Surface, Tile, colour, concrete, fence_wire, galvanised, glass, moulded, painted, rubber, rusted, timber, worn_paint)  # noqa: F401
+from .materials import (Surface, Tile, colour, concrete, fence_wire, galvanised, glass, lens, moulded, painted, plated, rubber, rusted, timber, worn_paint, woven)  # noqa: F401
 from .mesh import copies, dents, faults, join, mirrored, round_edges, roughen, solid, triangles  # noqa: F401
 from .nodes import along, scatter, wire  # noqa: F401
 from .shapes import bolt, box, drawn, lathe, loft, plate, ring, rounded_outline, sweep, tube, words  # noqa: F401

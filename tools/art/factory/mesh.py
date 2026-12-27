@@ -6,6 +6,7 @@ import bpy  # first: the other Blender modules only exist once this has loaded
 import bmesh
 import numpy as np
 from mathutils import Matrix, Vector, noise
+from mathutils.bvhtree import BVHTree
 
 
 def solid(name, bm, mat, smooth=35):
@@ -216,6 +217,52 @@ def roughen(o, size, depth, seed=0, stretch=(1, 1, 1)):
         v.co += n * depth * noise.fractal(p, 0.9, 2.1, 4)
     o.data.update()
     return o
+
+
+def backs(objects, inside=(), around=None, rays=6000, floor=.25, see_through=("glass",)):
+    """Which parts a viewer would look straight through, because the first face they meet is turned away: {part/material: (share of the view, where, on average)}.
+
+    The game does not draw the backs of faces, so a trim built the wrong way round is a hole, though every picture that draws both sides looks right. `inside` lists points to look out from in every
+    direction. `around` = (middle, distance) looks in from all round instead, from no lower than `floor`. A clear material is looked through.
+    """
+    points, faces, owner, clear = [], [], [], []
+    for o in objects:
+        first = len(points)
+        points += [o.matrix_world @ v.co for v in o.data.vertices]
+        names = [(m.name if m else "").split(".")[0] for m in o.data.materials] or [""]
+        o.data.calc_loop_triangles()
+        for f in o.data.loop_triangles:
+            faces.append([first + i for i in f.vertices])
+            owner.append("%s/%s" % (o.name.split(".")[0], names[min(f.material_index, len(names) - 1)]))
+            clear.append(any(names[min(f.material_index, len(names) - 1)].endswith(c) for c in see_through))
+    tree = BVHTree.FromPolygons(points, faces, all_triangles=True)
+    turn, views = math.pi * (3 - math.sqrt(5)), []
+    ball = [Vector((math.sqrt(1 - z * z) * math.cos(turn * i), math.sqrt(1 - z * z) * math.sin(turn * i), z)) for i, z in ((i, 1 - (2 * i + 1) / rays) for i in range(rays))]
+    for eye in inside:
+        views.append([(Vector(eye), d) for d in ball])
+    if around:
+        middle, away = Vector(around[0]), around[1]
+        size = [max(abs((p - middle)[a]) for p in points) for a in range(3)]
+        spots = [middle + Vector(d) * away for d in ball[: rays * 2 // 3: max(1, rays // 60)]]
+        for spot in (s for s in spots if s.z > floor):
+            aims = [middle + Vector((d.x * size[0], d.y * size[1], d.z * size[2])) * (.2 + .8 * ((i * .618) % 1)) for i, d in enumerate(ball[::4])]
+            views.append([(spot, (a - spot).normalized()) for a in aims])
+    seen, total = {}, 0
+    for view in views:
+        for at, way in view:
+            total += 1
+            for _ in range(6):
+                hit, normal, i, far = tree.ray_cast(at, way)
+                if i is None:
+                    break
+                if clear[i]:
+                    at = hit + way * 1e-4
+                    continue
+                if normal.dot(way) > 1e-3:
+                    n, p = seen.get(owner[i], (0, Vector()))
+                    seen[owner[i]] = (n + 1, p + hit)
+                break
+    return {n: (c / max(1, total), tuple(round(x / c, 3) for x in p)) for n, (c, p) in sorted(seen.items(), key=lambda q: -q[1][0])}
 
 
 def faults(o):

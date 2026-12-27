@@ -6,6 +6,7 @@
     assets/previews/<category>/<id>.webp             its review sheet
 
 Inside a file: meshes are <id>_lod0, materials <id>, textures <id>_lod0_color, _normal and _orm, collision shapes col_<part>.
+An asset with several texture sets puts the set's name in the middle: material <id>_lod0_paint, texture <id>_lod0_paint_color.
 """
 import glob
 import hashlib
@@ -67,7 +68,8 @@ def fingerprint(recipe):
     """Changes whenever the recipe or the factory does, so the batch builder knows what is out of date. The preview tool does not count."""
     parts = [f for f in sorted(glob.glob(os.path.join(HERE, "factory/*.py"))) if os.path.basename(f) not in ("preview.py", "__init__.py")]
     h = hashlib.sha256()
-    for path in [recipe] + parts:
+    beside = [f for f in sorted(glob.glob(os.path.join(os.path.dirname(recipe), "*.py"))) if f != recipe]
+    for path in [recipe] + beside + parts:
         with open(path, "rb") as f:
             h.update(f.read())
     return h.hexdigest()[:16]

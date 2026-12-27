@@ -173,6 +173,19 @@ class Gate(unittest.TestCase):
     def test_wrong_texture_names(self):
         self.assertIn("NAME-02", self.codes(lod0=glb([cube_mesh(SIZE, 8)], textures()).replace(b"crate_lod0_normal", b"Image_0123_normal")))
 
+    def test_a_texture_may_be_named_after_its_own_set_but_not_one_that_is_not_there(self):
+        def near(kind, wears):
+            whole, at = glb([cube_mesh(SIZE, 8)], textures(), material={"name": wears}), 20
+            long = struct.unpack("<I", whole[12:16])[0]
+            doc = json.loads(whole[at:at + long])
+            for i in doc["images"]:
+                i["name"] = i["name"].replace("crate_lod0_", "crate_lod0_%s_" % kind)
+            text = json.dumps(doc).encode()
+            text += b" " * (-len(text) % 4)
+            return whole[:8] + struct.pack("<II", len(whole) - long + len(text), len(text)) + whole[16:20] + text + whole[at + long:]
+        self.assertNotIn("NAME-02", self.codes(lod0=near("paint", "crate_lod0_paint")))
+        self.assertIn("NAME-02", self.codes(lod0=near("trim", "crate_lod0_paint")))
+
     def test_collision_shapes_must_say_what_they_are(self):
         self.assertIn("NAME-02", self.codes(collision=glb([cube_mesh(SIZE, 1)], name="Cube")))
 
