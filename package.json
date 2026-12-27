@@ -7,6 +7,7 @@
     "build": "pnpm --filter game build",
     "check": "pnpm --filter game check",
     "test": "pnpm --filter game test",
+    "proving": "pnpm --filter game proving",
     "test:old": "node --test prototypes/tourn-aus/tests/*.test.js"
   },
   "devDependencies": {

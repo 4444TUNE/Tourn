@@ -1,0 +1,26 @@
+{
+  "about": "The driving test ground. Metres; x is east, z is south. Everything the simulation drives on and everything the game draws comes from this one file, so what is tested is what is played. rect is [west, north, east, south].",
+  "size": [560, 440],
+  "base": "dirt",
+  "land": { "seed": 19, "height": 0.5, "every": 34, "rim": 5 },
+  "roads": [
+    { "id": "loop", "loop": { "half": [212, 152], "corner": 52 }, "width": 7.4, "surface": "asphalt", "limit": 80 },
+    { "id": "north-south", "from": [0, -152], "to": [0, 152], "width": 7.0, "surface": "chipseal", "limit": 60 },
+    { "id": "east-west", "from": [-212, 0], "to": [212, 0], "width": 7.0, "surface": "chipseal", "limit": 60 }
+  ],
+  "pads": [
+    { "id": "skidpan", "name": "Skid pan",      "surface": "asphalt", "rect": [-172, -114, -20, -20] },
+    { "id": "gravel",  "name": "Gravel pad",    "surface": "gravel",  "rect": [20, -114, 172, -20], "roll": { "height": 0.35, "every": 26 } },
+    { "id": "sand",    "name": "Sand",          "surface": "sand",    "rect": [-172, 20, -20, 114], "roll": { "height": 1.5, "every": 30 } },
+    { "id": "offroad", "name": "Off-road course", "surface": "dirt",  "rect": [20, 20, 172, 114] }
+  ],
+  "features": [
+    { "id": "moguls", "name": "Offset moguls", "kind": "moguls", "pad": "offroad", "rect": [44, 22, 104, 36], "height": 0.27, "every": 5.2 },
+    { "id": "ruts",   "name": "Ruts and mud",  "kind": "ruts",   "pad": "offroad", "rect": [40, 40, 124, 54], "height": 0.24, "every": 19, "gauge": 1.52, "surface": "mud", "soft": [76, 98] },
+    { "id": "slope",  "name": "Side slope",    "kind": "slope",  "pad": "offroad", "rect": [44, 58, 104, 72], "degrees": 18 },
+    { "id": "hill",   "name": "Steep climb",   "kind": "hill",   "pad": "offroad", "rect": [46, 76, 106, 92], "height": 6, "degrees": 27 },
+    { "id": "steps",  "name": "Rock steps",    "kind": "steps",  "pad": "offroad", "rect": [44, 95, 116, 111], "heights": [0.14, 0.22, 0.3, 0.38], "surface": "rock" },
+    { "id": "ford",   "name": "Creek crossing", "kind": "ford",  "pad": "offroad", "rect": [134, 24, 160, 110], "height": 0.95, "water": 0.5 }
+  ],
+  "spawn": { "x": -8, "z": -24, "heading": 0 }
+}

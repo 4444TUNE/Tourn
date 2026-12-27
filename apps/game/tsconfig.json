@@ -17,5 +17,5 @@
     "paths": { "vitest": ["./node_modules/vitest"] },
     "allowImportingTsExtensions": true
   },
-  "include": ["src", "*.ts", "../../tests/unit/game"]
+  "include": ["src", "*.ts", "../../tests/unit/game", "../../tests/proving"]
 }

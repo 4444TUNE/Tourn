@@ -1,0 +1,14 @@
+{
+  "about": "How hard things have to be hit, strained or cooked before they give. Game values, set by feel: not crash-test or fatigue figures. Speeds in m/s, sizes in m, prices in dollars.",
+  "hit": { "from": 2.5, "wreck": 9, "body": 0.35 },
+  "dent": { "deep": 0.026, "deepest": 0.3, "wide": 0.3, "wider": 0.035, "keep": 60 },
+  "radiator_loss": 0.8, "pull": 0.05,
+  "shock": { "from": 2.2, "wreck": 4, "damping": 0.7, "sag": 0.045 },
+  "rim": { "from": 3, "wreck": 6, "puncture": 0.22 },
+  "sump_leak": 0.0025,
+  "shaft": { "from": 0.9, "rate": 4 },
+  "gearbox": { "from": 1.02, "rate": 0.012, "loss": 0.25 },
+  "clutch": { "from": 1.0, "rate": 0.05 },
+  "heat": { "from": 116, "rate": 0.0016, "seize": 138 },
+  "repair": { "body": 2400, "radiator": 460, "steering": 150, "shock": 220, "rim": 190, "light": 95, "windscreen": 420, "sump": 280, "shaft": 380, "gearbox": 2600, "clutch": 940, "engine": 5200 }
+}

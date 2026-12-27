@@ -1,0 +1,12 @@
+{
+  "about": "Plates that join an engine to a gearbox it was not made for. A pair with no entry needs a one-off plate machined, or the engine's own gearbox.",
+  "items": [
+    { "from": "sae3", "to": "gibber", "name": "Adapter plate, SAE 3 to Gibber 5-speed", "price": 1450, "hours": 1.5, "length": 0.045 },
+    { "from": "sae3", "to": "mulga", "name": "Adapter plate, SAE 3 to Mulga 5-speed", "price": 1450, "hours": 1.5, "length": 0.045 },
+    { "from": "v8", "to": "gibber", "name": "Adapter plate, V8 to Gibber 5-speed", "price": 1250, "hours": 1.5, "length": 0.035 },
+    { "from": "v8", "to": "mulga", "name": "Adapter plate, V8 to Mulga 5-speed", "price": 1250, "hours": 1.5, "length": 0.035 },
+    { "from": "saltbush", "to": "gibber", "name": "Adapter plate, Saltbush six to Gibber 5-speed", "price": 1350, "hours": 1.5, "length": 0.04 },
+    { "from": "mulga", "to": "gibber", "name": "Adapter plate, Redgum diesel to Gibber 5-speed", "price": 980, "hours": 1.5, "length": 0.03 },
+    { "from": "v8", "to": "kingfisher", "name": "Adapter plate, V8 to Kingfisher 6-speed", "price": 1100, "hours": 1.5, "length": 0.03 }
+  ]
+}

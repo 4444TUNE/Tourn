@@ -1,0 +1,15 @@
+{
+  "about": "What each kind of ground does to a tyre. Grip shares and drag follow published ranges for road, gravel and off-road tests, rounded; treat every figure as a game value. Soft ground uses the pressure-sinkage rule from off-road vehicle engineering (Bekker): a narrow, heavy, hard tyre sinks, a wide or let-down one floats.",
+  "items": {
+    "asphalt":  { "name": "Asphalt",      "kind": "road",   "mu": 1.0,  "slide": 0.78, "spread": 1.0, "roll": 0.012, "wet": 0.24, "dust": 0,    "rough": { "height": 0.0012, "every": 0.6 } },
+    "chipseal": { "name": "Chip seal",    "kind": "road",   "mu": 0.96, "slide": 0.8,  "spread": 1.05,"roll": 0.015, "wet": 0.18, "dust": 0.05, "rough": { "height": 0.0025, "every": 0.5 } },
+    "gravel":   { "name": "Gravel",       "kind": "gravel", "mu": 0.68, "slide": 0.88, "spread": 1.7, "roll": 0.028, "wet": 0.1,  "dust": 1.0,  "rough": { "height": 0.012, "every": 0.75 } },
+    "dirt":     { "name": "Red dirt",     "kind": "dirt",   "mu": 0.74, "slide": 0.86, "spread": 1.5, "roll": 0.034, "wet": 0.42, "dust": 1.2,  "rough": { "height": 0.014, "every": 1.1 } },
+    "loam":     { "name": "Ripped loam",  "kind": "dirt",   "mu": 0.8,  "slide": 0.9,  "spread": 2.0, "roll": 0.045, "wet": 0.35, "dust": 0.9,  "rough": { "height": 0.01, "every": 0.8 } },
+    "sand":     { "name": "Soft sand",    "kind": "sand",   "mu": 0.58, "slide": 0.93, "spread": 2.8, "roll": 0.03,  "wet": -0.15,"dust": 0.6,  "rough": { "height": 0.015, "every": 1.6 }, "soft": { "k": 1528, "n": 1.1, "cohesion": 1.0, "drag": 1.9, "dig": 0.02, "max": 0.42 } },
+    "wetsand":  { "name": "Wet sand",     "kind": "sand",   "mu": 0.7,  "slide": 0.88, "spread": 1.7, "roll": 0.03,  "wet": 0,    "dust": 0,    "rough": { "height": 0.006, "every": 1.2 }, "soft": { "k": 6500, "n": 1.0, "cohesion": 4.0, "drag": 1.2, "dig": 0.004, "max": 0.15 } },
+    "mud":      { "name": "Mud",          "kind": "mud",    "mu": 0.42, "slide": 0.9,  "spread": 3.0, "roll": 0.05,  "wet": 0.12, "dust": 0,    "rough": { "height": 0.02, "every": 1.4 }, "soft": { "k": 900, "n": 0.8, "cohesion": 3.0, "drag": 1.4, "dig": 0.015, "max": 0.35 } },
+    "grass":    { "name": "Grass",        "kind": "grass",  "mu": 0.6,  "slide": 0.8,  "spread": 1.5, "roll": 0.05,  "wet": 0.35, "dust": 0.2,  "rough": { "height": 0.02, "every": 1.0 } },
+    "rock":     { "name": "Rock",         "kind": "rock",   "mu": 0.85, "slide": 0.8,  "spread": 1.2, "roll": 0.02,  "wet": 0.3,  "dust": 0.1,  "rough": { "height": 0.02, "every": 0.5 } }
+  }
+}
