@@ -56,6 +56,22 @@ def box(name, size, at, mat, edge=0.0, steps=0):
     return solid(name, bm, mat)
 
 
+def rib(name, size, at, mat, lean=1.1):
+    """A low ridge pressed or drawn out of a sheet: sloped sides, and no underside, because the sheet is there. `size` is its foot along x and y and its height, which may be negative
+    for a rib that hangs down; `at` is the middle of its foot. `lean` is how far each side runs in for its height: under .7 the edges count as knife-sharp."""
+    (sx, sy, h), (x, y, z), run = size, at, abs(size[2]) * lean
+    low = [(-sx / 2, -sy / 2), (sx / 2, -sy / 2), (sx / 2, sy / 2), (-sx / 2, sy / 2)]
+    top = [(math.copysign(max(abs(a) - run, .0002), a), math.copysign(max(abs(b) - run, .0002), b)) for a, b in low]
+    bm = bmesh.new()
+    a, b = [bm.verts.new((x + p, y + q, z)) for p, q in low], [bm.verts.new((x + p, y + q, z + h)) for p, q in top]
+    for f in [b] + [[a[i], a[(i + 1) % 4], b[(i + 1) % 4], b[i]] for i in range(4)]:
+        bm.faces.new(f)
+    o = solid(name, bm, mat)
+    if sum(p.normal.z * p.area for p in o.data.polygons) * h < 0:       # with no underside to go by, which way is out has to be said
+        o.data.flip_normals()
+    return o
+
+
 def lathe(name, profile, seg, mat, axis="Z", at=(0, 0, 0), smooth=35, cuts=(), splits=1):
     """Spin a profile of (radius, height) pairs. A zero radius closes the end. `cuts` marks texture seams at those profile rows; `splits` cuts each band
     into that many lengths, because long arcs pack badly."""
@@ -143,15 +159,17 @@ def _capital(font):
     return tall
 
 
-def words(text, height, at, thick, mat, spacing=1.0, hand=0.0):
+def words(text, height, at, thick, mat, spacing=1.0, hand=0.0, bold=0.0):
     """Lettering in the road-sign face, `height` metres tall in capitals, centred at (x, y, z) and facing -Y.
 
     hand above 0 makes it look brushed on by a person: about that many metres of wander in the strokes and baseline.
+    bold: metres the strokes grow on every side, or shrink when it is under 0.
     """
     cu = bpy.data.curves.new("words", "FONT")
     cu.font = bpy.data.fonts.load(FONT, check_existing=True)
     cu.body, cu.align_x, cu.align_y, cu.space_character = text, "CENTER", "CENTER", spacing
     cu.size, cu.extrude, cu.resolution_u = height / _capital(cu.font), thick / 2, 6
+    cu.offset = bold
     o = bpy.data.objects.new("words", cu)
     bpy.context.scene.collection.objects.link(o)
     me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))

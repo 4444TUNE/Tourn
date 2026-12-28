@@ -119,9 +119,9 @@ def _inside(p, ring):
     return odd
 
 
-def _clear(p, ring, gap):
-    """Whether a point keeps `gap` away from every side of a ring."""
-    for i in range(len(ring)):
+def _clear(p, ring, gap, closed=True):
+    """Whether a point keeps `gap` away from every side of a ring, or of an open run."""
+    for i in range(0 if closed else 1, len(ring)):
         a, b = ring[i - 1], ring[i]
         d = b - a
         t = max(0, min(1, (p - a).dot(d) / max(d.length_squared, 1e-12)))
@@ -130,13 +130,59 @@ def _clear(p, ring, gap):
     return True
 
 
-def panel(name, skin, outline, mat, holes=(), step=0.10, rows=(), cols=(), roll=0.003, turn=0.012, steps=2, lift=0.0, back=0.0):
+def _meet(poly, lines):
+    """The outline with a point added wherever a crease line runs off the panel, and those points."""
+    p, out, hits = [Vector(q[:2]) for q in poly], [], []
+    for i, a in enumerate(p):
+        b, on = p[(i + 1) % len(p)], []
+        for run in lines:
+            for c, d in zip(run, run[1:]):
+                c, d = Vector(c), Vector(d)
+                e, f, w = b - a, d - c, c - a
+                den = e.x * f.y - e.y * f.x
+                if abs(den) < 1e-12:
+                    continue
+                t, u = (w.x * f.y - w.y * f.x) / den, (w.x * e.y - w.y * e.x) / den
+                if -1e-9 <= t <= 1 + 1e-9 and -1e-9 <= u <= 1 + 1e-9:
+                    on.append(min(1.0, max(0.0, t)))
+        out.append(a)
+        for t in sorted(on):
+            q = a.lerp(b, t)
+            hits.append(q)
+            if (q - out[-1]).length > 0.004 and (q - b).length > 0.004:
+                out.append(q)
+    return out, hits
+
+
+def _runs(lines, rings, step, room):
+    """Crease lines as short pieces of points that lie on the panel, `room` clear of its edges."""
+    out = []
+    for run in lines:
+        run, piece = [Vector(q) for q in run], []
+        for a, b in zip(run, run[1:]):
+            k = max(1, math.ceil((b - a).length / step))
+            for j in range(k + (b is run[-1])):
+                q = a.lerp(b, j / k)
+                if _inside(q, rings[0]) and not any(_inside(q, h) for h in rings[1:]) and all(_clear(q, r, room) for r in rings):
+                    piece.append(q)
+                elif piece:
+                    out.append(piece)
+                    piece = []
+        if piece:
+            out.append(piece)
+    return out
+
+
+def panel(name, skin, outline, mat, holes=(), step=0.10, rows=(), cols=(), roll=0.003, turn=0.012, steps=2, lift=0.0, back=0.0, lines=(), tint=None, hard=()):
     """One pressing: the part of `skin` inside `outline` and outside every hole.
 
     skin(u, v)  a point in space. Looking at the outside, u runs left to right and v runs up, or the panel comes out facing in.
     rows, cols  extra lines of points at these v and u, where the skin has a crease. step is the spacing everywhere else.
     roll        radius of the rolled edge, `steps` facets round it; turn is how far the edge is folded back into the car.
     lift        moves the whole panel out from the skin; back above 0 closes the rear at that depth, for things seen from both sides.
+    lines       creases that follow neither u nor v, as runs of (u, v) points: a wheel blister, a two-tone line. The panel is folded exactly along them.
+    hard        the rows whose fold is a sharp one: each side keeps its own shading right up to it, as at the edge of a pressed swage. Put them in rows too.
+    tint        (material, where(u, v)): a second colour on the part of the panel where where() is true. Give its edge as a row or a line, so the change is sharp.
     """
     lo, hi = [min(p[i] for p in outline) for i in (0, 1)], [max(p[i] for p in outline) for i in (0, 1)]
 
@@ -148,15 +194,21 @@ def panel(name, skin, outline, mat, holes=(), step=0.10, rows=(), cols=(), roll=
             out += [p + (q - p) * j / k for j in range(k)]
         return out[1:]
     us, vs = spread(lo[0], hi[0], cols), spread(lo[1], hi[1], rows)
+    lines = [[tuple(q[:2]) for q in run] for run in lines]
+    ends = []
+    if lines:
+        outline, ends = _meet(outline, lines)
+        met = [_meet(h, lines) for h in holes]
+        holes, ends = [h for h, _ in met], ends + [q for _, e in met for q in e]
     rings = [_tidy(outline, step, True, us, vs)] + [_tidy(h, step, False, us, vs) for h in holes]
     ways = [_outward(r) for r in rings]
     if not steps:
         roll = 0.0
 
     def at(p, deep=0.0):
-        e = 1e-4
-        c, a, b = Vector(skin(p.x, p.y)), Vector(skin(p.x + e, p.y)), Vector(skin(p.x, p.y + e))
-        du, dv = (a - c) / e, (b - c) / e
+        e, f = (1e-4 if p[i] < (lo[i] + hi[i]) / 2 else -1e-4 for i in (0, 1))      # feel for the slope towards the middle: past its own edge a skin may fold back on itself
+        c, a, b = Vector(skin(p.x, p.y)), Vector(skin(p.x + e, p.y)), Vector(skin(p.x, p.y + f))
+        du, dv = (a - c) / e, (b - c) / f
         n = du.cross(dv).normalized()
         return c + n * (lift - deep), n, du, dv
 
@@ -167,26 +219,50 @@ def panel(name, skin, outline, mat, holes=(), step=0.10, rows=(), cols=(), roll=
         flat += r
         edges += [(k + i, k + (i + 1) % len(r)) for i in range(len(r))]
     first = [sum(len(r) for r in inner[:i]) for i in range(len(inner))]
+    rim_points = len(flat)
+    creases = _runs(lines, inner, step, 0.006) if lines else []
+    for run in creases:
+        k = len(flat)
+        flat += run
+        edges += [(k + i, k + i + 1) for i in range(len(run) - 1)]
+        for tip, i in ((run[0], k), (run[-1], k + len(run) - 1)):  # tie the crease to the edge point where it leaves the panel
+            j = min(range(rim_points), key=lambda j: (flat[j] - tip).length_squared)
+            if ends and (flat[j] - tip).length < max(0.03, 0.6 * step) and min((flat[j] - e).length for e in ends) < 0.012 + 2 * roll:
+                edges.append((i, j))
     near = lambda x, all_: min([abs(x - y) for y in all_ if y != x] or [step])
     for v in vs:
         for u in us:
             p = Vector((u, v))
-            if _inside(p, inner[0]) and not any(_inside(p, h) for h in inner[1:]) and all(_clear(p, r, min(0.3 * step, 0.45 * near(v, vs), 0.45 * near(u, us))) for r in inner):
+            if _inside(p, inner[0]) and not any(_inside(p, h) for h in inner[1:]) and all(_clear(p, r, min(0.3 * step, 0.45 * near(v, vs), 0.45 * near(u, us))) for r in inner) and all(_clear(p, r, 0.22 * step, False) for r in creases):
                 flat.append(p)
     got, _, tris, was, _, _ = delaunay_2d_cdt(flat, edges, [], 1, 1e-7)
     where = {o: i for i, old in enumerate(was) for o in old}
     tris = [t for t in tris if not any(_inside((got[t[0]] + got[t[1]] + got[t[2]]) / 3, h) for h in inner[1:])]
-    verts, faces, facing, seams, thin = [], [], [], set(), []
+    verts, faces, facing, seams, thin, second = [], [], [], set(), [], []
     front = [at(p) for p in got]
     verts += [q[0] for q in front]
+    sided = {}
+
+    def lean(i, middle):
+        """The way the skin faces at a point, on the side of a hard fold that `middle` is on."""
+        p = got[i]
+        if not any(abs(p.y - r) < 1e-4 for r in hard):
+            return front[i][1]
+        over = middle > p.y
+        if (i, over) not in sided:
+            sided[i, over] = at(Vector((p.x, p.y + (4e-4 if over else -4e-4))))[1]
+        return sided[i, over]
     for t in tris:
         t = t if _area([got[i] for i in t]) > 0 else t[::-1]
         faces.append(tuple(t))
-        facing.append([front[i][1] for i in t])
+        facing.append([lean(i, sum(got[j].y for j in t) / 3) for i in t] if hard else [front[i][1] for i in t])
+        if tint and tint[1](*((got[t[0]] + got[t[1]] + got[t[2]]) / 3)):
+            second.append(len(faces) - 1)
     for r, (ring, way, start) in enumerate(zip(rings, ways, first)):
         n, last = len(ring), [(where[start + i], front[where[start + i]][1]) for i in range(len(ring))]
         loops = [(roll * (1 - math.sin(a)), roll * (1 - math.cos(a)), a) for a in (math.pi / 2 * j / steps for j in range(1, steps + 1))] if steps else []
-        if turn > roll:
+        fold_back = turn > roll and not (back and turn > back - 1e-5)      # a closed rear is as deep as the edge goes
+        if fold_back:
             loops.append((0.0, turn, math.pi / 2))
         if back:
             loops.append((0.0, back, math.pi / 2))
@@ -200,12 +276,14 @@ def panel(name, skin, outline, mat, holes=(), step=0.10, rows=(), cols=(), roll=
                 new.append((len(verts) - 1, nrm * math.cos(a) + out * math.sin(a)))
             if not steps and j == 0:                         # a knife edge: the fold does not share its shading with the face
                 last = [(i, new[q][1]) for q, (i, _) in enumerate(last)]
-            fold = j >= len(loops) - (turn > roll) - bool(back)  # the fold is laid out by itself, in short lengths
+            fold = j >= len(loops) - fold_back - bool(back)  # the fold is laid out by itself, in short lengths
             run = 0.0
             for i in range(n):
                 q = (i + 1) % n
                 faces.append((last[i][0], new[i][0], new[q][0], last[q][0]))
                 facing.append([last[i][1], new[i][1], new[q][1], last[q][1]])
+                if tint and tint[1](*((ring[i] + ring[q]) / 2)):
+                    second.append(len(faces) - 1)
                 if fold:
                     thin.append(len(faces) - 1)
                     seams.add((last[i][0], last[q][0]))
@@ -229,7 +307,17 @@ def panel(name, skin, outline, mat, holes=(), step=0.10, rows=(), cols=(), roll=
         for t in [f for f in faces[:len(tris)]]:
             faces.append(tuple(behind[i] for i in t[::-1]))
             facing.append([-front[i][1] for i in t[::-1]])
-    return sheet_mesh(name, verts, faces, facing, mat, seams, thin)
+    used = {j: i for i, j in enumerate(sorted({i for f in faces for i in f}))}      # points in a hole's way that no face took up
+    if len(used) < len(verts):
+        verts, faces, seams = [verts[i] for i in used], [tuple(used[i] for i in f) for f in faces], {(used[a], used[c]) for a, c in seams if a in used and c in used}
+    o = sheet_mesh(name, verts, faces, facing, mat, seams, thin)
+    if tint and second:
+        o.data.materials.append(tint[0])
+        for i in second:
+            o.data.polygons[i].material_index = 1
+        if len(second) == len(faces):                         # all one colour after all
+            o.data.materials.pop(index=0)
+    return o
 
 
 def grow(line, by):
@@ -244,7 +332,7 @@ def frame(name, skin, line, out, inn, mat, **more):
 
 
 def grid(name, rows, mat, around=False, along=False, caps=False, smooth=40, flip=False):
-    """Skin a grid of points, row by row. around joins each row's end to its start; along joins the last row to the first; caps closes the two end rows.
+    """Skin a grid of points, row by row. around joins each row's end to its start; along joins the last row to the first; caps closes the two end rows, or (first, last) says which: a bowl keeps its mouth open.
 
     With rows running away from you and points left to right, the outside is on top; flip turns it over.
     """
@@ -254,8 +342,9 @@ def grid(name, rows, mat, around=False, along=False, caps=False, smooth=40, flip
         for i in range(n if around else n - 1):
             j = (i + 1) % n
             bm.faces.new((a[i], a[j], b[j], b[i]))
-    for r, turn in ((v[0], True), (v[-1], False)) if caps else ():
-        bm.faces.new(r[::-1] if turn else r)
+    for r, turn, close in zip((v[0], v[-1]), (True, False), caps if isinstance(caps, tuple) else (caps, caps)):
+        if close:
+            bm.faces.new(r[::-1] if turn else r)
     if around:
         for a, b in zip(v, v[1:] + (v[:1] if along else [])):
             bm.edges.get((a[0], b[0])).seam = True

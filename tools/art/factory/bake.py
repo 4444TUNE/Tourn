@@ -7,6 +7,7 @@ from mathutils.bvhtree import BVHTree
 
 from .bodywork import shade
 from .core import say
+from .materials import COAT, lacquer
 from .mesh import join, triangles
 from .uv import box_map, unwrap
 from .uv import layout as measure
@@ -41,8 +42,14 @@ def _halve(image, ch):
     return out
 
 
-def _dress(m, name, im, px):
-    """Wire the baked images into a material the way glTF wants them: colour, normal, and shade, roughness and metal in one."""
+def _coat(sources):
+    """The lacquer over a texture set, if everything on it wears the same one. One set cannot be half lacquered."""
+    found = {m.get(COAT) for m in sources}
+    return found.pop() if len(found) == 1 else None
+
+
+def _dress(m, name, im, px, coat=None):
+    """Wire the baked images into a material the way glTF wants them: colour, normal, and shade, roughness and metal in one, and clear lacquer over the lot if it has some."""
     nt = m.node_tree
     a = {k: np.array(im[k].pixels[:]).reshape(px, px, 4)[..., 0] for k in ("shade", "rough", "metal")}
     orm = bpy.data.images.new(name + "_orm", px, px)
@@ -51,6 +58,8 @@ def _dress(m, name, im, px):
     q[..., 0], q[..., 1], q[..., 2] = a["shade"], a["rough"], np.where(a["metal"] > 0.5, 1.0, 0.0)
     orm.pixels = q.ravel()
     p = nt.nodes["Principled BSDF"]
+    if coat is not None:
+        lacquer(m, coat)
     find = lambda i: next((n for n in nt.nodes if n.type == "TEX_IMAGE" and n.image == i), None)
     t = nt.nodes.new("ShaderNodeTexImage")
     t.image = orm
@@ -164,7 +173,7 @@ def bake(low, high, px, reach=None, layout=True):
             n.links.new(p.outputs[0], end.inputs[0])
             n.nodes.remove(e)
         say("  ", ch)
-    _dress(m, low.name, im, px)
+    _dress(m, low.name, im, px, _coat(sources))
     say("baked", low.name, "%d px" % px, triangles(low), "triangles", "reach %.0f mm" % (reach * 1000))
 
 
@@ -296,6 +305,7 @@ def bake_sets(o, sets, lids=(), shut=(), bare=(), reach=1.6, thrifty=False):
                 bpy.data.images.remove(i)
                 done[s][ch].name = label
         say("  ", ch)
+    coats = {s: _coat([m for m in sources if owner[m.name.split(".")[0]] == s]) for s in done}
     index = [list(done).index(owner[m.name.split(".")[0]]) for m in sources]
     where = np.empty(len(o.data.polygons), np.int32)
     o.data.polygons.foreach_get("material_index", where)
@@ -306,7 +316,7 @@ def bake_sets(o, sets, lids=(), shut=(), bare=(), reach=1.6, thrifty=False):
         nt = m.node_tree
         for ch in ("color", "normal"):
             nt.nodes.new("ShaderNodeTexImage").image = done[s][ch]
-        _dress(m, "%s_%s" % (name, s), done[s], sets[s][1])
+        _dress(m, "%s_%s" % (name, s), done[s], sets[s][1], coats[s])
         o.data.materials.append(m)
     o.data.polygons.foreach_set("material_index", np.array(index, np.int32)[where])
     if panes:

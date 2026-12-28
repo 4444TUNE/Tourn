@@ -52,7 +52,7 @@ Nothing man-made has a knife edge.
 | Brick, block | 3 to 6 mm, irregular |
 | Concrete, timber | 3 to 10 mm |
 
-Near versions model the edges that catch light at 2 m, and bake the rest into the normal texture. More than a quarter of creases left sharp is a fail without a normal texture, and a flag for the reviewer with one (EDGE-01).
+Near versions model the edges that catch light at 2 m, and bake the rest into the normal texture. A long thin ridge, such as the tread on a step or a pressing in a floor, is `k.rib`, not `k.box`: its sides lean, it has no underside, and it costs less. More than a quarter of creases left sharp is a fail without a normal texture, and a flag for the reviewer with one (EDGE-01). `dry` measures this too, for anything with a material that is not baked, such as glass.
 
 ## 4. Texture layout
 
@@ -181,13 +181,13 @@ assets/previews/roads/             roo_sign.webp     its review sheet
   see from 2 m. Each one is now saved exactly if it fits in `bump_kb`, or else at the best quality that does.
 - The game's build step will compress them (meshopt geometry, KTX2 textures). That step is part of Milestone 0 and does not exist yet.
 - The record holds class, category, true size, origin, script, Blender version, references and licence. Missing any is a fail (SET-01 to SET-05).
-- `sizes_from` lists the library entries the sizes were read from, and each must be a drawing, specification or maker's page (SET-06). Our own designs give the reason in a sentence instead, which a person then reads.
+- `sizes_from` lists the library entries the sizes were read from, and each must be a drawing, specification or maker's page (SET-06). A thing with no drawing, such as a car measured from photographs, says in a sentence how it was measured and which parts were not, which a person then reads.
 
 ## 11. What the factory does for you
 
 | Job | Where | Notes |
 |---|---|---|
-| Modelling shapes | `factory/shapes.py` | `box`, `lathe`, `tube`, `plate`, `ring`, `sweep`, `loft`, `bolt`, `words`, `drawn` |
+| Modelling shapes | `factory/shapes.py` | `box`, `rib`, `lathe`, `tube`, `plate`, `ring`, `sweep`, `loft`, `bolt`, `words`, `drawn` |
 | Working on meshes | `factory/mesh.py` | `join`, `mirrored`, `copies`, `round_edges`, `dents`, `roughen`, and `faults`, which finds bad geometry |
 | Geometry nodes | `factory/nodes.py` | `wire`, `along` (chains, posts), `scatter` (stones, tufts), `sagging` |
 | Car bodies | `factory/bodywork.py` | Panels cut out of a curved skin with rolled edges and even shut lines, the matching inner skin, glass, seals, and `skeleton`/`fit` for everything that moves |
@@ -208,13 +208,18 @@ assets/previews/roads/             roo_sign.webp     its review sheet
 | `BONES`, and `joints` in the record | What moves, where it turns, and how far it opens. The game reads the record; nothing is written twice |
 | `LIDS`, `SHUT` | What is lifted out of the way while shade is baked, so a shut line is not a black hole, and which sets are shaded closed |
 | `BARE` | Surfaces that take no baked shade, such as a mirror |
-| `EYES` | Places a person can look from. The build stops if more than `seen_through_max` of what they see is the back of a face |
+| `EYES` | Places a person can look from. The build stops if more than `seen_through_max` of what they see is the back of a face. Every asset is also looked at from outside, all the way round, whether it has `EYES` or not |
+| `HIDDEN` | Materials nobody should see from those places, such as chassis paint and springs. They count the same way, so a rail that comes up through the load floor stops the build |
 | `paint` in the record | The colour and dust it was baked with, so the game can repaint it without a new bake |
 | `lit(part, lamp)` | Says which lamp a part belongs to. The game shines only those faces, and only where their own colour is pale. A lens, a reflector and the figures on a dial shine; the black round them doesn't |
 
 The export also packs directions, layouts and bone shares into smaller numbers, and leaves the lamp layout off anything without a lamp. It is checked by loading the file back.
 
-**Big smooth surfaces need calm wear.** `painted`, `moulded` and `weather` take `patchy`, from 0 (even) to 1 (blotchy). Something the size of a letterbox can take the usual .55. A door, a bumper or a dash looks like a cloudy sky at that, so vehicles use .2 to .35.
+**Big smooth surfaces need calm wear.** `painted`, `moulded` and `weather` take `patchy`, from 0 (even) to 1 (blotchy). Something the size of a letterbox can take the usual .55. A door, a bumper or a dash looks like a cloudy sky at that, so vehicles use .2 to .35. Dark paint needs far less dust than pale paint: .045 turned a navy door purple in the game, and .012 is right.
+
+**Car paint is colour under clear lacquer.** Give `painted` a `coat`, which is how rough the lacquer is (.06), and make `rough` the colour underneath (.38 to .40). Without the coat, silver paint comes out as bare polished metal, because the game rounds metal to all or nothing. Everything that shares its texture set needs the same coat, or the set goes without.
+
+**Two colours that meet on a panel** are laid out apart, so the line between them is as sharp as the shape. Long thin strips are cut to fit the square; one strip longer than the texture used to shrink everything beside it.
 
 Use what is there before writing new geometry code. Add what is missing to the factory, with a test.
 
@@ -236,6 +241,12 @@ See a rough version from any angle while working on it (under a minute):
 
 ```bash
 python3 tools/art/make.py look drum_letterbox --turn 30 --high 1.6 --away 3
+```
+
+Run every check the build makes before it bakes (faults, triangle budgets, gaps you can see through from the seats or from outside, knife-sharp edges, and drift between detail levels) in seconds. Do this before each build, because a car takes half an hour to bake:
+
+```bash
+python3 tools/art/make.py dry drum_letterbox
 ```
 
 Build one, a category, or everything that is out of date:

@@ -10,6 +10,7 @@ Numbers marked *calc* come from physics. The rest are our targets, and the perfo
 |---|---|
 | The sun follows the real place, date and hour | Noon height matches the look bible's table within 1 degree, and noon shadows point south below the Tropic |
 | One sun, one sky, one exposure | Nothing is lit by its own private light in daytime |
+| The exposure is set for the ground and for what stands on it | By the ground alone, a car facing a low sun is bleached and its sides at noon are lost |
 | Sunlit ground is far brighter than shade | 5 to 8 times at midday, 2 to 3 times under haze |
 | Shade is lit by the sky and the ground | Blue-grey up high, warm red-brown near red dirt. Never black, never flat grey |
 | Evening lasts as long as the place allows | 22 to 25 minutes of twilight at Exmouth |

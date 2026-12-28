@@ -219,11 +219,12 @@ def roughen(o, size, depth, seed=0, stretch=(1, 1, 1)):
     return o
 
 
-def backs(objects, inside=(), around=None, rays=6000, floor=.25, see_through=("glass",)):
+def backs(objects, inside=(), around=None, rays=6000, floor=.25, see_through=("glass",), hidden=()):
     """Which parts a viewer would look straight through, because the first face they meet is turned away: {part/material: (share of the view, where, on average)}.
 
     The game does not draw the backs of faces, so a trim built the wrong way round is a hole, though every picture that draws both sides looks right. `inside` lists points to look out from in every
-    direction. `around` = (middle, distance) looks in from all round instead, from no lower than `floor`. A clear material is looked through.
+    direction. `around` = (middle, distance) looks in from all round instead, from no lower than `floor`. A clear material is looked through. Materials named in `hidden` should not be
+    in view at all: a chassis rail coming up through the load floor is listed too, whichever way it faces.
     """
     points, faces, owner, clear = [], [], [], []
     for o in objects:
@@ -258,7 +259,7 @@ def backs(objects, inside=(), around=None, rays=6000, floor=.25, see_through=("g
                 if clear[i]:
                     at = hit + way * 1e-4
                     continue
-                if normal.dot(way) > 1e-3:
+                if normal.dot(way) > 1e-3 or owner[i].split("/")[1] in hidden:
                     n, p = seen.get(owner[i], (0, Vector()))
                     seen[owner[i]] = (n + 1, p + hit)
                 break

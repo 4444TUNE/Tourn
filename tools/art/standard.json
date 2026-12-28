@@ -27,6 +27,7 @@
     "flipped_share_max": 0.002,
     "bent_share_max": 0.01,
     "seen_through_max": 0.005,
+    "seen_through_far_max": 0.015,
     "hard_edge_angle_deg": 55,
     "hard_edge_min_m": 0.03,
     "hard_edge_share_max": 0.25,

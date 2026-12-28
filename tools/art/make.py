@@ -4,6 +4,7 @@
     python3 tools/art/make.py list                       every recipe, and whether its files are up to date
     python3 tools/art/make.py new props water_tank       start a recipe from the template
     python3 tools/art/make.py look drum_letterbox        quick rough build and one picture, for working with (--turn 30 --high 1.6 --away 3)
+    python3 tools/art/make.py dry roo_sign ...           shape, budget and gap checks at every level, without baking: seconds, not minutes
     python3 tools/art/make.py build roo_sign ...         build, bake, export and read back    (--category roads, --all, --force, -j 2)
     python3 tools/art/make.py check                      every machine check, and the official glTF validator
     python3 tools/art/make.py preview roo_sign ...       review sheets
@@ -127,6 +128,13 @@ def build(o):
     return side_by_side({n: (lambda n=n, v=v: in_blender(code, v[0], n, threads=max(1, (os.cpu_count() or 4) // many))) for n, v in todo.items()}, many)
 
 
+def dry(o):
+    """Everything the build checks before it bakes, at every detail level. Nothing in the project is written."""
+    code = "import sys; from factory import asset; asset.produce(sys.argv[1], sys.argv[2], out=sys.argv[3], only=-1)"
+    with tempfile.TemporaryDirectory(prefix="dry-") as out:
+        return side_by_side({n: (lambda n=n, v=v: in_blender(code, v[0], n, os.path.join(out, n))) for n, v in pick(o).items()}, max(1, o.jobs))
+
+
 def look(o):
     code = ("import sys, json; from factory import asset, preview; a = json.loads(sys.argv[1]); "
             "m = asset.produce(a['recipe'], a['name'], draft=not a['full'], out=a['out'], only=a['level']) if a['recipe'] else a['made']; preview.look(m, a['png'], a['turn'], a['high'], a['away'], a['lens'], a['when'], a['level'], a['at'])")
@@ -231,7 +239,7 @@ def everything(o):
 
 def main(argv=None):
     a = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    a.add_argument("command", choices=["list", "new", "look", "build", "check", "preview", "index", "all"])
+    a.add_argument("command", choices=["list", "new", "look", "dry", "build", "check", "preview", "index", "all"])
     a.add_argument("names", nargs="*")
     a.add_argument("--category", choices=list(naming.CATEGORIES))
     a.add_argument("--all", action="store_true", help="everything; the same as giving no names")
@@ -248,9 +256,9 @@ def main(argv=None):
     a.add_argument("--again", action="store_true", help="look: photograph the last rough build in --out without building")
     a.add_argument("--finished", action="store_true", help="look: photograph the finished export")
     o = a.parse_intermixed_args(argv)
-    if o.command in ("build", "look") and not (o.names or o.category or o.all):
+    if o.command in ("build", "look", "dry") and not (o.names or o.category or o.all):
         a.error("name some assets, or use --category or --all")
-    bad = {"list": listing, "new": new, "look": look, "build": build, "check": check, "preview": preview, "index": index, "all": everything}[o.command](o)
+    bad = {"list": listing, "new": new, "look": look, "dry": dry, "build": build, "check": check, "preview": preview, "index": index, "all": everything}[o.command](o)
     if bad:
         print("\nNOT DONE: " + ", ".join(bad))
     return 1 if bad else 0

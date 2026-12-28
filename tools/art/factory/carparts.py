@@ -100,21 +100,31 @@ def letters(text, height, mat, spacing=1.0, res=2, thick=0.0):
     return uv.fine(o, 0.4)                                    # one colour, so they need next to no texture
 
 
-def round_lamp(at, r, m, detail, lamp, ring=None):
-    """A round headlamp looking along -Y: a deep bright bowl, a bulb with its shield, a domed glass and a plated ring. `r` is the glass's radius."""
+def round_lamp(at, r, m, detail, lamp, ring=None, sealed=False):
+    """A round headlamp looking along -Y: a deep bright bowl, a bulb with its shield, a domed glass and a plated ring. `r` is the glass's radius.
+    sealed: an old sealed beam instead, whose fluted glass hides the inside, so one solid dome in the material "beam" stands for all of it."""
     if detail == 2:
-        return [lit(lathe("lamp", [(r, .02), (r * .8, -.012), (0, -.022)][::-1], 8, m["lens_clear"], "Y", at), lamp)]
+        o = lathe("lamp", [(r, .02), (r * .8, -.012), (0, -.022)][::-1], 8, m["beam" if sealed else "lens_clear"], "Y", at)
+        if sum(p.normal.y * p.area for p in o.data.polygons) > 0:                 # an open dish has no outside of its own, and the game never draws a back
+            o.data.flip_normals()
+        return [lit(o, lamp)]
     n, out = seg(detail, 28, 14), []
     aimed = lambda o: b.stand(o, at, (90, 0, 0))              # made looking up, then turned to look forwards
-    bowl = [(r * .97, -.004), (r * .95, -.016), (r * .82, -.045), (r * .62, -.068), (r * .36, -.084), (r * .17, -.088)] if detail == 0 else [(r * .97, -.004), (r * .74, -.055), (r * .2, -.086)]
-    o = lathe("bowl", bowl[::-1], n, m["bowl"])
-    if o.data.polygons[0].normal.z < 0:
-        o.data.flip_normals()
-    out.append(lit(aimed(o), lamp))
-    out.append(lit(aimed(lathe("bulb", [(0, -.094), (r * .17, -.088), (r * .10, -.070), (r * .10, -.046), (0, -.042)], seg(detail, 10, 6), m["bowl"])), lamp))
     dome = [(0, .020), (r * .35, .018), (r * .7, .0115), (r * .93, .003), (r, -.004)] if detail == 0 else [(0, .020), (r * .75, .010), (r, -.004)]
-    out.append(aimed(lathe("glass", dome[::-1], n, m["glass"])))
+    bowl = [(r * .97, -.004), (r * .95, -.016), (r * .82, -.045), (r * .62, -.068), (r * .36, -.084), (r * .17, -.088)] if detail == 0 else [(r * .97, -.004), (r * .74, -.055), (r * .2, -.086)]
+    if sealed:
+        out.append(lit(aimed(lathe("beam_glass", dome[::-1], n, m["beam"])), lamp))
+    else:
+        o = lathe("bowl", bowl[::-1], n, m["bowl"])
+        if o.data.polygons[0].normal.z < 0:
+            o.data.flip_normals()
+        out.append(lit(aimed(o), lamp))
+        out.append(lit(aimed(lathe("bulb", [(0, -.094), (r * .17, -.088), (r * .10, -.070), (r * .10, -.046), (0, -.042)], seg(detail, 10, 6), m["bowl"])), lamp))
+        out.append(aimed(lathe("glass", dome[::-1], n, m["glass"])))
     lip = [(r * .965, -.002), (r * 1.0, .006), (r * 1.055, .007), (r * 1.10, .001), (r * 1.11, -.012)] if detail == 0 else [(r * .965, -.002), (r * 1.05, .007), (r * 1.11, -.012)]
+    if sealed:                                                # its ring is a thin one, with the dark of the bucket showing round it
+        lip = [(r * .965, -.002), (r * .995, .005), (r * 1.035, .005), (r * 1.05, -.012)] if detail == 0 else [(r * .965, -.002), (r * 1.02, .006), (r * 1.05, -.012)]
+        out.append(aimed(lathe("bucket", [(r * 1.0, -.030), (r * 1.16, -.030)][::-1], n, m["void"])))
     o = lathe("ring", lip, n, ring or m["chrome"])
     if sum(p.normal.z for p in o.data.polygons) < 0:
         o.data.flip_normals()
@@ -150,14 +160,14 @@ def door_handle(skin, u, v, m, detail):
     return out
 
 
-def wiper(foot, tip, blade, up, m, detail, off=.028):
-    """An arm from its spindle to the middle of a blade that lies on the glass. `up` is the way out of the glass."""
+def wiper(foot, tip, blade, up, m, detail, off=.028, arm=.0048):
+    """An arm from its spindle to the middle of a blade that lies on the glass. `up` is the way out of the glass; `arm` is half the arm's width at the spindle."""
     foot, tip, up = Vector(foot), Vector(tip), Vector(up).normalized()
     a, c = Vector(blade[0]), Vector(blade[1])
     if detail == 2:
         return []
     n = seg(detail, 6, 4)
-    out = [rod("wiper_arm", [foot + up * .012, foot.lerp(tip, .22) + up * (off + .012), tip + up * (off - .006)], .0048, m["black"], n, .03, seg(detail, 2, 0))]
+    out = [tapered("wiper_arm", [(*p, r) for p, r in ((foot + up * .012, arm), (foot.lerp(tip, .22) + up * (off + .012), arm), (tip + up * (off - .006), min(arm, .0045)))], m["black"], n, .03, seg(detail, 2, 0))]
     out.append(rod("wiper_blade", [a + up * .017, (a + c) / 2 + up * .022, c + up * .017], .0042, m["black"], 4, .1, 0))
     out.append(sweep("wiper_rubber", [(-.0012, -.007), (.0012, -.007), (.0012, .007), (-.0012, .007)], [a + up * .008, c + up * .008], m["rubber"]))
     return out
@@ -166,10 +176,10 @@ def wiper(foot, tip, blade, up, m, detail, off=.028):
 def coil(foot, head, r, wire, turns, mat, detail):
     """A coil spring between two points."""
     foot, head = Vector(foot), Vector(head)
-    n = round(seg(detail, 10, 7, 5) * turns)
+    n = round(seg(detail, 8, 7, 5) * turns)
     pts = [(r * math.cos(2 * math.pi * turns * i / n), r * math.sin(2 * math.pi * turns * i / n), 0) for i in range(n + 1)]
     line = [foot + (head - foot) * (i / n) + Vector(p) for i, p in enumerate(pts)]
-    k = seg(detail, 5, 4, 3)
+    k = seg(detail, 4, 4, 3)
     return sweep("coil", [(wire * math.cos(2 * math.pi * i / k), wire * math.sin(2 * math.pi * i / k)) for i in range(k)], line, mat, cut=24)
 
 
@@ -224,16 +234,15 @@ def cushion(name, sections, mat, sides=16, power=3.4, pipe=None):
 
 
 def steering_wheel(at, tilt, r, m, detail):
-    """A four-spoke wheel, turning about its own middle. tilt is how far the column leans back from flat-on, in degrees."""
-    n, parts = seg(detail, 32, 16, 8), []
-    k = seg(detail, 8, 5, 3)
+    """A four-spoke wheel, turning about its own middle. tilt is how far the column leans from flat-on, in degrees: the top of the wheel is the part furthest from the driver."""
+    k, n, parts = seg(detail, 8, 5, 3), seg(detail, 48, 16, 8), []       # the driver looks at it from arm's length all day
     rim = [Vector((r * math.cos(2 * math.pi * i / n), 0, r * math.sin(2 * math.pi * i / n))) for i in range(n)]
-    parts.append(sweep("rim", [(.0155 * math.cos(2 * math.pi * i / k), .0135 * math.sin(2 * math.pi * i / k)) for i in range(k)], rim, m["vinyl"], closed=True, cut=8))
+    parts.append(sweep("rim", [(.0140 * math.cos(2 * math.pi * i / k), .0125 * math.sin(2 * math.pi * i / k)) for i in range(k)], rim, m["vinyl"], closed=True, cut=8))
     if detail != 2:
         for a in (200, 340, 238, 302):
             c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
             parts.append(tapered("spoke", [(c * r * .2, .022, s * r * .2, .013), (c * r * .6, .014, s * r * .6, .0105), (c * r, 0, s * r, .009)], m["vinyl"], seg(detail, 6, 4)))
     pad = b.shape([(-.090, -.062, .030), (.090, -.062, .030), (.075, .050, .035), (-.075, .050, .035)], seg(detail, 4, 2, 0))
     parts.append(b.panel("horn_pad", lambda u, v: (u, -.020 * (1 - (u / .11) ** 2) * (1 - (v / .08) ** 2) + .002, v), [(p[0], p[1]) for p in pad], m["vinyl"], roll=.008 if detail == 0 else 0, turn=.045, steps=2 if detail == 0 else 0, step=.06 if detail == 0 else .2))
-    face = Matrix.Translation(at) @ Matrix.Rotation(math.radians(180), 4, "Z") @ Matrix.Rotation(math.radians(tilt), 4, "X")
+    face = Matrix.Translation(at) @ Matrix.Rotation(math.radians(180), 4, "Z") @ Matrix.Rotation(math.radians(-tilt), 4, "X")
     return [b.move(p, face) for p in parts]

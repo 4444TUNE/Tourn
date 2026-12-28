@@ -17,7 +17,7 @@ from mathutils import Matrix, Vector  # noqa: F401
 
 from . import asset, bake, bodywork, carparts, collision, core, export, lod, materials, mesh, nodes, shapes, uv  # noqa: F401
 from .core import FONT, ROOT, say, standard, start  # noqa: F401
-from .materials import (Surface, Tile, colour, concrete, fence_wire, galvanised, glass, lens, moulded, painted, plated, rubber, rusted, timber, worn_paint, woven)  # noqa: F401
+from .materials import (Surface, Tile, beam, colour, concrete, fence_wire, galvanised, glass, lacquer, lens, moulded, painted, plated, rubber, rusted, timber, worn_paint, woven)  # noqa: F401
 from .mesh import copies, dents, faults, join, mirrored, round_edges, roughen, solid, triangles  # noqa: F401
 from .nodes import along, scatter, wire  # noqa: F401
-from .shapes import bolt, box, drawn, lathe, loft, plate, ring, rounded_outline, sweep, tube, words  # noqa: F401
+from .shapes import bolt, box, drawn, lathe, loft, plate, rib, ring, rounded_outline, sweep, tube, words  # noqa: F401

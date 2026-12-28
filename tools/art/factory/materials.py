@@ -3,6 +3,8 @@ import math
 
 import bpy
 
+COAT = "coat"                                                 # where a lacquered material keeps how rough its lacquer is
+
 
 def colour(hexa):
     """A screen colour such as '#A4502C' as Blender's linear light values."""
@@ -228,19 +230,35 @@ def galvanised(name="galvanised", dust=0.45, splash=0.5):
     return s.weather(amount=dust, splash=splash).done(0.0012, 0.00012)
 
 
-def painted(name, hexa, rough=0.45, chips=0.5, under="#6E7072", under_metal=1.0, dust=0.45, fade=0.12, splash=0.5, film=False, rolling=False, soil="#A4623F", patchy=0.55):
-    """Paint on metal: sun-faded, worn through at the edges, dusty. film=True for stuck-on sheeting and lettering, which fades but has no edge to chip."""
+def painted(name, hexa, rough=0.45, chips=0.5, under="#6E7072", under_metal=1.0, dust=0.45, fade=0.12, splash=0.5, film=False, rolling=False, soil="#A4623F", patchy=0.55, flake=0.0, coat=None):
+    """Paint on metal: sun-faded, worn through at the edges, dusty. film=True for stuck-on sheeting and lettering, which fades but has no edge to chip.
+
+    `flake` is how metallic the colour is. `coat` puts clear lacquer over it, as on a car, and is how rough the lacquer is; `rough` is then the colour underneath.
+    """
     s = Surface(name)
     base = colour(hexa)
     pale = tuple(x + (0.62 - x) * fade * 1.4 for x in base[:3]) + (1,)
     big = s.step(s.noise(0.30, 5, seed=1), 0.25, 0.8)
     s.base = s.mix(big, base, pale)
     s.rough = s.blend(s.noise(0.05, 5, seed=2), rough - 0.07, rough + 0.12)
+    if coat is not None:                                     # under lacquer nothing scuffs the colour, but years of sun dull whatever faces it
+        s.rough = s.math("ADD", s.rough, s.math("MULTIPLY", s.upness(), 0.08))
     worn = 0.0 if film else s.math("MULTIPLY", s.edges(0.003), s.step(s.noise(0.007, 5, seed=4), 0.62 - 0.22 * chips, 0.72 - 0.2 * chips))
     s.base = s.mix(worn, s.base, colour(under))
-    s.metal = s.math("MULTIPLY", s.step(worn, 0.4, 0.6), under_metal)
+    s.metal = s.blend(s.step(worn, 0.4, 0.6), flake, under_metal)
     s.height = s.math("SUBTRACT", s.math("MULTIPLY", s.noise(0.006, 4), 0.35), worn)
-    return s.weather(soil, dust, splash, rolling, patchy).done(0 if film else 0.0010, 0.00018)
+    m = s.weather(soil, dust, splash, rolling, patchy).done(0 if film else 0.0010, 0.00018)
+    if coat is not None:
+        lacquer(m, coat)
+    return m
+
+
+def lacquer(m, rough):
+    """Put a clear gloss coat over a material. It is kept through a bake when everything on the same texture set has the same coat."""
+    p = m.node_tree.nodes["Principled BSDF"]
+    p.inputs["Coat Weight"].default_value, p.inputs["Coat Roughness"].default_value = 1.0, rough
+    m[COAT] = rough
+    return m
 
 
 def moulded(name, hexa, rough=0.55, dust=0.5, splash=0.6, soil="#A4623F", patchy=0.2):
@@ -341,19 +359,42 @@ def woven(name, dark, light, pile=False, dust=0.12):
     return s.weather("#B08A6C", dust, 0.0).done(0.003, 0.0011 if pile else 0.0004)
 
 
-def lens(name, hexa, flutes=0.0065, dust=0.10):
-    """Moulded lamp plastic: deep colour, glossy, with the fine upright prisms that spread the light."""
+def lens(name, hexa, flutes=0.0065, dust=0.10, grid=False):
+    """Moulded lamp plastic: deep colour, glossy, with the fine upright prisms that spread the light, or with grid=True a fine mesh of square ones."""
     s = Surface(name)
     xyz = s.node("SeparateXYZ")
     s.put(s.where, xyz.inputs[0])
-    along = s.math("ADD", xyz.outputs[0], xyz.outputs[1], clamp=False)
+    out = s.math("ABSOLUTE", xyz.outputs[0], clamp=False)   # measured round the corner, so a lamp that wraps from an end to a side keeps one spacing on both sides of the car
+    along = s.math("SUBTRACT", out, s.math("ABSOLUTE", xyz.outputs[1], clamp=False), clamp=False)
     ridge = s.math("PINGPONG", along, flutes / 2, clamp=False)
     ridge = s.math("DIVIDE", ridge, flutes / 2, clamp=False)
     base = colour(hexa)
-    s.base = s.mix(s.math("MULTIPLY", ridge, 0.35), base, tuple(min(1, x * 1.6 + 0.02) for x in base[:3]) + (1,))
+    if grid:                                                  # deep colour between the prisms, not a pale crest on them, or it goes milky from a distance
+        level = s.math("DIVIDE", s.math("PINGPONG", xyz.outputs[2], flutes / 2, clamp=False), flutes / 2, clamp=False)
+        ridge = s.math("MULTIPLY", ridge, level)
+        s.base = s.mix(ridge, tuple(x * 0.55 for x in base[:3]) + (1,), base)
+    else:
+        s.base = s.mix(s.math("MULTIPLY", ridge, 0.35), base, tuple(min(1, x * 1.6 + 0.02) for x in base[:3]) + (1,))
     s.rough = s.blend(s.noise(0.02, 5, seed=2), 0.10, 0.24)
     s.height = ridge
     return s.weather("#B08A6C", dust, 0.7).done(0, 0.0012)
+
+
+def beam(name, hexa="#D6DADC", tall=0.034, dust=0.06):
+    """The front of a sealed-beam headlamp: silvered behind, with blocks of upright prisms, coarse and fine by turns, pressed into the glass."""
+    s = Surface(name)
+    xyz = s.node("SeparateXYZ")
+    s.put(s.where, xyz.inputs[0])
+    ramp = lambda out, pitch: s.math("DIVIDE", s.math("PINGPONG", out, pitch / 2, clamp=False), pitch / 2, clamp=False)
+    band = s.step(ramp(xyz.outputs[2], tall * 2), 0.48, 0.52)
+    ridge = s.blend(band, ramp(xyz.outputs[0], 0.0060), ramp(xyz.outputs[0], 0.0135))
+    seam = s.step(ramp(xyz.outputs[2], tall), 0.90, 0.97)     # a thin line where one block meets the next
+    base = colour(hexa)
+    s.base = s.mix(s.math("MULTIPLY", ridge, 0.45), tuple(x * 0.62 for x in base[:3]) + (1,), base)
+    s.base = s.mix(s.math("MULTIPLY", seam, 0.5), s.base, tuple(x * 0.35 for x in base[:3]) + (1,))
+    s.rough, s.metal = 0.12, 0.72
+    s.height = s.math("SUBTRACT", ridge, s.math("MULTIPLY", seam, 0.6))
+    return s.weather("#B08A6C", dust, 0.5).done(0, 0.0016)
 
 
 def glass(name, tint="#E9F2EE", rough=0.04):

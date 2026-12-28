@@ -3,17 +3,20 @@ import io
 import json
 import math
 import os
+import re
 import struct
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 sys.path.insert(0, os.path.join(ROOT, "tools/art"))
 try:
     import factory as k
     import bpy
+    import bmesh
     import numpy as np
     from PIL import Image
     from mathutils import Vector
@@ -122,7 +125,81 @@ class CarKit(unittest.TestCase):
                     self.assertGreater(outward(o, middle), 1 - 1.05 * sum(p.area for p in ends) / sum(p.area for p in o.data.polygons))
                     self.assertEqual(mesh.faults(o)["open"], 0)
 
+    def test_a_panel_with_a_back_has_no_flat_strips(self):
+        """An edge folded exactly as deep as the closed rear used to leave a strip of faces with no width, which a build refuses."""
+        for turn in (.012, .020, .008):
+            f = mesh.faults(b.panel("bar", FLAT, SQUARE, self.m, back=.012, roll=0, turn=turn, steps=0))
+            self.assertEqual((f["empty"], f["open"], f["inside_out"]), (0, 0, 0), turn)
+
+    def test_a_panel_drops_points_no_face_took_up(self):
+        """A window that runs over the edge of its door left the part outside as loose points."""
+        f = mesh.faults(b.panel("door", FLAT, SQUARE, self.m, ([(-.2, .5), (.2, .5), (.2, 1.3), (-.2, 1.3)],), step=1, roll=0, turn=0, steps=0))
+        self.assertEqual(f["loose"], 0)
+
+    def test_a_bowl_keeps_its_mouth_open(self):
+        rings = [[(r * math.cos(a), r * math.sin(a), z) for a in (math.tau * i / 8 for i in range(8))] for r, z in ((1, 0), (.6, -.5))]
+        counts = [len(b.grid("cup", rings, self.m, around=True, caps=caps).data.polygons) for caps in (False, (False, True), True)]
+        self.assertEqual(counts, [8, 9, 10])
+
+    def asked(self, o):
+        """Every (face, corner point, direction that corner asked to be shaded in)."""
+        a = o.data.attributes[b.FACING].data
+        return [(p, o.data.vertices[o.data.loops[i].vertex_index].co.copy(), Vector(a[i].vector)) for p in o.data.polygons for i in p.loop_indices]
+
+    def test_a_panel_still_faces_out_at_the_very_edge_of_its_surface(self):
+        """An arch folds back under itself past its feet; feeling for the slope out there turned whole faces of a roof black."""
+        arch = lambda u, v: (math.sin(u), v, .4 * max(0.0, math.cos(u)) ** .5)
+        end = math.pi / 2
+        o = b.panel("roof", arch, [(-end, 0), (end, 0), (end, 2), (-end, 2)], self.m, roll=0, steps=0, turn=0, step=.6)
+        self.assertGreater(min(n.z for _, _, n in self.asked(o)), -.02)
+        for side in (1, -1):
+            self.assertGreater(min(n.x * side for _, at, n in self.asked(o) if at.x * side > .99), .5)
+
+    def test_a_hard_fold_keeps_each_side_flat_right_up_to_it(self):
+        fold = lambda u, v: (u, .3 * abs(v), v)
+        def directions(**more):
+            o = b.panel("door", fold, SQUARE, self.m, rows=(0,), roll=0, steps=0, turn=0, **more)
+            return {(p.center.z > 0, tuple(round(x, 2) for x in n)) for p, at, n in self.asked(o) if abs(at.z) < 1e-6}
+        up, down = (tuple(round(x, 2) for x in Vector((0, -1, s * .3)).normalized()) for s in (1, -1))
+        self.assertEqual(directions(hard=(0,)), {(True, up), (False, down)})
+        self.assertNotEqual(directions(), directions(hard=(0,)), "a soft fold shares one direction")
+
+    def test_a_second_colour_stops_exactly_on_its_line(self):
+        dark, line = k.painted("dark", "#101030"), [(-1, -.13), (0, .11), (1, -.04)]
+        edge = lambda u: -.13 + .24 * (u + 1) if u < 0 else .11 - .15 * u
+        o = b.panel("door", FLAT, SQUARE, self.m, step=.2, roll=0, steps=0, turn=0, lines=[line], tint=(dark, lambda u, v: v > edge(u)))
+        self.assertEqual([m.name for m in o.data.materials], ["m", "dark"])
+        for p in o.data.polygons:
+            for i in p.vertices:
+                at = o.data.vertices[i].co
+                over = at.z - edge(at.x)
+                self.assertTrue(over > -1e-5 if p.material_index else over < 1e-5, (p.material_index, at[:], over))
+        exact = .5 - sum(edge(-.5 + (i + .5) / 1000) for i in range(1000)) / 1000
+        self.assertAlmostEqual(sum(p.area for p in o.data.polygons if p.material_index), exact, 4)
+
     # parts ------------------------------------------------------------------------------------------------------------
+    def test_a_sealed_lamp_has_one_lit_glass_in_a_dark_bucket_and_nothing_inside(self):
+        m = {n: k.painted(n, "#888888") for n in ("beam", "chrome", "void", "bowl", "glass", "lens_clear")}
+        for detail in (0, 1, 2):
+            with self.subTest(detail):
+                o = k.join(c.round_lamp((0, 0, 0), .09, m, detail, "headLeft", sealed=True), "lamp")
+                used = {o.data.materials[p.material_index].name for p in o.data.polygons}
+                self.assertEqual(used, {"beam"} if detail == 2 else {"beam", "chrome", "void"})
+                self.assertGreater(area_facing(o, (0, -1, 0)), 0)
+        open_ = k.join(c.round_lamp((0, 0, 0), .09, m, 0, "headLeft"), "lamp")
+        self.assertIn("bowl", {open_.data.materials[p.material_index].name for p in open_.data.polygons})
+
+    def test_the_top_of_a_steering_wheel_leans_away_from_the_driver(self):
+        """The driver sits behind it, which is +Y."""
+        rim = next(o for o in c.steering_wheel((0, 0, 1), 25, .19, {"vinyl": self.m}, 0) if o.name.startswith("rim"))
+        top, foot = (pick(rim.data.vertices, key=lambda v: v.co.z).co for pick in (max, min))
+        self.assertLess(top.y, foot.y - .1)
+
+    def test_lettering_can_be_drawn_heavier_or_finer(self):
+        ink = lambda bold: sum(p.area for p in k.words("GBR", .1, (0, 0, 0), .002, self.m, bold=bold).data.polygons if p.normal.y < -.9)
+        self.assertLess(ink(-.003), .9 * ink(0))
+        self.assertGreater(ink(.003), 1.1 * ink(0))
+
     def test_a_spring_runs_from_its_foot_to_its_head_however_many_turns_it_has(self):
         for turns in (5, 5.5, 6.25):
             for detail in (0, 1, 2):
@@ -177,6 +254,13 @@ class CarKit(unittest.TestCase):
         box.data.flip_normals()
         self.assertGreater(mesh.backs([box], around=((0, 0, .8), 6))["body/m"][0], .5)
 
+    def test_the_works_under_a_floor_are_listed_when_they_come_up_through_it(self):
+        rail = lambda z: k.box("rail", (.3, 1, .2), (0, 0, z), k.painted("frame", "#222222"))
+        for z, wanted in ((-1.2, []), (-.95, ["rail/frame"])):
+            with self.subTest(z):
+                self.assertEqual(list(mesh.backs(self.room() + [rail(z)], inside=[(0, 0, 0)], hidden=("frame",))), wanted)
+        self.assertEqual(mesh.backs(self.room() + [rail(-.95)], inside=[(0, 0, 0)]), {})
+
     def test_the_review_pictures_leave_out_the_backs_of_faces_as_the_game_does(self):
         def looks_solid(flip):
             k.start()
@@ -222,6 +306,20 @@ class CarKit(unittest.TestCase):
                 self.assertTrue(orm[1] < rough and (n != "cloth" or orm[1] > .8), orm)
                 self.assertTrue(n != "red" or colour[0] > 2 * colour[1], colour)
 
+    def test_a_lamp_can_have_square_prisms_as_well_as_upright_ones(self):
+        def swing(grid):
+            """How much the colour changes up and down the front of a lamp, between lines of prisms."""
+            k.start()
+            o = bake.bake_sets(k.box("b", (.05, .05, .05), (0, 0, .1), k.lens("red", "#A00A12", .02, 0, grid)), {"all": (("red",), 256)}, thrifty=True)
+            face = max(o.data.polygons, key=lambda p: -p.normal.y)
+            at = {tuple(round(x, 4) for x in o.data.vertices[v].co): o.data.uv_layers[0].data[i].uv.copy() for i, v in zip(face.loop_indices, face.vertices)}
+            low, high = min(at, key=lambda q: (q[2], abs(q[0] - .025))), max(at, key=lambda q: (q[2], -abs(q[0] - .025)))
+            side = min(at, key=lambda q: (q[2], abs(q[0] + .025)))
+            a, up, over = pixels("b_all_color"), at[high] - at[low], at[side] - at[low]
+            got = [a[int((q := at[low] + over * .5 + up * (.05 + .9 * i / 60)).y * 256), int(q.x * 256), 0] for i in range(61)]
+            return max(got) - min(got)
+        self.assertGreater(swing(True), 3 * swing(False) + .02)
+
     # texture layouts ---------------------------------------------------------------------------------------------------
     def test_a_face_can_ask_for_more_texture(self):
         def share(amount):
@@ -239,6 +337,40 @@ class CarKit(unittest.TestCase):
         for want in (1, 2, .5):
             with self.subTest(want):
                 self.assertAlmostEqual(share(want), want, 1)
+
+    def test_lacquer_is_kept_when_everything_on_the_texture_wears_it(self):
+        for coats, want in (((.06, .06), .06), ((.06, None), None), ((None, None), None)):
+            with self.subTest(coats):
+                k.start()
+                o = k.join([k.box("b", (1, 1, 1), (2 * i, 0, 1), k.painted("p%d" % i, "#B6B8BB", .4, 0, dust=0, coat=c)) for i, c in enumerate(coats)], "things")
+                p = bake.bake_sets(o, {"all": (("p0", "p1"), 64)}, thrifty=True).data.materials[0].node_tree.nodes["Principled BSDF"]
+                self.assertEqual(p.inputs["Coat Weight"].default_value, 1 if want else 0)
+                if want:
+                    self.assertAlmostEqual(p.inputs["Coat Roughness"].default_value, want, 5)
+
+    def test_two_colours_on_one_panel_are_laid_out_apart(self):
+        flat = lambda n: bpy.data.materials.new(n)
+        o = b.sheet_mesh("door", [(x, 0, z) for z in (0, 1, 2) for x in (0, 1)], [(0, 1, 3, 2), (2, 3, 5, 4)], [[Vector((0, -1, 0))] * 4] * 2, flat("silver"))
+        for two in (False, True):
+            with self.subTest(two):
+                if two:
+                    o.data.materials.append(flat("navy"))
+                    o.data.polygons[1].material_index = 1
+                uv.unwrap(o, 256)
+                self.assertEqual(len(uv._pieces(o)), 2 if two else 1)
+
+    def test_one_long_strip_does_not_shrink_everything_beside_it(self):
+        seal = k.box("seal", (12, .02, .02), (0, 0, 0), self.m)
+        for e in seal.data.edges:                              # as a seal round a door is made: one ribbon, in many short lengths
+            e.use_seam = False
+        bm = bmesh.new()
+        bm.from_mesh(seal.data)
+        bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if e.calc_length() > 1], cuts=60)
+        bm.to_mesh(seal.data)
+        bm.free()
+        o = k.join([seal, k.box("door", (1, .1, 1), (0, 1, 0), self.m)], "car")
+        uv.unwrap(o, 1024)
+        self.assertGreater(uv.layout(o, 1024)["used"], .45)
 
     def test_a_block_can_be_unfolded_in_one_piece(self):
         def pieces(o):
@@ -405,24 +537,62 @@ class CarKit(unittest.TestCase):
             x, z = (ax + bx) / 2, (az + bz) / 2
             self.assertGreater((abs(x) ** 3.4 + abs(z) ** 3.4) ** (1 / 3.4), .97)
 
+    def test_a_pressed_rib_is_softer_than_a_square_one_and_costs_less(self):
+        std = asset.standard()
+        for high in (.004, -.004):                           # standing up on a step, hanging under a floor
+            with self.subTest(high):
+                o = k.rib("rib", (.5, .02, high), (1, 2, 3), self.m)
+                z = [v.co.z for v in o.data.vertices]
+                self.assertAlmostEqual(min(z), 3 + min(high, 0), 5)
+                self.assertAlmostEqual(max(z), 3 + max(high, 0), 5)
+                self.assertEqual(mesh.faults(o)["inside_out"], 0)
+                self.assertTrue(all(p.normal.z * high > 0 for p in o.data.polygons))    # every face can be seen from the side it stands out on
+                self.assertLess(mesh.triangles(o), mesh.triangles(k.box("box", (.5, .02, .004), (0, 0, 0), self.m)))
+                self.assertEqual(asset.sharpness(o, std), 0)
+        self.assertEqual(asset.sharpness(k.box("box", (.5, .04, .04), (0, 0, 0), self.m), std), 1)
+
     # whole assets ------------------------------------------------------------------------------------------------------
-    def test_a_recipe_you_can_see_through_from_the_seat_is_refused(self):
-        recipe = 'import factory as k\nfrom factory import bodywork as b\nm = k.painted("paint", "#888888")\nSETS = [{"paint": (("paint",), 64)}] * 2\nBONES = {"body": ((0, 0, 0), None)}\nEYES = ((0, 0, .5),)\n' \
+    def test_a_vehicle_with_too_many_sharp_edges_is_refused_before_it_is_baked(self):
+        recipe = 'import factory as k\nm, g = k.painted("paint", "#888888"), k.painted("glass", "#888888")\nSETS = [{"paint": (("paint",%s), 64)}] * 2\nBONES = {"body": ((0, 0, 0), None)}\n' \
                  'RECORD = {"id": "%s", "class": "prop", "size_m": [1, 1, 1], "origin": "base", "references": [], "licence": "own work"}\n' \
-                 'def build(d):\n    o = k.box("%s", (1, 1, 1), (0, 0, .5), m)\n    %s\n    return o\ndef collision():\n    return [k.box("box", (1, 1, 1), (0, 0, .5), m)]\n'
+                 'def build(d):\n    return k.join([k.box("a", (1, 1, 1), (0, 0, .5), m%s), k.box("b", (.2, .2, .2), (0, 0, 1.2), g%s)], "%s")\ndef collision():\n    return [k.box("box", (1, 1, 1), (0, 0, .5), m)]\n'
         with tempfile.TemporaryDirectory() as d:
-            for name, turn, why in (("shed", "pass", "can be seen through from"), ("hut", "o.data.flip_normals()", None)):
+            for name, also, edge, refused in (("crate", "", "", True), ("chest", "", ", .05, 3", False), ("trunk", '"glass",', "", False)):     # square with bare glass; rounded; square, with every edge baked
                 path = os.path.join(d, "assets/source/props", name, name + ".py")
                 os.makedirs(os.path.dirname(path))
                 with open(path, "w") as f:
-                    f.write(recipe % (name, name, turn))
+                    f.write(recipe % (also, name, edge, edge, name))
+                with self.subTest(name), mock.patch.object(asset, "bake_sets", side_effect=RuntimeError("baked")):
+                    with self.assertRaises(ValueError if refused else RuntimeError) as e:
+                        asset.produce(path, None, True, os.path.join(d, "out"))
+                    self.assertIn("knife-sharp" if refused else "baked", str(e.exception))
+
+    def test_a_recipe_you_can_see_through_is_refused(self):
+        recipe = 'import bmesh\nimport factory as k\nm = k.painted("paint", "#888888")\nSETS = [{"paint": (("paint",), 64)}] * %d\nBONES = {"body": ((0, 0, 0), None)}\nEYES = ((0, 0, .5),)\nHIDDEN = %r\n' \
+                 'RECORD = {"id": "%s", "class": "prop", "size_m": [1, 1, 1], "origin": "base", "references": [], "licence": "own work"}\n' \
+                 'def walls(size, turned):\n    o = k.box("w", (size, size, size), (0, 0, .5), m)\n    q = bmesh.new()\n    q.from_mesh(o.data)\n    bmesh.ops.split_edges(q, edges=q.edges)\n' \
+                 '    if turned:\n        bmesh.ops.reverse_faces(q, faces=q.faces)\n    q.to_mesh(o.data)\n    return o\n' \
+                 'def build(d):\n    return k.join([walls(*w) for w in %s], "%s")\ndef collision():\n    return [k.box("box", (1, 1, 1), (0, 0, .5), m)]\n'
+        levels = len(asset.budget("prop", asset.standard()))
+        lined, bare, inside_out = [(1, False), (.98, True)], [(1, False)], [(1, True)]
+        with tempfile.TemporaryDirectory() as d:
+            for name, walls, hidden, why in (
+                    ("shed", bare, (), "from (0, 0, 0.5)"),                  # nothing faces the person sitting in it
+                    ("crate", inside_out, (), "from outside"),                # right from the seat, gone from the street
+                    ("hut", lined, (), None),
+                    ("den", lined, ("paint",), "from (0, 0, 0.5)"),           # lined with something nobody should see
+                    ("barn", "(%r if d < %d else %r)" % (lined, levels - 1, inside_out), (), "barn_lod%d can be seen through, or shows its works, from outside" % (levels - 1))):    # only the far version is wrong
+                path = os.path.join(d, "assets/source/props", name, name + ".py")
+                os.makedirs(os.path.dirname(path))
+                with open(path, "w") as f:
+                    f.write(recipe % (levels, hidden, name, walls, name))
                 said = ""
                 try:
                     asset.produce(path, None, True, os.path.join(d, "out"))
                 except Exception as e:
                     said = str(e)
                 with self.subTest(name):
-                    self.assertTrue(why in said if why else "seen through" not in said, said)
+                    self.assertTrue(why in said if why else not re.search("seen through|has faults|Error", said), said)
 
 
 if __name__ == "__main__":

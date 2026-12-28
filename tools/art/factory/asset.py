@@ -12,6 +12,7 @@ Something with many surfaces and moving parts, such as a vehicle, has these in p
 
     SETS      one dictionary for each detail level: {set name: (materials baked into it, texture size)}
     BONES     {name: (where it turns, the bone it hangs from)}; RECORD["joints"] tells the game which way each one moves
+    EYES      places a person looks from; HIDDEN names the materials they must not see, such as the chassis
     LIDS      bones lifted away while shade is baked, such as a bonnet; SHUT names the sets shaded with them on
 """
 import importlib.util
@@ -21,7 +22,9 @@ import sys
 
 import bpy
 
+import check_asset
 import naming
+import numpy as np
 
 from .bake import bake, bake_sets
 from .bodywork import fit, skeleton
@@ -42,6 +45,24 @@ def load(path):
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
     return module
+
+
+def sharpness(o, std):
+    """The share of an object's creases that are knife-sharp, counted by the same sum the checker does on the finished file, so a bake is not needed to find out."""
+    o.data.calc_loop_triangles()
+    at = np.array([o.matrix_world @ v.co for v in o.data.vertices])
+    parts = {}
+    for t in o.data.loop_triangles:
+        parts.setdefault(t.material_index, []).append(tuple(t.vertices))
+    return check_asset.hard_edges([check_asset.Part(at, None, None, np.array(t), None) for t in parts.values()], std["rules"])
+
+
+def walk_round(o):
+    """Where `backs` should look from to see something from all round, a little above the ground it stands on."""
+    p = np.array([o.matrix_world @ v.co for v in o.data.vertices])
+    low, high = p.min(0), p.max(0)
+    far = float(np.linalg.norm(high - low))
+    return dict(around=(tuple(map(float, (low + high) / 2)), far * 1.2), floor=float(low[2]) + far * .05, rays=9000)
 
 
 def produce(recipe, name=None, draft=False, out=None, only=None):
@@ -79,10 +100,16 @@ def produce(recipe, name=None, draft=False, out=None, only=None):
             raise ValueError("%s has faults: %s" % (low.name, {k: v for k, v in f.items() if v}))
         if n > limits[i]:
             raise ValueError("%s has %d triangles; %s allows %d" % (low.name, n, r.RECORD["class"], limits[i]))
-        for eye in getattr(r, "EYES", ()) if i < len(limits) - 1 else ():
-            holes = backs([low], inside=[eye])               # the game leaves out the backs of faces, so a part built the wrong way round is a hole
-            if sum(share for share, _ in holes.values()) > std["rules"]["seen_through_max"]:
-                raise ValueError("%s can be seen through from %s: %s" % (low.name, eye, "; ".join("%s %.1f%% of the view, near %s" % (n, 100 * share, at) for n, (share, at) in list(holes.items())[:4])))
+        far = i == len(limits) - 1                           # drawn too small for a hair-thin slit to show, and with nobody in it
+        eyes, most = () if far else getattr(r, "EYES", ()), std["rules"]["seen_through_far_max" if far else "seen_through_max"]
+        for eye in (*eyes, "outside"):                       # the game leaves out the backs of faces, so a part built the wrong way round is a hole
+            holes = backs([low], **walk_round(low)) if eye == "outside" else backs([low], inside=[eye], hidden=getattr(r, "HIDDEN", ()))
+            if sum(share for share, _ in holes.values()) > most:
+                raise ValueError("%s can be seen through, or shows its works, from %s: %s" % (low.name, eye, "; ".join("%s %.1f%% of the view, near %s" % (n, 100 * share, at) for n, (share, at) in list(holes.items())[:4])))
+        bare = {s.material.name.split(".")[0] for s in low.material_slots} - {m for ms, _ in px.values() for m in ms} if sets and i == 0 else ()
+        share = sharpness(low, std) if bare else 0           # with a material left as it is, such as glass, there are not baked edges everywhere to soften the shape
+        if share > std["rules"]["hard_edge_share_max"]:
+            raise ValueError("%s: %.1f%% of its creases are knife-sharp, and %.0f%% is the most allowed. Look at long thin parts first: k.rib in place of k.box" % (low.name, 100 * share, 100 * std["rules"]["hard_edge_share_max"]))
         near = near or low
         if drift(low, near) > std["rules"]["lod_bounds_drift"][i]:
             raise ValueError("%s changes the outline by %.0f%%" % (low.name, 100 * drift(low, near)))
