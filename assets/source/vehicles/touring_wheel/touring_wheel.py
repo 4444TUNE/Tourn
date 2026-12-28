@@ -18,7 +18,7 @@ from factory import bodywork as b
 R, HALF = 0.386, 0.125                             # tyre: radius, half its width
 SEAT, RIM = 0.1905, 0.0889                         # where the tyre sits, and half the rim's width
 DEEP = 0.0127                                      # 16/32 inch of tread
-PITCH = 60                                         # how many times the tread repeats round the tyre
+PITCH, SHARE = 60, 12                              # how many times the tread repeats round the tyre, and how many equal pieces of it use one patch of the picture
 WINDOWS, STUDS, CIRCLE = 8, 6, 0.1397 / 2
 WALL = [(.1995, .0875), (.2078, .0960), (.2250, .1085), (.2580, .1205), (.2900, HALF), (.3100, .1232), (.3275, .1190), (.3450, .1120), (.3620, .1020)]      # sidewall: radius, then distance out
 CROWN = b.through([(0, R), (.040, .3850), (.074, .3805), (.090, .3735), (.1035, .3605)])                      # the tread's surface: distance across, then radius
@@ -28,11 +28,13 @@ SUNK = b.through([(0, DEEP), (.074, .0115), (.091, .0060), (.1020, .0012)])     
 GROOVES = ((-.0476, .33), (0, .10), (.0476, .85))      # the zigzag grooves: where across, and where round each swings furthest left
 ZIG, OPEN = .0026, .0047                               # how far they swing, and half their width
 ROWS = ((-.0776, .02), (-.0238, .78), (.0238, .545), (.0760, .235))      # the rows of blocks: the middle of each, and where its cut starts at the left
+FINE = 2.6                                             # how much more of the picture the tread gets than the rest, now that it only needs a twelfth
 SLIT = .0013                                           # the thin slits, a little wider than the real ones or they would vanish between two dots of the picture
 EDGE_OUT = .1010                                       # the shoulder blocks' outer edge
 RIBS = (.3285, .3630)                              # the band of fine ribs round each shoulder
 DISC = b.through([(0, .0255), (.078, .0255), (.095, .0275), (.120, .0350), (.140, .0405), (.155, .0437), (.165, .0445)])
-EDGE, HUB, FACE = .1650, .0255, .0785              # the disc's edge, where the nuts sit, and the front of the cap
+STEP = .0672                                       # how far out the rim steps down from the tyre's seat to its well: a crease that holds dirt, 33 mm in from the lip
+EDGE, HUB, FACE = .1642, .0255, .0785              # the disc's edge, where the nuts sit, and the front of the cap
 
 
 def out_at(r):
@@ -128,13 +130,15 @@ def tread(rubber, detail):
             c = rings[(i + 1) % len(rings)]
             for j in range(len(a) - 1):
                 bm.faces.new((a[j], a[j + 1], c[j + 1], c[j]))
-            if i % round(len(rings) / 8) == 0:
-                for j in range(len(a) - 1):
-                    bm.edges.get((a[j], a[j + 1])).seam = True
+        k.bmesh.ops.triangulate(bm, faces=bm.faces[:], quad_method="FIXED")      # every piece cut the same way
         o = k.mesh.solid("tread", bm, rubber)
         if sum(p.normal.dot(k.Vector((0, p.center.y, p.center.z))) for p in o.data.polygons) < 0:
             o.data.flip_normals()
-        return [k.uv.hold(o, lambda e, p: True)]
+        def piece(c, n):
+            """Which piece of the tread this is, and the turn back to the first."""
+            i = int(-math.atan2(c.y, c.z) / (2 * math.pi) % 1.0 * SHARE)
+            return i, k.Matrix.Rotation(-2 * math.pi * i / SHARE, 4, "X")
+        return [k.uv.twins(k.uv.fine(k.uv.hold(o, lambda e, p: True), FINE), piece)]
     parts = [b.panel("tread", on_tread, block(q), rubber, step=.007, roll=.0008, turn=.0125, steps=2) for q in range(4)]
     turn = [k.Matrix.Rotation(-2 * math.pi * i / PITCH, 4, "X") for i in range(PITCH)]
     parts = [k.copies(k.join(parts, "tread"), turn, "tread")]
@@ -169,9 +173,9 @@ def lettering(rubber, white):
     for text, middle, tall in (("SCRUBCUTTER", 0, .030), ("31x10.50R15LT", 180, .019), ("ALL TERRAIN", 90, .026), ("LOAD RANGE C  TUBELESS", 270, .010)):
         for side in (1, -1):
             r0 = 0.250 if tall > .012 else .232
-            coats = [(None, .0010, white), (-.065 * tall, .0016, rubber)] if tall > .024 else [(None, .0010, rubber)]
+            coats = [(.095 * tall, .0010, white), (-.004 * tall, .0016, rubber)] if tall > .024 else [(None, .0010, rubber)]      # a broad white line round a black letter (st2)
             for inset, stand, mat in coats:
-                o = k.words(text, tall, (0, 0, 0), 0.004, mat, 1.16 if tall > .024 else 1.10, bold=inset or 0)
+                o = k.words(text, tall, (0, 0, 0), 0.004, mat, 1.30 if tall > .024 else 1.10, bold=inset or 0)
                 bm = k.bmesh.new()
                 bm.from_mesh(o.data)
                 for _ in range(2):
@@ -190,10 +194,12 @@ def rim(paint, detail):
     seg = {"hi": 160, 0: 64, 1: 36, 2: 16}[detail]
     lip = [(.1965, .0889), (.2045, .0925), (.2070, .0960), (.2072, .0985), (.2055, .1002), (.2022, .0998), (.1960, .0950), (.1885, .0889)]
     front = {"hi": lip, 0: lip, 1: [lip[i] for i in (0, 2, 4, 7)], 2: [lip[i] for i in (0, 3, 7)]}[detail]
-    well = [(.1868, .0690), (.1715, .0555), (.1668, .0430)] if detail != 2 else [(.1690, .0400)]
+    well = {"hi": [(.1868, .0800), (.1849, .0700), (.1843, STEP + .0008), (.1834, STEP), (.1800, .0652), (.1745, .0614), (.1705, .0560), (.1684, .0500), (.1674, .0430)],
+            0: [(.1868, .0800), (.1843, STEP), (.1770, .0632), (.1700, .0550), (.1674, .0430)], 1: [(.1843, STEP), (.1674, .0430)], 2: [(.1690, .0400)]}[detail]
     rear = [(.1668, -.0250), (.1850, -.0450), (.1870, -.0889)] if detail != 2 else [(.1870, -.0889)]
     whole = front + well + rear + [(r, -x) for r, x in front[::-1]][1:]
-    o = k.lathe("rim", whole, seg, paint, "X", smooth=60, cuts=(len(front) - 1, len(front) + 1, len(front) + len(well) + 1), splits=4)
+    step = next((i for i, (r, x) in enumerate(whole) if abs(x - STEP) < 1e-6), len(front))
+    o = k.lathe("rim", whole, seg, paint, "X", smooth=60, cuts=(len(front) - 1, step, len(front) + len(well) + 1), splits=4)
     if sum(p.normal.dot(p.center.normalized()) * p.area for p in o.data.polygons if abs(p.center.x) < .05) > 0:
         o.data.flip_normals()                                # we look at the inside of the barrel, never the side the tyre covers
     return k.uv.fine(o, 0.5, lambda c, n: c.x < 0.02)
@@ -233,7 +239,8 @@ def disc(m, detail):
             parts.append(k.mesh.solid("nut", bm, m["nut"], 30))
         a, r = math.radians(-118), .1790                     # the valve, poking out of the barrel beside the disc
         parts.append(k.lathe("valve", [(.0060, .0520), (.0058, .0600), (.0042, .0680), (.0042, .0850), (0, .0862)], 16 if hi else 8, m["cap"], "X", (0, r * math.cos(a), r * math.sin(a)), smooth=45))
-    if detail != 1:                                          # the brake behind it, which fills its windows with dark
+    if detail != 1:                                          # the brake behind it, which fills its windows with dark, and the dirty seam all round the disc's edge
+        parts.append(k.lathe("seam", [(.1690, .0405), (.1615, .0400)], {"hi": 120, 0: 48}[detail], m["drum"], "X", smooth=45))
         parts.append(k.lathe("drum", [(.0700, .0060), (.1550, .0040), (.1610, -.0040), (.1610, -.0300), (0, -.0300)], {"hi": 96, 0: 32}[detail], m["drum"], "X", smooth=45))
     cap = [(.0578, HUB - .0010), (.0578, HUB + .0030), (.0568, HUB + .0045), (.0560, FACE - .0070), (.0540, FACE - .0020), (.0500, FACE), (.0376, FACE), (.0368, FACE - .0012), (0, FACE - .0004)]
     cap = cap if hi else [cap[i] for i in (0, 3, 5, 8)] if detail == 0 else [cap[i] for i in (0, 4, 8)]
@@ -264,11 +271,32 @@ def tyre_rubber():
     return s.done(0.0012, 0.0002)
 
 
+def rim_paint(spread=True):
+    """The wheel's white, with the brown that years of brake dust and rain leave: a thin line in the rim's step and a stain each side of it, more under the lip, and a few rust freckles (st2)."""
+    s = k.Surface("rim_paint" if spread else "wheel_paint")
+    s.base = s.mix(s.step(s.noise(0.30, 5, seed=1), 0.25, 0.8), k.colour("#E0D3CB"), k.colour("#D6CAC2"))
+    s.rough = s.blend(s.noise(0.05, 5, seed=2), 0.34, 0.52)
+    s.height = s.math("MULTIPLY", s.noise(0.006, 4), 0.35)
+    xyz = s.node("SeparateXYZ")
+    s.put(s.where, xyz.inputs[0])
+    patchy = s.step(s.noise(0.045, 5, seed=31), 0.30, 0.72)
+    if spread:
+        near = lambda at, wide: s.step(s.math("ABSOLUTE", s.math("SUBTRACT", xyz.outputs[0], at, clamp=False), clamp=False), wide, 0.0)
+        stain = s.math("MULTIPLY", near(STEP + .0035, .0105), s.blend(patchy, 0.22, 0.62))
+        under = s.math("MULTIPLY", near(.0955, .0050), s.blend(patchy, 0.12, 0.70))
+        line = s.math("MULTIPLY", near(STEP, .0021), s.blend(patchy, 0.45, 0.85))
+        s.base = s.mix(s.math("MAXIMUM", stain, under), s.base, k.colour("#8A7362"))
+        s.base = s.mix(line, s.base, k.colour("#4A382B"))
+    freckles = s.math("MULTIPLY", s.step(s.noise(0.0045, 2, seed=41), 0.735, 0.775), s.step(s.noise(0.05, 3, seed=42), 0.45, 0.62))
+    s.base = s.mix(s.math("MULTIPLY", freckles, 0.8), s.base, k.colour("#6A4630"))
+    return s.weather("#8A7362", 0.16, 0.5, rolling=True, patchy=0.6).done(0.0010, 0.00018)
+
+
 def build(detail):
-    m = {"rubber": tyre_rubber(), "paint": k.painted("wheel_paint", "#D8CCBD", 0.40, 0.35, dust=0.34, rolling=True, soil="#7A5F4A"), "drum": k.painted("drum", "#1D1B1A", 0.8, 0.0, dust=0.10, fade=0.0, rolling=True, soil="#6E5A4A"),
-         "nut": k.painted("nut", "#4B4743", 0.48, 0.55, dust=0.14, fade=0.1, rolling=True, soil="#B08A6C"), "ring": k.plated("ring", rolling=True), "cap": k.painted("cap", "#363534", 0.56, 0.0, dust=0.12, fade=0.1, rolling=True, soil="#B08A6C"),
-         "white": k.painted("white", "#DCDAD2", 0.75, 0.0, dust=0.5, fade=0.1, rolling=True)}
-    parts = [carcass(m["rubber"], detail), *tread(m["rubber"], detail), rim(m["paint"], detail), *disc(m, detail)]
+    m = {"rubber": tyre_rubber(), "paint": rim_paint(False), "rim": rim_paint(), "drum": k.painted("drum", "#1D1B1A", 0.8, 0.0, dust=0.10, fade=0.0, rolling=True, soil="#6E5A4A"),
+         "nut": k.painted("nut", "#4B4743", 0.48, 0.55, dust=0.14, fade=0.1, rolling=True, soil="#B08A6C"), "ring": k.plated("ring", rolling=True), "cap": k.painted("cap", "#3E3D3B", 0.56, 0.0, dust=0.12, fade=0.1, rolling=True, soil="#B08A6C"),
+         "white": k.painted("white", "#E6E4DD", 0.75, 0.0, dust=0.22, fade=0.1, rolling=True)}
+    parts = [carcass(m["rubber"], detail), *tread(m["rubber"], detail), rim(m["rim"], detail), *disc(m, detail)]
     if detail == "hi":
         parts += lettering(m["rubber"], m["white"])
     return k.join(parts, "touring_wheel")
@@ -280,7 +308,7 @@ def collision():
 
 TEXTURES = [1024, 512, 128]
 RECORD = {
-    "id": "touring_wheel", "class": "wheel", "size_m": [0.250, 0.772, 0.772], "origin": "centre",
+    "id": "touring_wheel", "class": "wheel", "uv": "repeats", "size_m": [0.250, 0.772, 0.772], "origin": "centre",
     "references": ["gq-st-rear", "gq-st-front", "tyre-31-listings", "wheel-15x8-listing"], "sizes_from": "Measured from the photograph gq-st-rear through its solved camera: disc edge 330 mm across and 55 mm inside the lip, eight windows 45 degrees apart from 93 to 150 mm out, cap 115 mm across standing to 21 mm inside the lip; within about 8 mm. Rim width 7 inches is the nearest size made to the measured lip. Tyre 772 mm across and its shoulder ribs from 327 mm out, by the same camera; it is a 31x10.50R15, which makers list at 30.2 to 30.8 inches; tread depth, stud circle and centre hole are from sellers' listings as quoted in search results",
     "licence": "own work",
     "notes": "The white steel wheel of a 1989 Nissan Patrol (GQ) ST with a 31x10.50R15 all-terrain. Turns about X, outside face at +X. The cap's lettering is left off until licensed. The tread is measured from the turned front wheel in gq-st-front, to about 2 mm; the tyre's name is our own."}

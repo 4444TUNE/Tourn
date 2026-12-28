@@ -173,7 +173,7 @@ def _runs(lines, rings, step, room):
     return out
 
 
-def panel(name, skin, outline, mat, holes=(), step=0.10, rows=(), cols=(), roll=0.003, turn=0.012, steps=2, lift=0.0, back=0.0, lines=(), tint=None, hard=(), hard_cols=()):
+def panel(name, skin, outline, mat, holes=(), step=0.10, rows=(), cols=(), roll=0.003, turn=0.012, steps=2, lift=0.0, back=0.0, lines=(), tint=None, hard=(), hard_cols=(), room=0.006):
     """One pressing: the part of `skin` inside `outline` and outside every hole.
 
     skin(u, v)  a point in space. Looking at the outside, u runs left to right and v runs up, or the panel comes out facing in.
@@ -181,6 +181,7 @@ def panel(name, skin, outline, mat, holes=(), step=0.10, rows=(), cols=(), roll=
     roll        radius of the rolled edge, `steps` facets round it; turn is how far the edge is folded back into the car.
     lift        moves the whole panel out from the skin; back above 0 closes the rear at that depth, for things seen from both sides.
     lines       creases that follow neither u nor v, as runs of (u, v) points: a wheel blister, a two-tone line. The panel is folded exactly along them.
+    room        how near the panel's edges a line may run. Where it would run nearer it is left out, and with it the fold or the change of colour it draws.
     hard        the rows whose fold is a sharp one: each side keeps its own shading right up to it, as at the edge of a pressed swage. Put them in rows too.
     hard_cols   the same for folds that run up the panel, at these u. Draw each one as a line.
     tint        (material, where(u, v)): a second colour on the part of the panel where where() is true. Give its edge as a row or a line, so the change is sharp.
@@ -206,11 +207,13 @@ def panel(name, skin, outline, mat, holes=(), step=0.10, rows=(), cols=(), roll=
     if not steps:
         roll = 0.0
 
-    def at(p, deep=0.0):
+    def at(p, deep=0.0, like=None):
         e, f = (1e-4 if p[i] < (lo[i] + hi[i]) / 2 else -1e-4 for i in (0, 1))      # feel for the slope towards the middle: past its own edge a skin may fold back on itself
         c, a, b = Vector(skin(p.x, p.y)), Vector(skin(p.x + e, p.y)), Vector(skin(p.x, p.y + f))
         du, dv = (a - c) / e, (b - c) / f
         n = du.cross(dv).normalized()
+        if like and n.dot(like) < 0:                         # the skin doubles back: carry on facing the way the panel does, or its edge is folded outwards and stands up as a spike
+            n = -n
         return c + n * (lift - deep), n, du, dv
 
     inner = [[p - w * (roll * m) for p, (w, m) in zip(r, way)] for r, way in zip(rings, ways)]
@@ -221,7 +224,7 @@ def panel(name, skin, outline, mat, holes=(), step=0.10, rows=(), cols=(), roll=
         edges += [(k + i, k + (i + 1) % len(r)) for i in range(len(r))]
     first = [sum(len(r) for r in inner[:i]) for i in range(len(inner))]
     rim_points = len(flat)
-    creases = _runs(lines, inner, step, 0.006) if lines else []
+    creases = _runs(lines, inner, step, room) if lines else []
     for run in creases:
         k = len(flat)
         flat += run
@@ -241,6 +244,13 @@ def panel(name, skin, outline, mat, holes=(), step=0.10, rows=(), cols=(), roll=
     tris = [t for t in tris if not any(_inside((got[t[0]] + got[t[1]] + got[t[2]]) / 3, h) for h in inner[1:])]
     verts, faces, facing, seams, thin, second = [], [], [], set(), [], []
     front = [at(p) for p in got]
+    lies = [Vector() for _ in got]                           # which way the faces round each point really look
+    for t in tris:
+        t = t if _area([got[i] for i in t]) > 0 else t[::-1]
+        way = (front[t[1]][0] - front[t[0]][0]).cross(front[t[2]][0] - front[t[0]][0])
+        for i in t:
+            lies[i] += way
+    front = [(c, -n if n.dot(w) < 0 else n, du, dv) for (c, n, du, dv), w in zip(front, lies)]      # a skin can double back on itself by a hair: there its slope says inside out, and the shade and the fold with it
     verts += [q[0] for q in front]
     sided = {}
 
@@ -269,8 +279,8 @@ def panel(name, skin, outline, mat, holes=(), step=0.10, rows=(), cols=(), roll=
             loops.append((0.0, back, math.pi / 2))
         for j, (off, deep, a) in enumerate(loops):
             new = []
-            for p, (w, m) in zip(ring, way):
-                c, nrm, du, dv = at(p - w * (off * m), deep)
+            for i, (p, (w, m)) in enumerate(zip(ring, way)):
+                c, nrm, du, dv = at(p - w * (off * m), deep, front[where[start + i]][1])
                 out = du * w.x + dv * w.y
                 out = (out - nrm * out.dot(nrm)).normalized()
                 verts.append(c)

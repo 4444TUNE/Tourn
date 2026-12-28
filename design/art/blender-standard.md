@@ -68,6 +68,8 @@ Near versions model the edges that catch light at 2 m, and bake the rest into th
 
 Buildings and roads use the shared repeating surfaces instead of their own textures. Their record says `"uv": "tiled"`.
 
+A part that comes round again, such as a tyre's tread, may use one patch of the texture for every repeat (`uv.twins`). The record says `"uv": "repeats"`, and the checker still fails anything that overlaps without being an exact copy.
+
 ## 5. Textures
 
 Three maps for every solid material: **colour**, **normal**, and **shade + roughness + metal** packed in red, green and blue.

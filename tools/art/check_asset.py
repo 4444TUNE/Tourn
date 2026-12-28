@@ -252,12 +252,15 @@ def check_model(m, cls, std, r, uv_mode="unique"):
             ok = (area > 1e-10) & (ua > 0)
             dens.append(np.sqrt(ua[ok] * color.shape[0] * color.shape[1] / area[ok]))
             weight.append(area[ok])
-        if uv_mode == "unique":
+        if uv_mode in ("unique", "repeats"):
             if p.uv.min() < -0.001 or p.uv.max() > 1.001:
                 r.fail("UV-02", "'%s' mapping leaves the texture square" % label)
                 continue
             mask = uv_mask(p)
-            if uv_area(p).sum() > rules["uv_overlap_max"] * mask.mean():
+            area = uv_area(p)
+            if uv_mode == "repeats":                       # a part that comes round again may lie exactly on its first self; anything else on top of anything is still a fault
+                area = area[np.unique(np.sort(np.round(p.uv[p.tri], 6).view([("u", float), ("v", float)])[..., 0], axis=1), axis=0, return_index=True)[1]]
+            if area.sum() > rules["uv_overlap_max"] * mask.mean():
                 r.fail("UV-03", "'%s' mapping overlaps itself" % label)
         else:
             mask = np.ones((64, 64), bool)

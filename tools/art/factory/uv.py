@@ -4,9 +4,11 @@ import math
 import bpy  # first: the other Blender modules only exist once this has loaded
 import bmesh
 import numpy as np
+from mathutils.kdtree import KDTree
 
 
 FINE = "fine"                                                 # how much texture a face gets, against 1 for everything else
+TWIN, HOME = "twin", "home"                                    # copies of a part that repeats, and where each of their corners is on the first one
 LONG = 0.4                                                    # the longest a thin strip may be, as a share of the texture's side, before it is cut
 HOLD = "hold"                                                 # corners that unfold with their neighbours like a paper box, instead of being cut
 
@@ -27,6 +29,51 @@ def hold(o, where):
         if where(e, [o.data.vertices[i].co for i in e.vertices]):
             a.data[e.index].value = 1
     return o
+
+
+def twins(o, home):
+    """Let every repeat of a part share the first one's patch of the picture, so a tyre's tread gets the dots of one piece of it many times over.
+
+    `home(centre, normal)` says which repeat a face belongs to, counted from 0, and the turn that carries it back onto the first; None for faces that do not repeat.
+    The repeats must be cut into the same triangles. The record of the finished asset says "uv": "repeats".
+    """
+    which = o.data.attributes.new(TWIN, "INT", "FACE")
+    back = o.data.attributes.new(HOME, "FLOAT_VECTOR", "CORNER")
+    for p in o.data.polygons:
+        found = home(p.center, p.normal)
+        if found:
+            which.data[p.index].value = found[0] + 1
+            for i in p.loop_indices:
+                back.data[i].vector = found[1] @ o.data.vertices[o.data.loops[i].vertex_index].co
+    return o
+
+
+def share(o):
+    """Give the repeats marked by `twins` the first one's place in the finished layout."""
+    me = o.data
+    if TWIN not in me.attributes:
+        return
+    which, back, uv = me.attributes[TWIN].data, me.attributes[HOME].data, me.uv_layers.active.data
+    corners = lambda p: [(tuple(back[i].vector), i) for i in p.loop_indices]
+    middle = lambda q: tuple(sum(c[0][j] for c in q) / len(q) for j in range(3))
+    first = [corners(p) for p in me.polygons if which[p.index].value == 1]
+    tree = KDTree(len(first))
+    for n, q in enumerate(first):
+        tree.insert(middle(q), n)
+    tree.balance()
+    for p in me.polygons:
+        if which[p.index].value < 2:
+            continue
+        mine = corners(p)
+        _, n, off = tree.find(middle(mine))
+        pairs = [(i, *min((math.dist(at, a), j) for a, j in first[n])) for at, i in mine]
+        if off > 1e-4 or max(d for _, d, _ in pairs) > 1e-4 or len({j for _, _, j in pairs}) != len(mine):
+            raise RuntimeError("%s: a repeat has a face at %s that the first one does not" % (o.name, [round(x, 3) for x in p.center]))
+        for i, _, j in pairs:
+            uv[i].uv = uv[j].uv
+    me.polygons.foreach_set("hide", [False] * len(me.polygons))
+    for name in (TWIN, HOME):
+        me.attributes.remove(me.attributes[name])
 
 
 def _weigh(o):
@@ -204,12 +251,14 @@ def unwrap(o, px, angle=50):
     bpy.context.view_layer.objects.active = o
     bm = bmesh.new()
     bm.from_mesh(o.data)
-    want, kept = bm.faces.layers.float.get(FINE), bm.edges.layers.int.get(HOLD)
+    want, kept, twin = bm.faces.layers.float.get(FINE), bm.edges.layers.int.get(HOLD), bm.faces.layers.int.get(TWIN)
     for e in bm.edges:
-        if len(e.link_faces) != 2 or math.degrees(e.calc_face_angle(0)) > angle and not (kept and e[kept]) or want and abs((e.link_faces[0][want] or 1) - (e.link_faces[1][want] or 1)) > 1e-4 or e.link_faces[0].material_index != e.link_faces[1].material_index:
+        if len(e.link_faces) != 2 or math.degrees(e.calc_face_angle(0)) > angle and not (kept and e[kept]) or want and abs((e.link_faces[0][want] or 1) - (e.link_faces[1][want] or 1)) > 1e-4 or twin and e.link_faces[0][twin] != e.link_faces[1][twin] or e.link_faces[0].material_index != e.link_faces[1].material_index:
             e.seam = True
     if kept:
         bm.edges.layers.int.remove(kept)
+    for q in bm.faces if twin else ():                       # only the first of a part's repeats is laid out; `share` puts the others on it
+        q.hide = q[twin] > 1
     bm.to_mesh(o.data)
     bm.free()
     if not o.data.uv_layers:
@@ -254,6 +303,8 @@ def layout(o, px):
     o.data.calc_loop_triangles()
     uv, area, used, grid = o.data.uv_layers.active.data, [], [], np.zeros((512, 512), np.int32)
     for t in o.data.loop_triangles:
+        if o.data.polygons[t.polygon_index].hide:            # a repeat, which will share the first one's place
+            continue
         a, b, c = (np.array(uv[i].uv) * 512 for i in t.loops)
         area.append(t.area)
         used.append(abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2 / 512 ** 2)

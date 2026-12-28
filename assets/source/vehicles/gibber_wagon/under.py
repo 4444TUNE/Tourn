@@ -47,7 +47,7 @@ def frame(m, o, detail):
     if detail == 0:
         for y in (-1.93, -.86, -.30, .45, 1.10, 2.10):         # body mounts out to the sills
             z = rail_height(y)
-            out += b.both(box("outrigger", (.17, .070, .050), (.52, y, z), m["frame"], .006, 1), lathe("mount", [(.034, 0), (.034, .036)], 6, m["hose"], "Z", (.575, y, z + .024)))
+            out += b.both(box("outrigger", (.17, .070, .050), (.52, y, z), m["frame"]), lathe("mount", [(.034, 0), (.034, .036)], 6, m["hose"], "Z", (.575, y, z + .024)))
     for axle, y0, y in (("axle_front", F, F - .055), ("axle_rear", R, R + .060)):
         z = (.735 if y0 < 0 else .640)
         out += b.both(box("spring_tower", (.130, .150, .050), (.505 if y0 < 0 else .480, y, z + .015), m["frame"], .010, 1 if detail == 0 else 0))
@@ -200,12 +200,12 @@ def engine(m, o, detail):
     add(c.cushion("rocker_cover", cover, m["alloy"], c.seg(detail, 20, 10), 4.5))
     if near:
         for i in range(7):
-            add(box("cover_rib", (.150, .008, .006), (0, e - .27 + .09 * i, 1.0335), m["alloy"], .002, 1))
+            add(box("cover_rib", (.150, .008, .006), (0, e - .27 + .09 * i, 1.0335), m["alloy"]))
         add(lathe("oil_cap", [(.030, 0), (.030, .012), (.024, .018), (0, .019)], 16, m["battery"], "Z", (.02, e - .335, 1.031)))
         for i in range(6):                                   # spark plugs and their leads, on the driver's side
             y = y0 + .085 + .126 * i
             add(b.stand(lathe("plug_boot", [(.010, 0), (.011, .035), (.007, .045), (0, .045)], 8, m["hose"]), (-.108, y, .935), (0, -70, 0)))
-            add(c.rod("lead", [(-.148, y, .950), (-.185, y + .02, 1.00), (-.178, e + .06 + .012 * i, 1.010), (-.160, e + .125, .965)], .0042, m["hose"], 4, .05, 2))
+            add(c.rod("lead", [(-.148, y, .950), (-.185, y + .02, 1.00), (-.178, e + .06 + .012 * i, 1.010), (-.160, e + .125, .965)], .0042, m["hose"], 3, .05, 1))
         add(lathe("distributor", [(.028, 0), (.028, .070), (.046, .078), (.046, .110), (.036, .128), (.012, .132), (0, .132)], 16, m["battery"], "Z", (-.155, e + .130, .820)))
     # intake side, passenger's: manifold, carburettor and the round air cleaner over the top
     for i in range(3):
@@ -213,7 +213,7 @@ def engine(m, o, detail):
         add(c.rod("runner", [(.100, y, .925), (.175, y, .935), (.205, y + (e - y) * .25, .930)], .023, m["alloy"], c.seg(detail, 10, 6), .04, 2 if near else 1))
     add(c.rod("plenum", [(.215, e - .30, .930), (.215, e + .30, .930)], .032, m["alloy"], c.seg(detail, 12, 7)))
     add(box("carburettor", (.105, .125, .090), (.215, e, .995), m["alloy"], .010, st))
-    add(lathe("air_cleaner", [(0, 0), (.150, 0), (.163, .010), (.163, .062), (.150, .076), (.060, .080), (.020, .078), (0, .078)] if near else [(0, 0), (.163, .005), (.163, .07), (0, .08)], c.seg(detail, 32, 14), m["battery"], "Z", (.180, e, 1.032)))
+    add(lathe("air_cleaner", [(0, 0), (.150, 0), (.163, .010), (.163, .062), (.150, .076), (.060, .080), (.020, .078), (0, .078)] if near else [(0, 0), (.163, .005), (.163, .07), (0, .08)], c.seg(detail, 22, 14), m["battery"], "Z", (.180, e, 1.032)))
     if near:
         add(lathe("wing_nut", [(.012, 0), (.012, .010), (0, .014)], 8, m["plated"], "Z", (.180, e, 1.110)))
         add(c.rod("snout", [(.300, e - .06, 1.065), (.420, e - .20, 1.040), (.500, -1.98, .985)], .034, m["battery"], 12, .08, 3))
@@ -254,7 +254,7 @@ def engine(m, o, detail):
         for dx, mat in ((-.095, "red"), (.095, "hose")):
             add(lathe("terminal", [(.010, 0), (.009, .018), (0, .018)], 8, m["plated"], "Z", (bx + dx, by + .045, 1.018)), box("clamp", (.036, .030, .016), (bx + dx, by + .045, 1.029), m[mat], .003, 1))
             add(c.rod("cable", [(bx + dx, by + .045, 1.030), (bx + dx - .02, by + .110, 1.028), (bx + dx - .06, by + .170, .960), (.33, -1.60, .850)], .0065, m[mat], 6, .05, 2))
-    add(b.stand(lathe("booster", [(0, 0), (.100, 0), (.122, .020), (.126, .045), (.122, .062), (.105, .085), (.050, .100), (0, .100)] if near else [(0, 0), (.125, .03), (.10, .09), (0, .1)], c.seg(detail, 26, 12), m["battery"]), (-.390, -.945, 1.010), (90, 0, 0)))
+    add(b.stand(lathe("booster", [(0, 0), (.100, 0), (.122, .020), (.126, .045), (.122, .062), (.105, .085), (.050, .100), (0, .100)] if near else [(0, 0), (.125, .03), (.10, .09), (0, .1)], c.seg(detail, 18, 12), m["battery"]), (-.390, -.945, 1.010), (90, 0, 0)))
     if near:
         add(c.rod("master", [(-.390, -1.04, 1.010), (-.390, -1.20, 1.010)], .021, m["cast"], 10), box("reservoir", (.052, .110, .050), (-.390, -1.10, 1.055), m["bottle"], .010, 2), lathe("reservoir_cap", [(.022, 0), (.022, .014), (0, .016)], 12, m["battery"], "Z", (-.390, -1.10, 1.080)))
         add(box("washer_bottle", (.130, .200, .200), (-.575, -1.885, .945), m["bottle"], .020, 2), lathe("washer_cap", [(.024, 0), (.024, .014), (0, .016)], 12, m["battery"], "Z", (-.575, -1.84, 1.045)))
@@ -273,7 +273,7 @@ def engine(m, o, detail):
     shelf = lambda y: max(.800, HUB + math.sqrt(max(0, .572 ** 2 - (y - F) ** 2)))
     rows = [[(lip(y) + .016, y, top(y) - .013), (lip(y) - .034, y, top(y) - .015), (lip(y) - .048, y, shelf(y)), (.470, y, shelf(y)), (.462, y, .62)] for y in ys]
     add(*b.both(b.grid("inner_guard", rows, m["paint_dark"], smooth=35, flip=True)))
-    add(*b.both(box("gap_dark", (.300, .004, .085), (.555, -2.034, 1.045), m["void"])))      # the dark behind the gap over the lamps (st1)
+    add(*b.both(box("gap_dark", (.365, .004, .085), (.5875, -2.034, 1.045), m["void"])))      # the dark behind the gap over the lamps (st1)
     add(*b.both(box("lamp_wall", (.300, .004, .416), (.560, -2.012, .828), m["paint_dark"])))
     if near:
         add(box("latch", (.090, .050, .030), (0, -2.085, 1.096), m["plated"], .004, 1))

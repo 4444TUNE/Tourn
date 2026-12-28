@@ -9,7 +9,7 @@ from .bodywork import shade
 from .core import say
 from .materials import COAT, lacquer
 from .mesh import join, triangles
-from .uv import box_map, unwrap
+from .uv import box_map, share, unwrap
 from .uv import layout as measure
 
 
@@ -123,6 +123,7 @@ def bake(low, high, px, reach=None, layout=True):
             raise RuntimeError("%s: bad texture layout (uses %.0f%% of the square, %.0f%% folded over itself); it needs more seams or a bigger texture" % (low.name, 100 * flat["used"], 100 * flat["folded"]))
         if lost > 0.04:
             raise RuntimeError("%s: %.0f%% of the surface has nothing of the detailed version near it to bake from" % (low.name, 100 * lost))
+        share(low)
     sc, sources = bpy.context.scene, [m for m in high.data.materials if m]
     m = bpy.data.materials.new(low.name)
     m.use_backface_culling = True
@@ -223,6 +224,7 @@ def bake_sets(o, sets, lids=(), shut=(), bare=(), reach=1.6, thrifty=False, seam
         say(name, s, "layout uses %.0f%%, folded %.1f%%, %.0f to %.0f px a metre, %d triangles" % (100 * flat["used"], 100 * flat["folded"], flat["low"], flat["high"], triangles(q)))
         if flat["folded"] > 0.02:
             raise RuntimeError("%s: %s is folded over itself on %.0f%% of its layout" % (name, s, 100 * flat["folded"]))
+        share(q)
         pieces.append(q)
     panes = cut(o, [used[m].name for m in clear], name + "_clear") if clear else None
     bpy.data.objects.remove(o)

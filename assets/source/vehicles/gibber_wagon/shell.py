@@ -36,6 +36,7 @@ def folded(points):
 
 FOLD = folded([(.976, 0), (.9945, .0028), (CREASE, -.0022), (1.076, 0)])                                  # the waist crease: a bright 8 mm ledge under the dark colour
 GROOVE = folded([(.630, 0), (.6665, -.0120), (.690, 0)])                                                # the swage along the doors: a narrow face looking down over a wide one looking up
+GROOVE_END = 1.903                                            # where its top edge stops behind the rear flare
 HARD = (.630, .6665, .690, .9945, CREASE)                                                              # the rows where the folds are sharp
 NARROW = b.through([(-2.10, .022), (-1.50, .012), (-.826, .006), (-.20, .001), (.25, 0), (.80, .004), (1.18, .012), (1.70, .014), (2.30, .014)])
 NARROW_HIGH = b.through([(-.60, .003), (.25, 0), (1.16, .004), (1.60, .009), (2.00, .012), (2.30, .012)])  # the same above the waist, where the pillars hold their line further back
@@ -52,12 +53,12 @@ SET_REAR = b.through([(1.166, 0), (1.177, .001), (1.184, .006), (1.194, .021), (
 
 # --- the swellings over the wheels --------------------------------------------------------------------------------------------------------------------------------
 # Each is a foot, where it leaves the flat of the side, and an edge, where it reaches its full height. Between them is the ledge you can sit a beer on.
-FOOT_F = [(-2.40, 1.014), (-2.047, 1.0275), (-2.02, 1.0305), (-1.99, 1.0335), (-1.95, 1.0355), (-1.90, 1.0370), (-1.75, 1.043), (-1.50, 1.055), (-1.37, 1.060), (-1.285, 1.055), (-1.246, 1.049), (-1.185, 1.038), (-1.150, 1.026), (-1.112, 1.004), (-1.070, .955), (-1.03, .900), (-.985, .820), (-.955, .700), (-.935, .600), (-.92, .400)]
-EDGE_F = [(-2.40, 1.015), (-2.10, 1.008), (-1.95, .987), (-1.80, .981), (-1.50, .984), (-1.36, .981), (-1.30, .973), (-1.25, .960), (-1.20, .938), (-1.16, .905), (-1.12, .855), (-1.08, .775), (-1.055, .700), (-1.04, .600), (-1.03, .400)]
-FOOT_R = [(2.60, 1.006), (2.42, 1.0058), (2.36, 1.0045), (2.33, 1.0036), (2.305, 1.0034), (2.268, 1.0072), (2.22, 1.0078), (2.14, 1.0080), (1.95, 1.0100), (1.75, CREASE), (1.46, CREASE), (1.36, .999), (1.265, .977), (1.210, .955), (1.170, .932), (1.129, .899), (1.092, .868), (1.060, .838), (1.013, .780), (.967, .700), (.929, .620), (.897, .550), (.852, .400)]
-EDGE_R = [(2.60, .9705), (2.42, .9705), (2.38, .9695), (2.35, .9640), (2.325, .9545), (2.29, .950), (2.217, .950), (2.06, .9524), (1.95, .953), (1.50, .953), (1.40, .947), (1.32, .930), (1.27, .910), (1.223, .888), (1.182, .860), (1.13, .820), (1.08, .760), (1.03, .680), (.995, .600), (.965, .520), (.945, .400)]
+FOOT_F = [(-2.40, 1.014), (-2.047, 1.0275), (-2.02, 1.0305), (-1.99, 1.0335), (-1.95, 1.0355), (-1.90, 1.0370), (-1.75, 1.043), (-1.50, 1.055), (-1.37, 1.060), (-1.285, 1.055), (-1.246, 1.049), (-1.185, 1.036), (-1.1354, 1.018), (-1.111, .997), (-1.0785, .969), (-1.0514, .939), (-1.022, .902), (-.996, .869), (-.972, .836), (-.955, .800), (-.948, .760), (-.945, .700), (-.94, .600), (-.93, .400)]
+EDGE_F = [(-2.40, 1.015), (-2.10, 1.008), (-1.95, .987), (-1.80, .981), (-1.50, .984), (-1.36, .984), (-1.30, .979), (-1.25, .971), (-1.203, .959), (-1.170, .943), (-1.143, .922), (-1.115, .885), (-1.090, .835), (-1.072, .775), (-1.055, .700), (-1.04, .600), (-1.03, .400)]
+FOOT_R = [(2.6, 1.006), (2.42, 1.0058), (2.36, 1.0045), (2.33, 1.0036), (2.305, 1.0034), (2.268, 1.0072), (2.22, 1.0078), (2.14, 1.008), (1.95, 1.01), (1.75, CREASE), (1.46, CREASE), (1.3496, 0.999), (1.239, 0.977), (1.182, 0.955), (1.1374, 0.932), (1.1001, 0.899), (1.0671, 0.868), (1.0364, 0.838), (1.002, 0.78), (0.967, 0.7), (0.929, 0.62), (0.897, 0.55), (0.852, 0.4)]
+EDGE_R = [(2.6, 0.9505), (2.262, 0.9505), (2.217, 0.95), (2.06, 0.9524), (1.95, 0.953), (1.5, 0.953), (1.378, 0.947), (1.276, 0.93), (1.2293, 0.91), (1.1967, 0.888), (1.1677, 0.86), (1.125, 0.82), (1.0795, 0.76), (1.031, 0.68), (0.995, 0.6), (0.965, 0.52), (0.945, 0.4)]
 SWELL_F = b.through([(-2.06, .030), (-1.95, .045), (-1.82, .057), (-1.60, .066), (-1.30, .068)])
-SWELL_R = b.through([(1.20, .050), (1.40, .058), (1.80, .054), (2.05, .048), (2.30, .028)])
+SWELL_R = b.through([(1.00, .052), (1.20, .062), (1.40, .058), (1.80, .054), (2.05, .048), (2.30, .028)])
 # wheel openings in the moulded flares, (y, z), and the flares' outer edges
 OPEN_F = [(-1.035, .460), (-1.055, .520), (-1.080, .600), (-1.100, .650), (-1.119, .696), (-1.139, .744), (-1.158, .790), (-1.184, .836), (-1.204, .859), (-1.230, .882), (-1.265, .899), (-1.309, .911), (-1.360, .917), (-1.450, .920),
           (-1.550, .919), (-1.645, .915), (-1.701, .907), (-1.754, .895), (-1.790, .874), (-1.812, .845), (-1.826, .814), (-1.837, .782), (-1.8468, .7567), (-1.8522, .7508), (-1.8599, .7477), (-1.8776, .7428), (-1.8925, .7408)]
@@ -82,8 +83,9 @@ def fair(run, gap=.022):
     return pts
 
 
+FOOT_R_AT, EDGE_R_AT = b.through([q for q in FOOT_R if q[0] > 1.9][::-1]), b.through([q for q in EDGE_R if q[0] > 1.9][::-1])
 FOOT_F, EDGE_F, FOOT_R, EDGE_R, OPEN_F, OPEN_R, RIM_F, RIM_R = (fair(q) for q in (FOOT_F, EDGE_F, FOOT_R, EDGE_R, OPEN_F, OPEN_R, RIM_F, RIM_R))
-SOFT = .22                                                    # share of the ledge taken up by the bend at each side of it
+SOFT, SOFT_R = .22, .13                                       # share of the ledge taken up by the bend at each side of it, over the front wheel and over the rear, where the folds are crisper (st2)
 
 
 def _nearest(p, run):
@@ -102,6 +104,18 @@ def _nearest(p, run):
 def _towards(run, other, share):
     """A run moved part of the way to another."""
     return [(p[0] + (q[0] - p[0]) * share, p[1] + (q[1] - p[1]) * share) for p, q in ((p, _nearest(p, other)[1]) for p in run)]
+
+
+def ribs(foot, edge, shares):
+    """Lines from a swelling's foot to its edge that keep step with each other, so its ledge is drawn in square patches and not in slivers."""
+    out = []
+    for share in shares:
+        line = []
+        for q in _towards(foot, edge, share):
+            if not line or math.dist(q, line[-1]) > .012:
+                line.append(q)
+        out.append(line)
+    return out
 
 
 def _within(p, run):
@@ -125,13 +139,14 @@ def swell(u, v):
     a, c = _nearest((u, v), foot)[0], _nearest((u, v), edge)[0]
     t = a / (a + c)
     m = min(t, 1 - t)                                         # a straight ledge with a soft bend at its foot and its edge
-    r = m * m / (2 * SOFT * (1 - SOFT)) if m < SOFT else (m - SOFT / 2) / (1 - SOFT)
+    soft = SOFT + (.5 - SOFT) * b.ease(1.005, .945, v) if -1.3 < u < 0 else SOFT if u < 0 else SOFT_R      # down the back of the front guard the bends grow until they meet: no edge at all (st1)
+    r = m * m / (2 * soft * (1 - soft)) if m < soft else (m - soft / 2) / (1 - soft)
     return r if t <= .5 else 1 - r
 
 
 # --- the back ----------------------------------------------------------------------------------------------------------------------------------------------------
-BACK = b.through([(.50, 2.372), (.684, 2.379), (.930, 2.380), (.950, 2.3815), (.960, 2.3870), (.9705, 2.3940), (.976, 2.3930), (.992, 2.3895), (1.0125, 2.3840), (1.024, 2.3800), (1.057, 2.3640), (1.090, 2.3545), (1.115, 2.3530), (1.160, 2.3500), (1.172, 2.343), (1.184, 2.326), (1.192, 2.322), (1.661, 2.166), (1.70, 2.153)])   # middle of the rear doors
-BACK_ROWS = (.950, .960, .9705, .976, 1.0125, 1.057, 1.090, 1.160, 1.172, 1.184, 1.192)      # a rounded ledge stands 15 mm proud right across the back at the waist, with a sloping underside (both edges of the opening, st2 with dx2)
+BACK = b.through([(.50, 2.372), (.684, 2.379), (.930, 2.380), (.950, 2.3815), (.960, 2.3870), (.9705, 2.3940), (.976, 2.3930), (.992, 2.3895), (1.0125, 2.3840), (1.024, 2.3800), (1.057, 2.3640), (1.090, 2.3545), (1.115, 2.3530), (1.1595, 2.3500), (1.1625, 2.3485), (1.1705, 2.3350), (1.1735, 2.3315), (1.192, 2.3225), (1.661, 2.166), (1.70, 2.153)])   # middle of the rear doors
+BACK_ROWS = (.950, .960, .9705, .976, 1.0125, 1.057, 1.090, 1.1595, 1.1625, 1.1705, 1.1735, 1.192)      # a rounded ledge stands 15 mm proud right across the back at the waist, with a sloping underside (both edges of the opening, st2 with dx2)
 
 
 def back(x, v):
@@ -151,43 +166,76 @@ def door_top(x):
 
 
 # the back corner is not a curve: a flat face cuts across it, with a soft bend at each side (screws and rim of the lamps in st2 with dx2, the corner's outline in red1 and sgl)
-CUT_Y = b.through([(.50, .066), (.88, .066), (.92, .078), (.945, .108), (.951, .112), (.962, .089), (.972, .073), (.982, .058), (.992, .046), (1.003, .040), (1.05, .036), (1.12, .040), (1.17, .045), (1.25, .037), (1.40, .032), (1.50, .036), (1.66, .040)])      # how far forward of the back it starts: under the waist its edge runs diagonally down and forward over the silver ledge (st2 (961, 650) to (1028, 685)),
-CUT_X = b.through([(.50, .057), (.95, .057), (1.003, .074), (1.12, .070), (1.20, .054), (1.40, .045), (1.66, .040)])      # how far in from the side it ends,
+CUT_Y = b.through([(.50, .066), (.905, .067), (1.012, .012), (1.022, .012), (1.12, .038), (1.17, .045), (1.25, .037), (1.40, .032), (1.50, .036), (1.66, .040)])      # how far forward of the back it starts,
+CUT_X = b.through([(.50, .057), (.905, .057), (1.012, .014), (1.022, .014), (1.12, .062), (1.17, .064), (1.20, .054), (1.40, .045), (1.66, .040)])      # how far in from the side it ends,
 CUT_SOFT = b.through([(.50, .010), (1.10, .010), (1.40, .016), (1.66, .025)])                              # and how much of each face its bends take
 BENDS = (.46, .54, .69, .77)                                  # where those bends start and end, as shares of ROUND
+# but over the lamp the back sweeps round to the side in one upright curve, and the side's sloping ledge cuts it off: their joint is the soft line from the two-tone corner down to the
+# ledge's edge (st2, (954, 654) to (1024, 685)). How far the curve has run forward of the back, for each distance from the middle
+ROUND_AT, ROUND_IN, ROUND_SOFT = 2.17, .802, .018
+ROUND_BACK = b.through([(.8000, .0000), (.8150, .0004), (.8251, .0020), (.8367, .0082), (.8458, .0220), (.8550, .0391), (.8644, .0632), (.8679, .0793), (.8689, .0983)])
 
 
-def side(u, v, fat=True):
+# the ledge at the waist runs on over the tail lamp and hangs down round its top corner: its underside keeps a finger's width off the lamp's rim all the way (st2)
+OVER_LAMP = b.through([(2.262, .850), (2.280, .858), (2.290, .882), (2.2955, .906), (2.3047, .9240), (2.3203, .9350), (2.3461, .9481), (2.384, .9560), (2.417, .9581), (2.60, .9581)])
+HANG = b.through([(2.262, .095), (2.280, .088), (2.290, .062), (2.2955, .036), (2.3047, .018), (2.60, .0125)])
+
+
+def cove(u, v):
+    """How far the ledge over the lamp stands out behind the plain back, in metres."""
+    return max(0.0, BACK(.9705) - BACK(v)) * b.ease(0, 1, (v - OVER_LAMP(max(u, 2.262))) / HANG(max(u, 2.262))) if v < .9705 else 0.0
+
+
+def flank(u, v, fat=True):
+    """How far out the left side is, before its back corner."""
+    share = swell(u, v) if fat else 0.0
+    keep = 1.0 if not u > 1.2 else b.ease(0, .022, u - GROOVE_END + (v - .690) * .5)      # the groove runs in under the front flare (st1); behind the rear one it ends short of it, cut off aslant (st2)
+    groove = GROOVE(v) * (keep if u > -1.2 else 1 - share)
+    high = share * (SWELL_F(u) * (b.ease(.785, .945, v) if u > -1.3 else 1) if u < 0 else SWELL_R(min(u, 2.3)))      # the front swelling has died away where the flare's back leg comes down
+    t = b.ease(1.150, 1.200, v)
+    return SECTION(v) + FOLD(v) * (1 - share) - NARROW(u) * (1 - t) - NARROW_HIGH(u) * t + groove + high
+
+
+def side(u, v, fat=True, hung=True):
     """The skin of the left side, front guard to rear opening. Past the end of the gutter it runs on up into the roof."""
     if v > HEAD and u > GUTTER_END - .02:
         return corner(u, v)
-    share = swell(u, v) if fat else 0.0
-    keep = 1.0 if not u > 1.2 else b.ease(1.90, 1.98, u)      # the groove stops behind the rear flare and never reaches the front guard's swelling
-    groove = GROOVE(v) * ((1 - share) if u < 1.2 else keep)
-    high = share * (SWELL_F(u) if u < 0 else SWELL_R(min(u, 2.3)))
-    t = b.ease(1.150, 1.200, v)
-    x = SECTION(v) + FOLD(v) * (1 - share) - NARROW(u) * (1 - t) - NARROW_HIGH(u) * t + groove + high
+    x = flank(u, v, fat)
     if u <= TURN:
         return x, u, v
     s = min(1.0, (u - TURN) / ROUND)
-    xd, xc, soft = gate_side(v), x - CUT_X(v), CUT_SOFT(v)
-    yc = back(xc, v)
-    runs = [(x, TURN), (x, yc - CUT_Y(v)), (xc, yc), (xd, back(xd, v))]
-    near_to = lambda p, q: tuple(i + (j - i) * soft / math.dist(p, q) for i, j in zip(p, q))
+    xd, xc, soft, out = gate_side(v), x - CUT_X(v), CUT_SOFT(v), cove(u, v) if hung else 0.0
+    yc = back(xc, v) + out
+    runs = [(x, TURN), (x, yc - CUT_Y(v)), (xc, yc), (xd, back(xd, v) + out)]
+    near_to = lambda p, q: tuple(i + (j - i) * min(.45, soft / math.dist(p, q)) for i, j in zip(p, q))
     s0, s1, s2, s3 = BENDS
     legs = [(0, runs[0]), (s0, near_to(runs[1], runs[0])), (s1, near_to(runs[1], runs[2])), (s2, near_to(runs[2], runs[1])), (s3, near_to(runs[2], runs[3])), (1, runs[3])]
     i = next(i for i in range(1, 6) if s <= legs[i][0])
     (t0, p), (t1, q) = legs[i - 1], legs[i]
     t = (s - t0) / (t1 - t0)
-    if i % 2:
-        return p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, v
-    m = runs[i // 2]
-    return tuple((1 - t) ** 2 * a + 2 * t * (1 - t) * c + t * t * e for a, c, e in zip(p, m, q)) + (v,)
+    bend = lambda p, m, q, t: tuple((1 - t) ** 2 * a + 2 * t * (1 - t) * c + t * t * e for a, c, e in zip(p, m, q))
+    m = tuple(i_ + (j - i_) * t for i_, j in zip(p, q)) if i % 2 else bend(p, runs[i // 2], q, t)
+    if not hung or not .84 < v < 1.02:
+        return (*m, v)
+    under = b.ease(0, 1, (v - OVER_LAMP(max(u, 2.262))) / HANG(max(u, 2.262))) * (1 - b.ease(1.004, 1.020, v))
+    sweep = lambda x: (x, back(x, v) + out - ROUND_BACK(x))
+    edge = sweep(flank(ROUND_AT, v, fat))
+    ahead, behind = (edge[0], edge[1] - ROUND_SOFT), sweep(edge[0] - min(.45 * (edge[0] - ROUND_IN), ROUND_SOFT * .35))
+    if s <= s0:
+        w = (x + (edge[0] - x) * s / s0, TURN + (ahead[1] - TURN) * s / s0)
+    elif s <= s1:
+        w = bend(ahead, edge, behind, (s - s0) / (s1 - s0))
+    elif s < s3:
+        w = sweep(behind[0] + (ROUND_IN - behind[0]) * (s - s1) / (s3 - s1))
+    else:
+        e = sweep(ROUND_IN)
+        w = tuple(i_ + (j - i_) * (s - s3) / (1 - s3) for i_, j in zip(e, runs[3]))
+    return m[0] + (w[0] - m[0]) * under, m[1] + (w[1] - m[1]) * under, v
 
 
 def lamp_bed(u, v):
     """The flat the tail lamp is let into. It carries on straight up behind the ledge that overhangs the lamp."""
-    x, y, _ = side(u, min(v, .905))
+    x, y, _ = side(u, min(v, .905), hung=False)
     return x, y, v
 
 
@@ -560,33 +608,41 @@ class Outline:
         self.front_pane = b.shape([(-.684, 1.2095, .008), (.1185, 1.2095, .003), (.1205, 1.6475, .003), (-.304, 1.6475, .040)], n)
         self.rear_pane = b.shape([(.332, 1.2105, .003), (1.092, 1.2075, .003), (1.071, 1.6435, .003), (.336, 1.6475, .003)], n)
         # the joint across the ledge: door arch in front of it, quarter behind
-        self.joint = [(1.200, .972), (1.262, .958), (1.312, .944), (1.334, .905)]
+        # it opens at the swelling's foot and runs back over the ledge and down, 9 mm wide, with the arch piece's tip a little short of its end (st2)
+        joint, half = [(1.2410, .9592), (1.2521, .9550), (1.2787, .9502), (1.2994, .9456), (1.3125, .9395), (1.3165, .9310), (1.3165, .905)], .0035
+        if detail:
+            joint = joint[2:5:2] + joint[-1:]
+        self.joint = joint
+        beside_joint = lambda by: [(u + by * (.6 if v > .94 else 1), v + by * (.8 if v > .94 else .5 if v > .92 else 0)) for u, v in joint]
         arch_r, arch_f = thinned(wide(OPEN_R, .022), few), thinned(wide(OPEN_F, -.022), few)       # both run front to back round the opening
-        cut = next(i for i, q in enumerate(arch_r) if q[0] > 1.334)
+        cut = next(i for i, q in enumerate(arch_r) if q[0] > joint[-1][0])
         ahead, behind = arch_r[:cut], arch_r[cut:]
         # the flat of the door carries on a little under the arch piece, so their joint is a step and never a slot
-        door_foot = [q for q in wide(FOOT_R, .022)[::-1] if SILL + .05 < q[1] < .955 and q[0] < 1.2]
+        door_foot = [q for q in wide(FOOT_R, .022)[::-1] if SILL + .05 < q[1] < .955 and q[0] < db - g - .004]
         self.rear_door = b.shape([(p + g, SILL, .016), (.872, SILL, .02)] + door_foot + [(db - g, .975), (db - g, step_in, .004)] + beside(BACK_FRONT, -BESIDE, (step_in + .001, *up)) + [(BACK_FRONT(HEAD) - BESIDE, HEAD, .006), (MID_REAR(HEAD) + BESIDE, HEAD, .006)] + beside(MID_REAR, BESIDE, (*up[::-1], step_in + .001)) + [(p + g, step_in, .004)], n)
         # the strip between the doors, hung over their waistline from the roof to a finger's width above it
         self.strip = b.shape([(MID_FRONT(1.203), 1.203, .004), (MID_REAR(1.203), 1.203, .004)] + beside(MID_REAR, 0, up) + [(MID_REAR(HEAD), HEAD + .004)] + [(MID_FRONT(HEAD), HEAD + .004)] + beside(MID_FRONT, 0, up[::-1]), n)
-        foot = [q for q in FOOT_R[::-1] if .49 < q[1] < .96 and q[0] < 1.205]
-        self.over = b.shape([(.836, .462, .02), (ahead[0][0], .452, .01)] + [q for q in ahead if q[1] > .47] + [(1.334 - g, .905), (1.312 - g, .944 - g), (1.262, .958 - g), (1.200, .972 - g)] + foot[::-1], n)
+        foot = [q for q in FOOT_R[::-1] if .49 < q[1] < .957 and q[0] < 1.195]
+        self.over = b.shape([(.836, .462, .02), (ahead[0][0], .452, .01)] + [q for q in ahead if q[1] > .47] + beside_joint(-half)[::-1] + [(1.2049, .9579)] + foot[::-1], n)
         # guard: from the door round to the grille surround, under the bonnet's shut line
         self.guard_front = -2.047
         self.guard = b.shape(([(self.guard_front, .7356, .008), (-2.035, .7314), (-1.984, .7236), (-1.940, .7202), (-1.893, .716)] if n > 1 else [(self.guard_front, .7356), (-1.893, .716)]) + [q for q in arch_f[::-1] if q[1] > .760] + [(arch_f[0][0], .452), (FRONT_GAP(SILL) - g, .452)] + [(y - g, v) for y, v in lead[::-1]] + [(-.826, 1.215), (-.845, WING)] + [(_guard_foot(v), v) for v in ((*SHOULDER[::-1], OVER, 1.046) if n > 1 else (WING, 1.12, 1.09, 1.075, 1.06))] + [(self.guard_front, 1.008)], n)
         # quarter: from the back door round to the rear opening, with the last window in it
         ue = TURN + ROUND
         tail = [q for q in behind if q[1] > .58]
-        self.quarter = b.shape([(ue, .482, .01), (2.270, .4795), (2.185, .4710), (2.086, .4580), (2.030, .4505, .010), (2.000, .4535), (1.980, .4720), (1.964, .5010), (1.950, .5360), (1.932, .5650)] + tail[::-1] + [(1.334 + g, .905), (1.312 + g, .944 + g), (1.262, .958 + g), (1.200, .972 + g), (db + g, .982), (db + g, step_in, .004)] + beside(BACK_FRONT, 0, (step_in + .003, *up)) + [(BACK_FRONT(HEAD), HEAD), (GUTTER_END, HEAD), (GUTTER_END, HEAD + CORNER_UP * 1.12), (ue, HEAD + CORNER_UP * 1.12)], n)
+        self.quarter = b.shape([(ue, .482, .01), (2.270, .4795), (2.185, .4710), (2.086, .4580), (2.030, .4505, .010), (2.000, .4535), (1.980, .4720), (1.964, .5010), (1.950, .5360), (1.932, .5650)] + tail[::-1] + beside_joint(half)[::-1] + [(1.2203, .9690), (db + g, .9600), (db + g, step_in, .004)] + beside(BACK_FRONT, 0, (step_in + .003, *up)) + [(BACK_FRONT(HEAD), HEAD), (GUTTER_END, HEAD), (GUTTER_END, HEAD + CORNER_UP * 1.12), (ue, HEAD + CORNER_UP * 1.12)], n)
         e = lambda v: gate_side(v) - GAP
         top = lambda *xs: [(q, door_top(q)) for q in xs]
         edge, over_l, over_r = e(1.667), {0: (.24, .36, .48), 1: (.36,), 2: ()}[detail], {0: (.48, .36, .24, .12, 0), 1: (.40, .15), 2: (.2,)}[detail]
         # near the hinges each door's edge is cut in, with a slanted corner, to clear them (st2, dx2)
-        cut_in = [(.6909, 1.146), (.673, 1.1215), (.673, 1.0120), (.6795, 1.0055), (.6928, .9998), (e(.9), .9935), (e(.9), .846), (.672, .831), (.672, .7215), (e(.9), .7215)] if detail == 0 else []
+        cut_in = [(.6912, 1.1400), (.6875, 1.1305), (.6815, 1.1240), (.673, 1.1210), (.673, 1.0120), (.6795, 1.0055), (.6928, .9998), (e(.9), .9935), (e(.9), .846), (.672, .831), (.672, .7215), (e(.9), .7215)] if detail == 0 else []
         self.barn_left = b.shape([(-e(.7), .684, .020), (-SPLIT - g, .684, .012), (-SPLIT - g, door_top(SPLIT), .012)] + top(*(-q for q in over_l)) + [(-edge, door_top(edge), .018), (-e(1.171), 1.171)] + [(-q, v) for q, v in cut_in], n)      # u = -x, so the car's left door is on the left
         self.barn_right = b.shape([(-SPLIT + g, .684, .012), (e(.7), .684, .020), *cut_in[::-1], (e(1.171), 1.171), (edge, door_top(edge), .018)] + top(*over_r) + [(-SPLIT + g, door_top(SPLIT), .012)], n)
-        self.left_glass = b.shape([(-.6515, 1.186, .018), (-.176, 1.186, .018), (-.176, 1.6355, .022), (-.5695, 1.6355, .022)], n)
-        self.right_glass = b.shape([(-.1205, 1.186, .018), (.6511, 1.186, .018), (.5693, 1.6355, .022), (-.1205, 1.6355, .022)], n)
+        self.left_glass = b.shape([(-.6465, 1.189, .018), (-.176, 1.189, .018), (-.176, 1.6355, .022), (-.5650, 1.6355, .022)], n)
+        self.right_glass = b.shape([(-.1205, 1.189, .018), (.6461, 1.189, .018), (.5648, 1.6355, .022), (-.1205, 1.6355, .022)], n)
+        # what shows of those two panes inside their rubber (dx2)
+        self.left_pane = b.shape([(-.6278, 1.206, .015), (-.196, 1.206, .015), (-.196, 1.6155, .018), (-.5532, 1.6155, .018)], n)
+        self.right_pane = b.shape([(-.1005, 1.206, .015), (.6274, 1.206, .015), (.5530, 1.6155, .018), (-.1005, 1.6155, .018)], n)
         # names the cabin and the bones use
         self.pillar, self.door_back, self.door_front = p, db, FRONT_GAP(.9)
 
@@ -609,7 +665,7 @@ HANDLES, HANDLE_V = (.054, 1.026), 1.069                   # the middle of the f
 def scoop(u, detail):
     """The outline of the finger scoop under a door handle centred at `u`."""
     v = HANDLE_V
-    return b.shape([(u - .054, v - .0525, .022), (u + .054, v - .0525, .022), (u + .0745, v - .010, .003), (u - .0745, v - .010, .003)], 3 if detail == 0 else 1)
+    return b.shape([(u - .054, v - .0500, .022), (u + .054, v - .0500, .022), (u + .0745, v - .010, .003), (u - .0745, v - .010, .003)], 3 if detail == 0 else 1)
 
 
 def upper(u, v):
@@ -629,26 +685,35 @@ def shell(m, detail):
     add = lambda bone, *parts: out.setdefault(bone, []).extend(parts)
     pane = lambda name, skin, line, holes=(), **more: b.panel(name, skin, line, low, holes, **{**kw, "rows": rows, "hard": HARD, "tint": (high, upper), **more})
     far = detail == 2
-    waist = [[(-2, v), (3, v)] for v in ((.9945, CREASE) if detail == 0 else (CREASE,) if far else ())]      # holds the two-tone line and its ledge straight past the scoops
-    add("door_front_l", pane("front_door", front_frame, o.front_door, (o.front_glass, *([scoop(HANDLES[0], 0)] if detail == 0 else [])), lines=waist + ([[(slant(v) + LEDGE_IN + q, v) for v in (1.215, 1.30, 1.40, 1.50, 1.60, 1.640)] for q in (0, .006)] if detail == 0 else [])))
-    add("door_rear_l", pane("rear_door", rear_frame, o.rear_door, (o.rear_glass, *([scoop(HANDLES[1], 0)] if detail == 0 else [])), lines=waist))
+    waist = [[(-2, v), (3, v)] for v in ((.630, .6665, .690, .9945, CREASE) if detail == 0 else (CREASE,) if far else ())]      # holds the two-tone line and its ledge straight past the scoops
+    add("door_front_l", pane("front_door", front_frame, o.front_door, step=step * 1.4, holes=(o.front_glass, *([scoop(HANDLES[0], 0)] if detail == 0 else [])), room=.003, lines=waist + ([[(slant(v) + LEDGE_IN + q, v) for v in (1.215, 1.30, 1.40, 1.50, 1.60, 1.640)] for q in (0, .006)] if detail == 0 else [])))
+    add("door_rear_l", pane("rear_door", rear_frame, o.rear_door, step=step * 1.4, holes=(o.rear_glass, *([scoop(HANDLES[1], 0)] if detail == 0 else [])), lines=waist, room=.003))
     crowned = lambda u, v: (lambda q, t: (q[0] - .0035 * t * t, q[1], q[2]))(side(u, v), 2 * (u - MID_FRONT(v)) / (MID_REAR(v) - MID_FRONT(v)) - 1)      # a little rounder than flat, so it catches the light in two tones
     add("body", *b.both(b.panel("mid_strip", crowned, o.strip, high, **{**kw, "roll": .0045 if detail == 0 else 0, "turn": {0: .024, 1: .02, 2: .02}[detail], "cols": (.200, .224, .248) if detail == 0 else ()})))
     fold = lambda *runs: [thinned(r, 2 if detail == 0 else 5) for r in runs] if not far else []
-    soft = lambda foot, edge: (_towards(foot, edge, SOFT), _towards(edge, foot, SOFT)) if detail == 0 else ()
-    add("door_rear_l", b.panel("door_arch", side, o.over, low, (), **{**kw, "step": step * .7, "lift": .002, "turn": .012 if not far else 0, "lines": fold(EDGE_R, *soft(FOOT_R, EDGE_R))}))
+    add("door_rear_l", b.panel("door_arch", side, o.over, low, (), room=.003, **{**kw, "step": step * .7, "lift": .002, "turn": .012 if not far else 0, "lines": ribs([q for q in thinned(FOOT_R, 2) if .44 < q[1] and q[0] < 1.40], EDGE_R, (.14, .50, .86, 1)) if detail == 0 else fold(EDGE_R)}))
     over = SHOULDER[1:-1] if detail == 0 else [OVER + (WING - OVER) * t for t in ((.3, .5, .75) if detail == 1 else (.5,))]
+    ledge = lambda foot, edge: ribs(foot, edge, (.25, .5, .75, 1)) if detail == 0 else [thinned(edge, 5)] if not far else []
+    footing = [q for q in thinned(PARTING, 2 if detail == 0 else 5) if q[0] < -1.10] + [q for q in thinned(FOOT_LOW, 2 if detail == 0 else 5) if q[1] > .79]      # the swelling's foot, from the nose back and down to the flare
     corner = [NOSE_ROLL - WRAP * q for q in ((-1.4, 0, .2, .4, .6, .8, 1) if detail == 0 else (0, .5, 1) if detail == 1 else ())]
-    add("body", *b.both(pane("guard", guard, o.guard, cols=corner, rows=[*(q for q in rows if (q > .75 or not far) and q != CREASE), OVER, *over], lines=fold(PARTING, FOOT_LOW, EDGE_F, *soft(FOOT_F, EDGE_F)) + ([[(-.70, .9945), (-.90, .9945), (-1.02, .9945), (-1.085, .9945)], [(u, GUARD_FOLD(u)) for u in (-2.10, -1.98, -1.86)]] if detail == 0 else []) if not far else [thinned(PARTING, 9)], turn={0: .038, 1: .03, 2: 0}[detail])))
-    bends = [TURN + ROUND * q for q in ((.46, .487, .513, .54, .69, .73, .77) if detail == 0 else (.5, .73) if detail == 1 else (.62,))]
-    ledge = [[(TURN + ROUND * q, v) for q in (.24, .36, .46, .50, .54, .615, .69, .73, .77, 1)] for v in (.950, .9605, .9705, .984)] if detail == 0 else []      # the ledge over the lamps, round the corner to the back doors
-    add("body", *b.both(pane("quarter", side, o.quarter, (o.quarter_glass, VENT_HOLLOW) if detail == 0 else (o.quarter_glass,), cols=bends, rows=[*rows, HEAD, *(HEAD + CORNER_UP * q for q in ((.2, .4, .6, .8, 1) if detail == 0 else (.35, .7, 1) if detail == 1 else (.5, 1)))], lines=fold(FOOT_R, EDGE_R, *soft(FOOT_R, EDGE_R)) + ledge if not far else waist)))
+    add("body", *b.both(pane("guard", guard, o.guard, cols=corner, rows=[*(q for q in rows if (q > .75 or not far) and q != CREASE), OVER, *over], lines=fold(PARTING) + ([[q for q in thinned(FOOT_LOW, 2 if detail == 0 else 5) if q[1] > .79]] if not far else []) + ledge(footing, EDGE_F) + ([[(-.70, .9945), (-.90, .9945), (-1.02, .9945), (-1.085, .9945)], *([(-.70, v), (-1.12, v)] for v in (.630, .6665, .690)), [(u, GUARD_FOLD(u)) for u in (-2.10, -1.98, -1.86)]] if detail == 0 else []) if not far else [thinned(PARTING, 9)], turn={0: .038, 1: .03, 2: 0}[detail])))
+    bends = [TURN + ROUND * q for q in ((.46, .50, .54, .615, .69, .73, .77) if detail == 0 else (.5, .73) if detail == 1 else (.62,))]
+    foot = [q for q in thinned(FOOT_R, 2 if detail == 0 else 5) if q[1] > .44]
+    if detail == 0:                                          # round the corner the ledge, and the underside that follows the lamp, each have their own lines
+        turning = [TURN + ROUND * q for q in (.60, .54, .50, .46, .40)]
+        foot = [(u, FOOT_R_AT(u)) for u in (2.48, 2.42, 2.36, *turning)] + [q for q in foot if q[0] < 2.20]
+        ledge = [(u, EDGE_R_AT(u)) for u in turning] + [q for q in thinned(EDGE_R, 2) if q[0] < 2.20]
+        body = ribs(foot[3:], ledge, (.14, .5, .86, 1)) + [[(u, OVER_LAMP(u) + HANG(u) * w) for u in (2.48, 2.43, 2.384, 2.350, 2.3203, 2.3047, 2.2955, 2.288, 2.278)] for w in (0, .5, 1)]
+    else:
+        body = [] if far else [thinned(EDGE_R, 5)]
+    add("body", *b.both(pane("quarter", side, o.quarter, (o.quarter_glass, VENT_HOLLOW) if detail == 0 else (o.quarter_glass,), cols=bends, rows=[*rows, HEAD, *(HEAD + CORNER_UP * q for q in ((.2, .4, .6, .8, 1) if detail == 0 else (.35, .7, 1) if detail == 1 else (.5, 1)))], lines=[foot] + body + ([[(GROOVE_END + w + (.690 - v) * .5, v) for v in (.690, .6665, .630)] for w in (0, .022)] + [[(1.46, CREASE), (1.10, CREASE)], [(1.335, .9945), (1.27, .9945), (1.225, .9945), (1.10, .9945)], [q for q in thinned(wide(FOOT_R, -.006), 2) if 1.200 < q[0] < 1.31]] if detail == 0 else [[(1.46, CREASE), (1.10, CREASE)]] if not far else []) if not far else waist, room=.003)))
     level = b.through(BACK_LINE)
     lid = lambda u, v: v > level(u)
     ramp = [[(u, .930), (u, 1.090)] for u in HOLLOW] if detail == 0 else []
-    rows = BACK_ROWS if detail == 0 else (.956, .9705, 1.0055, 1.172, 1.190) if detail == 1 else (.960,)
-    add("barn_left", pane("barn_left", rear, o.barn_left, (o.left_glass,), rows=rows, hard=(), tint=(high, lid), lines=[[(-1, 1.0055), (0, 1.0055)]] if far or detail == 0 else []))
-    add("barn_right", pane("barn_right", rear, o.barn_right, (o.right_glass,), rows=rows, hard=(), hard_cols=HOLLOW if detail == 0 else (), tint=(high, lid), lines=[BACK_LINE, *ramp] if far or detail == 0 else []))
+    sash = lambda *us: [[(u, v) for u in us] for v in (1.1595, 1.1625, 1.1705, 1.1735)] if detail == 0 else []      # the double fold under the back windows, sharp from edge to edge of each door
+    rows = BACK_ROWS if detail == 0 else (.956, .9705, 1.0055, 1.162, 1.172) if detail == 1 else (.960,)
+    add("barn_left", pane("barn_left", rear, o.barn_left, (o.left_glass,), rows=rows, hard=(1.1625, 1.1705), tint=(high, lid), lines=[[(-1, 1.0055), (0, 1.0055)], *sash(-1, -.681, -.147, 0)] if far or detail == 0 else []))
+    add("barn_right", pane("barn_right", rear, o.barn_right, (o.right_glass,), rows=rows, hard=(1.1625, 1.1705), hard_cols=HOLLOW if detail == 0 else (), tint=(high, lid), lines=[BACK_LINE, *ramp, *sash(-.3, -.121, .681, 1)] if far or detail == 0 else []))
     front = BONNET_FRONT - BONNET_LONG
     bow = [(w * q, BACK_EDGE(q)) for w, run in ((-1, BACK_CUTS[detail]), (1, (0, *BACK_CUTS[detail][::-1]))) for q in run]
     lid = b.shape([(U_CREST, BONNET_BACK, .012), (U_SHUT, BONNET_NOTCH, .004), (U_SHUT, front, .010), (-U_SHUT, front, .010), (-U_SHUT, BONNET_NOTCH, .004), (-U_CREST, BONNET_BACK, .012)] + bow, o.n)

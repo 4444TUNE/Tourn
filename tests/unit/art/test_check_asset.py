@@ -209,6 +209,14 @@ class Gate(unittest.TestCase):
     def test_overlapping_mapping(self):
         self.assertIn("UV-03", self.codes(near_kw={"overlap": True}))
 
+    def test_a_part_that_comes_round_again_may_share_its_mapping_but_only_exactly(self):
+        p, n, u, t = cube_mesh(SIZE, 8, overlap=True)               # all six sides on one patch
+        near = u.copy()
+        near[len(u) // 6:] += 0.004                                 # five of them a hair away from it
+        for name, mapping, how, fails in (("said so", u, "repeats", False), ("not said", u, "unique", True), ("nearly the same", near, "repeats", True)):
+            with self.subTest(name):
+                self.assertEqual("UV-03" in self.codes([(p, n, mapping, t)], record={"uv": how}), fails)
+
     def test_soft_textures(self):
         self.assertIn("UV-04", self.codes(images=textures(64)))
 

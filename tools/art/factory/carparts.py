@@ -72,12 +72,12 @@ def rod(name, points, radius, mat, sides=8, corner=0.03, steps=3):
     return sweep(name, ring, bend(points, corner, steps) if len(points) > 2 else [Vector(p) for p in points], mat, cut=12)
 
 
-def letters(text, height, mat, spacing=1.0, res=2, thick=0.0):
-    """Flat lettering standing at the origin, facing -Y, `height` tall in capitals. One-sided and light, for faces only ever seen from the front."""
+def letters(text, height, mat, spacing=1.0, res=2, thick=0.0, bold=0.0):
+    """Flat lettering standing at the origin, facing -Y, `height` tall in capitals, its strokes fattened by `bold` of that. One-sided and light, for faces only ever seen from the front."""
     cu = bpy.data.curves.new("letters", "FONT")
     cu.font = bpy.data.fonts.load(FONT, check_existing=True)
     cu.body, cu.align_x, cu.align_y, cu.space_character = text, "CENTER", "CENTER", spacing
-    cu.size, cu.extrude, cu.resolution_u = height / _capital(cu.font), thick / 2, res
+    cu.size, cu.extrude, cu.resolution_u, cu.offset = height / _capital(cu.font), thick / 2, res, bold * height
     cu.fill_mode = "BOTH" if thick else "FRONT"
     o = bpy.data.objects.new("letters", cu)
     bpy.context.scene.collection.objects.link(o)
@@ -204,7 +204,7 @@ def wiper(pivot, knuckle, tip, end_a, end_b, meet, up, m, detail):
 def coil(foot, head, r, wire, turns, mat, detail):
     """A coil spring between two points."""
     foot, head = Vector(foot), Vector(head)
-    n = round(seg(detail, 7, 7, 5) * turns)
+    n = round(seg(detail, 6, 6, 5) * turns)
     pts = [(r * math.cos(2 * math.pi * turns * i / n), r * math.sin(2 * math.pi * turns * i / n), 0) for i in range(n + 1)]
     line = [foot + (head - foot) * (i / n) + Vector(p) for i, p in enumerate(pts)]
     k = seg(detail, 4, 4, 3)

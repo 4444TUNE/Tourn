@@ -19,7 +19,7 @@ try:
     import bmesh
     import numpy as np
     from PIL import Image
-    from mathutils import Vector
+    from mathutils import Matrix, Vector
     from factory import asset, bake, bodywork as b, carparts as c, export, mesh, preview, uv
 except ImportError:
     k = None
@@ -155,6 +155,20 @@ class CarKit(unittest.TestCase):
         for side in (1, -1):
             self.assertGreater(min(n.x * side for _, at, n in self.asked(o) if at.x * side > .99), .5)
 
+    def test_an_edge_is_folded_inwards_even_where_the_skin_doubles_back(self):
+        """A car's side runs up under its roof and back on itself; the corner's edge there was folded out, and stood up through the roof as two spikes."""
+        doubled = lambda u, v: (min(u, 1 - u), v, 0)           # a sheet folded flat on itself at u = .5
+        for end in (.45, .502):
+            o = b.panel("side", doubled, [(-.5, -.5), (end, -.5), (end, .5), (-.5, .5)], self.m, roll=.01, turn=.02)
+            z = [v.co.z for v in o.data.vertices]
+            self.assertLess(max(z), 1e-6, end)
+            self.assertAlmostEqual(min(z), -.02, 5)
+        def pleat(u, v):                                       # and one with a pleat 2 mm deep across the middle of an edge
+            return (u if u < 0 else -u if u < .002 else u - .004), v, 0
+        o = b.panel("side", pleat, [(-.5, -.5), (.001, -.5), (.5, -.5), (.5, .5), (.001, .5), (-.5, .5)], self.m, roll=.0005, turn=.02)
+        self.assertLess(max(v.co.z for v in o.data.vertices), 1e-6)
+        self.assertGreater(min(n.z for p, at, n in self.asked(o) if at.z > -1e-9 and p.normal.z > .9), 0, "nor is it shaded as if it faced down")
+
     def test_a_hard_fold_keeps_each_side_flat_right_up_to_it(self):
         fold = lambda u, v: (u, .3 * abs(v), v)
         def directions(**more):
@@ -176,6 +190,15 @@ class CarKit(unittest.TestCase):
                 self.assertTrue(over > -1e-5 if p.material_index else over < 1e-5, (p.material_index, at[:], over))
         exact = .5 - sum(edge(-.5 + (i + .5) / 1000) for i in range(1000)) / 1000
         self.assertAlmostEqual(sum(p.area for p in o.data.polygons if p.material_index), exact, 4)
+
+    def test_a_line_close_beside_an_edge_is_kept_when_it_is_asked_for(self):
+        """The two-tone line of a door runs 4 mm under its handle, and used to break up there because it was too near the hole."""
+        dark = k.painted("dark", "#101030")
+        def painted(**more):
+            o = b.panel("door", FLAT, SQUARE, self.m, step=.2, roll=0, steps=0, turn=0, lines=[[(-1, .4955), (1, .4955)]], tint=(dark, lambda u, v: v > .4955), **more)
+            return sum(p.area for p in o.data.polygons if p.material_index)
+        self.assertAlmostEqual(painted(room=.003), .0045, 5)
+        self.assertNotAlmostEqual(painted(), .0045, 4, "a line this near an edge is left out unless it is asked for")
 
     # parts ------------------------------------------------------------------------------------------------------------
     def test_a_sealed_lamp_has_one_lit_glass_in_a_dark_bucket_and_nothing_inside(self):
@@ -442,15 +465,51 @@ class CarKit(unittest.TestCase):
         """Two places that share one patch of texture both get the shade of whichever was baked last: black shards on a plain moulding."""
         ball = lambda: k.lathe("ball", [(max(0, .2 * math.sin(math.pi * i / 12)), -.2 * math.cos(math.pi * i / 12)) for i in range(13)], 24, self.m, "Z", (0, 0, .3), smooth=80)
         bowl = lambda: b.grid("bowl", [[(r * math.cos(a), r * math.sin(a), z) for a in (2 * math.pi * i / 24 for i in range(24))] for r, z in ((.02, 0), (.2, .02), (.25, .2), (.2, .38), (.05, .40))], self.m, around=True, smooth=180)
-        for name, make in (("ball", ball), ("bowl", bowl)):
+        ends = lambda inset, rounds: b.shape([(x * (.1 - inset), y * (.05 - inset), r) for (x, y), r in zip(((-1, -1), (1, -1), (1, 1), (-1, 1)), rounds)])
+        frame = lambda: b.panel("frame", lambda u, v: (u, -.8 * max(0, v - .03), v), ends(0, (.002, .022, .016, .002)), self.m, (ends(.017, (.002, .012, .006, .002)),), step=.12, roll=.004, turn=.034, steps=1)     # deep, with a bent face, as the housing round a door handle is
+        for name, make in (("ball", ball), ("bowl", bowl), ("frame", frame)):
             with self.subTest(name):
                 k.start()
                 self.m = flat_colour("m", "#808080")
                 o = make()
-                for e in o.data.edges:
+                for e in o.data.edges if name != "frame" else ():
                     e.use_seam = False
                 uv.unwrap(o, 256)
                 self.assertLess(uv.layout(o, 256)["folded"], .01)
+
+    def ring_of_blocks(self, spoil=0.0):
+        """Four blocks round a hub, each the first one turned; `spoil` moves one corner of the third."""
+        turn = lambda i: Matrix.Rotation(math.tau * i / 4, 4, "Z")
+        o = k.join([b.move(k.box("lug", (.2, .3, .1), (1, 0, 0), self.m), turn(i)) for i in range(4)] + [k.box("hub", (.4, .4, .4), (0, 0, 0), self.m)], "wheel")
+        o.data.vertices[8 * 2].co.x += spoil
+        def home(at, normal):
+            if Vector(at).length > .6:
+                i = round(math.atan2(at.y, at.x) / (math.tau / 4)) % 4
+                return i, turn(-i)
+        return uv.twins(o, home), turn
+
+    def test_repeats_of_a_part_share_the_first_ones_patch_of_texture(self):
+        o, turn = self.ring_of_blocks()
+        uv.unwrap(o, 256)
+        uv.share(o)
+        at, first = o.data.uv_layers.active.data, {}
+        spot = lambda p, i, back: (tuple(round(x, 3) + 0.0 for x in back @ o.data.vertices[o.data.loops[i].vertex_index].co), tuple(round(x, 1) + 0.0 for x in back.to_3x3() @ p.normal))
+        lugs = [p for p in o.data.polygons if p.center.length > .6]
+        self.assertEqual(len(lugs), 24)
+        for p in sorted(lugs, key=lambda p: abs(math.atan2(p.center.y, p.center.x)) > .5):
+            n = round(math.atan2(p.center.y, p.center.x) / (math.tau / 4)) % 4
+            for i in p.loop_indices:
+                want = first.setdefault(spot(p, i, turn(-n)), at[i].uv.copy())
+                self.assertLess((want - at[i].uv).length, 1e-6)
+        self.assertEqual(len(first), 24, "one lug's corners, and no more")
+        self.assertNotIn(uv.TWIN, o.data.attributes)
+        self.assertEqual(sum(p.hide for p in o.data.polygons), 0)
+
+    def test_a_repeat_that_is_not_the_same_shape_is_refused(self):
+        o, _ = self.ring_of_blocks(spoil=.02)
+        uv.unwrap(o, 256)
+        with self.assertRaises(RuntimeError):
+            uv.share(o)
 
     def test_a_block_can_be_unfolded_in_one_piece(self):
         def pieces(o):

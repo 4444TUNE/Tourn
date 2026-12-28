@@ -352,12 +352,12 @@ def plated(name, hexa="#B4B7B9", rough=0.24, dust=0.35, splash=0.5, rolling=Fals
     return s.weather(soil, dust, splash, rolling).done(0.0006, 0.00006)
 
 
-def woven(name, dark, light, pile=False, dust=0.12):
-    """Seat cloth, belts and headlining: a fine two-tone weave, greyer where it is sat on. pile=True for carpet."""
+def woven(name, dark, light, pile=False, dust=0.12, worn=0.35):
+    """Seat cloth, belts and headlining: a fine two-tone weave, greyer where it is sat on, by `worn` at most. pile=True for carpet."""
     s = Surface(name)
     fleck = s.step(s.noise(0.0022 if pile else 0.0016, 3, seed=1), 0.38, 0.62)
     use = s.step(s.noise(0.16, 5, seed=2), 0.35, 0.8)
-    s.base = s.mix(s.math("MULTIPLY", use, 0.35), s.mix(fleck, colour(dark), colour(light)), tuple(x * 0.6 + 0.09 for x in colour(light)[:3]) + (1,))
+    s.base = s.mix(s.math("MULTIPLY", use, worn), s.mix(fleck, colour(dark), colour(light)), tuple(x * 0.6 + 0.09 for x in colour(light)[:3]) + (1,))
     s.rough = s.blend(fleck, 0.84, 0.97)
     s.height = s.math("ADD", s.math("MULTIPLY", fleck, 0.7), s.math("MULTIPLY", s.noise(0.02, 4, seed=3), 0.5))
     return s.weather("#B08A6C", dust, 0.0).done(0.003, 0.0011 if pile else 0.0004)
