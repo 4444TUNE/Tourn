@@ -10,7 +10,7 @@ Every vehicle is an exact replica of a real one, without its maker's name or bad
 4. **Solve:** `python3 tools/art/measure/photofit.py design/art/measured/<car>.json` works out where each camera stood and where every point is in metres, and writes `<car>.solved.json`. Look at what it says about each point: a point that disagrees was picked wrongly.
 5. **Build, then lay it over the photographs:** `tools/art/measure/overlay.py` draws the model through each photograph's own camera. A line off the real edge is a wrong size. Fix the model, not the picture.
 6. **Measure what still looks off** without solving again: `tools/art/measure/sight.py` turns the same edge picked on two photographs into a place in metres, and says how far apart the two sight lines pass. Two photographs taken from nearly the same place, once one is mirrored, cannot do this: the lines pass close together whatever the depth is. Give `sight.py` one pick and a surface already known (`x=`, `y=` or `z=`) instead.
-7. **Photograph it in the game from the same spot:** `node tests/integration/game/model-evidence.mjs <folder> <vehicle> as-<photo>` puts the game's camera where the real photographer stood. Lay the two side by side. Most cars are photographed under cloud, so judge colour with `as-<photo>-noon`, not at 7 am.
+7. **Photograph it in the game from the same spot:** `node tests/integration/game/model-evidence.mjs <folder> <vehicle> as-<photo>` puts the game's camera where the real photographer stood. Lay the two side by side, whole first and then piece by piece at full size: a car can look right whole and still have a dozen wrong pieces. If the front wheels were turned, give the photograph a `steer` in `<car>.json` (degrees, right is positive). Most cars are photographed under cloud, so judge colour with `as-<photo>-cloud`, which puts the game's car under cloud too, not at 7 am or noon.
 8. **Say what was not measured** in the recipe's `sizes_from`.
 
 Rubber, steel and paint sizes that photographs cannot give (tread depth, stud circle) come from published listings and are named in the record.
@@ -38,6 +38,19 @@ The last three have a higher roof and other trim, so only the panels all of them
 **The body sits nose-down** by 15.5 mm in every metre, as the real one does. The recipe builds it level and tips it at the end.
 
 **Read off afterwards with `sight.py`,** from `st2` and `dx2`: the back roof corner (the gutter stops part-way round it, and the rain lip over the doors is a piece of its own), the arch along the top of the rear doors, and the whole rear bumper (corners, black over-riders, step, towing eye). Where the two photographs both show an edge they agree to within about 10 mm. From `st1`, checked against `dx1`, `red1` and `sgl`: the front corner of the guard, where it rolls over the lamps, the bonnet's shut line round it, the grey strip under it and how far the lamp panel reaches. `st1` and `dx1` are the same view mirrored, so each of these is one pick on a known surface.
+
+**Laid over the photographs a second time, piece by piece at full size,** and rebuilt where a piece was off:
+
+| Piece | Traced in | How closely they agree |
+|---|---|---|
+| Rear arch's front leg: where it slants, folds and falls back to the flare | `st1`, `red1`, `st2` | 2 mm |
+| Rear flare's foot, where it leans in and curls under the door | `st1`, `red1`, `st2` | 2 mm |
+| Front flare's foot | `st1`, `sgl` | 5 mm |
+| Bottom lip of the lamp panel, and the guard's corner beside it | `st1`, `red1`, `dx1` | 5 to 10 mm. How far back the lip runs is the least sure |
+| Air slots under the windscreen, their number and slant | `st1` | One photograph |
+| Corner post and its vent, the pattern inside the tail lamp | `st2`, with `dx2` | 3 mm |
+
+**Our own on it:** the name on the spare cover, the tyre drawing beside it, the number plate and the tyre's lettering stand where the real ones do, in the same size, but are not the makers'.
 
 **No tow bar:** the 1989 ST has none, only the towing eye on its plate. A tow bar is a part to add.
 

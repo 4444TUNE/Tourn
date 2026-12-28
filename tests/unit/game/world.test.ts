@@ -1,3 +1,4 @@
+import { ShaderStore } from '@babylonjs/core/Engines/shaderStore';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { shipped } from '../../../apps/game/content-plugin';
@@ -6,6 +7,7 @@ import player from '../../../apps/game/src/data/player.json';
 import { facing } from '../../../apps/game/src/player/facing';
 import { heightAt, noise } from '../../../apps/game/src/world/ground';
 import { cards, exposureFor, hazeDensity, sunTravel, type SkyEntry, type TimeName } from '../../../apps/game/src/world/light';
+import { ownGlint } from '../../../apps/game/src/world/glint';
 
 const sky = (change: Partial<SkyEntry> = {}): SkyEntry => ({ file: 'x.hdr', sun_high_deg: 30, sun_bearing_deg: 90, sun_color: [1, 1, 1], sun_irradiance: 100, sky_on_ground: [10, 10, 10], horizon: [1, 1, 1], ground: [1, 1, 1], ...change });
 const times = ([r, g, b]: readonly [number, number, number], n: number): [number, number, number] => [r * n, g * n, b * n];
@@ -59,6 +61,15 @@ describe('light', () => {
     expect(cloud.veiled).toBe(true); expect(clear.veiled).toBeFalsy();
     expect(fromSky(cloud)).toBeGreaterThan(0.7); expect(fromSky(clear)).toBeLessThan(0.3);
     expect((cards(cloud).upright * exposureFor('cloud', cloud)) / Math.PI).toBeGreaterThan(0.85); // any dimmer and a silver car reads as grey
+  });
+
+  it("leaves a light's bright spot to that light's own spot colour, on lacquer too, so a sun behind cloud makes none", () => {
+    const store = { lightFragment: ShaderStore.IncludesShadersStore.lightFragment! }; ownGlint(store); const once = store.lightFragment;
+    const made = once.split('\n').filter((l) => /^info\.(specular=compute(Anisotropic)?Specular|clearCoat=compute)/.test(l));
+    expect(made).toHaveLength(4); for (const l of made) expect(l).toMatch(/light\{X\}\.vLightSpecular\.rgb\);$|vec3\(0\.0\)\);\/\/none$/);
+    expect(once).toMatch(/#ifdef SPECULARTERM\ninfo\.clearCoat=[^\n]+vLightSpecular\.rgb\);\n#else\ninfo\.clearCoat=[^\n]+vec3\(0\.0\)\);\/\/none\n#endif/);
+    ownGlint(store); expect(store.lightFragment).toBe(once);
+    expect(() => ownGlint({ lightFragment: 'something else' })).toThrow(/glint\.ts/);
   });
 
   it('leaves two percent of contrast at the visibility distance', () => {

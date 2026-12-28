@@ -57,7 +57,7 @@ def frame(m, o, detail):
 def axles(m, o, detail):
     """Two beams with their diffs, hubs, brakes, springs, dampers, arms and steering rods."""
     out, far = [], detail == 2
-    n, few = c.seg(detail, 14, 8, 5), c.seg(detail, 8, 6, 4)
+    n, few = c.seg(detail, 11, 8, 5), c.seg(detail, 8, 6, 4)
     aim = lambda x, y, z: k.Vector((x, y, z))
     for bone, y, diff, front in (("axle_front", F, DIFF_F, True), ("axle_rear", R, 0.0, False)):
         at = []
@@ -156,9 +156,9 @@ def running_gear(m, o, detail):
     out.append(b.stand(lathe("transfer_front", [(.052, 0), (.052, .060), (.038, .075), (0, .075)], n, m["cast"]), (-.150, -.290, .500), (90, 0, 0)))
     # exhaust down the passenger's side
     r = .0285
-    out.append(c.rod("exhaust", [(.190, -1.10, .640), (.260, -.93, .470), (.265, -.40, .430), (.275, .10, .430)], r, m["exhaust"], c.seg(detail, 10, 6), .10, 4 if detail == 0 else 2))
+    out.append(c.rod("exhaust", [(.190, -1.10, .640), (.260, -.93, .470), (.265, -.40, .430), (.275, .10, .430)], r, m["exhaust"], c.seg(detail, 8, 6), .10, 4 if detail == 0 else 2))
     out.append(c.cushion("muffler", [((.275, .10, .430), .040, .030, 0), ((.275, .125, .430), .092, .060, 0), ((.275, .60, .430), .092, .060, 0), ((.275, .625, .430), .040, .030, 0)], m["exhaust"], c.seg(detail, 18, 10), 2.4))
-    out.append(c.rod("tail_pipe", [(.275, .62, .430), (.285, 1.02, .455), (.300, 1.30, .640), (.300, 1.66, .640), (.360, 1.95, .470), (.620, 2.26, .430)], r * .92, m["exhaust"], c.seg(detail, 10, 6), .14, 3 if detail == 0 else 2))
+    out.append(c.rod("tail_pipe", [(.275, .62, .430), (.285, 1.02, .455), (.300, 1.30, .640), (.300, 1.66, .640), (.360, 1.95, .470), (.620, 2.26, .430)], r * .92, m["exhaust"], c.seg(detail, 9, 6), .14, 3 if detail == 0 else 2))
     if detail == 0:                                          # its open end
         far, near = k.Vector((.620, 2.26, .430)), k.Vector((.360, 1.95, .470))
         bore = k.lathe("bore", [(r * .78, 0), (0, 0)], 10, m["void"])
@@ -257,7 +257,7 @@ def engine(m, o, detail):
     add(b.stand(lathe("booster", [(0, 0), (.100, 0), (.122, .020), (.126, .045), (.122, .062), (.105, .085), (.050, .100), (0, .100)] if near else [(0, 0), (.125, .03), (.10, .09), (0, .1)], c.seg(detail, 18, 12), m["battery"]), (-.390, -.945, 1.010), (90, 0, 0)))
     if near:
         add(c.rod("master", [(-.390, -1.04, 1.010), (-.390, -1.20, 1.010)], .021, m["cast"], 10), box("reservoir", (.052, .110, .050), (-.390, -1.10, 1.055), m["bottle"], .010, 2), lathe("reservoir_cap", [(.022, 0), (.022, .014), (0, .016)], 12, m["battery"], "Z", (-.390, -1.10, 1.080)))
-        add(box("washer_bottle", (.130, .200, .200), (-.575, -1.885, .945), m["bottle"], .020, 2), lathe("washer_cap", [(.024, 0), (.024, .014), (0, .016)], 12, m["battery"], "Z", (-.575, -1.84, 1.045)))
+        add(box("washer_bottle", (.130, .200, .200), (-.575, -1.785, .945), m["bottle"], .020, 2), lathe("washer_cap", [(.024, 0), (.024, .014), (0, .016)], 12, m["battery"], "Z", (-.575, -1.74, 1.045)))
         add(box("overflow", (.090, .110, .150), (.640, -1.150, .945), m["bottle"], .014, 2), lathe("overflow_cap", [(.018, 0), (.018, .012), (0, .013)], 10, m["battery"], "Z", (.640, -1.150, 1.019)))
         add(box("fuse_box", (.100, .170, .048), (.640, -1.440, .990), m["battery"], .008, 2), lathe("oil_filter", [(0, 0), (.044, 0), (.046, .010), (.046, .095), (.036, .108), (0, .108)], 16, m["red"], "X", (-.225, e - .16, .770)))
         add(c.rod("steering_shaft", [(-.390, -.910, .900), (-.430, -1.250, .745), (-.445, -1.560, .640)], .010, m["plated"], 8), box("steering_box", (.095, .170, .130), (-.420, -1.640, .640), m["cast"], .014, 2))
@@ -273,7 +273,7 @@ def engine(m, o, detail):
     shelf = lambda y: max(.800, HUB + math.sqrt(max(0, .572 ** 2 - (y - F) ** 2)))
     rows = [[(lip(y) + .016, y, top(y) - .013), (lip(y) - .034, y, top(y) - .015), (lip(y) - .048, y, shelf(y)), (.470, y, shelf(y)), (.462, y, .62)] for y in ys]
     add(*b.both(b.grid("inner_guard", rows, m["paint_dark"], smooth=35, flip=True)))
-    add(*b.both(box("gap_dark", (.365, .004, .085), (.5875, -2.034, 1.045), m["void"])))      # the dark behind the gap over the lamps (st1)
+    add(*b.both(box("gap_dark", (.365, .004, .099), (.5875, -2.034, 1.052), m["void"])))      # the dark behind the gap over the lamps (st1)
     add(*b.both(box("lamp_wall", (.300, .004, .416), (.560, -2.012, .828), m["paint_dark"])))
     if near:
         add(box("latch", (.090, .050, .030), (0, -2.085, 1.096), m["plated"], .004, 1))

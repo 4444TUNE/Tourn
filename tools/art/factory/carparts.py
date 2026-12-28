@@ -186,7 +186,7 @@ def wiper(pivot, knuckle, tip, end_a, end_b, meet, up, m, detail):
         return bar(name, [[q - side - up * high / 2, q + side - up * high / 2, q + side + up * high / 2, q - side + up * high / 2] for q in line], mat)
 
     rows = []
-    for t, wide, high in (((-.04, .0085, .024), (.10, .0100, .026), (.45, .0075, .024), (.92, .0042, .020), (1, .0038, .015)) if detail == 0 else ((0, .0095, .025), (1, .004, .016))):
+    for t, wide, high in (((-.04, .0100, .024), (.10, .0122, .026), (.45, .0088, .024), (.92, .0045, .020), (1, .0038, .015)) if detail == 0 else ((0, .0095, .025), (1, .004, .016))):
         p, side = knuckle.lerp(tip, t), up.cross(tip - knuckle).normalized()
         rows.append([p + side * wide + up * (high - .005), p + side * wide * .8 + up * high, p - side * wide * .8 + up * high, p - side * wide + up * (high - .005)])
     out.append(bar("wiper_arm", rows, "alu"))
@@ -207,7 +207,7 @@ def coil(foot, head, r, wire, turns, mat, detail):
     n = round(seg(detail, 6, 6, 5) * turns)
     pts = [(r * math.cos(2 * math.pi * turns * i / n), r * math.sin(2 * math.pi * turns * i / n), 0) for i in range(n + 1)]
     line = [foot + (head - foot) * (i / n) + Vector(p) for i, p in enumerate(pts)]
-    k = seg(detail, 4, 4, 3)
+    k = 3
     return sweep("coil", [(wire * math.cos(2 * math.pi * i / k), wire * math.sin(2 * math.pi * i / k)) for i in range(k)], line, mat, cut=24)
 
 

@@ -363,8 +363,9 @@ def woven(name, dark, light, pile=False, dust=0.12, worn=0.35):
     return s.weather("#B08A6C", dust, 0.0).done(0.003, 0.0011 if pile else 0.0004)
 
 
-def lens(name, hexa, flutes=0.0065, dust=0.10, grid=False, deep=1.0, levels=(), diamond=None):
+def lens(name, hexa, flutes=0.0065, dust=0.10, grid=False, deep=1.0, levels=(), diamond=None, full=1.0):
     """Moulded lamp plastic: deep colour, glossy, with the fine upright prisms that spread the light, or with grid=True a fine mesh of square ones. `deep` is how strongly they show: 0 is a smooth lens.
+    `full` is how far in from a square prism's edge its colour is at its brightest, as a share of the way to the middle: small leaves bright blocks with thin dark lines between them.
 
     `diamond` is a point, (out from the car's centre line, up), that square prisms are set round corner upwards, one inside the other.
     `levels` are (height, colour) pairs from the bottom up, for a moulding whose colour changes up its face as the lamp behind it comes nearer and goes away again.
@@ -397,7 +398,7 @@ def lens(name, hexa, flutes=0.0065, dust=0.10, grid=False, deep=1.0, levels=(), 
         s.base = s.mix(s.step(ridge, 0.15, 0.85), dark, base)
     elif grid:                                                # deep colour between the prisms, not a pale crest on them, or it goes milky from a distance
         level = s.math("DIVIDE", s.math("PINGPONG", xyz.outputs[2], flutes / 2, clamp=False), flutes / 2, clamp=False)
-        ridge = s.math("MULTIPLY", ridge, level)
+        ridge = s.math("MULTIPLY", ridge, level) if full == 1 else s.math("DIVIDE", s.math("MINIMUM", ridge, level), full)
         s.base = s.mix(ridge, dark, base)
     else:
         s.base = s.mix(s.math("MULTIPLY", ridge, 0.35 * deep), base, pale)

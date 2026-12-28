@@ -2,9 +2,11 @@ import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { ShaderStore } from '@babylonjs/core/Engines/shaderStore';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Scene } from '@babylonjs/core/scene';
+import '@babylonjs/core/Shaders/pbr.fragment';
 import '@babylonjs/core/Shaders/ShadersInclude/lightFragment';
 import { describe, expect, it } from 'vitest';
 import { lit, shineToo } from '../../../../apps/game/src/vehicles/play/beam';
+import { HEM, Hemmed, kept } from '../../../../apps/game/src/vehicles/play/coat';
 import { Panels, bend } from '../../../../apps/game/src/vehicles/play/panels';
 import { Shapes } from '../../../../apps/game/src/vehicles/play/shapes';
 import type { Dent } from '../../../../apps/game/src/vehicles/sim/damage';
@@ -42,7 +44,7 @@ describe('bent bodywork', () => {
 
 describe('the headlight pattern', () => {
   it("shapes the shine as well as the light, in this version of Babylon's shader, once", () => {
-    const store = { lightFragment: ShaderStore.IncludesShadersStore.lightFragment! }; shineToo(store); expect(store.lightFragment).toContain('info.specular*=thrown{X}'); const once = store.lightFragment; shineToo(store); expect(store.lightFragment).toBe(once);
+    const store = { lightFragment: ShaderStore.IncludesShadersStore.lightFragment! }; shineToo(store); expect(store.lightFragment).toContain('info.specular*=thrown{X}'); expect(store.lightFragment).toContain('info.clearCoat.rgb*=thrown{X}'); const once = store.lightFragment; shineToo(store); expect(store.lightFragment).toBe(once);
   });
   it("goes to the player's own lamps first, then to the nearest others that are on", () => {
     const at = (x: number, on = 1) => ({ lamps: { state: { headLeft: on, headRight: on } }, sim: { pos: { x, z: 0 } } }), me = at(0), near = at(30), far = at(90), further = at(150), dark = at(10, 0), gone = at(900), all = [gone, further, me, far, dark, near];
@@ -50,4 +52,22 @@ describe('the headlight pattern', () => {
   });
 
   it('says so if Babylon ever changes that shader', () => { expect(() => shineToo({ lightFragment: 'something else' })).toThrow(/beam\.ts/); });
+});
+
+describe('the folded edge of a panel', () => {
+  it('mirrors nothing where it turns away sideways or down, seen edge on, and everywhere else keeps all it mirrors', () => {
+    expect(kept(0.4, 0.1, -0.5)).toBe(0); // the lip of a door beside its shut line
+    expect(kept(0.01, 0.1, -0.5)).toBe(1); // a flat door seen from along the car
+    expect(kept(0.4, 0.9, -0.5)).toBe(1); // a rounded corner that faces you
+    expect(kept(0.4, 0.1, 0.6)).toBe(1); // the front edge of a bonnet: it mirrors the sky, which is there
+    expect(kept(0.4, -0.1, -0.5)).toBe(kept(0.4, 0.1, -0.5));
+  });
+  it("does that same sum in this version of Babylon's shader, with names that are there to be used", () => {
+    const code = Hemmed.prototype.getCustomCode.call(null as never, 'fragment')!.CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION, all = (s: string): string => s.replace(/#include<(\w+)>/g, (_, name: string) => all(ShaderStore.IncludesShadersStore[name] ?? '')), body = all(ShaderStore.ShadersStore.pbrPixelShader!);
+    for (const [lo, hi] of Object.values(HEM)) expect(code).toContain(`smoothstep(${lo.toFixed(3)},${hi.toFixed(3)},`);
+    const hook = body.indexOf('#define CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION'), before = body.slice(0, hook); expect(hook).toBeGreaterThan(0);
+    const own = ['vec3', 'float', 'hemWay', 'hem', 'normalize', 'smoothstep', 'length', 'fwidth', 'abs', 'dot'], used = new Set(code.match(/[A-Za-z_]\w{2,}/g)!.filter((w) => !own.includes(w)));
+    expect(used.size).toBeGreaterThan(5); for (const name of used) expect(before).toMatch(new RegExp(`\\b${name}\\b`));
+    expect(body.indexOf('finalRadianceScaled', hook)).toBeGreaterThan(hook); // it is still to be used after this
+  });
 });

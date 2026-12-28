@@ -12,6 +12,7 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { Scene } from '@babylonjs/core/scene';
 import type { GroundLight } from './bounce';
 import { buildStars } from './stars';
+import { ownGlint } from './glint';
 import { exposureFor, hazeDensity, sunTravel, type SkyEntry, type TimeName } from './light';
 
 /** Everything the world is lit by: one real sun, one real sky, and the haze between. */
@@ -30,6 +31,7 @@ export class Sky {
     private readonly skies: Record<TimeName, SkyEntry>,
     visibilityKm: number,
   ) {
+    ownGlint();
     this.sun = new DirectionalLight('sun', new Vector3(0, -1, 0), scene);
     this.shadows = new CascadedShadowGenerator(2048, this.sun);
     this.shadows.numCascades = 4;

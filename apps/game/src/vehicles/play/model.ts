@@ -21,7 +21,7 @@ import type { GroundLight } from '../../world/bounce';
 import type { Point } from '../sim/damage';
 import type { Spec } from '../spec';
 import tune from '../../data/driving.json';
-import { Backlit, Indoors, Repaint, paintjob } from './coat';
+import { Backlit, Hemmed, Indoors, Repaint, paintjob } from './coat';
 import { GLOW, LampStrip } from './lens';
 import type { Look, Way } from './look';
 import { Panels } from './panels';
@@ -114,7 +114,7 @@ export class Models {
 
   private async body(entry: AssetEntry, file: string): Promise<Level> {
     const { meshes, skeleton } = await this.meshes(entry, file); if (!skeleton) throw new Error(`${file} has no bones.`);
-    for (const m of meshes) { if (covers(m) === 'glass') glaze(m.material as PBRMaterial); if (covers(m) === 'under') new Indoors(m.material!, tune.bay); }
+    for (const m of meshes) { if (covers(m) === 'glass') glaze(m.material as PBRMaterial); if (covers(m) === 'under') new Indoors(m.material!, tune.bay); if (covers(m) === 'paint' || covers(m) === 'trim') new Hemmed(m.material!); }
     return { meshes, skeleton };
   }
 
@@ -145,7 +145,7 @@ function finished(spec: Spec, master: Master, scene: Scene, light: GroundLight |
   const dress = (m: Mesh): PBRMaterial => {
     const was = m.material as PBRMaterial, what = covers(m);
     if (what === 'paint' && entry.paint && [entry.paint.colour, entry.paint.upper ?? job[1]].join('/').toLowerCase() !== colour) {
-      const key = `${was.name} ${colour}`; let p = master.paints.get(key); if (!p) { p = again(was, key, scene); new Repaint(p, entry.paint, colour); light?.on(p); master.paints.set(key, p); } return p;
+      const key = `${was.name} ${colour}`; let p = master.paints.get(key); if (!p) { p = again(was, key, scene); new Repaint(p, entry.paint, colour); new Hemmed(p); light?.on(p); master.paints.set(key, p); } return p;
     }
     if (what === 'lamp' || what === 'cabin' || what === 'rest') { const g = again(was, `${was.name} ${spec.id}`, scene); g.emissiveTexture = strip.texture; g.emissiveColor = Color3.White(); g.emissiveIntensity = GLOW; new Backlit(g, what === 'lamp' ? tune.glass.lens : 1); if (what === 'cabin') new Indoors(g, tune.cabin); light?.on(g); own.push(g); return g; }
     return was;

@@ -40,7 +40,7 @@ export function shineToo(store: Record<string, string> = ShaderStore.IncludesSha
   const was = 'info.diffuse*=computeProjectionTextureDiffuseLighting(projectionLightTexture{X},textureProjectionMatrix{X},vPositionW);', code = store.lightFragment;
   if (!code || code.includes('thrown{X}')) return;
   if (!code.includes(was)) throw new Error('Babylon changed how it projects a picture from a light: check beam.ts');
-  store.lightFragment = code.replace(was, 'vec3 thrown{X}=computeProjectionTextureDiffuseLighting(projectionLightTexture{X},textureProjectionMatrix{X},vPositionW);info.diffuse*=thrown{X};\n#ifdef SPECULARTERM\ninfo.specular*=thrown{X};\n#endif\n');
+  store.lightFragment = code.replace(was, 'vec3 thrown{X}=computeProjectionTextureDiffuseLighting(projectionLightTexture{X},textureProjectionMatrix{X},vPositionW);info.diffuse*=thrown{X};\n#ifdef SPECULARTERM\ninfo.specular*=thrown{X};\n#endif\n#ifdef CLEARCOAT\ninfo.clearCoat.rgb*=thrown{X};\n#endif\n');
 }
 
 /** Those whose lamps should light the road: the player's own first, then the nearest others with theirs on. */

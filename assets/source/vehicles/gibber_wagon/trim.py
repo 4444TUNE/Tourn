@@ -4,6 +4,8 @@ The maker's badges and lettering are left off until there is a licence for them.
 """
 import math
 
+import bmesh
+
 import factory as k
 import shell as s
 from factory import bodywork as b
@@ -203,10 +205,10 @@ def pillars(m, o, detail):
             w = (x - r[i - 1][0]) / (r[i][0] - r[i - 1][0])
             y, z = zip(*(pan(p, q, math.dist(p, q) - ahead)[1:] for p, q in ((f[i - 1], r[i - 1]), (f[i], r[i]))))
             return x, y[0] + (y[1] - y[0]) * w, z[0] + (z[1] - z[0]) * w + .0014
-        for x0, n_ in ((-.448, 13), (.030, 19)):
+        for x0, n_ in ((-.448, 46), (.030, 68)):
             for i in range(n_):
-                x = x0 + .024 * i
-                out.append(b.grid("intake", [[on(x + d + lean, ahead) for d in (-.0052, .0052)] for ahead, lean in ((.088, -.010), (.058, 0), (.028, .010))], m["void"]))
+                x = x0 + .0067 * i
+                out.append(b.grid("intake", [[on(x + d + lean, ahead) for d in (-.0017, .0017)] for ahead, lean in ((.088, -.015), (.028, .015))], m["void"]))
     # gutters along the tops of the doors, over the screen and across the back
     if not far:
         zs = [(-.034, s.HEAD - .012), (-.034, s.GUTTER + .001), (.0105, s.GUTTER + .001), (.0105, s.GUTTER + .010), (.0135, s.GUTTER + .010), (.0135, s.GUTTER), (.004, s.HEAD + .004)][::-1]
@@ -281,6 +283,19 @@ def slab(ring, lo, hi):
     return [p for i, p in enumerate(ring) if math.dist(p, ring[i - 1]) > 1e-5]
 
 
+def without(o, which):
+    """A part with some of its faces taken off again, and the second material with them if that is all it was for."""
+    off, bm = {f.index for f in o.data.polygons if which(f)}, bmesh.new()
+    bm.from_mesh(o.data)
+    bm.faces.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[bm.faces[i] for i in off], context="FACES")
+    bm.to_mesh(o.data)
+    bm.free()
+    while len(o.data.materials) > 1 + max(f.material_index for f in o.data.polygons):
+        o.data.materials.pop()
+    return o
+
+
 def nose(m, o, detail):
     """The grey moulded face: three louvred openings, round lamps in squarish dishes, corner lamps let into its ends, and the filler strip under the bonnet."""
     out, far, near = [], detail == 2, detail == 0
@@ -292,23 +307,33 @@ def nose(m, o, detail):
     n = {0: 28, 1: 12, 2: 8}[detail]
     # a lamp dish's edge and its floor: upright at the outside, bowed at the inside, with a big soft bend at the inner foot (st1, dx1)
     if near:
-        dish = [(U(x), v) for x, v in ((.4864, .993), (.4869, .962), (.4906, .927), (.4986, .880), (.5084, .852), (.5132, .838), (.5238, .820), (.5374, .805), (.5547, .798), (.592, .7945), (.680, .7945), (.707, .797), (.718, .804), (.7252, .818), (.7275, .845), (.7275, 1.0085), (.4866, 1.0085))]
-        floor = [(U(x), v) for x, v in ((.5217, .984), (.530, .939), (.539, .868), (.550, .838), (.5655, .825), (.5915, .820), (.634, .818), (.706, .817), (.7262, .8175), (.7262, 1.0055), (.5217, 1.0055))]
+        dish = [(U(x), v) for x, v in ((.4864, .993), (.4869, .962), (.4906, .927), (.4986, .880), (.5084, .852), (.5132, .838), (.5238, .820), (.5374, .805), (.5547, .798), (.592, .7945), (.680, .7945), (.707, .797), (.718, .804), (.7252, .818), (.7295, .845), (.7305, .900), (.7305, 1.0120), (.7230, 1.0285), (.4990, 1.0285), (.4930, 1.0225), (.4880, 1.0130))]
+        floor = [(U(x), v) for x, v in ((.5217, .984), (.530, .939), (.539, .868), (.550, .838), (.5655, .825), (.5915, .820), (.634, .818), (.706, .817), (.7262, .8175), (.7262, 1.0100), (.7190, 1.0265), (.5217, 1.0265))]
     else:
-        dish = b.shape([(U(.505), .7945, .050), (U(.7275), .7945, .020), (U(.7275), 1.0085, .006), (U(.4865), 1.0085, .010)], {1: 2, 2: 1}[detail])
-        floor = b.shape([(U(.540), .818, .040), (U(.7262), .8175, .006), (U(.7262), 1.0055, .006), (U(.5217), 1.0055, .010)], {1: 2, 2: 1}[detail])
+        dish = b.shape([(U(.505), .7945, .050), (U(.7275), .7945, .020), (U(.7275), 1.0165, .006), (U(.4865), 1.0165, .014)], {1: 2, 2: 1}[detail])
+        floor = b.shape([(U(.540), .818, .040), (U(.7262), .8175, .006), (U(.7262), 1.0135, .006), (U(.5217), 1.0135, .010)], {1: 2, 2: 1}[detail])
     mirror = lambda line: [(-p[0], p[1]) for p in line][::-1]
-    face = b.shape([(-end, .7565, .004), (-U(.835), .7360, .004), (-U(.802), .7360), (-U(.792), .749), (U(.792), .749), (U(.802), .7360), (U(.835), .7360, .004), (end, .7565, .004), (end, .988, .010), (U(.8125), 1.0170, .006), (U(.800), 1.0194), (-U(.800), 1.0194), (-U(.8125), 1.0170, .006), (-end, .988, .010)], {0: 3, 1: 1, 2: 0}[detail])
+    # over each lamp the moulding has no top edge: the dish is open there, and the strip above is cut away to suit (dx1). It is drawn higher than the dish and that part taken off again
+    over = [(U(.7425), 1.0194), (U(.7425), 1.0345), (U(.4800), 1.0345), (U(.4800), 1.0194)] if near else []
+    gone = lambda u, v: v > 1.0195 and U(.4795) < abs(u) < U(.7430)
+    face = b.shape([(-end, .7530), (-U(.838), .7350), (-U(.700), .7365), (-U(.560), .7365), (-U(.478), .749), (U(.478), .749), (U(.560), .7365), (U(.700), .7365), (U(.838), .7350), (end, .7530), (end, .988, .010), (U(.8125), 1.0170, .006), (U(.800), 1.0194), *over, *mirror(over), (-U(.800), 1.0194), (-U(.8125), 1.0170, .006), (-end, .988, .010)], {0: 3, 1: 1, 2: 0}[detail])
     kw = dict(step=.13 if near else .4, roll=.003 if near else 0, turn=.026 if not far else 0, steps=1 if near else 0)
     cols = [q * w for q in (U(.70), U(.757), U(.795), U(.832)) for w in (1, -1)]
     holes = [] if far else [*grilles, lens, mirror(lens), dish, mirror(dish)]
-    out.append(b.panel("nose", s.prow, face, grey, holes, cols=cols, rows=(.758, .768, .780, .792) if near else (), **kw))
+    out.append(b.panel("nose", s.prow, face, grey, holes, cols=cols, lines=[[(-end, v), (end, v)] for v in (.7870, .7735, .7625)] + [[(w * U(.505), .7490), (w * U(.800), .7490)] for w in (1, -1)] + [[(w * U(a), 1.0194), (w * U(c_), 1.0194)] for w in (1, -1) for a, c_ in ((.480, .4915), (.7265, .7425))] if near else (), room=.004, open_=(4, 5) if near else (),
+                       tint=(m["void"], gone) if near else None, **kw))     # its bottom edge tucks under
+    if near:
+        without(out[-1], lambda f: f.material_index == 1)
     sx, sy, long = s.STRIP_X, s.STRIP_Y, s.STRIP_LONG
-    strip = b.shape([(-long, 1.021), (long, 1.021, .004), (long, s.STRIP_TOP, .027), (-long, s.STRIP_TOP, .027)], o.n)
+    notch = [(-(u + .0005), v, r) for u, v, r in ((U(.7440), 1.0205, .009), (U(.7250), 1.0300, .004), (U(.4980), 1.0300, .004), (U(.4840), 1.0205, .009))] if near else []
+    turned = [(-u, v, r) for u, v, r in notch[::-1]]
+    strip = b.shape([(-long, 1.0205), *notch, *turned, (long, 1.0205, .004), (long, s.STRIP_TOP, .027), (-long, s.STRIP_TOP, .027)], o.n)
     set_back = lambda u, v: (math.copysign(sx(abs(u)), u) if u else 0.0, sy(abs(u)) + .008 * b.ease(1.040, s.STRIP_TOP, v), v)
     out.append(b.panel("strip", set_back, strip, grey, cols=[q * w for q in (.70, .755, .80, .83) for w in (1, -1)], step=.2 if near else .5, roll=.004 if near else 0, turn=.02 if not far else 0, steps=2 if near else 0))
     if near:                                                 # the dark line under it, where it stands off the moulding below (st1)
-        out.append(b.panel("strip_gap", lambda u, v: (lambda q: (q[0], q[1] + .006, q[2]))(s.prow(u, v)), [(-U(.800), 1.0085), (U(.800), 1.0085), (U(.800), 1.0265), (-U(.800), 1.0265)], m["void"], step=.13, cols=cols, roll=0, turn=0, steps=0))
+        gap = [(U(.800), 1.0235), (U(.7440), 1.0235), (U(.7250), 1.0320), (U(.4980), 1.0320), (U(.4840), 1.0235)]
+        under = [(U(.4840), 1.0085), (U(.4930), 1.0270), (U(.7220), 1.0270), (U(.7300), 1.0085), (U(.800), 1.0085)]
+        out.append(b.panel("strip_gap", lambda u, v: (lambda q: (q[0], q[1] + .006, q[2]))(s.prow(u, v)), [*mirror(under), *under, *gap, *mirror(gap)], m["void"], step=.13, cols=cols, roll=0, turn=0, steps=0))
     # lamp dishes: a sloping wall down to a flat floor round each lamp
     eye = (U(LAMP_AT), LAMP_Z)
 
@@ -327,18 +352,26 @@ def nose(m, o, detail):
     if not far:
         ways = sorted({round(2 * math.pi * i / n, 5) for i in range(n)} | {round(math.atan2(p[1] - eye[1], p[0] - eye[0]) % (2 * math.pi), 5) for p in (dish if near else [])})
         ways = [a for i, a in enumerate(ways) if i == 0 or a - ways[i - 1] > .03]
-        rows = []
-        for past, deep in (((0, .0022), (.80, .0200), (.96, .0240), (1.12, .0250)) if near else ((0, .002), (1, .024))):      # the slope, a soft bend at its foot, and the floor (st1)
+        rows, edge = [], [(eye[0] + out_to(dish, a) * math.cos(a), eye[1] + out_to(dish, a) * math.sin(a)) for a in ways]
+        for past, deep in (((0, 0), (None, None), (.80, .0200), (.96, .0240), (1.12, .0250)) if near else ((0, .002), (1, .024))):      # a soft shoulder, the slope, a soft bend at its foot, and the floor (st1, dx1)
             row = []
             for a in ways:
-                t = out_to(dish, a) + (out_to(floor, a) - out_to(dish, a)) * past
+                wide = out_to(dish, a) - out_to(floor, a)
+                if past is None:                             # the shoulder is as wide either side of where the slope and the face would meet
+                    soft = min(.0045, .25 * wide)
+                    t, sink = out_to(dish, a) - 2 * soft, .0200 * soft / (.80 * wide - soft)
+                else:
+                    t, sink = out_to(dish, a) - wide * past, deep
                 x, y, z = s.prow(eye[0] + t * math.cos(a), eye[1] + t * math.sin(a))
-                row.append((x, y + deep, z))
+                row.append((x, y + sink, z))
             rows.append(row)
         mid = s.prow(*eye)[1]
         ring = [(LAMP_AT + .093 * math.cos(a), mid + .029, LAMP_Z + .093 * math.sin(a)) for a in ways]
         rows += [ring, [(x, y + .02, z) for x, y, z in ring]]
-        out += b.both(b.grid("lamp_dish", rows, grey, around=True, smooth=40))
+        bowl = b.carry_on(b.grid("lamp_dish", rows, grey, around=True, smooth=50), s.prow, edge if near else ())
+        if near:                                             # open at the top
+            without(bowl, lambda f: all(bowl.data.vertices[i].co.z > 1.0262 for i in f.vertices))
+        out += b.both(bowl)
     for x in (-LAMP_AT, LAMP_AT):
         y = s.prow(U(LAMP_AT), LAMP_Z)[1]
         out += c.round_lamp((x, y + (.031 if not far else .012), LAMP_Z), LAMP_R, m, detail, "headLeft" if x > 0 else "headRight", sealed=True)
@@ -367,7 +400,7 @@ def nose(m, o, detail):
     if not far:
         lower = lambda u, v: (lambda q: (q[0], q[1] + .045, q[2]))(s.prow(u, .9))[:2] + (v,)
         slots = [b.shape([(U(x0), .698), (U(x1), .698), (U(x1), .754), (U(x0), .754)], 0) for x0, x1 in ((-.341, -.201), (-.196, -.049), (.049, .196), (.201, .341))] if near else []
-        out.append(b.panel("valance", lower, b.shape([(-end + .02, .690), (end - .02, .690), (end - .02, .762), (-end + .02, .762)], 0), grey, slots, step=.3, roll=0, turn=.008, steps=0))
+        out.append(b.panel("valance", lower, b.shape([(-U(.800), .690), (U(.800), .690), (U(.800), .762), (-U(.800), .762)], 0), grey, slots, step=.3, roll=0, turn=.008, steps=0))
     # corner lamps: clear over amber, four screws
     for left in (True, False):
         parts, split = [], .9350
@@ -510,17 +543,22 @@ def tail(m, o, detail):
             parts.append(b.panel("tail_bed", skin, [(2.2975, .689), (inner(.70) - .003, .689), (inner(.94) - .003, .9490), (2.4316, .9500), (2.4068, .9493), (2.381, .9465), (2.3515, .9380), (2.3262, .9278), (2.3115, .9212), (2.3055, .912), (2.301, .893), (2.2958, .7272)], m["void"], step=.06, lift=.0150, roll=0, turn=.008, steps=0))
         for lens, row, v0, v1 in cells:
             u0, u1 = outer((v0 + v1) / 2) + (.004 if far else 0), inner((v0 + v1) / 2)
-            um = 2.381
+            um = (2.3780, 2.3770, 2.3715)[row]
             both = {0: ("tail" + end, "brake" + end), 1: ("reverse", "reverse"), 2: ("turn" + end, "turn" + end)}[row]
-            # the outer half of each colour is far darker than the half over the bulb, whose inner edge is a plain strip
-            strip, pieces = u1 - .0330, []
+            # the outer half of each colour is far darker than the half over the bulb. There the red is a smooth window over a square of prisms, with a dark bar between, and the amber one tall window
+            # with a dark patch where the bulb's holder shows through; a plainer strip runs down beside each (st2, dx2)
+            strip, pieces = 2.4340, []
             if far:
                 pieces = [(u0, u1, both[0], v0, v1, lens)]
             elif row == 1:
                 pieces = [(u0, um, both[0], v0, v1, lens), (um, u1, both[1], v0, v1, lens)]
             else:
-                deep, plain, mid = ("red_deep", "red_box", .9030) if row == 0 else ("amber_deep", "amber_box", v1)
-                pieces = [(u0, um, both[0], v0, v1, deep), (um, strip, both[1], v0, mid, lens), (strip, u1, both[1], v0, mid, plain)] + ([(um, u1, both[1], mid, v1, plain)] if row == 0 else [])
+                deep, plain = ("red_deep", "red_box") if row == 0 else ("amber_deep", "amber_box")
+                cuts = {(0, 0): [(um, u1, .9440, v1, deep), (um, u1, .9050, .9440, plain), (um, u1, .8982, .9050, deep), (um, 2.4030, .8490, .8982, lens), (2.4030, strip, .8730, .8982, lens), (2.4030, strip, .8490, .8730, deep), (strip, 2.4455, .8490, .8982, plain),
+                                 (2.4455, u1, .8490, .8982, deep), (um, u1, v0, .8490, deep)],
+                        (0, 2): [(um, u1, v0, .6960, deep), (um, strip, .6960, .7165, plain), (um, 2.3930, .7165, .7785, lens), (2.3930, strip, .7580, .7785, lens), (2.3930, 2.4040, .7165, .7580, "amber_low"), (2.4040, strip, .7165, .7580, deep), (um, strip, .7785, v1, "amber_low"), (strip, u1, .6960, .7350, "amber_low"), (strip, u1, .7350, v1, lens)],
+                        (1, 0): [(um, u1, .9020, v1, plain), (um, u1, v0, .9020, lens)], (1, 2): [(um, u1, v0, v1, lens)]}
+                pieces = [(u0, um, both[0], v0, v1, deep)] + [(a, d, both[1], lo_, hi_, mat) for a, d, lo_, hi_, mat in cuts[detail, row]]
             crown = [(u1, .9498), (2.432, .9506), (2.407, .9499), (2.382, .9471), (2.3507, .9384), (2.3255, .9281), (2.3112, .9216), (2.3045, .9120), (u0, .8960)] if row == 0 else [(u1, v1), (u0, v1)]
             level = lambda u: next(p[1] + (q[1] - p[1]) * (u - p[0]) / (q[0] - p[0]) for p, q in zip(crown, crown[1:]) if q[0] - 1e-6 <= u <= p[0] + 1e-6)
             r = {0: 3, 1: 1, 2: 0}[detail]
@@ -542,7 +580,12 @@ def tail(m, o, detail):
             at_ = lambda p, q, w, lift: off(skin, p[0] + (q[0] - p[0]) * w, p[1] + (q[1] - p[1]) * w, lift)[0]
             rows = [[at_(p, q, w, lift) for w, lift in ((0, .0100), (.04, .0205), (.22, .0232), (.84, .0232), (1, .0215), (1, .0130))] for p, q in rim]
             parts.append(outside_of(b.grid("tail_rim", rows if near else rows[::2], m["corner"], smooth=45), skin, 2.39, .80))
-        if near:
+        if near:                                             # bright edges: the clear lens's whole outline and the window in it, and the amber one along its top and down its outside (st2)
+            line = lambda pts, wide, mat, lamp=None: [q if lamp is None else c.lit(q, lamp) for a, d in zip(pts, pts[1:]) for q in [ribbon("tail_line", skin, a, d, wide, m[mat], proud + .0008, 1)]]
+            across = lambda v: [(u, v) for u in (2.4672, 2.4050, 2.3910, 2.3775, 2.3610, 2.3400, 2.3010)]
+            parts += line(across(.7950), .0014, "plate") + line(across(.8376), .0014, "plate") + [q for u in (2.4672, 2.3010) for q in line([(u, .7950), (u, .8376)], .0014, "plate")]
+            parts += line([(2.4435, .8335), (2.4435, .7990)], .0009, "alu") + line([(2.3775, .8335), (2.3775, .8030)], .0009, "alu")
+            parts += line([*across(.7893)[:-1], (2.2998, .7893), (2.2955, .7230), (2.2985, .7040)], .0013, "amber_box", "turn" + end)
             for u, v in SCREWS:
                 at, way = off(skin, u, v, proud + .0010)
                 parts += screw(at, m, .0050, way, .0080)
@@ -667,7 +710,7 @@ def bumpers(m, o, detail):
     rider = b.shape([(2.330, .486), (2.521, .486, .018), (2.523, .632, .026), (2.495, .651, .02), (2.365, .665, .01), (2.330, .665)], {0: 3, 1: 1, 2: 0}[detail])
     rows = [[(x, 2.43 + (y_ - 2.43) * q, .575 + (z - .575) * q) for y_, z in rider] for x, q in (((.460, .90), (.464, .965), (.472, 1), (.534, 1), (.542, .97), (.547, .91)) if near else ((.461, 1), (.546, 1)))]
     if not far:
-        out += b.both(outward(b.grid("over_rider", rows, m["hood"], around=True, caps=True, smooth=45), .503, 2.43, .575))
+        out += b.both(outward(b.grid("over_rider", rows, m["black"], around=True, caps=True, smooth=45), .503, 2.43, .575))
         out += b.both(box("rider_foot", (.050, .034, .050), (.444, 2.505, .5065), m["black"], .009, 1), box("rider_flange", (.046, .010, .108), (.446, 2.4085, .571), m["black"]))
         if near:
             out += b.both(box("rider_floor", (.046, .100, .010), (.444, 2.455, .5255), m["black"]), bolt(.446, 2.4135, .600, m["black"]), bolt(.446, 2.4135, .554, m["black"]))
@@ -698,6 +741,13 @@ def leftward(o):
     return o
 
 
+def wheelward(o, y, z=.394):
+    """Face the inside of a wheel arch in at the wheel. Judged from the way it faces out, an arch is a toss-up: one came out backwards, and you saw the door through it."""
+    if sum((p.normal.y * (y - p.center.y) + p.normal.z * (z - p.center.z)) * p.area for p in o.data.polygons) < 0:
+        o.data.flip_normals()
+    return o
+
+
 def outward(o, x, y, z, only=None):
     """Face a closed lump outwards from a point inside it."""
     mid = k.Vector((x, y, z))
@@ -707,15 +757,27 @@ def outward(o, x, y, z, only=None):
 
 
 # --- flares, steps, mud flaps ------------------------------------------------------------------------------------------------------------------------------------
+def foot_last(runs, heights, few, rest):
+    """Pairs of points along two runs that both end in a foot: `few` of them below a height of its own on each run, and `rest` spread over what comes before."""
+    at = [max(i for i, q in enumerate(run) if q[1] > z) for run, z in zip(runs, heights)]
+    return [*zip(*(evenly(run[:i + 1], rest) for run, i in zip(runs, at))), *zip(*(evenly(run[i:], few)[1:] for run, i in zip(runs, at)))]
+
+
 def flares(m, o, detail):
     """The moulded wheel-arch flares, mud flaps, sills and side steps."""
     out, on_door, far, near = [], [], detail == 2, detail == 0
     n = {0: 30, 1: 14, 2: 7}[detail]
-    face = b.through([(-1.95, .930), (-1.85, .948), (-1.70, .958), (-1.45, .965), (-1.03, .962)])
+    face = b.through([(-1.912, .879), (-1.909, .886), (-1.900, .909), (-1.892, .927), (-1.879, .943), (-1.865, .947), (-1.85, .948), (-1.70, .958), (-1.45, .965), (-1.03, .962)])
     aft = b.through([(1.03, .948), (1.45, .949), (1.70, .944), (1.86, .936)])
-    for line, rim, wide in ((s.OPEN_F, s.RIM_F, face), (s.OPEN_R, s.RIM_R, aft)):
+    # the foot of the rear flare's front leg leans in and curls forward under the door: how far out it is by its height, and past the bend by how far forward it has come (st1, st2 and red1, which agree to 2 mm)
+    curl = b.through([(.3625, .815), (.3775, .830), (.3975, .848), (.4165, .866), (.4335, .885), (.4485, .904), (.4605, .919), (.480, .9267), (.500, .9301), (.520, .9322), (.560, .9359), (.600, .9385), (.640, .9411), (.680, .9441), (.720, .9463), (.760, .9477), (.800, .949)])
+    fold = lambda q: .028 * b.ease(.885, .845, q[1]) * b.ease(.940, 1.000, q[0]) if q[0] < 1.3 else 0.0
+    for line, rim, wide, skin in ((s.OPEN_F, s.RIM_F, face, s.side), (s.OPEN_R, s.RIM_R, aft, s.arch_side)):
         rows, door, inner = [], [], []
-        pairs = list(zip(evenly([q for q in line if q[1] > .575 or q[0] > 0], n), evenly([q for q in rim if q[1] > .575 or q[0] > 0], n)))
+        if line is s.OPEN_F:
+            pairs = foot_last([[q for q in run if q[1] > .575] for run in (line, rim)], (.800, .786), n // 5, n - n // 6)
+        else:                                                # more of them round the curl at the foot
+            pairs = foot_last([line[::-1], rim[::-1]], (.480, .480), n // 4, n - n // 5)[::-1]
         cut = next((i for i, (e, f) in enumerate(zip(pairs, pairs[1:])) if (e[1][0] - o.joint[-1][0]) * (f[1][0] - o.joint[-1][0]) < 0), None) if line is s.OPEN_R and not far else None
         if cut is not None:                                  # the front of the rear flare is a separate piece that opens with the door
             (qa, ra), (qb, rb) = pairs[cut], pairs[cut + 1]
@@ -726,13 +788,13 @@ def flares(m, o, detail):
             first = pairs[0][1][0] < pairs[-1][1][0]         # which end of the run is the door's
             cut += 2
         for q, r in pairs:
-            x0 = s.side(r[0], r[1])[0]
-            x1 = wide(q[0])
+            x0 = skin(r[0], r[1])[0]
+            x1 = wide(q[0]) if q[1] > .80 or skin is s.side or q[0] > 1.3 else curl(q[1] if q[1] > .4485 else .4485 - (1.021 - q[0]))
 
             def mix(t, x, proud=.004):
                 """A point `t` of the way from the paint to the opening, never sunk below the paint under it."""
                 y, z = r[0] + (q[0] - r[0]) * t, r[1] + (q[1] - r[1]) * t
-                return max(x, s.side(y, z)[0] + proud) if t < .99 and proud else x, y, z
+                return max(x, skin(y, z)[0] + proud) if t < .99 and proud else x, y, z
             if far:
                 rows.append([mix(0, x0), mix(1, x1), mix(1.02, x1 - .06)])
                 continue
@@ -740,25 +802,35 @@ def flares(m, o, detail):
             if near:
                 row += [mix(.13, x0 + .0095), mix(.150, x0 + .0055), mix(.185, x0 + .0140)]      # a flat lip against the body, and the groove that parts it from the rest (st1)
             row += [mix(.62, x0 + (x1 - x0) * .70 + .004)] if near else []
-            row += [mix(.96, x1 - .0004), mix(1.0, x1 - .004), mix(1.0, x1 - .018)] if near else [mix(.95, x1), mix(1.0, x1 - .15)]
+            back = fold(q) if skin is s.arch_side else 0.0
+            deep = lambda x, share: (x, q[0] + back * share, q[1])
+            if back:                                         # the leg's edge is folded back towards the wheel, a finger wide (red1)
+                row += [deep(x1, 0), deep(x1 - .0015, .30), deep(x1 - .008, 1)] if near else [deep(x1, 0), deep(x1 - .008, 1)]
+            else:
+                turned = max(.70, 1 - .018 / max(.02, math.dist(q, r)))      # its lowest finger's width is bent in again (st1, sgl)
+                row += [mix(turned, x1), mix(1.0, x1 - .0035), mix(1.0, x1 - .018)] if near else [mix(.95, x1), mix(1.0, x1 - .15)]
             rows.append(row)
             if near:
-                inner.append([mix(.93, x1 - .017, 0), mix(.93, x1 - .290, 0)])
+                inner.append([deep(x1 - .009, .97), (.846, r[0] + .012, r[1]), (x1 - .290, r[0] + .012, r[1])] if back else [mix(.93, x1 - .017, 0), mix(.93, x1 - .090, 0), mix(.93, x1 - .290, 0)])
         if near:                                             # past the flare's own narrow edge the arch is black, with a ribbed strip up the side by the doors, dusty in its recesses (st1, st2)
-            out += b.both(leftward(b.grid("arch_liner", inner, m["void"], smooth=50)))
             front = line is s.OPEN_F
+            hub = -1.485 if front else 1.485
+            out += b.both(wheelward(b.grid("arch_liner", inner, m["void"], smooth=50), hub))
             way, legs = -1 if front else 1, [(e, f) for e, f in zip(pairs, pairs[1:]) if (e[0][0] > -1.45 if front else e[0][0] < 1.45)]
 
             def beside(z, inwards, proud):
                 """A point on the inside of the arch by the doors, at a height."""
                 (e, f) = next(q for q in legs if (q[0][0][1] - z) * (q[1][0][1] - z) <= 0)
                 y = e[0][0] + (f[0][0] - e[0][0]) * (z - e[0][1]) / (f[0][1] - e[0][1])
-                return wide(y) - inwards, y + way * proud, z
-            low, top, holes = (.590, .900, ((.616, .670, .028), (.712, .756, .033), (.795, .862, .038))) if front else (min(q[0][0][1] for q in legs + [legs[0][::-1], legs[-1][::-1]]) + .004, .850, ((.585, .640, .034), (.655, .735, .034)))
+                x = wide(y) if front or z > .80 else curl(z)
+                if not front and fold((y, z)):               # there the lining slants from the flare's fold in to the body
+                    y += fold((y, z)) + (s.LEG_AT[2](z) + .012 - y - fold((y, z))) * min(1.0, max(0.0, (inwards - .008) / (x - .008 - .846)))
+                return x - inwards, y + way * proud, z
+            low, top, holes = (.590, .900, ((.616, .670, .028), (.712, .756, .033), (.795, .862, .038))) if front else (.470, .850, ((.585, .640, .034), (.655, .735, .034)))
             strip = [[beside(z, q, .004) for q in (.0185, .076)] for z in (low + (top - low) * i / 6 for i in range(7))]
-            out += b.both(leftward(b.grid("arch_strip", strip, m["black"], smooth=50)))
+            out += b.both(wheelward(b.grid("arch_strip", strip, m["flap"], smooth=50), hub))
             for z0, z1, q0 in holes:
-                out += b.both(leftward(b.grid("arch_hole", [[beside(z, q, .0052) for q in (q0, q0 + .019)] for z in (z0, z1)], m["flap"], smooth=50)))
+                out += b.both(wheelward(b.grid("arch_hole", [[beside(z, q, .0052) for q in (q0, q0 + .019)] for z in (z0, z1)], m["rusty"], smooth=50), hub))
         if cut is not None:
             door, rows = (rows[:cut], rows[cut:]) if first else (rows[cut:], rows[:cut])
             on_door.append(leftward(b.grid("flare", door, m["flare"], smooth=50)))
@@ -772,8 +844,11 @@ def flares(m, o, detail):
             back_ = b.panel("mud_flap_back", lambda u, v: (-u, y + .008, v), b.shape([(-q[0], *q[1:]) for q in reversed(sides)], o.n), m["flap"], step=.3, roll=0, turn=0, steps=0)
             turn = k.Matrix.Translation((0, y, z1)) @ k.Matrix.Rotation(math.radians(lean), 4, "X") @ k.Matrix.Translation((0, -y, -z1))
             out += b.both(b.move(flap, turn), b.move(back_, turn))
+    if near:                                                 # the black rubber plug where the back door's bottom corner meets the arch's foot (st1, red1)
+        on_door.append(b.panel("door_plug", s.arch_side, [(.9240, .4840), (.9165, .4930), (.9040, .4715), (.9000, .4515), (.9140, .4610)][::-1], m["black"], lift=.0035, step=.1, roll=0, turn=.006, steps=0))
+        out += b.both(box("sill_end", (.150, .030, .030), (.712, .888, .438), m["black"]))
     # sills under the doors, flush with them and tucked in below, and the aluminium side steps
-    line = b.shape([(-.920, .4535), (.872, .4535), (.862, s.SILL - s.GAP), (-.900, s.SILL - s.GAP)], 0)      # it comes down almost onto the step, with a thin black line between them (st1)
+    line = b.shape([(-.920, .4535), (.893, .4535), (.905, s.SILL - s.GAP), (-.900, s.SILL - s.GAP)], 0)      # it comes down almost onto the step, with a thin black line between them (st1)
     out += b.both(b.panel("sill", s.thin_side, line, m["paint"], step=.4 if near else 1, roll=0, turn=.05, steps=0))
     y0, y1 = -.785, .805
     edge, top = (lambda y: .893 - .008 * (y + .773) / 1.564), (lambda y: .450 - .008 * (y + .773) / 1.564)       # it runs in and down a little towards the back
@@ -867,25 +942,28 @@ def fittings(m, o, detail):
     # vents behind the last side window
     # one flat plastic cover with two louvred hollows let into it, a seam down its front third and a screw at each end of its back edge (st2, dx2)
     cover = s.side if far else s.vent_skin
-    vent = b.shape([(2.1185, 1.1655, .003), (2.2124, 1.1660), (2.343, 1.1645, .012), (2.3565, 1.3205, .012), (2.1575, 1.3205, .006)] + ([(2.1632, 1.2903), (2.171, 1.2665), (2.1718, 1.2448), (2.1672, 1.225), (2.1575, 1.2084), (2.1434, 1.1935), (2.1147, 1.1733)] if not far else []), o.n)
-    pockets = [b.shape(q, 2) for q in ([(2.2162, 1.2470, .006), (2.2832, 1.2467, .006), (2.2820, 1.3035, .008), (2.2020, 1.3032, .009)], [(2.2310, 1.1780, .012), (2.2640, 1.1780, .008), (2.2825, 1.1990, .004), (2.2825, 1.2382, .005), (2.2160, 1.2386, .010)])] if near else []
-    out += [("body", p) for p in b.both(b.panel("vent", cover, vent, m["pale"], pockets, lift=0 if not far else .0055, step=.2 if near else .3, cols=(2.2532, 2.270, 2.2868, 2.335) if near else (2.29,), roll=.0035 if near else 0, turn=.022 if not far else 0, steps=1 if near else 0))]
+    bent = lambda *q: list(q) if near else list(q[1::3])         # points along its long edges, so they follow the corner's bend
+    vent = b.shape([(2.1306, 1.1662, .003), (2.2187, 1.1664), *bent((2.2550, 1.1656), (2.2750, 1.1651), (2.2930, 1.1647), (2.3110, 1.1643), (2.3290, 1.1639), (2.3450, 1.1636)), (2.3575, 1.1633, .012), (2.3559, 1.3209, .012), *bent((2.3450, 1.3209), (2.3290, 1.3209), (2.3110, 1.3209), (2.2930, 1.3208), (2.2750, 1.3208), (2.2550, 1.3208), (2.2150, 1.3208)), (2.1600, 1.3207, .004)] + ([(2.1600, 1.2900), (2.1590, 1.2670), (2.1565, 1.2450), (2.1510, 1.2254), (2.1430, 1.2088), (2.1350, 1.1920), (2.1268, 1.1740)] if not far else []), o.n)
+    pockets = [b.shape(q, 2) for q in ([(2.2213, 1.2486, .006), (2.2766, 1.2486, .006), (2.2735, 1.3031, .008), (2.2086, 1.3031, .009)], [(2.2371, 1.1789, .010), (2.2661, 1.1789, .008), (2.2785, 1.2015, .004), (2.2773, 1.2393, .005), (2.2233, 1.2389, .010)])] if near else []
+    out += [("body", p) for p in b.both(b.panel("vent", cover, vent, m["pale"], pockets, lift=0 if not far else .0055, step=.2 if near else .3, cols=(2.2586, 2.2750, 2.2930, 2.3110, 2.3290, 2.3450) if near else (2.29,), roll=.0035 if near else 0, turn=.022 if not far else 0, steps=1 if near else 0))]
     if near:
+        out += [("body", p) for p in b.both(b.panel("vent_gasket", cover, b.grow(vent, .0034), m["black"], ([(2.200, 1.1755), (2.300, 1.1755), (2.300, 1.3085), (2.200, 1.3085)],), lift=-.0052, step=.3, cols=(2.329,), roll=0, turn=0, steps=0))]
         def into(u, h, deep):
             """A point `deep` behind the cover's face, straight in."""
             p, q = cover(u, h), cover(u + .002, h)
             w = math.hypot(q[0] - p[0], q[1] - p[1])
             return p[0] - deep * (q[1] - p[1]) / w, p[1] + deep * (q[0] - p[0]) / w, p[2]
-        holes = ([(2.2510, 1.2552), (2.2785, 1.2545), (2.2815, 1.2610), (2.2815, 1.3000), (2.2280, 1.3005), (2.2365, 1.2610)], [(2.2590, 1.1902), (2.2722, 1.1890), (2.2805, 1.1965), (2.2805, 1.2335), (2.2385, 1.2345), (2.2470, 1.1965)])
-        lips = (((2.2285, 1.2901, 2.281, 1.2884), (2.2320, 1.2768, 2.281, 1.2758), (2.2355, 1.2647, 2.281, 1.2630)), ((2.2402, 1.2234, 2.281, 1.2221), (2.2428, 1.2113, 2.281, 1.2091), (2.2455, 1.1983, 2.279, 1.1967)))
+        holes = ([(2.2720, 1.2546), (2.2735, 1.2609), (2.2709, 1.2985), (2.2157, 1.2983), (2.2263, 1.2594), (2.2391, 1.2540)], [(2.2677, 1.1886), (2.2757, 1.2015), (2.2741, 1.2352), (2.2289, 1.2341), (2.2385, 1.1968), (2.2559, 1.1884)])
+        lips = (((2.2257, 1.2899, 2.2729, 1.2900), (2.2294, 1.2769, 2.2739, 1.2768), (2.2329, 1.2639, 2.2742, 1.2639)), ((2.2396, 1.2229, 2.2756, 1.2231), (2.2415, 1.2103, 2.2761, 1.2101), (2.2455, 1.1973, 2.2746, 1.1970)))
         for pocket, hole, slats in zip(pockets, holes, lips):
-            out += [("body", p) for p in b.both(b.panel("vent_floor", cover, b.grow(pocket, .002), m["pale"], (hole,), lift=-.0085, step=.2, roll=0, turn=0, steps=0), b.panel("vent_hole", cover, b.grow(hole, .003), m["void"], lift=-.017, step=.2, roll=0, turn=0, steps=0))]
+            out += [("body", p) for p in b.both(b.panel("vent_floor", cover, b.grow(pocket, .002), m["pale"], (hole,), lift=-.0085, step=.2, roll=0, turn=0, steps=0), b.panel("vent_hole", cover, b.grow(hole, .013), m["void"], lift=-.026, step=.2, cols=(2.25, 2.27, 2.285), roll=0, turn=0, steps=0))]
             for u0, v0, u1, v1 in slats:                     # each slat: a thin bright lip, then a darker slab that slopes up and in, and the black gap under the next
                 for rows, mat in (([(-.0008, .0035), (.0010, .0030)], "pale"), ([(.0010, .0030), (.0060, .0165)], "cover")):
-                    out += [("body", p) for p in b.both(outside_of(b.grid("vent_slat", [[into(u, v + up, deep) for up, deep in rows] for u, v in ((u0 - .001, v0), (u1 + .001, v1))], m[mat], smooth=30), cover, u0, v0))]
-        out += [("body", p) for p in b.both(ribbon("vent_seam", cover, (2.2134, 1.1664), (2.1794, 1.3173), .0016, m["black"], .0004, .06))]
-        for u, v in ((2.2962, 1.3027), (2.2920, 1.1797)):
-            out += [("body", x) for x in b.both(*screw(*(lambda at, way: (at, m, .0036, way, .0055, "satin"))(*off(cover, u, v, .0002))))]
+                    out += [("body", p) for p in b.both(outside_of(b.grid("vent_slat", [[into(u, v + up, deep) for up, deep in rows] for u, v in ((u0, v0), (u1, v1))], m[mat], smooth=30), cover, u0, v0))]
+        out += [("body", p) for p in b.both(ribbon("vent_seam", cover, (2.2198, 1.1668), (2.1867, 1.3176), .0016, m["black"], .0004, .06))]
+        for u, v in ((2.2800, 1.3037), (2.2855, 1.1796)):                     # its screws sit at the bottom of round hollows
+            disc = lambda r, dy=0: [(u + .66 * r * math.cos(q * math.tau / 8), v + dy + r * math.sin(q * math.tau / 8)) for q in range(8)]
+            out += [("body", p) for p in b.both(b.panel("vent_hollow", cover, disc(.0052), m["void"], lift=.0005, step=.2, roll=0, turn=0, steps=0), b.panel("vent_screw", cover, disc(.0022, -.0016), m["pale"], lift=.0009, step=.2, roll=0, turn=0, steps=0))]
     if far:
         return out
     # right-hand drive: both arms pivot at the foot of the glass and lie to the car's left (st1, red1)

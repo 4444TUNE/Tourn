@@ -348,8 +348,9 @@ class CarKit(unittest.TestCase):
         o = b.grid("b", [[(x, 0, z) for x in xs] for z in zs], mat)
         if area_facing(o, (0, -1, 0)) < 0:
             o.data.flip_normals()
+        baked = o.name + "_all_color"                        # a second wall in one test is "b.001"
         o = bake.bake_sets(o, {"all": ((mat.name,), 256)}, thrifty=True)
-        return lambda x, z: under(o, "b_all_color", lambda p: abs(p.center.x - x) < .001 and abs(p.center.z - z) < .001)
+        return lambda x, z: under(o, baked, lambda p: abs(p.center.x - x) < .001 and abs(p.center.z - z) < .001)
 
     def test_a_sealed_beams_glass_is_pressed_into_bands_about_its_own_middle(self):
         """Dim fine flutes over bright coarse blocks, a dark seam between them, and a shaded rim: on both of the car's lamps."""
@@ -388,6 +389,17 @@ class CarKit(unittest.TestCase):
         low, mid, high = (at(.05, z) for z in (.80, .85, .90))
         self.assertTrue(mid[0] > 2 * high[0] > 2 * low[0], (low, mid, high))
         self.assertLess(max(q[1] - q[0] for q in (low, mid, high)), 0, "the plain colour shows through")
+
+    def test_a_square_prism_can_be_bright_nearly_to_its_edge(self):
+        """`full` is how far in the colour is at its brightest: the same spot, a third of the way in, is brighter the smaller it is, and the middle is as bright either way."""
+        xs, zs = [round(.1 + i * .005, 4) for i in range(9)], [round(.5 + i * .005, 4) for i in range(9)]
+        got = {}
+        for full in (1.0, .3):
+            at = self.wall(k.lens("red%d" % (full * 10), "#C02020", .04, 0, True, 1.0, full=full), xs, zs)
+            cells = np.array([[at((a + d) / 2, (e + f) / 2)[0] for a, d in zip(xs, xs[1:])] for e, f in zip(zs, zs[1:])])
+            got[full] = (cells.mean(), cells.max())
+        self.assertGreater(got[.3][0], 1.08 * got[1.0][0], got)
+        self.assertLess(abs(got[.3][1] - got[1.0][1]), .08 * got[.3][1], got)
 
     def test_a_wiper_lies_along_the_glass_under_a_bright_arm(self):
         m, up = {n: flat_colour(n, "#888888") for n in ("black", "alu", "rubber")}, Vector((0, -1, 0))
@@ -476,6 +488,47 @@ class CarKit(unittest.TestCase):
                     e.use_seam = False
                 uv.unwrap(o, 256)
                 self.assertLess(uv.layout(o, 256)["folded"], .01)
+
+    def test_a_crease_runs_right_up_to_the_edge_it_meets(self):
+        """A crease drawn from well outside the panel, in steps too long to land near its edge by luck."""
+        edge = [Vector(q) for q in SQUARE]
+        for run in ([(-.83, 0), (.79, 0)], [(-.83, .1), (.79, .33)]):
+            pieces = b._runs([run], [edge], .30, .006)
+            self.assertEqual(len(pieces), 1)
+            for end, side in ((pieces[0][0], -1), (pieces[0][-1], 1)):
+                self.assertLess(.5 - side * end.x, .006 + .30 / 100, (run, end))
+                self.assertGreater(.5 - side * end.x, .0059, "it may not touch the edge")
+        hole = [Vector(q) for q in ((-.1, -.1), (.1, -.1), (.1, .1), (-.1, .1))]
+        left, right = b._runs([[(-.83, 0), (.79, 0)]], [edge, hole], .30, .006)
+        self.assertTrue(-.11 < left[-1].x < -.1059 and .1059 < right[0].x < .11, (left, right))
+
+    def test_a_dish_can_carry_on_a_panel_with_no_edge_between_them(self):
+        """The rim of an open hole is not rolled, and what is let into it is shaded there as the panel is."""
+        skin = lambda u, v: (u, .5 * u * u + .3 * v * v, v)
+        hole = [(-.15, -.1), (.2, -.1), (.2, .15), (-.15, .15)]
+        far = lambda o: max(min((v.co - Vector(skin(*q))).length for v in o.data.vertices) for q in hole)
+        shut, open_ = (b.panel("p", skin, SQUARE, self.m, (hole,), step=.15, roll=.004, turn=.02, steps=2, open_=o) for o in ((), (0,)))
+        self.assertGreater(far(shut), .001)                   # rolled: nothing is left on the outline itself
+        self.assertLess(far(open_), 1e-6)
+        for q in hole:                                        # and folded straight back: nothing between the edge itself and the back of the fold
+            self.assertGreater(min(d for d in ((v.co - Vector(skin(*q))).length for v in open_.data.vertices) if d > 1e-5), .01)
+        rows = [[skin(*q) for q in hole], [(q[0] * .6, .12, q[1] * .6) for q in hole]]
+        plain, carried = (b.grid("dish", rows, self.m, around=True, smooth=50) for _ in range(2))
+        self.assertIs(b.carry_on(carried, skin, hole), carried)
+        self.assertIs(b.carry_on(plain, skin, ()), plain)
+        way = lambda o, q: [(Vector(d.vector)).normalized() for l, d in zip(o.data.loops, o.data.attributes[b.FACING].data) if (o.data.vertices[l.vertex_index].co - Vector(skin(*q))).length < 1e-5]
+        for q in hole:
+            want = Vector((q[0], -1, .6 * q[1])).normalized()
+            self.assertTrue(way(open_, q) and way(carried, q))
+            with self.subTest(q):
+                self.assertGreater(min(n.dot(want) for n in way(carried, q)), .9999)
+                self.assertGreater(max(n.dot(want) for n in way(open_, q)), .999)
+
+    def test_bold_letters_have_strokes_fatter_by_what_was_asked(self):
+        def wide(bold):
+            x = [v.co.x for v in c.letters("I", .1, self.m, bold=bold).data.vertices]
+            return max(x) - min(x)
+        self.assertAlmostEqual(wide(.04) - wide(0), 2 * .04 * .1, 4)
 
     def ring_of_blocks(self, spoil=0.0):
         """Four blocks round a hub, each the first one turned; `spoil` moves one corner of the third."""

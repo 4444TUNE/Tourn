@@ -157,23 +157,36 @@ def _meet(poly, lines):
 def _runs(lines, rings, step, room):
     """Crease lines as short pieces of points that lie on the panel, `room` clear of its edges."""
     out = []
+    lies = lambda q: _inside(q, rings[0]) and not any(_inside(q, h) for h in rings[1:]) and all(_clear(q, r, room) for r in rings)
+
+    def last(q, off):
+        """The furthest point from q towards `off` that still lies on the panel, so a crease runs right up to the edge it meets and does not stop a whole step short."""
+        for _ in range(8):
+            mid = q.lerp(off, .5)
+            q, off = (mid, off) if lies(mid) else (q, mid)
+        return q
     for run in lines:
-        run, piece = [Vector(q) for q in run], []
+        run, piece, was = [Vector(q) for q in run], [], None
         for a, b in zip(run, run[1:]):
             k = max(1, math.ceil((b - a).length / step))
             for j in range(k + (b is run[-1])):
                 q = a.lerp(b, j / k)
-                if _inside(q, rings[0]) and not any(_inside(q, h) for h in rings[1:]) and all(_clear(q, r, room) for r in rings):
+                if lies(q):
+                    if was is not None and not piece and (tip := last(q, was) - q).length > .3 * step:
+                        piece.append(q + tip)
                     piece.append(q)
                 elif piece:
+                    if (tip := last(piece[-1], q) - piece[-1]).length > .3 * step:
+                        piece.append(piece[-1] + tip)
                     out.append(piece)
                     piece = []
+                was = q
         if piece:
             out.append(piece)
     return out
 
 
-def panel(name, skin, outline, mat, holes=(), step=0.10, rows=(), cols=(), roll=0.003, turn=0.012, steps=2, lift=0.0, back=0.0, lines=(), tint=None, hard=(), hard_cols=(), room=0.006):
+def panel(name, skin, outline, mat, holes=(), step=0.10, rows=(), cols=(), roll=0.003, turn=0.012, steps=2, lift=0.0, back=0.0, lines=(), tint=None, hard=(), hard_cols=(), room=0.006, open_=()):
     """One pressing: the part of `skin` inside `outline` and outside every hole.
 
     skin(u, v)  a point in space. Looking at the outside, u runs left to right and v runs up, or the panel comes out facing in.
@@ -184,6 +197,7 @@ def panel(name, skin, outline, mat, holes=(), step=0.10, rows=(), cols=(), roll=
     room        how near the panel's edges a line may run. Where it would run nearer it is left out, and with it the fold or the change of colour it draws.
     hard        the rows whose fold is a sharp one: each side keeps its own shading right up to it, as at the edge of a pressed swage. Put them in rows too.
     hard_cols   the same for folds that run up the panel, at these u. Draw each one as a line.
+    open_       which holes (by number) another part carries straight on from, such as a dish: their edge is not rolled, only folded back out of sight. See carry_on.
     tint        (material, where(u, v)): a second colour on the part of the panel where where() is true. Give its edge as a row or a line, so the change is sharp.
     """
     lo, hi = [min(p[i] for p in outline) for i in (0, 1)], [max(p[i] for p in outline) for i in (0, 1)]
@@ -216,7 +230,7 @@ def panel(name, skin, outline, mat, holes=(), step=0.10, rows=(), cols=(), roll=
             n = -n
         return c + n * (lift - deep), n, du, dv
 
-    inner = [[p - w * (roll * m) for p, (w, m) in zip(r, way)] for r, way in zip(rings, ways)]
+    inner = [[p - w * ((0 if r - 1 in open_ else roll) * m) for p, (w, m) in zip(ring, way)] for r, (ring, way) in enumerate(zip(rings, ways))]
     flat, edges = [], []
     for r in inner:
         k = len(flat)
@@ -271,7 +285,8 @@ def panel(name, skin, outline, mat, holes=(), step=0.10, rows=(), cols=(), roll=
             second.append(len(faces) - 1)
     for r, (ring, way, start) in enumerate(zip(rings, ways, first)):
         n, last = len(ring), [(where[start + i], front[where[start + i]][1]) for i in range(len(ring))]
-        loops = [(roll * (1 - math.sin(a)), roll * (1 - math.cos(a)), a) for a in (math.pi / 2 * j / steps for j in range(1, steps + 1))] if steps else []
+        loops = [(roll * (1 - math.sin(a)), roll * (1 - math.cos(a)), a) for a in (math.pi / 2 * j / steps for j in range(1, steps + 1))] if steps and r - 1 not in open_ else []
+        knife = not loops
         fold_back = turn > roll and not (back and turn > back - 1e-5)      # a closed rear is as deep as the edge goes
         if fold_back:
             loops.append((0.0, turn, math.pi / 2))
@@ -285,7 +300,7 @@ def panel(name, skin, outline, mat, holes=(), step=0.10, rows=(), cols=(), roll=
                 out = (out - nrm * out.dot(nrm)).normalized()
                 verts.append(c)
                 new.append((len(verts) - 1, nrm * math.cos(a) + out * math.sin(a)))
-            if not steps and j == 0:                         # a knife edge: the fold does not share its shading with the face
+            if knife and j == 0:                             # a knife edge: the fold does not share its shading with the face
                 last = [(i, new[q][1]) for q, (i, _) in enumerate(last)]
             fold = j >= len(loops) - fold_back - bool(back)  # the fold is laid out by itself, in short lengths
             run = 0.0
@@ -441,6 +456,24 @@ def sheet_mesh(name, verts, faces, facing, mat, seams=(), thin=()):
             a[i].value = 0.6
     o = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def carry_on(o, skin, count):
+    """Shade the first `count` points of a grid the way `skin(u, v)`'s own panel is shaded there, so the two read as one pressing. Each is (u, v) on the skin."""
+    if not count:
+        return o
+    me, e = o.data, 1e-4
+    want = me.attributes.new(FACING, "FLOAT_VECTOR", "CORNER").data
+    way = []
+    for u, v in count:
+        c, a, b_ = (Vector(skin(*q)) for q in ((u, v), (u + e, v), (u, v + e)))
+        way.append((c, (a - c).cross(b_ - c).normalized()))
+    for loop in me.loops:
+        p = me.vertices[loop.vertex_index].co
+        c, n = min(way, key=lambda q: (q[0] - p).length_squared)
+        if (c - p).length < 1e-5:
+            want[loop.index].vector = n
     return o
 
 

@@ -1,4 +1,4 @@
-/** Three small changes to Babylon's surface shader: painting a baked car another colour, lighting a lens from behind, and the light inside a cabin. */
+/** Four small changes to Babylon's surface shader: painting a baked car another colour, lighting a lens from behind, the light inside a cabin, and what the folded edge of a panel mirrors. */
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
 import type { Material } from '@babylonjs/core/Materials/material';
 import type { UniformBuffer } from '@babylonjs/core/Materials/uniformBuffer';
@@ -88,5 +88,26 @@ export class Indoors extends MaterialPluginBase {
   override bindForSubMesh(u: UniformBuffer): void { u.updateFloat3('indoors', this.room.light, this.room.tint, this.room.shine); }
   override getCustomCode(shader: string) {
     return shader !== 'fragment' ? null : { CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: 'vec3 roomSkin=max(surfaceAlbedo,vec3(.004)),roomLight=finalIrradiance/roomSkin,luma=vec3(.2126,.7152,.0722);finalIrradiance=mix(vec3(dot(roomLight,luma)),roomLight,indoors.y)*indoors.x*roomSkin;finalRadianceScaled=mix(vec3(dot(finalRadianceScaled,luma)),finalRadianceScaled,indoors.y)*indoors.z;' };
+  }
+}
+
+/** Between which two values an edge starts to lose what it mirrors and has lost it all: how far the surface turns inside a dot of the screen, how much it faces the eye, and how much it looks up. */
+export const HEM = { turn: [0.05, 0.25], facing: [0.3, 0.65], up: [-0.05, 0.3] } as const;
+const eased = ([lo, hi]: readonly [number, number], x: number) => { const t = Math.min(1, Math.max(0, (x - lo) / (hi - lo))); return t * t * (3 - 2 * t); };
+/** The share of its reflections an edge keeps. The shader below does the same sum. */
+export const kept = (turn: number, facing: number, up: number) => 1 - eased(HEM.turn, turn) * (1 - eased(HEM.facing, Math.abs(facing))) * (1 - eased(HEM.up, up));
+const step = (k: keyof typeof HEM, x: string) => `smoothstep(${HEM[k].map((n) => n.toFixed(3)).join(',')},${x})`;
+
+/**
+ * The folded edge of a panel. Seen edge on, it mirrors what is just past it, and for an edge that turns down or sideways that is the dark gap beside it, not the open ground the world's
+ * reflections show there. Without this every shut line and the lip of the bonnet is drawn in white dashes. An edge is where the surface turns a long way inside one dot of the screen.
+ */
+export class Hemmed extends MaterialPluginBase {
+  constructor(material: Material) { super(material, 'Hemmed', 213, {}, true, true); }
+
+  override getClassName(): string { return 'Hemmed'; }
+  override isCompatible(language: number): boolean { return language === GLSL_ONLY; }
+  override getCustomCode(shader: string) {
+    return shader !== 'fragment' ? null : { CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `vec3 hemWay=normalize(vNormalW);float hem=1.-${step('turn', 'length(fwidth(hemWay))')}*(1.-${step('facing', 'abs(dot(hemWay,viewDirectionW))')})*(1.-${step('up', 'hemWay.y')});\n#ifdef REFLECTION\nfinalRadianceScaled*=hem;\n#ifdef CLEARCOAT\nclearcoatOut.finalClearCoatRadianceScaled*=hem;\n#endif\n#endif\n` };
   }
 }

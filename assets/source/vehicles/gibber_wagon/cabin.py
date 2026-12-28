@@ -11,6 +11,7 @@ import shell as s
 from factory import bodywork as b
 from factory import carparts as c
 from factory.shapes import box, lathe, sweep
+from trim import without
 
 DRIVER, HIP_Y, HIP_Z = -0.39, -0.10, 0.88                      # vehicles.json seats[0], turned into Blender's axes
 WHEEL_AT, WHEEL_R, COLUMN = (DRIVER, -0.405, 1.243), 0.181, 24  # hub of the steering wheel, its radius, and how far the column lies back
@@ -23,6 +24,11 @@ GAUGE_Y, GAUGE_LEAN, GAUGE_R = -0.620, 26, 0.0515               # the gauge face
 
 
 RUBBER, FOOT_RUBBER, TOP_RUBBER = .714, .033, s.SCREEN_LONG - .020   # where the windscreen's rubber stops: across, up from the foot, and at the head
+
+
+def _showing(o):
+    """A padded roll without its underside, which lies in the cushion it is stitched to."""
+    return without(o, lambda f: f.normal.z < -.5)
 
 
 def inner(deep, outer=s.thin_side):
@@ -382,10 +388,10 @@ def bucket(x, y, z, m, detail, wide=.25, arms=False):
         # cloth middles, stitched in three rolls, standing a little proud
         for i in range(4):
             yy = y - .205 + .115 * i
-            out.append(c.cushion("squab_roll", [((x, yy - .055, top + .000 - .012 * (i > 1)), wide - .085, .010, 0), ((x, yy - .045, top + .003 - .012 * (i > 1)), wide - .070, .016, 0), ((x, yy + .045, top + .001 - .012 * (i > 1)), wide - .070, .016, 0), ((x, yy + .055, top - .003 - .012 * (i > 1)), wide - .085, .010, 0)], m["cloth"], 10))
+            out.append(_showing(c.cushion("squab_roll", [((x, yy - .055, top + .000 - .012 * (i > 1)), wide - .085, .010, 0), ((x, yy - .045, top + .003 - .012 * (i > 1)), wide - .070, .016, 0), ((x, yy + .045, top + .001 - .012 * (i > 1)), wide - .070, .016, 0), ((x, yy + .055, top - .003 - .012 * (i > 1)), wide - .085, .010, 0)], m["cloth"], 10)))
         for i in range(4):
             d = (-.095 - .125 * i) * tall
-            out.append(b.move(c.cushion("back_roll", [((0, d + .060, .050 - .003 * i), wide - .095, .010, 0), ((0, d + .050, .053 - .003 * i), wide - .080, .016, 0), ((0, d - .050, .053 - .003 * i), wide - .080, .016, 0), ((0, d - .060, .050 - .003 * i), wide - .095, .010, 0)], m["cloth"], 10), lean))
+            out.append(b.move(_showing(c.cushion("back_roll", [((0, d + .060, .050 - .003 * i), wide - .095, .010, 0), ((0, d + .050, .053 - .003 * i), wide - .080, .016, 0), ((0, d - .050, .053 - .003 * i), wide - .080, .016, 0), ((0, d - .060, .050 - .003 * i), wide - .095, .010, 0)], m["cloth"], 10)), lean))
         for dx in (-1, 1):
             out.append(c.cushion("bolster", [((x + dx * (wide - .035), y - .24, top - .012), .020, .018, 0), ((x + dx * (wide - .036), y - .20, top - .006), .034, .032, 0), ((x + dx * (wide - .036), y + .08, top - .010), .034, .034, 0), ((x + dx * (wide - .035), y + .14, top - .016), .020, .020, 0)], m["bolster"], 8))
             out.append(b.move(c.cushion("back_bolster", [((dx * (wide - .036), -.06, .048), .020, .020, 0), ((dx * (wide - .038), -.12, .056), .034, .034, 0), ((dx * (wide - .046), -.42 * tall, .048), .032, .030, 0), ((dx * (wide - .052), -.48 * tall, .040), .018, .018, 0)], m["bolster"], 8), lean))
@@ -420,9 +426,9 @@ def seats(m, o, detail):
             for dx, half in places:
                 for i in range(3):
                     yy, zz = y - .195 + .135 * i, top + .004 - .010 * i
-                    out.append(c.cushion("bench_roll", [((x + dx, yy - .062, zz - .004), half - .016, .010, 0), ((x + dx, yy - .052, zz), half, .015, 0), ((x + dx, yy + .052, zz - .002), half, .015, 0), ((x + dx, yy + .062, zz - .006), half - .016, .010, 0)], m["cloth"], 10))
+                    out.append(_showing(c.cushion("bench_roll", [((x + dx, yy - .062, zz - .004), half - .016, .010, 0), ((x + dx, yy - .052, zz), half, .015, 0), ((x + dx, yy + .052, zz - .002), half, .015, 0), ((x + dx, yy + .062, zz - .006), half - .016, .010, 0)], m["cloth"], 10)))
                     d = -.105 - .145 * i
-                    out.append(b.move(c.cushion("bench_back_roll", [((dx, d + .070, .046 - .003 * i), half - .016, .010, 0), ((dx, d + .060, .049 - .003 * i), half, .015, 0), ((dx, d - .060, .048 - .004 * i), half, .015, 0), ((dx, d - .070, .044 - .004 * i), half - .016, .010, 0)], m["cloth"], 10), lean))
+                    out.append(b.move(_showing(c.cushion("bench_back_roll", [((dx, d + .070, .046 - .003 * i), half - .016, .010, 0), ((dx, d + .060, .049 - .003 * i), half, .015, 0), ((dx, d - .060, .048 - .004 * i), half, .015, 0), ((dx, d - .070, .044 - .004 * i), half - .016, .010, 0)], m["cloth"], 10)), lean))
                 out.append(b.move(c.cushion("rear_headrest", [((dx, -.545, .008), .085, .026, 0), ((dx, -.553, .008), .108, .038, 0), ((dx, -.625, .006), .106, .036, 0), ((dx, -.645, .006), .085, .022, 0)], m["bolster"], 14), lean))
     # belts: from the post, over the shoulder's side, down to the floor, and a buckle on its stalk
     strap = [(-.0235, -.0008), (.0235, -.0008), (.0235, .0008), (-.0235, .0008)]
