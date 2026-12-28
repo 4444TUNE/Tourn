@@ -121,7 +121,7 @@ Landscape detail (plants, soils, colours, light) already lives in the [look bibl
 - **Right-hand drive**, always.
 - **Touring fit-out:** bull bar, snorkel, UHF whip aerial, driving lights, roof rack, awning, canopy, long-range tank, recovery points, second spare.
 - **Paint:** white first, then silver, grey, sand and faded reds. Dust sits on the lower third and behind the wheels, and wipers leave clean arcs.
-- **Our own designs:** the category is real; the grille, lamps, bonnet lines and badges are ours. Every major vehicle passes the stranger test.
+- **Exact replicas:** each vehicle copies one real car, down to its year and trim, measured from photographs and published sizes ([measured/README.md](measured/README.md)). Only the maker's name, logo and badges are left off, until there is a licence.
 - Panels have gaps, thickness and hems. Glass is separate. Lamps have depth and working parts. The underbody, inner guards and engine bay are modelled because players will see them.
 
 ## 6. Infrastructure

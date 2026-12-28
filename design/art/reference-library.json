@@ -542,6 +542,72 @@
    "measured": false
   },
   {
+   "id": "gq-st-front",
+   "topic": "vehicles",
+   "title": "1989 Nissan Patrol (GQ) ST wagon, front",
+   "url": "https://commons.wikimedia.org/wiki/File:1989_Nissan_Patrol_(GQ)_ST_wagon_(2015-06-15)_01.jpg",
+   "author": "OSX",
+   "licence": "Public domain",
+   "use": "link",
+   "study": "The car our wagon copies, from the right front: grille, lamps, two-tone paint, flares, bumper, windscreen, dash top and seats through the glass. Measured by camera solving: design/art/measured",
+   "photo": true
+  },
+  {
+   "id": "gq-st-rear",
+   "topic": "vehicles",
+   "title": "1989 Nissan Patrol (GQ) ST wagon, rear",
+   "url": "https://commons.wikimedia.org/wiki/File:1989_Nissan_Patrol_(GQ)_ST_wagon_(2015-06-15)_02.jpg",
+   "author": "OSX",
+   "licence": "Public domain",
+   "use": "link",
+   "study": "The same car from the right rear: barn doors, spare, lamps, white wheel with eight windows, tyre tread, mud flap. Measured by camera solving: design/art/measured",
+   "photo": true
+  },
+  {
+   "id": "gq-dx-front",
+   "topic": "vehicles",
+   "title": "1988 Nissan Patrol (GQ) DX wagon, front",
+   "url": "https://commons.wikimedia.org/wiki/File:1988_Nissan_Patrol_(GQ)_DX_wagon_(2012-08-07)_01.jpg",
+   "author": "FotoSleuth",
+   "licence": "CC BY 2.0",
+   "use": "link",
+   "study": "The left side of a plain one with factory bumper: bonnet pressings, scuttle, screen pillar, mirror. Measured by camera solving: design/art/measured",
+   "photo": true
+  },
+  {
+   "id": "gq-dx-rear",
+   "topic": "vehicles",
+   "title": "1988 Nissan Patrol (GQ) DX wagon, rear",
+   "url": "https://commons.wikimedia.org/wiki/File:1988_Nissan_Patrol_(GQ)_DX_wagon_(2012-08-07)_02.jpg",
+   "author": "FotoSleuth",
+   "licence": "CC BY 2.0",
+   "use": "link",
+   "study": "Its left rear: roof lip, rear door gaps, bumper, vent behind the quarter glass. Measured by camera solving: design/art/measured",
+   "photo": true
+  },
+  {
+   "id": "gq-red-front",
+   "topic": "vehicles",
+   "title": "Nissan Patrol Y60 4.2 SGL-D, front",
+   "url": "https://commons.wikimedia.org/wiki/File:Nissan_Patrol_Y60_4.2_SGL-D_Passion_Red_01.jpg",
+   "author": "Ethan Llamas",
+   "licence": "CC BY-SA 4.0",
+   "use": "link",
+   "study": "How the gutter ends on the pillar, and how the roof runs into it. Another market, so chrome and trim differ. Measured by camera solving: design/art/measured",
+   "photo": true
+  },
+  {
+   "id": "gq-red-rear",
+   "topic": "vehicles",
+   "title": "Nissan Patrol Y60 4.2 SGL-D, rear",
+   "url": "https://commons.wikimedia.org/wiki/File:Nissan_Patrol_Y60_4.2_SGL-D_Passion_Red_02.jpg",
+   "author": "Ethan Llamas",
+   "licence": "CC BY-SA 4.0",
+   "use": "link",
+   "study": "Side pressings and rear three-quarter shape of the same car. Measured by camera solving: design/art/measured",
+   "photo": true
+  },
+  {
    "id": "wagon-photo-front",
    "topic": "vehicles",
    "title": "Boxy live-axle wagon from the front quarter, a later model than ours",
@@ -549,19 +615,19 @@
    "author": "Rudolf Stricker",
    "licence": "CC BY-SA 3.0",
    "use": "link",
-   "study": "How upright the nose and screen stand, how the tyre fills its arch, the shoulder blocks and raised lettering of an all-terrain tyre, and how dark window glass is with the sky in it. The maker's grille, lamps, wheel and badges are not to be copied",
+   "study": "How upright the nose and screen stand, how the tyre fills its arch, the shoulder blocks and raised lettering of an all-terrain tyre, and how dark window glass is with the sky in it",
    "photo": true
   },
   {
    "id": "wagon-photo-side",
    "topic": "vehicles",
-   "title": "Boxy live-axle wagon from the side, 1988 to 1994. The photograph has not been opened: only its page and licence were read, because the site was refusing requests",
+   "title": "1988 to 1994 Ford Maverick (a rebadged Nissan Patrol Y60), front three-quarter view",
    "url": "https://commons.wikimedia.org/wiki/File:1988_-_1994_Ford_Maverick_(Rebadged_Nissan_Patrol_Y60).jpg",
    "author": "Bidgee",
-   "licence": "GFDL 1.2 (read 2026-12-27): link only",
+   "licence": "GFDL 1.2: link only",
    "use": "link",
-   "study": "Glasshouse to body height, overhangs and how the doors divide the side. No maker's detail is to be copied",
-   "measured": false
+   "study": "The same body from the front quarter: glasshouse, overhang and how the doors divide the side",
+   "photo": true
   },
   {
    "id": "wagon-photo-dash",
@@ -571,7 +637,7 @@
    "author": "tochichi",
    "licence": "CC BY-SA 2.0",
    "use": "link",
-   "study": "Where the gauges, vents, radio and grab handle sit in a wagon of this age. The maker's dash is not to be copied",
+   "study": "Where the gauges, vents, radio and grab handle sit in a wagon of this age",
    "measured": false
   },
   {

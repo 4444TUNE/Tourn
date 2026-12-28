@@ -21,4 +21,5 @@ Anything a player can see follows `design/art/art-bible.md`.
 - **Nothing ships unapproved.** Run `tools/art/check_asset.py`, make the review sheet, score it, and add it to `design/art/asset-register.md` (`design/art/approval.md`).
 - **Look at the picture yourself** before giving a score, and write down its worst point. Any point under 4 means fix it, not list it.
 - Models from `prototypes/` never move into the new game.
-- No real makers' names, badges or distinctive designs.
+- **Vehicles are exact replicas** of the real cars they stand in for, measured as in `design/art/measured/README.md`. Never judge a body by eye. Say in the record which parts are not measured.
+- **No real makers' names, logos or badges**, on models, textures or in text players see, until there is a licence. List where each one goes in the recipe.

@@ -23,6 +23,25 @@ here comes from indexed copies and summaries. Those points are marked
 
 ---
 
+## Owner's decision, 28 December 2026
+
+The owner wants **exact replicas** of the real cars, not lookalikes. So the shapes, grilles, lamps and
+lines copy the real car, and section 1.7's "change the signature cues" and "stranger test" no longer apply.
+
+What stays as it was: the makers' names, logos and badges are left off every model, texture, store page
+and trailer until there is a licence (the owner's own brief, Part 5).
+
+What that leaves open, *my reading*, not legal advice:
+
+- An Australian design registration lasts 10 years at most, so any on a 1989 body has run out. Bodies less
+  than 10 years old, such as a current dual-cab, could still be registered. Check the register before one of those ships.
+- A maker could still say the shape alone suggests they approved the game (passing off, consumer law), and
+  some makers register shapes as trade marks. Without names or badges, and with a plain "not connected with
+  any car maker" line in the game and on the store page, that risk is lower but not gone.
+- **See an IP lawyer before the first paid or public release with replica bodies in it** (section 4.5).
+
+---
+
 ## Bottom line
 
 1. **Ship with fictional vehicles, engines and aftermarket brands by default.**
@@ -292,6 +311,8 @@ arrives. They do not stop a letter or a store takedown.
   (25) classes. Consider registering TOUR'N AUS once it is cleared.
 
 ### 1.7 Making a fictional vehicle "legally distinct"
+
+> Replaced for this game by the owner's decision above. Kept as the fallback if a maker objects.
 
 There is no safe percentage of change. Courts compare overall impression
 (the Roxor example in §1.1). *My reading,* as practical steps:

@@ -118,6 +118,14 @@ class Batch(unittest.TestCase):
         self.assertEqual((said.count(" ok "), said.count("FAILED")), (5, 1))
         self.assertIn("NOT DONE: drum_red", said)
 
+    def test_a_dry_run_bakes_nothing_and_keeps_out_of_the_project(self):
+        with mock.patch.object(make, "in_blender", return_value=(True, "")) as run, mock.patch("builtins.print"):
+            self.assertEqual(make.main(["dry", "drum"]), 0)
+        (code, recipe, name, out), = (c.args for c in run.call_args_list)
+        self.assertEqual((os.path.basename(recipe), name), ("drum.py", "drum"))
+        self.assertIn("only=-1", code)                       # no detail level has this number, so none is baked
+        self.assertFalse(os.path.abspath(out).startswith((self.root + os.sep, ROOT + os.sep)))
+
     def test_picking_by_category(self):
         with mock.patch.object(make, "in_blender", return_value=(True, "")) as run, mock.patch("builtins.print"):
             self.assertEqual(make.main(["build", "--category", "roads"]), 0)

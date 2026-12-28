@@ -1,0 +1,44 @@
+# Measured cars
+
+Every vehicle is an exact replica of a real one, without its maker's name or badges. This folder holds the measurements each one is built from. Nothing here is a photograph: the photographs stay at their links, and only the points picked on them are kept.
+
+## How a car is measured
+
+1. **Pick one real car:** year, trim and body. Two photographs of the same car, one from the front quarter and one from the rear quarter on the same side, are the base. More cars of the same body fill in what those two hide.
+2. **Use only licensed photographs:** public domain, CC0, CC BY or CC BY-SA. Add each to the [reference library](../reference-library.md) with its author.
+3. **Pick points** on each photograph (corners of panels, windows, lamps, wheels) and write them in `<car>.json` with the published sizes: wheelbase, tracks, length, width, height.
+4. **Solve:** `python3 tools/art/measure/photofit.py design/art/measured/<car>.json` works out where each camera stood and where every point is in metres, and writes `<car>.solved.json`. Look at what it says about each point: a point that disagrees was picked wrongly.
+5. **Build, then lay it over the photographs:** `tools/art/measure/overlay.py` draws the model through each photograph's own camera. A line off the real edge is a wrong size. Fix the model, not the picture.
+6. **Measure what still looks off** without solving again: `tools/art/measure/sight.py` turns the same edge picked on two photographs into a place in metres, and says how far apart the two sight lines pass. Two photographs taken from nearly the same place, once one is mirrored, cannot do this: the lines pass close together whatever the depth is. Give `sight.py` one pick and a surface already known (`x=`, `y=` or `z=`) instead.
+7. **Photograph it in the game from the same spot:** `node tests/integration/game/model-evidence.mjs <folder> <vehicle> as-<photo>` puts the game's camera where the real photographer stood. Lay the two side by side. Most cars are photographed under cloud, so judge colour with `as-<photo>-noon`, not at 7 am.
+8. **Say what was not measured** in the recipe's `sizes_from`.
+
+Rubber, steel and paint sizes that photographs cannot give (tread depth, stud circle) come from published listings and are named in the record.
+
+## Nissan Patrol GQ (Y60) long wagon
+
+Files: [gq-wagon.json](gq-wagon.json), [gq-wagon.solved.json](gq-wagon.solved.json). Used by `gibber_wagon` and `touring_wheel`.
+
+The car copied is the **1989 ST** in the first two photographs: low roof, round sealed-beam lamps, navy over silver, white eight-window steel wheels. Its bull bar and roof bars are not factory parts, so the bumpers come from the 1988 DX.
+
+| Key | Photograph | Author | Licence | Used for |
+|---|---|---|---|---|
+| `st1` | [1989 ST, front](https://commons.wikimedia.org/wiki/File:1989_Nissan_Patrol_(GQ)_ST_wagon_(2015-06-15)_01.jpg) | OSX | Public domain | The car itself: nose, side, screen, dash top, seat tops |
+| `st2` | [1989 ST, rear](https://commons.wikimedia.org/wiki/File:1989_Nissan_Patrol_(GQ)_ST_wagon_(2015-06-15)_02.jpg) | OSX | Public domain | The car itself: tail, barn doors, spare, wheel and tyre |
+| `dx1` | [1988 DX, front](https://commons.wikimedia.org/wiki/File:1988_Nissan_Patrol_(GQ)_DX_wagon_(2012-08-07)_01.jpg) | FotoSleuth | CC BY 2.0 | Left side, factory front bumper, scuttle |
+| `dx2` | [1988 DX, rear](https://commons.wikimedia.org/wiki/File:1988_Nissan_Patrol_(GQ)_DX_wagon_(2012-08-07)_02.jpg) | FotoSleuth | CC BY 2.0 | Left rear, factory rear bumper, roof lip |
+| `red1` | [Y60 4.2 SGL-D, front](https://commons.wikimedia.org/wiki/File:Nissan_Patrol_Y60_4.2_SGL-D_Passion_Red_01.jpg) | Ethan Llamas | CC BY-SA 4.0 | Side pressings, gutter |
+| `red2` | [Y60 4.2 SGL-D, rear](https://commons.wikimedia.org/wiki/File:Nissan_Patrol_Y60_4.2_SGL-D_Passion_Red_02.jpg) | Ethan Llamas | CC BY-SA 4.0 | Side and tail pressings |
+| `sgl` | [Y60 2.8 SGL-D](https://commons.wikimedia.org/wiki/File:Nissan_Patrol_Y60_2.8_SGL-D_4x4_1995.jpg) | Ethan Llamas | CC BY-SA 4.0 | Side pressings, gutter |
+
+The last three have a higher roof and other trim, so only the panels all of them share come from them.
+
+**Published sizes:** 4810 mm long with the spare, 1930 mm wide with flares, 1815 mm high, wheelbase 2970 mm, tracks 1580 and 1585 mm ([CarExpert](https://www.carexpert.com.au/nissan/patrol/1996--jj8ks8s819960201), [CarsGuide](https://www.carsguide.com.au/nissan/patrol/car-dimensions/1994?id=DNlT), [Carsales](https://www.carsales.com.au/research/nissan/patrol/1991/gli/)).
+
+**The body sits nose-down** by 15.5 mm in every metre, as the real one does. The recipe builds it level and tips it at the end.
+
+**Read off afterwards with `sight.py`,** from `st2` and `dx2`: the back roof corner (the gutter stops part-way round it, and the rain lip over the doors is a piece of its own), the arch along the top of the rear doors, and the whole rear bumper (corners, black over-riders, step, towing eye). Where the two photographs both show an edge they agree to within about 10 mm. From `st1`, checked against `dx1`, `red1` and `sgl`: the front corner of the guard, where it rolls over the lamps, the bonnet's shut line round it, the grey strip under it and how far the lamp panel reaches. `st1` and `dx1` are the same view mirrored, so each of these is one pick on a known surface.
+
+**No tow bar:** the 1989 ST has none, only the towing eye on its plate. A tow bar is a part to add.
+
+**Not measured yet,** because no licensed photograph has been found: how the dash is laid out, the door cards, the pattern on the seats, the engine bay, and the underbody. They are built to look right for a car of this age and are not claimed to be exact.
