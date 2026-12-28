@@ -6,6 +6,8 @@ export interface SkyEntry {
   sun_color: [number, number, number];
   /** Strength of the sun square on, in the same units as the sky picture. */
   sun_irradiance: number;
+  /** The sun's disc is behind cloud: it still lights things from its side, but nothing may show a bright spot of it. */
+  veiled?: boolean;
   /** What the whole sky gives a flat card on the ground, sun left out. */
   sky_on_ground: [number, number, number];
   horizon: [number, number, number];
@@ -13,10 +15,10 @@ export interface SkyEntry {
   ground: [number, number, number];
 }
 
-export type TimeName = '07:00' | '12:00' | 'sunset' | 'night';
+export type TimeName = '07:00' | '12:00' | 'cloud' | 'sunset' | 'night';
 
 /** How bright mid-grey should look at each time, where 1 is mid-grey on screen. The eye adapts, but night must still read as night. */
-const FEEL: Record<TimeName, number> = { '07:00': 1.2, '12:00': 1.2, sunset: 1.1, night: 0.19 };
+const FEEL: Record<TimeName, number> = { '07:00': 1.2, '12:00': 1.2, cloud: 1.6, sunset: 1.1, night: 0.19 };
 
 const luminance = ([r, g, b]: readonly [number, number, number]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 const radians = (d: number) => (d * Math.PI) / 180;

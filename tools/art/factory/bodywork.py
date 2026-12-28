@@ -173,7 +173,7 @@ def _runs(lines, rings, step, room):
     return out
 
 
-def panel(name, skin, outline, mat, holes=(), step=0.10, rows=(), cols=(), roll=0.003, turn=0.012, steps=2, lift=0.0, back=0.0, lines=(), tint=None, hard=()):
+def panel(name, skin, outline, mat, holes=(), step=0.10, rows=(), cols=(), roll=0.003, turn=0.012, steps=2, lift=0.0, back=0.0, lines=(), tint=None, hard=(), hard_cols=()):
     """One pressing: the part of `skin` inside `outline` and outside every hole.
 
     skin(u, v)  a point in space. Looking at the outside, u runs left to right and v runs up, or the panel comes out facing in.
@@ -182,6 +182,7 @@ def panel(name, skin, outline, mat, holes=(), step=0.10, rows=(), cols=(), roll=
     lift        moves the whole panel out from the skin; back above 0 closes the rear at that depth, for things seen from both sides.
     lines       creases that follow neither u nor v, as runs of (u, v) points: a wheel blister, a two-tone line. The panel is folded exactly along them.
     hard        the rows whose fold is a sharp one: each side keeps its own shading right up to it, as at the edge of a pressed swage. Put them in rows too.
+    hard_cols   the same for folds that run up the panel, at these u. Draw each one as a line.
     tint        (material, where(u, v)): a second colour on the part of the panel where where() is true. Give its edge as a row or a line, so the change is sharp.
     """
     lo, hi = [min(p[i] for p in outline) for i in (0, 1)], [max(p[i] for p in outline) for i in (0, 1)]
@@ -245,17 +246,17 @@ def panel(name, skin, outline, mat, holes=(), step=0.10, rows=(), cols=(), roll=
 
     def lean(i, middle):
         """The way the skin faces at a point, on the side of a hard fold that `middle` is on."""
-        p = got[i]
-        if not any(abs(p.y - r) < 1e-4 for r in hard):
+        p, on = got[i], (any(abs(got[i].x - r) < 1e-4 for r in hard_cols), any(abs(got[i].y - r) < 1e-4 for r in hard))
+        if not any(on):
             return front[i][1]
-        over = middle > p.y
+        over = tuple((1 if middle[j] > p[j] else -1) if on[j] else 0 for j in (0, 1))
         if (i, over) not in sided:
-            sided[i, over] = at(Vector((p.x, p.y + (4e-4 if over else -4e-4))))[1]
+            sided[i, over] = at(Vector((p.x + 4e-4 * over[0], p.y + 4e-4 * over[1])))[1]
         return sided[i, over]
     for t in tris:
         t = t if _area([got[i] for i in t]) > 0 else t[::-1]
         faces.append(tuple(t))
-        facing.append([lean(i, sum(got[j].y for j in t) / 3) for i in t] if hard else [front[i][1] for i in t])
+        facing.append([lean(i, (got[t[0]] + got[t[1]] + got[t[2]]) / 3) for i in t] if hard or hard_cols else [front[i][1] for i in t])
         if tint and tint[1](*((got[t[0]] + got[t[1]] + got[t[2]]) / 3)):
             second.append(len(faces) - 1)
     for r, (ring, way, start) in enumerate(zip(rings, ways, first)):

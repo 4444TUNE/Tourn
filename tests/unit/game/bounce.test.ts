@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import testMap from '../../../apps/game/src/data/test-ground.json';
 import { CATALOGUE } from '../../../apps/game/src/vehicles/catalogue';
-import { GroundLight, groundMap, groundShare, onGround, type GroundMap, type Rgb } from '../../../apps/game/src/world/bounce';
+import { GroundLight, groundMap, glossShare, groundShare, onGround, type GroundMap, type Rgb } from '../../../apps/game/src/world/bounce';
 import type { SkyEntry, TimeName } from '../../../apps/game/src/world/light';
 import { TestGround, type TestGroundData } from '../../../apps/game/src/world/testground';
 import { TestLand } from '../../../apps/game/src/world/testland';
@@ -60,6 +60,20 @@ describe('how much of a reflection is the red ground', () => {
     expect(groundShare(dim, was, rim, 1)).toBeCloseTo(0.05, 6);
   });
   it('knows the colour of the sky along the horizon', () => { expect(rim).toEqual(SKIES['12:00'].horizon); });
+});
+
+describe('how much of the gloss is the red ground', () => {
+  const dimmed = (v: Rgb, k: number): Rgb => [v[0] * k, v[1] * k, v[2] * k];
+
+  it.each((['07:00', '12:00', 'cloud', 'sunset'] as const).flatMap((time) => [0, 0.25, 0.5, 1].map((k) => [time, k] as const)))('is read off the colour at %s where it is %f, however dim the gloss', (time, k) => {
+    const { was, rim } = onGround(SKIES[time], 1.8), seen = [0, 1, 2].map((i) => was[i]! * k + rim[i]! * (1 - k)) as Rgb;
+    for (const strength of [1, 0.04]) expect(glossShare(dimmed(seen, strength), was, rim, 1)).toBeCloseTo(k, 6);
+  });
+  it('is nothing for sky bluer than the horizon, and never more than the angle allows', () => {
+    const { was, rim } = onGround(SKIES['12:00'], 1.8);
+    expect(glossShare([rim[0] * 0.5, rim[1], rim[2] * 1.2], was, rim, 1)).toBe(0);
+    expect(glossShare(was, was, rim, 0.3)).toBe(0.3); expect(glossShare([0, 0, 0], was, rim, 1)).toBe(0);
+  });
 });
 
 describe('the ground light', () => {

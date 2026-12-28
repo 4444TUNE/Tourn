@@ -110,6 +110,90 @@ def _shorten(o):
     return True
 
 
+def _tangled(o, most=0.004):
+    """The pieces that lie partly on top of themselves, so two places on the car would share one patch of texture: lists of face numbers.
+
+    A crumpled piece bakes into black shards: the shade of whichever face was drawn last lands on all of them.
+    """
+    o.data.calc_loop_triangles()
+    uv, tris = np.empty(len(o.data.loops) * 2, np.float32), o.data.loop_triangles
+    o.data.uv_layers.active.data.foreach_get("uv", uv)
+    corner, face = np.empty(len(tris) * 3, np.int32), np.empty(len(tris), np.int32)
+    tris.foreach_get("loops", corner)
+    tris.foreach_get("polygon_index", face)
+    q = uv.reshape(-1, 2)[corner.reshape(-1, 3)].astype(np.float64)
+    own, out = np.empty(len(o.data.polygons), np.int32), []
+    pieces = _pieces(o)
+    for k, piece in enumerate(pieces):
+        own[piece] = k
+    order = np.argsort(own[face], kind="stable")
+    for piece, mine in zip(pieces, np.split(order, np.cumsum(np.bincount(own[face], minlength=len(pieces)))[:-1])):
+        if len(mine) < 3:
+            continue
+        t = q[mine]
+        size = np.ptp(t.reshape(-1, 2), 0)
+        if size.max() <= 0:
+            continue
+        cell = max(size.max() / 700, min(size.min() / 40, size.max() / 90), 1e-12)
+        t = (t - t.reshape(-1, 2).min(0)) / cell
+        grid = np.zeros(np.ceil(size / cell).astype(int)[::-1] + 1, np.int32)
+        for a, b, c in t:
+            turn = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+            if abs(turn) < 1e-9:
+                continue
+            lo, hi = np.floor(np.minimum(np.minimum(a, b), c)).astype(int), np.ceil(np.maximum(np.maximum(a, b), c)).astype(int)
+            x, y = np.arange(lo[0], hi[0]) + 0.5, (np.arange(lo[1], hi[1]) + 0.5)[:, None]
+            inside = np.ones((len(y), len(x)), bool)
+            for p, r in ((a, b), (b, c), (c, a)):
+                inside &= ((r[0] - p[0]) * (y - p[1]) - (r[1] - p[1]) * (x - p[0])) * turn > 0
+            grid[lo[1]:hi[1], lo[0]:hi[0]] += inside
+        if (grid > 1).sum() > most * max(1, (grid > 0).sum()):
+            out.append(piece)
+    return out
+
+
+def _part(o, piece, facing):
+    """Cut a piece up: by which of six ways its faces look, or, when they all look one way or that is not wanted, in half across its length."""
+    faces, half = o.data.polygons, {}
+    if facing:
+        for f in piece:
+            n = faces[f].normal
+            k = max(range(3), key=lambda i: abs(n[i]))
+            half[f] = (k, n[k] > 0)
+    if len(set(half.values())) < 2:
+        mid = np.array([faces[f].center for f in piece])
+        along = (mid - mid.mean(0)) @ np.linalg.svd(mid - mid.mean(0), full_matrices=False)[2][0]
+        half = dict(zip(piece, along > np.median(along)))
+    by = {}
+    for f in piece:
+        for e in faces[f].edge_keys:
+            by.setdefault(e, []).append(f)
+    for e in o.data.edges:
+        two = by.get(tuple(sorted(e.vertices)), ())
+        if len(two) == 2 and half[two[0]] != half[two[1]]:
+            e.use_seam = True
+
+
+def _untangle(o):
+    """Lay every piece that landed on itself again: first with the slower method that never turns a face over, then in smaller and smaller parts."""
+    for go in range(7):
+        bad = _tangled(o)
+        if not bad:
+            return
+        for piece in bad if go else ():
+            _part(o, piece, go == 1)
+        want = {f for piece in bad for f in piece}
+        o.data.polygons.foreach_set("select", [i in want for i in range(len(o.data.polygons))])
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_mode(type="FACE")
+        bpy.ops.uv.select_all(action="SELECT")
+        bpy.ops.uv.unwrap(method="MINIMUM_STRETCH", margin=0)
+        bpy.ops.object.mode_set(mode="OBJECT")
+    worst = max(_tangled(o), key=len, default=None)
+    if worst:
+        raise RuntimeError("%s: a part of %d faces at %s cannot be laid flat without folding over itself; it needs seams" % (o.name, len(worst), [round(x, 2) for x in np.mean([o.data.polygons[f].center for f in worst], 0)]))
+
+
 def unwrap(o, px, angle=50):
     """Cut texture seams at real corners, at marked rings and where one material meets another, flatten, and pack at one even scale, or as `fine` asked.
 
@@ -134,6 +218,10 @@ def unwrap(o, px, angle=50):
         bpy.ops.object.mode_set(mode="EDIT")
         bpy.ops.mesh.select_all(action="SELECT")
         bpy.ops.uv.unwrap(method="ANGLE_BASED", margin=0)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        _untangle(o)
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
         bpy.ops.uv.select_all(action="SELECT")
         bpy.ops.uv.average_islands_scale()
         bpy.ops.object.mode_set(mode="OBJECT")

@@ -320,6 +320,72 @@ class CarKit(unittest.TestCase):
             return max(got) - min(got)
         self.assertGreater(swing(True), 3 * swing(False) + .02)
 
+    def wall(self, mat, xs, zs):
+        """A wall facing you, cut into cells at those places, with its colours baked."""
+        o = b.grid("b", [[(x, 0, z) for x in xs] for z in zs], mat)
+        if area_facing(o, (0, -1, 0)) < 0:
+            o.data.flip_normals()
+        o = bake.bake_sets(o, {"all": ((mat.name,), 256)}, thrifty=True)
+        return lambda x, z: under(o, "b_all_color", lambda p: abs(p.center.x - x) < .001 and abs(p.center.z - z) < .001)
+
+    def test_a_sealed_beams_glass_is_pressed_into_bands_about_its_own_middle(self):
+        """Dim fine flutes over bright coarse blocks, a dark seam between them, and a shaded rim: on both of the car's lamps."""
+        r, up = .08, .90
+        cells = [-1, -.04, .11, .19, .40, .60]
+        at = self.wall(k.beam("beam", (.6, up), r, dust=0), [s * .6 + w * r for s in (-1, 1) for w in (-1, -.3, .3)], [up + r * z for z in cells])
+        for side in (-1, 1):
+            blocks, seam, flutes = (at(side * .6, up + r * (cells[i] + cells[i + 1]) / 2).mean() for i in (1, 2, 4))
+            with self.subTest(side):
+                self.assertGreater(blocks, 1.15 * flutes)
+                self.assertLess(seam, .9 * flutes)
+                self.assertLess(at(side * .6 - .65 * r, up + r * .50).mean(), .97 * flutes)
+
+    def test_a_sealed_beams_glass_is_a_patchwork_and_not_a_flat_grey(self):
+        r, up = .08, .90
+        xs = [.6 - .012 * 5 + .012 * i for i in range(11)]
+        at = self.wall(k.beam("beam", (.6, up), r, dust=0), xs, [up - .018, up - .009, up, up + .009])
+        got = [at((a + d) / 2, up + z).mean() for a, d in zip(xs, xs[1:]) for z in (-.0135, -.0045, .0045)]
+        self.assertGreater(max(got) - min(got), .25)
+        self.assertGreater(np.std(got), .06)
+
+    def test_a_moulded_lamp_can_have_squares_set_corner_up_inside_each_other(self):
+        """Dark and pale lines an equal way out from the middle along both axes, the same on both of the car's lamps."""
+        mid, up, q = .30, .50, .002
+        ways = {(0, 0): False, (.02, 0): True, (0, .02): True, (.01, .01): True, (.04, 0): False, (.02, .02): False, (0, -.04): False}
+        xs = sorted({round(s * (mid + dx) + e, 5) for dx in (0, .01, .02, .04) for s in (-1, 1) for e in (-q, q)})
+        at = self.wall(k.lens("clear", "#D0D0D0", .04, 0, True, 1.0, diamond=(mid, up)), xs, sorted({round(up + dz + e, 5) for dz in (-.04, 0, .01, .02) for e in (-q, q)}))
+        for side in (-1, 1):
+            shade = {w: at(side * (mid + w[0]), up + w[1]).mean() for w in ways}
+            with self.subTest(side):
+                self.assertGreater(min(v for w, v in shade.items() if ways[w]), 1.2 * max(v for w, v in shade.items() if not ways[w]), shade)
+
+    def test_a_moulded_lamp_can_change_colour_up_its_face(self):
+        tones = ((.80, "#200000"), (.85, "#D08000"), (.90, "#402000"))
+        at = self.wall(k.lens("amber", "#00FF00", .0045, 0, True, .3, tones), [0, .1], [.795, .805, .845, .855, .895, .905])
+        low, mid, high = (at(.05, z) for z in (.80, .85, .90))
+        self.assertTrue(mid[0] > 2 * high[0] > 2 * low[0], (low, mid, high))
+        self.assertLess(max(q[1] - q[0] for q in (low, mid, high)), 0, "the plain colour shows through")
+
+    def test_a_wiper_lies_along_the_glass_under_a_bright_arm(self):
+        m, up = {n: flat_colour(n, "#888888") for n in ("black", "alu", "rubber")}, Vector((0, -1, 0))
+        ends = Vector((-.2, 0, .1)), Vector((.3, 0, .1))
+        parts = c.wiper((-.2, 0, 0), (-.15, 0, .02), (.05, 0, .1), *ends, (.05, 0, .1), up, m, 0)
+        by = lambda name: next(o for o in parts if o.name.startswith(name))
+        off = lambda o: [v.co.dot(up) for v in o.data.vertices]
+        self.assertAlmostEqual(min(off(by("wiper_rubber"))), 0, 3)
+        self.assertGreater(np.mean(off(by("wiper_arm"))), max(off(by("wiper_blade"))))
+        self.assertGreater(area_facing(by("wiper_arm"), up), -1e-9)
+        self.assertEqual({by(n).data.materials[0].name for n in ("wiper_arm", "wiper_bridge")}, {"alu"})
+        for name in ("wiper_rubber", "wiper_blade"):
+            along = [v.co.x for v in by(name).data.vertices]
+            self.assertAlmostEqual(min(along), ends[0].x, 3)
+            self.assertAlmostEqual(max(along), ends[1].x, 3)
+
+    def test_paint_under_lacquer_has_no_shine_of_its_own(self):
+        shine = lambda m: m.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value
+        self.assertEqual(shine(k.painted("p", "#1D203D", .4, 0, coat=.03)), 0)
+        self.assertGreater(shine(k.painted("q", "#1D203D", .4, 0)), .3)
+
     # texture layouts ---------------------------------------------------------------------------------------------------
     def test_a_face_can_ask_for_more_texture(self):
         def share(amount):
@@ -372,6 +438,20 @@ class CarKit(unittest.TestCase):
         uv.unwrap(o, 1024)
         self.assertGreater(uv.layout(o, 1024)["used"], .45)
 
+    def test_no_part_is_laid_out_on_top_of_itself(self):
+        """Two places that share one patch of texture both get the shade of whichever was baked last: black shards on a plain moulding."""
+        ball = lambda: k.lathe("ball", [(max(0, .2 * math.sin(math.pi * i / 12)), -.2 * math.cos(math.pi * i / 12)) for i in range(13)], 24, self.m, "Z", (0, 0, .3), smooth=80)
+        bowl = lambda: b.grid("bowl", [[(r * math.cos(a), r * math.sin(a), z) for a in (2 * math.pi * i / 24 for i in range(24))] for r, z in ((.02, 0), (.2, .02), (.25, .2), (.2, .38), (.05, .40))], self.m, around=True, smooth=180)
+        for name, make in (("ball", ball), ("bowl", bowl)):
+            with self.subTest(name):
+                k.start()
+                self.m = flat_colour("m", "#808080")
+                o = make()
+                for e in o.data.edges:
+                    e.use_seam = False
+                uv.unwrap(o, 256)
+                self.assertLess(uv.layout(o, 256)["folded"], .01)
+
     def test_a_block_can_be_unfolded_in_one_piece(self):
         def pieces(o):
             uv.unwrap(o, 256)
@@ -415,6 +495,28 @@ class CarKit(unittest.TestCase):
         self.assertGreater(off, on + .3, "with the lid off the engine sees the sky")
         self.assertLess(on, .35)
         self.assertGreater(free, .95)
+
+    def test_the_walls_of_a_shut_line_go_dark_and_the_rest_of_the_jamb_does_not(self):
+        """In a photograph every gap between panels is a black line. A jamb behind it still has to look right with the door open."""
+        def shade(seams):
+            k.start()
+            grey = flat_colour("paint", "#808080")
+            parts = [k.box("post", (.5, .10, .5), (-.2525, 0, .6), grey), b.bind(k.box("door", (.5, .02, .5), (.2525, -.04, .6), grey), "door")]
+            o = k.join(parts, "car_lod0")
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, -.03, 0), plane_no=(0, 1, 0))      # the post's side in two: what the door stands beside, and the jamb behind it
+            bm.to_mesh(o.data)
+            bm.free()
+            o = bake.bake_sets(o, {"paint": (("paint",), 256)}, ("door",), seams=seams, thrifty=True)
+            of = lambda where: under(o, "car_lod0_paint_orm", where)[0]
+            side = lambda p: p.normal.x > .9 and abs(p.center.x + .0025) < .001
+            return of(lambda p: side(p) and p.center.y < -.03), of(lambda p: side(p) and p.center.y > -.03), of(lambda p: p.normal.y < -.9)
+        plain, dark = shade(()), shade(("paint",))
+        self.assertLess(dark[0], .5 * plain[0])
+        self.assertGreater(dark[0], .1, "a gap is dark, not a hole in the picture")
+        self.assertGreater(dark[1], .8 * plain[1], "the jamb behind the gap")
+        self.assertAlmostEqual(dark[2], plain[2], 1)
 
     @staticmethod
     def pit():

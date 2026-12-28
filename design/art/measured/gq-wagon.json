@@ -613,6 +613,7 @@
     1284
    ],
    "near": "right",
+   "steer": 24.2,
    "focal": 1900,
    "points": {
     "shut_f_low": [

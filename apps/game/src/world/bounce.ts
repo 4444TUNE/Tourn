@@ -48,6 +48,15 @@ export function groundShare(seen: Rgb, ground: Rgb, rim: Rgb, most: number): num
   return Math.min(most, ...seen.map((x, i) => x / ground[i]!), Math.max(0, a));
 }
 
+/**
+ * The same question for the gloss on top of paint, which only comes to us dimmed by some unknown amount: so this goes by the colour alone, not the strength.
+ * Going by the angle here left purple and teal smears along every line where the horizon shows in the paint. The shader below does the same sum.
+ */
+export function glossShare(seen: Rgb, ground: Rgb, rim: Rgb, most: number): number {
+  const part = seen[0] * rim[2] - seen[2] * rim[0], all = part - (seen[0] * ground[2] - seen[2] * ground[0]);
+  return Math.abs(all) < 1e-12 ? 0 : Math.min(most, Math.max(0, part / all));
+}
+
 /** About how tall a vehicle is, m: how far its own shadow reaches over the ground beside it. */
 const TALL = 1.8;
 
@@ -118,9 +127,11 @@ vec3 groundMet(vec3 ray, float rough) {
   float most = clamp(.6 - ray.y / max(roughness, .04), 0., 1.), mixed = (seen.r * groundRim.b - seen.b * groundRim.r) / (old.r * groundRim.b - old.b * groundRim.r);
   finalRadianceScaled *= 1. + min(min(most, max(0., mixed)), min(part.r, min(part.g, part.b))) * (groundMet(ray, roughness) - old) / seen;
 #ifdef CLEARCOAT
-  // the gloss on top is close to a mirror: what it sees is either ground or sky, with a thin line between
-  vec3 shine = reflect(-viewDirectionW, clearcoatOut.clearCoatNormalW);
-  clearcoatOut.finalClearCoatRadianceScaled *= mix(vec3(1.), groundMet(shine, clearcoatOut.clearCoatRoughness) / old, clamp(.5 - shine.y / .06, 0., 1.));
+  // the gloss on top is close to a mirror, and what it sees comes already dimmed: tell ground from sky by the colour alone (glossShare, above)
+  vec3 shine = reflect(-viewDirectionW, clearcoatOut.clearCoatNormalW), gloss = clearcoatOut.finalClearCoatRadianceScaled;
+  float ofGround = gloss.r * groundRim.b - gloss.b * groundRim.r, ofAll = ofGround - (gloss.r * old.b - gloss.b * old.r);
+  float share = abs(ofAll) < 1e-12 ? 0. : min(clamp(.6 - shine.y / max(clearcoatOut.clearCoatRoughness, .1), 0., 1.), max(0., ofGround / ofAll));
+  clearcoatOut.finalClearCoatRadianceScaled *= mix(groundRim, groundMet(shine, clearcoatOut.clearCoatRoughness), share) / max(mix(groundRim, old, share), vec3(1e-7));
 #endif
 }
 #endif`,

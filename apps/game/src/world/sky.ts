@@ -88,7 +88,7 @@ export class Sky {
     this.bounce?.under(sky);
     this.sun.direction = Vector3.FromArray(sunTravel(sky));
     this.sun.diffuse = Color3.FromArray(sky.sun_color);
-    this.sun.specular = this.sun.diffuse;
+    this.sun.specular = sky.veiled ? Color3.Black() : this.sun.diffuse;
     this.sun.intensity = sky.sun_irradiance * e;
     this.scene.environmentTexture = picture;
     this.scene.environmentIntensity = e;

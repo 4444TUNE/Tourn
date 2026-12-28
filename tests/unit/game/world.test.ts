@@ -53,6 +53,14 @@ describe('light', () => {
     expect(seen('night').road).toBeLessThan(0.3);
   });
 
+  it('has a covered sky that is flat and shadowless: the light comes from all over it, and a silver car reads as silver', () => {
+    const { cloud, '12:00': clear } = (JSON.parse(readFileSync(new URL('../../../assets/textures/skies/skies.json', import.meta.url), 'utf8')) as { times: Record<TimeName, SkyEntry> }).times;
+    const fromSky = (s: SkyEntry) => s.sky_on_ground[1] / (s.sky_on_ground[1] + s.sun_irradiance * Math.sin((s.sun_high_deg * Math.PI) / 180));
+    expect(cloud.veiled).toBe(true); expect(clear.veiled).toBeFalsy();
+    expect(fromSky(cloud)).toBeGreaterThan(0.7); expect(fromSky(clear)).toBeLessThan(0.3);
+    expect((cards(cloud).upright * exposureFor('cloud', cloud)) / Math.PI).toBeGreaterThan(0.85); // any dimmer and a silver car reads as grey
+  });
+
   it('leaves two percent of contrast at the visibility distance', () => {
     expect(Math.exp(-hazeDensity(60) * 60_000)).toBeCloseTo(0.02, 3);
   });

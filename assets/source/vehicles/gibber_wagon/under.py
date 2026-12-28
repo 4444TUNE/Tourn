@@ -75,11 +75,11 @@ def axles(m, o, detail):
                 at.append(lathe("swivel", [(.050, 0), (.082, .018), (.092, .050), (.086, .085), (.050, .105)] if x > 0 else [(.050, -.105), (.086, -.085), (.092, -.050), (.082, -.018), (.050, 0)], n, m["cast"], "X", (x * .555, y, HUB)))
             at.append(lathe("hub_case", [(0, -.03), (.070, -.03), (.074, .03), (.060, .05), (0, .05)], n, m["cast"], "X", (x * .690, y, HUB)))
             if front:
-                at.append(lathe("disc", [(.080, -.011), (.146, -.011), (.146, .011), (.080, .011)], c.seg(detail, 28, 14), m["plated"], "X", (x * .672, y, HUB)))
+                at.append(lathe("disc", [(.080, -.011), (.146, -.011), (.146, .011), (.080, .011)], c.seg(detail, 20, 14), m["plated"], "X", (x * .672, y, HUB)))
                 if detail == 0:
                     at.append(box("caliper", (.070, .075, .150), (x * .672, y + .118, HUB + .030), m["cast"], .010, 2))
             else:
-                at.append(lathe("drum", [(0, -.035), (.140, -.035), (.146, -.025), (.146, .025), (.140, .035), (0, .035)] if detail == 0 else [(0, -.035), (.146, -.03), (.146, .03), (0, .035)], c.seg(detail, 24, 12), m["cast"], "X", (x * .672, y, HUB)))
+                at.append(lathe("drum", [(0, -.035), (.140, -.035), (.146, -.025), (.146, .025), (.140, .035), (0, .035)] if detail == 0 else [(0, -.035), (.146, -.03), (.146, .03), (0, .035)], c.seg(detail, 16, 12), m["cast"], "X", (x * .672, y, HUB)))
             at.append(box("spring_seat", (.125, .125, .022), (x * (.505 if front else .480), y + (-.055 if front else .060), HUB + .058), m["frame"], .008, 1 if detail == 0 else 0))
         out += tied(at, bone)
         # coils and dampers
@@ -139,7 +139,7 @@ def running_gear(m, o, detail):
     out.append(b.grid("floor_pan", [[(x, y, max(z - (.105 * b.ease(.48, .66, abs(x)) if y < -.89 else 0), .542 + hump(x, y))) for x in xs] for y, z in ys + [(.935, .687)]], m["under"], smooth=40, flip=True))
     # past the back seat it narrows to pass between the wheels
     out += [b.grid("floor_pan", [[(x, y, .687) for x in (-w, w)] for y in at], m["under"], flip=True) for w, at in ((.530, (.935, 2.035)), (.800, (2.035, 2.330)))]
-    out += b.both(box("splash_shield", (.40, .004, .150), (.600, -2.036, .605), m["frame"]))     # closes the front of each guard, behind the bumper and no lower than it
+    out += b.both(box("splash_shield", (.420, .004, .186), (.610, -2.036, .626), m["void"]), box("splash_shield", (.034, .004, .040), (.812, -2.030, .710), m["void"]))     # closes the front of each guard, behind the bumper and no lower than it
     if detail == 0:
         for x in (-.68, -.50, -.34, .34, .50, .68):
             out.append(rib("rib", (.052, .95, -.010), (x, .02, .542), m["under"]))
@@ -205,7 +205,7 @@ def engine(m, o, detail):
         for i in range(6):                                   # spark plugs and their leads, on the driver's side
             y = y0 + .085 + .126 * i
             add(b.stand(lathe("plug_boot", [(.010, 0), (.011, .035), (.007, .045), (0, .045)], 8, m["hose"]), (-.108, y, .935), (0, -70, 0)))
-            add(c.rod("lead", [(-.148, y, .950), (-.185, y + .02, 1.00), (-.178, e + .06 + .012 * i, 1.010), (-.160, e + .125, .965)], .0042, m["hose"], 5, .05, 2))
+            add(c.rod("lead", [(-.148, y, .950), (-.185, y + .02, 1.00), (-.178, e + .06 + .012 * i, 1.010), (-.160, e + .125, .965)], .0042, m["hose"], 4, .05, 2))
         add(lathe("distributor", [(.028, 0), (.028, .070), (.046, .078), (.046, .110), (.036, .128), (.012, .132), (0, .132)], 16, m["battery"], "Z", (-.155, e + .130, .820)))
     # intake side, passenger's: manifold, carburettor and the round air cleaner over the top
     for i in range(3):
@@ -219,7 +219,7 @@ def engine(m, o, detail):
         add(c.rod("snout", [(.300, e - .06, 1.065), (.420, e - .20, 1.040), (.500, -1.98, .985)], .034, m["battery"], 12, .08, 3))
     for i in range(6 if near else 3):                         # exhaust manifold below it
         y = y0 + .085 + (.126 if near else .28) * i
-        add(c.rod("header", [(.105, y, .870), (.165, y, .850), (.190, y + (e + .22 - y) * .35, .770)], .0185, m["exhaust"], c.seg(detail, 8, 5), .05, 2 if near else 1))
+        add(c.rod("header", [(.105, y, .870), (.165, y, .850), (.190, y + (e + .22 - y) * .35, .770)], .0185, m["exhaust"], c.seg(detail, 6, 5), .05, 2 if near else 1))
     add(c.rod("collector", [(.190, y0 + .16, .770), (.195, e + .10, .755), (.190, -1.10, .640)], .032, m["exhaust"], c.seg(detail, 10, 6), .1, 3 if near else 1))
     # front of the engine
     fan = lambda name, prof, x, z, y, mat="frame": add(b.stand(lathe(name, prof, n, m[mat]), (x, y, z), (90, 0, 0)))
@@ -236,8 +236,8 @@ def engine(m, o, detail):
     # radiator, tanks, shroud and hoses
     add(box("radiator", (.660, .048, .400), (0, -1.985, .775), m["core"], .003, 1 if near else 0), box("top_tank", (.680, .062, .056), (0, -1.985, .996), m["battery"], .012, st), box("bottom_tank", (.680, .062, .050), (0, -1.985, .556), m["battery"], .012, st))
     if near:
-        for i in range(22):
-            add(box("fin", (.650, .003, .0045), (0, -1.960, .600 + .0168 * i), m["alloy"]))
+        for i in range(14):
+            add(box("fin", (.650, .003, .0060), (0, -1.960, .600 + .0271 * i), m["alloy"]))
         add(lathe("radiator_cap", [(.030, 0), (.030, .010), (.020, .014), (0, .015)], 14, m["plated"], "Z", (.17, -1.985, 1.023)))
         ring_ = [[(.215 * math.cos(a), y, .815 + .215 * math.sin(a)) for a in (2 * math.pi * i / 24 for i in range(24))] for y in (-1.875, -1.800)]
         square = [[(max(-.31, min(.31, .46 * math.cos(a))), -1.955, .785 + max(-.185, min(.200, .34 * math.sin(a)))) for a in (2 * math.pi * i / 24 for i in range(24))]]
@@ -273,6 +273,7 @@ def engine(m, o, detail):
     shelf = lambda y: max(.800, HUB + math.sqrt(max(0, .572 ** 2 - (y - F) ** 2)))
     rows = [[(lip(y) + .016, y, top(y) - .013), (lip(y) - .034, y, top(y) - .015), (lip(y) - .048, y, shelf(y)), (.470, y, shelf(y)), (.462, y, .62)] for y in ys]
     add(*b.both(b.grid("inner_guard", rows, m["paint_dark"], smooth=35, flip=True)))
+    add(*b.both(box("gap_dark", (.300, .004, .085), (.555, -2.034, 1.045), m["void"])))      # the dark behind the gap over the lamps (st1)
     add(*b.both(box("lamp_wall", (.300, .004, .416), (.560, -2.012, .828), m["paint_dark"])))
     if near:
         add(box("latch", (.090, .050, .030), (0, -2.085, 1.096), m["plated"], .004, 1))
@@ -286,8 +287,9 @@ def engine(m, o, detail):
             out.append(("bonnet", sweep("bonnet_rib", [(-.038, .008), (-.0205, -.012), (.0205, -.012), (.038, .008)], pts, m["paint_dark"], cut=8)))
         out.append(("body", c.rod("stay", [(-.64, -2.012, 1.086), (.02, -2.030, 1.086), (.06, -2.030, 1.086)], .0042, m["plated"], 6)))
     under = lambda u, v: (lambda q: (q[0] * .992, q[1] + .004 * b.ease(-2.09, -2.11, v), q[2] - (.0065 if near else .020)))(s.bonnet(-u, v))
+    bow = [(1, q) for q in s.BACK_CUTS[detail]] + [(1, 0)] + [(-1, q) for q in s.BACK_CUTS[detail][::-1]]
     h, c_, lip_ = s.U_SHUT * .994, s.U_CREST, s.BONNET_FRONT - (.050 if near else .02)
-    out.append(("bonnet", b.panel("bonnet_inside", under, [(-h, lip_), (h, lip_), (h, s.BONNET_NOTCH - .004), (c_, s.BONNET_BACK - .003), (-c_, s.BONNET_BACK - .003), (-h, s.BONNET_NOTCH - .004)], m["paint_dark"], step=.22 if near else .5, rows=(s.BONNET_FRONT, -2.06, -1.95) if near else (-2.06,), cols=(-.62, -c_, c_, .62), roll=0, turn=0, steps=0)))
+    out.append(("bonnet", b.panel("bonnet_inside", under, [(-h, lip_), (h, lip_), (h, s.BONNET_NOTCH - .004), (c_, s.BONNET_BACK - .003), *((w * q, s.BACK_EDGE(q) - .003) for w, q in bow), (-c_, s.BONNET_BACK - .003), (-h, s.BONNET_NOTCH - .004)], m["paint_dark"], step=.22 if near else .5, rows=(s.BONNET_FRONT, -2.06, -1.95) if near else (-2.06,), cols=(-.62, -c_, c_, .62), roll=0, turn=0, steps=0)))
     return out
 
 

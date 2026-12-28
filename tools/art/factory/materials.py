@@ -254,8 +254,12 @@ def painted(name, hexa, rough=0.45, chips=0.5, under="#6E7072", under_metal=1.0,
 
 
 def lacquer(m, rough):
-    """Put a clear gloss coat over a material. It is kept through a bake when everything on the same texture set has the same coat."""
+    """Put a clear gloss coat over a material. It is kept through a bake when everything on the same texture set has the same coat.
+
+    The colour under the coat has no shine of its own: it touches lacquer, not air. With both, dark paint looks milky under an open sky.
+    """
     p = m.node_tree.nodes["Principled BSDF"]
+    p.inputs["Specular IOR Level"].default_value = 0.0
     p.inputs["Coat Weight"].default_value, p.inputs["Coat Roughness"].default_value = 1.0, rough
     m[COAT] = rough
     return m
@@ -330,10 +334,10 @@ def timber(name, grain="Z", new="#6F655B", old="#8F8A83", dust=0.18, splash=0.4,
     return s.weather(amount=dust, splash=splash).done(0.0025, 0.0022)
 
 
-def rubber(name, dust=0.6, splash=0.6, rolling=False, soil="#A4623F"):
-    """Tyre or seal rubber: near-black, greyed by the sun, dust in every groove."""
+def rubber(name, dust=0.6, splash=0.6, rolling=False, soil="#A4623F", dark="#2B2B2C", pale="#3E3D3C"):
+    """Tyre or seal rubber: near-black, greyed by the sun, dust in every groove. `dark` and `pale` are the two tones it varies between."""
     s = Surface(name)
-    s.base = s.mix(s.step(s.noise(0.10, 6, seed=1), 0.3, 0.75), colour("#2B2B2C"), colour("#3E3D3C"))
+    s.base = s.mix(s.step(s.noise(0.10, 6, seed=1), 0.3, 0.75), colour(dark), colour(pale))
     s.rough, s.height = s.blend(s.noise(0.02, 5, seed=2), 0.78, 0.94), s.math("MULTIPLY", s.noise(0.0025, 4, seed=3), 0.5)
     return s.weather(soil, dust, splash, rolling).done(0.0012, 0.0002)
 
@@ -359,49 +363,101 @@ def woven(name, dark, light, pile=False, dust=0.12):
     return s.weather("#B08A6C", dust, 0.0).done(0.003, 0.0011 if pile else 0.0004)
 
 
-def lens(name, hexa, flutes=0.0065, dust=0.10, grid=False):
-    """Moulded lamp plastic: deep colour, glossy, with the fine upright prisms that spread the light, or with grid=True a fine mesh of square ones."""
+def lens(name, hexa, flutes=0.0065, dust=0.10, grid=False, deep=1.0, levels=(), diamond=None):
+    """Moulded lamp plastic: deep colour, glossy, with the fine upright prisms that spread the light, or with grid=True a fine mesh of square ones. `deep` is how strongly they show: 0 is a smooth lens.
+
+    `diamond` is a point, (out from the car's centre line, up), that square prisms are set round corner upwards, one inside the other.
+    `levels` are (height, colour) pairs from the bottom up, for a moulding whose colour changes up its face as the lamp behind it comes nearer and goes away again.
+    """
     s = Surface(name)
     xyz = s.node("SeparateXYZ")
     s.put(s.where, xyz.inputs[0])
     out = s.math("ABSOLUTE", xyz.outputs[0], clamp=False)   # measured round the corner, so a lamp that wraps from an end to a side keeps one spacing on both sides of the car
     along = s.math("SUBTRACT", out, s.math("ABSOLUTE", xyz.outputs[1], clamp=False), clamp=False)
+    if diamond:
+        along = s.math("ADD", *(s.math("ABSOLUTE", s.math("SUBTRACT", q, c, clamp=False), clamp=False) for q, c in ((out, diamond[0]), (xyz.outputs[2], diamond[1]))), clamp=False)
     ridge = s.math("PINGPONG", along, flutes / 2, clamp=False)
     ridge = s.math("DIVIDE", ridge, flutes / 2, clamp=False)
     base = colour(hexa)
-    if grid:                                                  # deep colour between the prisms, not a pale crest on them, or it goes milky from a distance
+    if levels:
+        n = s.node("ValToRGB")
+        lo, hi = levels[0][0], levels[-1][0]
+        s.put(s.math("DIVIDE", s.math("SUBTRACT", xyz.outputs[2], lo, clamp=False), hi - lo), n.inputs[0])
+        while len(n.color_ramp.elements) < len(levels):
+            n.color_ramp.elements.new(0.5)
+        for e, (z, _) in zip(list(n.color_ramp.elements), levels):
+            e.position = (z - lo) / (hi - lo)
+        for e, (_, tone) in zip(n.color_ramp.elements, levels):
+            e.color = colour(tone)
+        dark, pale = s.mix(0.45 * deep, n.outputs[0], (0, 0, 0, 1)), s.mix(0.25, n.outputs[0], (1, 1, 1, 1))
+    else:
+        dark, pale = tuple(x * (1 - 0.45 * deep) for x in base[:3]) + (1,), tuple(min(1, x * 1.6 + 0.02) for x in base[:3]) + (1,)
+    base = n.outputs[0] if levels else base
+    if diamond:
+        s.base = s.mix(s.step(ridge, 0.15, 0.85), dark, base)
+    elif grid:                                                # deep colour between the prisms, not a pale crest on them, or it goes milky from a distance
         level = s.math("DIVIDE", s.math("PINGPONG", xyz.outputs[2], flutes / 2, clamp=False), flutes / 2, clamp=False)
         ridge = s.math("MULTIPLY", ridge, level)
-        s.base = s.mix(ridge, tuple(x * 0.55 for x in base[:3]) + (1,), base)
+        s.base = s.mix(ridge, dark, base)
     else:
-        s.base = s.mix(s.math("MULTIPLY", ridge, 0.35), base, tuple(min(1, x * 1.6 + 0.02) for x in base[:3]) + (1,))
-    s.rough = s.blend(s.noise(0.02, 5, seed=2), 0.10, 0.24)
+        s.base = s.mix(s.math("MULTIPLY", ridge, 0.35 * deep), base, pale)
+    s.rough = s.blend(s.noise(0.02, 5, seed=2), 0.06, 0.16)
     s.height = ridge
-    return s.weather("#B08A6C", dust, 0.7).done(0, 0.0012)
+    return s.weather("#B08A6C", dust, 0.7).done(0, 0.0012 * deep)
 
 
-def beam(name, hexa="#D6DADC", tall=0.034, dust=0.06):
-    """The front of a sealed-beam headlamp: silvered behind, with blocks of upright prisms, coarse and fine by turns, pressed into the glass."""
+def beam(name, at, r, hexa="#EDF1F3", dust=0.03):
+    """The front of a sealed-beam headlamp: clear pressed glass over silver, so it is a patchwork of near black and near white and never a flat grey. Fine upright flutes fill the upper third,
+    small blocks with hairlines between them the middle, brightest at the centre, and below them it is nearly smooth, with flutes only at its sides. A dark bulb bar shows across the top of the blocks.
+    `at` is its middle, (out from the car's centre line, up); `r` its radius."""
     s = Surface(name)
     xyz = s.node("SeparateXYZ")
     s.put(s.where, xyz.inputs[0])
-    ramp = lambda out, pitch: s.math("DIVIDE", s.math("PINGPONG", out, pitch / 2, clamp=False), pitch / 2, clamp=False)
-    band = s.step(ramp(xyz.outputs[2], tall * 2), 0.48, 0.52)
-    ridge = s.blend(band, ramp(xyz.outputs[0], 0.0060), ramp(xyz.outputs[0], 0.0135))
-    seam = s.step(ramp(xyz.outputs[2], tall), 0.90, 0.97)     # a thin line where one block meets the next
-    base = colour(hexa)
-    s.base = s.mix(s.math("MULTIPLY", ridge, 0.45), tuple(x * 0.62 for x in base[:3]) + (1,), base)
-    s.base = s.mix(s.math("MULTIPLY", seam, 0.5), s.base, tuple(x * 0.35 for x in base[:3]) + (1,))
-    s.rough, s.metal = 0.12, 0.72
-    s.height = s.math("SUBTRACT", ridge, s.math("MULTIPLY", seam, 0.6))
-    return s.weather("#B08A6C", dust, 0.5).done(0, 0.0016)
+    free = lambda op, a, c=0.0: s.math(op, a, c, clamp=False)
+    ramp = lambda q, pitch: free("DIVIDE", free("PINGPONG", q, pitch / 2), pitch / 2)
+
+    def cell(q, w, pitch, high, seed):
+        """A number between 0 and 1 of its own for every block `pitch` wide and `high` tall."""
+        xy, n = s.node("CombineXYZ"), s.node("TexWhiteNoise")
+        for i, v in enumerate((free("FLOOR", free("DIVIDE", q, pitch)), free("FLOOR", free("DIVIDE", w, high)), seed)):
+            s.put(v, xy.inputs[i])
+        s.put(xy.outputs[0], n.inputs[0])
+        return n.outputs[0]
+
+    out, rise = free("SUBTRACT", free("ABSOLUTE", xyz.outputs[0]), at[0]), free("SUBTRACT", xyz.outputs[2], at[1])
+    across, up = free("DIVIDE", out, r), free("DIVIDE", rise, r)
+    side = free("ABSOLUTE", across)
+    from_ = lambda x, z: free("SQRT", free("ADD", free("POWER", free("SUBTRACT", across, x), 2.0), free("POWER", free("SUBTRACT", up, z), 2.0)))
+    rim, glow = s.step(from_(0, 0), 0.88, 1.0), s.math("SUBTRACT", 1.0, s.step(from_(0.12, -0.08), 0.10, 0.62))
+    top, foot = s.step(up, 0.13, 0.17), s.step(up, -0.28, -0.32)
+    fine, wide = ramp(out, 0.0046), ramp(out, 0.0120)
+    at_side = s.step(side, 0.35, 0.65)
+    # each part's brightness, out of 1
+    flutes = s.math("MULTIPLY", s.blend(s.step(fine, 0.25, 0.75), 0.95, 0.16), s.blend(cell(out, rise, 0.0092, 0.030, 1), 0.45, 1.0))
+    block = s.blend(cell(out, rise, 0.0120, 0.0090, 2), 0.42, 1.0)
+    lines = s.math("MAXIMUM", s.step(wide, 0.16, 0.04), s.step(ramp(rise, 0.0090), 0.20, 0.05))
+    block = s.math("MULTIPLY", s.math("MAXIMUM", block, glow), s.blend(lines, 1.0, 0.45))
+    smooth = s.math("MULTIPLY", s.blend(at_side, 1.0, s.blend(s.step(wide, 0.3, 0.7), 0.95, 0.20)), s.blend(s.step(ramp(rise, 0.0150), 0.10, 0.03), 0.96, 0.60))
+    face = s.blend(top, s.blend(foot, block, smooth), flutes)
+    line = lambda z, w: s.step(free("ABSOLUTE", free("SUBTRACT", up, z)), w, w * 0.4)
+    seam = s.math("MAXIMUM", line(0.15, 0.030), s.math("MULTIPLY", line(-0.30, 0.030), 0.6))
+    bar = s.math("MULTIPLY", s.step(free("ABSOLUTE", free("ADD", across, 0.10)), 0.17, 0.14), line(0.12, 0.070))
+    face = s.math("MULTIPLY", face, s.blend(s.math("MAXIMUM", s.math("MULTIPLY", seam, 0.80), bar), 1.0, 0.12))
+    face = s.math("MULTIPLY", face, s.blend(rim, 1.0, 0.25))
+    s.base = s.mix(face, tuple(x * 0.03 for x in colour(hexa)[:3]) + (1,), colour(hexa))
+    s.rough, s.metal = 0.08, 0.0
+    s.height = s.math("SUBTRACT", s.blend(top, s.blend(foot, wide, s.math("MULTIPLY", wide, at_side)), fine), s.math("MULTIPLY", seam, 0.6))
+    return s.weather("#B08A6C", dust, 0.5).done(0, 0.0012)
 
 
 def glass(name, tint="#E9F2EE", rough=0.04):
-    """Clear glass. Not baked: it goes to the game as its own see-through material, so give it its own part."""
+    """Clear glass. Not baked: it goes to the game as its own see-through material, so give it its own part.
+
+    A pane shines on both its faces, and the one face drawn here has to do the work of two: an index of 1.8 gives the 8 per cent a real pane throws back, where 1.52 would give 4.
+    """
     m = bpy.data.materials.new(name)
     p = m.node_tree.nodes["Principled BSDF"]
     p.inputs["Base Color"].default_value, p.inputs["Roughness"].default_value = colour(tint), rough
-    p.inputs["Alpha"].default_value, p.inputs["IOR"].default_value = 0.18, 1.52
+    p.inputs["Alpha"].default_value, p.inputs["IOR"].default_value = 0.18, 1.8
     m.surface_render_method = "BLENDED"
     return m

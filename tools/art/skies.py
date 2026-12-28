@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Render the sky the game is lit by: four fixed times over Exmouth on a clear October day, with the red ground's own bounce.
+"""Render the sky the game is lit by: four fixed times over Exmouth on a clear October day, and one under cloud, with the red ground's own bounce.
 
     .venv-art/bin/python tools/art/skies.py [07:00 ...]
 
 For each time it writes assets/textures/skies/<time>.hdr, a full circle of sky and ground with the sun's disc left out, and one entry in
 skies.json: where the sun really is, and how strong and what colour its light is after coming through the air. The sun is measured by
 laying a white card on the ground in Blender with and without it, so sun, sky and shade keep their true balance in the game.
+The cloudy sky is not rendered: it follows the CIE standard overcast sky, three times as bright overhead as at the horizon.
 """
 import json
 import math
@@ -19,7 +20,7 @@ import numpy as np  # noqa: E402
 
 OUT = os.path.join(k.ROOT, "assets/textures/skies")
 LAT, LON, ZONE, DAY = -21.93, 114.13, 8, 288                 # Exmouth, WA time, 15 October
-TIMES = {"07:00": 7.0, "12:00": 12.0, "sunset": 18.1, "night": 21.0}
+TIMES = {"07:00": 7.0, "12:00": 12.0, "cloud": 12.0, "sunset": 18.1, "night": 21.0}
 RED = (0.432, 0.154, 0.080)                                  # the measured average of assets/materials/red_gravel, as light reflected
 WHITE = (0.912, 1.0, 1.112)                                  # one camera setting for every time: a white card at noon looks white
 MOON = {"high": 48.0, "from": 60.0, "color": [0.66, 0.78, 1.0], "irradiance": 0.0028}
@@ -99,7 +100,32 @@ def shoot(path, w, h, samples):
     return read(path)
 
 
+def cloud():
+    """A sky covered in cloud at midday. The light through it, a fifth of a clear noon's, is a usual figure for thin rainless cloud, not a measurement."""
+    w, h, full, through = 1024, 512, 32.0, 0.22                   # `through`: the share that still comes down from where the sun is, enough to darken the ground under a car
+    up = np.sin(np.radians(90 - (np.arange(h) + 0.5) * 180 / h))[:, None]
+    rng, lumps = np.random.default_rng(7), np.zeros((h, w))
+    turn, high = np.meshgrid((np.arange(w) + 0.5) * 2 * np.pi / w, np.arcsin(up[:, 0]))
+    flat = 1 / (np.maximum(up, 0) + 0.12)                         # a level sheet of cloud seen from below: long flat streaks near the horizon
+    x, y = np.cos(high) * np.sin(turn) * flat, np.cos(high) * np.cos(turn) * flat
+    for size, much in ((0.7, 0.5), (1.5, 0.3), (3.1, 0.2)):
+        for _ in range(9):
+            a, b, c = rng.uniform(0, 2 * np.pi, 3)
+            lumps += much / 9 * np.sin(size * (x * np.cos(a) + y * np.sin(a)) * 2 + b + 1.3 * np.sin(size * (y * np.cos(a) - x * np.sin(a)) + c))
+    tint, zenith = np.array((0.955, 1.0, 1.05)), full * (1 - through) / (7 / 9 * math.pi)
+    a = np.where(up > 0, zenith * (1 + 2 * up) / 3 * (1 + 0.55 * lumps * np.clip(up * 4, 0, 1)), 0)[..., None] * tint
+    a[h // 2:] = np.array(RED) * full * tint / math.pi
+    solid = np.cos(high) * (np.pi / h) * (2 * np.pi / w)
+    ground = (a * (np.maximum(up, 0) * solid)[..., None]).sum((0, 1))
+    store(os.path.join(OUT, "cloud.hdr"), a)
+    print("SKY cloud on the ground", ground.round(2), flush=True)
+    return {"file": "cloud.hdr", "veiled": True, "sun_high_deg": 77.5, "sun_bearing_deg": 9.86, "sun_color": [round(float(x), 4) for x in tint / tint.max()], "sun_irradiance": round(full * through * float(tint.max()), 5),
+            "sky_on_ground": [round(float(x), 5) for x in ground], "horizon": [round(float(x), 5) for x in a[238:252].mean((0, 1))], "ground": [round(float(x), 5) for x in a[384:].mean((0, 1))]}
+
+
 def one(name, tmp):
+    if name == "cloud":
+        return cloud()
     high, bearing = sun_at(TIMES[name])
     k.start()
     sc = bpy.context.scene

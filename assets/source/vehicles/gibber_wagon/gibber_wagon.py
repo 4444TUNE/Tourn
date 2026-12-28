@@ -33,7 +33,8 @@ BONES = {
     "axle_front": ((0, -shell.AXLE, HUB), "body"), "axle_rear": ((0, shell.AXLE, HUB), "body"),
 }
 LIDS = ("door_front_l", "door_front_r", "door_rear_l", "door_rear_r", "bonnet", "barn_left", "barn_right")
-SHUT = ("cabin",)                                             # shaded with everything closed; the rest is shaded open, so a shut line is not a black hole
+SHUT = ("cabin",)                                             # shaded with everything closed; the rest is shaded open, so a jamb is not a black hole
+SEAMS = ("paint",)                                            # but the walls of its shut lines are dark: in the photos every gap is a black line
 BARE = ("mirror",)
 SETS = finish.SETS
 HIDDEN = finish.HIDDEN

@@ -197,12 +197,16 @@ def cut(o, materials, name):
     return new
 
 
-def bake_sets(o, sets, lids=(), shut=(), bare=(), reach=1.6, thrifty=False):
+SEAM_REACH, SEAM_DARK = 0.015, 0.14                       # how near the other side of a shut line has to be to shade it, in metres, and the darkest that makes it
+
+
+def bake_sets(o, sets, lids=(), shut=(), bare=(), reach=1.6, thrifty=False, seams=()):
     """Bake a finished mesh's own materials onto one texture set each, for things with too many surfaces for a single square, such as a car.
 
     sets is {set name: (names of the materials in it, texture size)}. Materials in no set, such as glass, stay as they are, and do not shade what is
     behind them. `lids` are bones whose parts are lifted away while shade is baked, so an engine is not black when its bonnet opens;
-    the sets named in `shut` are shaded with everything closed instead. Materials named in `bare` get no shade at all: a mirror shows what is in front of it,
+    the sets named in `shut` are shaded with everything closed instead. The sets named in `seams` are shaded open, and then once more closed but only from
+    a finger's width away: the walls of a shut line go dark, and the rest of the jamb does not. Materials named in `bare` get no shade at all: a mirror shows what is in front of it,
     however boxed in it is.
     `reach` is how far off something can be and still shade a surface, in metres. Returns the new object; the old one is used up.
     """
@@ -268,15 +272,19 @@ def bake_sets(o, sets, lids=(), shut=(), bare=(), reach=1.6, thrifty=False):
         sc.cycles.samples = max(1, samples // 4) if thrifty else samples
         if kind == "AO":                                   # shade needs only the shape; one pass with the lids away, one with them on
             scrap = bpy.data.images.new("scrap", 16, 16)
-            for lifted in (True, False):
-                mine = [s for s in done if (s in shut and bool(raised)) != lifted]
+            near_ = {s: bpy.data.images.new("%s_%s_seam" % (name, s), sets[s][1], sets[s][1], float_buffer=False) for s in done if s in seams and s not in shut and raised}
+            for i in near_.values():
+                i.colorspace_settings.name = "Non-Color"
+            passes = [(lifted, reach, {s: done[s][ch] for s in done if (s in shut and bool(raised)) != lifted}) for lifted in (True, False)] + [(False, SEAM_REACH, near_)]
+            for lifted, far, mine in passes:
                 if not mine:
                     continue
+                sc.world.light_settings.distance = far
                 for n, m in enumerate(own):
                     blank = bpy.data.materials.new("blank")
                     t = blank.node_tree.nodes.new("ShaderNodeTexImage")
                     s = owner[m.name.split(".")[0]]
-                    t.image = done[s][ch] if s in mine else scrap
+                    t.image = mine.get(s, scrap)
                     blank.node_tree.nodes.active = t
                     o.data.materials[n] = blank
                 moves = [(raised if lifted else (), 6), (alone, 60)]
@@ -287,6 +295,12 @@ def bake_sets(o, sets, lids=(), shut=(), bare=(), reach=1.6, thrifty=False):
                 for vs, by in moves:
                     for v in vs:
                         o.data.vertices[v].co.z -= by
+            sc.world.light_settings.distance = reach
+            for s, i in near_.items():
+                a, q = (np.array(x.pixels[:]) for x in (done[s][ch], i))
+                a[...] = np.minimum(a, np.maximum(q, SEAM_DARK))
+                done[s][ch].pixels = a
+                bpy.data.images.remove(i)
             bpy.data.images.remove(scrap)
         else:
             bpy.ops.object.bake(type=kind)

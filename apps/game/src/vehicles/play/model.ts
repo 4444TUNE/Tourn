@@ -129,7 +129,7 @@ function glaze(m: PBRMaterial): void { m.albedoColor = m.albedoColor.scale(tune.
 /** The same surface again, for one vehicle to change without the others. Pictures are shared. */
 export function again(m: PBRMaterial, name: string, scene: Scene): PBRMaterial {
   const c = new PBRMaterial(name, scene);
-  for (const k of ['albedoTexture', 'bumpTexture', 'metallicTexture', 'ambientTexture', 'albedoColor', 'metallic', 'roughness', 'useRoughnessFromMetallicTextureAlpha', 'useRoughnessFromMetallicTextureGreen', 'useMetallnessFromMetallicTextureBlue', 'useAmbientInGrayScale', 'useAmbientOcclusionFromMetallicTextureRed', 'invertNormalMapX', 'invertNormalMapY', 'backFaceCulling', 'sideOrientation', 'twoSidedLighting', 'enableSpecularAntiAliasing', 'transparencyMode'] as const) (c as unknown as Record<string, unknown>)[k] = m[k];
+  for (const k of ['albedoTexture', 'bumpTexture', 'metallicTexture', 'ambientTexture', 'albedoColor', 'metallic', 'roughness', 'metallicF0Factor', 'useRoughnessFromMetallicTextureAlpha', 'useRoughnessFromMetallicTextureGreen', 'useMetallnessFromMetallicTextureBlue', 'useAmbientInGrayScale', 'useAmbientOcclusionFromMetallicTextureRed', 'invertNormalMapX', 'invertNormalMapY', 'backFaceCulling', 'sideOrientation', 'twoSidedLighting', 'enableSpecularAntiAliasing', 'transparencyMode'] as const) (c as unknown as Record<string, unknown>)[k] = m[k];
   m.clearCoat.copyTo(c.clearCoat); // the lacquer over the paint
   return c;
 }

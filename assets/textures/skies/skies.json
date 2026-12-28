@@ -56,6 +56,33 @@
     3.87394
    ]
   },
+  "cloud": {
+   "file": "cloud.hdr",
+   "veiled": true,
+   "sun_high_deg": 77.5,
+   "sun_bearing_deg": 9.86,
+   "sun_color": [
+    0.9095,
+    0.9524,
+    1.0
+   ],
+   "sun_irradiance": 7.392,
+   "sky_on_ground": [
+    23.07618,
+    24.16354,
+    25.37172
+   ],
+   "horizon": [
+    3.68288,
+    3.85641,
+    4.04923
+   ],
+   "ground": [
+    4.2023,
+    1.56863,
+    0.85562
+   ]
+  },
   "sunset": {
    "file": "sunset.hdr",
    "sun_high_deg": 4.17,

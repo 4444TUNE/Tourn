@@ -1,6 +1,6 @@
 // Photographs one finished vehicle in the running game, the same set for every vehicle: node model-evidence.mjs <out folder> <vehicle id> [name ...].
 // It also stops if the lamps do not shine at night.
-// A measured car can be photographed from where a real photographer stood, to lay beside the real one: ask for as-st1, as-st2, or as-st1-noon for noon light (the keys in design/art/measured/<car>.json).
+// A measured car can be photographed from where a real photographer stood, to lay beside the real one: ask for as-st1, as-st2, or as-st1-cloud for the light the real one stood in (the keys in design/art/measured/<car>.json).
 // Build the game first (TOURN_DIST points at another build). Somebody then has to look at them and score them: design/art/approval.md, step 5.
 import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -30,14 +30,14 @@ const VIEWS = {
 
 /** The view of a photograph the car was measured from: same place, same way round, same height of picture. The width is the game's, so trim the sides to match. */
 const asPhotographed = (vehicle, name) => {
-  const [, key, noon] = /^(.+?)(-noon)?$/.exec(name); // cars are mostly photographed under cloud: noon, with the sun off the sides, is the nearest light to that
+  const [, key, cloud] = /^(.+?)(-cloud)?$/.exec(name); // the real cars were photographed under cloud: only the same light tells whether a colour is right
   const folder = resolve(import.meta.dirname, '../../../design/art/measured'), read = (f) => JSON.parse(readFileSync(join(folder, f), 'utf8'));
   for (const f of readdirSync(folder).filter((n) => n.endsWith('.json') && !n.endsWith('.solved.json'))) {
     const car = read(f), solved = f.replace('.json', '.solved.json'); if (car.vehicle !== vehicle || !car.photos[key] || !existsSync(join(folder, solved))) continue;
     const [a, b, c, x, y, z, focal, cx, cy] = read(solved).cameras[key], [w, h] = car.photos[key].size, n = Math.hypot(a, b, c), k = [a / n, b / n, c / n], s = Math.sin(n), t = 1 - Math.cos(n);
     const turn = (i, j) => (i === j ? 1 - t : 0) + t * k[i] * k[j] + s * (i === j ? 0 : ((j - i + 3) % 3 === 1 ? -1 : 1) * k[3 - i - j]); // rows: right, down and forward, as photofit.py has them
     const game = ([p, q, r]) => [p, r, -q], row = (i) => [turn(i, 0), turn(i, 1), turn(i, 2)], f_ = Math.exp(focal), away = row(2).map((v, i) => v * f_ + row(0)[i] * (w / 2 - cx) + row(1)[i] * (h / 2 - cy));
-    return { from: game([x, y, z]), to: game([x + away[0], y + away[1], z + away[2]]), up: game(row(1).map((v) => -v)), fov: 2 * Math.atan(h / 2 / f_), time: noon ? '12:00' : '07:00', at: [PAD[0], PAD[1], -50 - (Math.atan2(x, -y) * 180) / Math.PI] }; // parked so the morning sun is behind the camera, whichever side it is
+    return { from: game([x, y, z]), to: game([x + away[0], y + away[1], z + away[2]]), up: game(row(1).map((v) => -v)), steer: car.photos[key].steer, fov: 2 * Math.atan(h / 2 / f_), time: cloud ? 'cloud' : '07:00', at: [PAD[0], PAD[1], -50 - (Math.atan2(x, -y) * 180) / Math.PI] }; // parked so the morning sun is behind the camera, whichever side it is
   }
   throw new Error(`${vehicle} was not measured from a photograph called ${key}`);
 };
@@ -68,7 +68,7 @@ for (const [name, view] of Object.entries(VIEWS)) {
     const d = driving.fleet.add({ vehicle: id, parts, colour: colours[s.colour ?? 0] }, ...(s.at ?? pad)); driving.enter(d);
     for (let i = 0; i < 400 && !d.look.ways.length; i++) await frame(); // its finished body may still be loading
     d.doors.shut(); d.lamps.beam = s.beam ?? 'off'; if (s.signal) d.lamps.signal(s.signal); driving.eyes.seat = s.seat ?? 'chase'; driving.eyes.cut(); driving.eyes.turn = s.turn ?? 0; driving.eyes.tilt = s.tilt ?? 0;
-    driving.fleet.drivers.set(d, () => { const c = d.sim.controls; c.steer = 0; c.throttle = 0; c.brake = s.brake ?? 0; c.hand = s.brake ? 0 : 1; });
+    driving.fleet.drivers.set(d, () => { const c = d.sim.controls; c.steer = (s.steer ?? 0) / d.spec.data.steering.lock; c.throttle = 0; c.brake = s.brake ?? 0; c.hand = s.brake ? 0 : 1; });
     let n = 0; const count = scene.onAfterPhysicsObservable.add(() => { n++; }); while (n < 90 || (s.signal && d.lamps.state.turnLeft < 0.9 && n < 300)) { await frame(); d.doors.shut(); } scene.onAfterPhysicsObservable.remove(count); scene.physicsEnabled = false;
     for (const way of s.open ?? []) d.look.open(way, 1); for (const hit of s.dents ?? []) d.damage.hit(...hit);
     if (window.stay) scene.onBeforeRenderObservable.remove(window.stay); window.stay = null;

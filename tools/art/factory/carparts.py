@@ -160,23 +160,51 @@ def door_handle(skin, u, v, m, detail):
     return out
 
 
-def wiper(foot, tip, blade, up, m, detail, off=.028, arm=.0048):
-    """An arm from its spindle to the middle of a blade that lies on the glass. `up` is the way out of the glass; `arm` is half the arm's width at the spindle."""
-    foot, tip, up = Vector(foot), Vector(tip), Vector(up).normalized()
-    a, c = Vector(blade[0]), Vector(blade[1])
+def wiper(pivot, knuckle, tip, end_a, end_b, meet, up, m, detail):
+    """A wiper parked on the glass: a chunky black boot over its pivot, a flat bright arm that narrows from the knuckle to the tip, and a blade from end_a to end_b that hangs from a bridge around `meet`.
+
+    Every point is on the glass; `up` is the way out of it.
+    """
+    pivot, knuckle, tip, a, d, meet, up = (Vector(q) for q in (pivot, knuckle, tip, end_a, end_b, meet, up))
+    up.normalize()
     if detail == 2:
         return []
-    n = seg(detail, 6, 4)
-    out = [tapered("wiper_arm", [(*p, r) for p, r in ((foot + up * .012, arm), (foot.lerp(tip, .22) + up * (off + .012), arm), (tip + up * (off - .006), min(arm, .0045)))], m["black"], n, .03, seg(detail, 2, 0))]
-    out.append(rod("wiper_blade", [a + up * .017, (a + c) / 2 + up * .022, c + up * .017], .0042, m["black"], 4, .1, 0))
-    out.append(sweep("wiper_rubber", [(-.0012, -.007), (.0012, -.007), (.0012, .007), (-.0012, .007)], [a + up * .008, c + up * .008], m["rubber"]))
+    n, way = seg(detail, 8, 5), (d - a).normalized()
+    out = [tapered("wiper_boot", [(*(pivot - up * .012), .019), (*(pivot + up * .010), .018), (*(pivot.lerp(knuckle, .35) + up * .024), .015), (*(knuckle + up * .023), .0125)], m["black"], n, .02, seg(detail, 1, 0))]
+
+    def bar(name, rows, mat):
+        """A strip through `rows` of corners, faced away from its own middle."""
+        o = b.grid(name, rows, m[mat], around=True, caps=True, smooth=35)
+        middles = [sum(r, Vector()) / len(r) for r in rows]
+        if sum((p.center - min(middles, key=lambda q: (q - p.center).length)).dot(p.normal) * p.area for p in o.data.polygons) < 0:
+            o.data.flip_normals()
+        return o
+
+    def flat(name, wide, high, line, mat):
+        """A strip `wide` by `high`, lying flat on the glass whichever way that slopes."""
+        side = up.cross(line[-1] - line[0]).normalized() * wide / 2
+        return bar(name, [[q - side - up * high / 2, q + side - up * high / 2, q + side + up * high / 2, q - side + up * high / 2] for q in line], mat)
+
+    rows = []
+    for t, wide, high in (((-.04, .0085, .024), (.10, .0100, .026), (.45, .0075, .024), (.92, .0042, .020), (1, .0038, .015)) if detail == 0 else ((0, .0095, .025), (1, .004, .016))):
+        p, side = knuckle.lerp(tip, t), up.cross(tip - knuckle).normalized()
+        rows.append([p + side * wide + up * (high - .005), p + side * wide * .8 + up * high, p - side * wide * .8 + up * high, p - side * wide + up * (high - .005)])
+    out.append(bar("wiper_arm", rows, "alu"))
+    long = (d - a).length                                    # a bright pressed bridge along all but the ends of the blade, close down on it, with dark holes through it
+    out.append(flat("wiper_bridge", .0105, .0032, [a + way * long * t + up * h for t, h in ((.12, .0130), (.16, .0155), (.84, .0155), (.88, .0130))], "alu"))
+    if detail == 0:
+        for t in (.22, .29, .36, .64, .71, .78):
+            if abs((a + way * long * t - meet).dot(way)) > .03:
+                out.append(flat("wiper_hole", .0048, .0008, [a + way * (long * t + q) + up * .0174 for q in (-.011, .011)], "black"))
+    out.append(flat("wiper_blade", .0068, .0032, [a + up * .0115, d + up * .0115], "black"))
+    out.append(flat("wiper_rubber", .0024, .0104, [a + up * .0052, d + up * .0052], "rubber"))
     return out
 
 
 def coil(foot, head, r, wire, turns, mat, detail):
     """A coil spring between two points."""
     foot, head = Vector(foot), Vector(head)
-    n = round(seg(detail, 8, 7, 5) * turns)
+    n = round(seg(detail, 7, 7, 5) * turns)
     pts = [(r * math.cos(2 * math.pi * turns * i / n), r * math.sin(2 * math.pi * turns * i / n), 0) for i in range(n + 1)]
     line = [foot + (head - foot) * (i / n) + Vector(p) for i, p in enumerate(pts)]
     k = seg(detail, 4, 4, 3)

@@ -5,8 +5,8 @@ design/art/measured/). Its lip stands 92 mm out from the middle of the wheel by 
 so the rim is 7 inches. The disc's edge sits 55 mm inside the lip and its middle 19 mm further in. Fits are within about 8 mm.
 The tyre is a 31x10.50R15. The real one measures 772 mm across through the same camera, which is what makers list for the size (30.2 to 30.8 inches, whatever the name
 says); its fine shoulder ribs start 327 mm out. It is about 15 mm narrower on a 7 inch rim than on the 8.5 inch one tyre makers measure it on; they list
-13.5 to 19 thirty-seconds of tread for this size (16 here). A 15 inch rim seats the tyre at 381 mm. Six studs on a 139.7 mm circle. The tread pattern and the tyre's name
-are our own. The real cap carries the maker's name; ours is left plain until there is a licence.
+13.5 to 19 thirty-seconds of tread for this size (16 here). A 15 inch rim seats the tyre at 381 mm. Six studs on a 139.7 mm circle. The tread is measured
+from the turned front wheel in `gq-st-front`, to about 2 mm; the tyre's name is our own. The real cap and tyre carry their makers' names; ours do not until there is a licence.
 
 It turns about X with its outside face at +X.
 """
@@ -18,12 +18,18 @@ from factory import bodywork as b
 R, HALF = 0.386, 0.125                             # tyre: radius, half its width
 SEAT, RIM = 0.1905, 0.0889                         # where the tyre sits, and half the rim's width
 DEEP = 0.0127                                      # 16/32 inch of tread
-PITCH = 58                                         # how many times the tread repeats round the tyre
+PITCH = 60                                         # how many times the tread repeats round the tyre
 WINDOWS, STUDS, CIRCLE = 8, 6, 0.1397 / 2
 WALL = [(.1995, .0875), (.2078, .0960), (.2250, .1085), (.2580, .1205), (.2900, HALF), (.3100, .1232), (.3275, .1190), (.3450, .1120), (.3620, .1020)]      # sidewall: radius, then distance out
 CROWN = b.through([(0, R), (.040, .3850), (.074, .3805), (.090, .3735), (.1035, .3605)])                      # the tread's surface: distance across, then radius
 SUNK = b.through([(0, DEEP), (.074, .0115), (.091, .0060), (.1020, .0012)])                                   # how deep its grooves are there
-GROOVES, ZIG, OPEN = (.0185, .0560), .0046, .0028    # the zigzag grooves: distance across, how far they swing, and half their width
+# The tread, read off the photograph of the front of the car (st1) once the turned front wheel's place was solved from 22 corners of its blocks, to 1.8 mm.
+# Across: metres from the middle. Round: shares of a repeat, counted down the front of the tyre.
+GROOVES = ((-.0476, .33), (0, .10), (.0476, .85))      # the zigzag grooves: where across, and where round each swings furthest left
+ZIG, OPEN = .0026, .0047                               # how far they swing, and half their width
+ROWS = ((-.0776, .02), (-.0238, .78), (.0238, .545), (.0760, .235))      # the rows of blocks: the middle of each, and where its cut starts at the left
+SLIT = .0013                                           # the thin slits, a little wider than the real ones or they would vanish between two dots of the picture
+EDGE_OUT = .1010                                       # the shoulder blocks' outer edge
 RIBS = (.3285, .3630)                              # the band of fine ribs round each shoulder
 DISC = b.through([(0, .0255), (.078, .0255), (.095, .0275), (.120, .0350), (.140, .0405), (.155, .0437), (.165, .0445)])
 EDGE, HUB, FACE = .1650, .0255, .0785              # the disc's edge, where the nuts sit, and the front of the cap
@@ -61,46 +67,63 @@ def round_to(x, turn, r):
 
 
 def zig(g, t):
-    """Where the middle of groove `g` is, `t` repeats round: it swings from side to side, the outer grooves against the inner ones."""
-    swing = ZIG * (4 * abs(t - math.floor(t) - .5) - 1)
-    return GROOVES[g] + (swing if g == 0 else -swing)
+    """Where the middle of groove `g` is, `t` repeats round: it swings from side to side."""
+    at, left = GROOVES[g]
+    share = (t - left) % 1.0
+    return at + ZIG * (4 * min(share, 1 - share) - 1)
 
 
-def lug(edges, t0, t1, rubber, drop=0.0, steps=0):
-    """One slice of a tread block, from `t0` to `t1` repeats round. `edges(t)` gives the places across where its top bends."""
-    bm = k.bmesh.new()
-    n = PITCH
-    tops = [[bm.verts.new(round_to(x, t / n, CROWN(abs(x)) - drop * min(1, SUNK(abs(x)) / DEEP))) for x in edges(t)] for t in (t0, t1)]
-    feet = [[bm.verts.new(round_to(x, t / n, CROWN(abs(x)) - SUNK(abs(x)) - .002)) for x in edges(t)] for t in (t0, t1)]
-    m = len(tops[0])
-    for i in range(m - 1):
-        bm.faces.new((tops[0][i], tops[0][i + 1], tops[1][i + 1], tops[1][i]))
-        for row in (0, 1):
-            bm.faces.new((tops[row][i], tops[row][i + 1], feet[row][i + 1], feet[row][i]))
-    for i in (0, m - 1):
-        bm.faces.new((tops[0][i], tops[1][i], feet[1][i], feet[0][i]))
-    if steps:
-        bm.normal_update()
-        k.bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        rim = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > .6]
-        k.bmesh.ops.bevel(bm, geom=rim, offset=.0009, segments=steps, profile=0.5, affect="EDGES", clamp_overlap=True)
-    return k.mesh.solid("lug", bm, rubber)
+def on_tread(u, v):
+    """The tread's skin, seen from outside: `u` across, `v` metres round, up the front of the tyre."""
+    return round_to(u, v / (2 * math.pi * R), CROWN(abs(u)))
+
+
+def slit(run, wide):
+    """A thin cut in from a block's edge along `run`, which starts at the edge: out along one side of it and back along the other."""
+    ways = [k.Vector(d) - k.Vector(a) for a, d in zip(run, run[1:])]
+    ways = [k.Vector((-w.y, w.x)).normalized() for w in ways]
+    side = [ways[0]] + [(p + q) / (1 + p.dot(q)) for p, q in zip(ways, ways[1:])] + [ways[-1]]
+    left, right = ([tuple(k.Vector(p) + n * (s * wide / 2)) for p, n in zip(run, side)] for s in (1, -1))
+    return left + right[::-1]
+
+
+def block(q):
+    """The outline of one block of row `q`: a stepped cut above and below it, waisted sides, and four thin slits in from the sides, two of them hooked."""
+    long, (c, start) = 2 * math.pi * R / PITCH, ROWS[q]
+    left = lambda t: -EDGE_OUT if q == 0 else zig(q - 1, start + t) + OPEN
+    right = lambda t: EDGE_OUT if q == 3 else zig(q, start + t) - OPEN
+    turns = lambda g, a, d: sorted(t for t in (GROOVES[g][1] - start + j / 2 for j in range(-3, 6)) if a + .04 < t < d - .04)      # where that side's groove changes direction
+    down = [("s", .676, [(c + .0082, .676), (c + .0047, .795)]), ("s", .963, [(c + .0096, .963)])]
+    up = [("s", .705, [(c - .0087, .705), (c - .0040, .583)]), ("s", .405, [(c - .0095, .405)])]
+    top = [(left(.035), .035), (c - .0067, .035), (c + .0033, .263), (c + .0090, .33), (right(.33), .33)]
+    foot = [(right(1.20), 1.20), (c + .0034, 1.19), (c - .0047, 1.03), (c - .0067, .87), (c - .0085, .965), (left(.965), .965)]
+    flat = lambda run: [(x, -t * long) for x, t in run]
+
+    def edge(where, side, cuts, backward):
+        steps = sorted([("p", t, None) for t in where if all(abs(t - s[1]) > .03 for s in cuts)] + cuts, key=lambda s: s[1], reverse=backward)
+        out = []
+        for kind, t, run in steps:
+            out += flat([(side(t), t)]) if kind == "p" else slit(flat([(side(t), t), *run]), SLIT)
+        return out
+    line = flat(top) + edge(turns(q, .33, 1.20) if q < 3 else [], right, down, False) + flat(foot) + edge(turns(q - 1, .035, .965) if q else [], left, up, True)
+    return [k.Vector((x, v - start * long)) for x, v in line][::-1]
 
 
 def tread(rubber, detail):
-    """Five rows of blocks between four zigzag grooves, and the fine ribs round the shoulders. The game's nearest version keeps the grooves; the cuts across the
+    """Four rows of blocks between three zigzag grooves, and the fine ribs round the shoulders. The game's nearest version keeps the grooves; the cuts across the
     blocks come from the detailed version's picture."""
     if detail in (1, 2):
         return []
     if detail == 0:
         bm, rings = k.bmesh.new(), []
         for s in range(PITCH * 2):
-            t = s / 2
-            half = [(out_at(.3570) + .0007, .3570), (.0985, CROWN(.0985) + .0006), (.083, CROWN(.083))]      # its edge laps the wall by a few millimetres
-            for g in (1, 0):
-                x = zig(g, t)
-                half += [(x + OPEN, CROWN(x + OPEN)), (x, CROWN(x) - .8 * SUNK(x)), (x - OPEN, CROWN(x - OPEN))]
-            rings.append([bm.verts.new(round_to(x, t / PITCH, r)) for x, r in half + [(-x, r) for x, r in half[::-1]]])
+            line = [(-out_at(.3570) - .0007, .3570)] + [(x, CROWN(abs(x)) + lift) for x, lift in ((-.0985, .0006), (-.083, 0))]      # its edge laps the wall by a few millimetres
+            line = [(x, r, .1) for x, r in line]
+            for g, (_, left) in enumerate(GROOVES):          # each groove has its corners where it turns, or it would come out straight
+                x = zig(g, s / 2 + left % .5)
+                line += [(x - OPEN, CROWN(abs(x - OPEN)), left % .5), (x, CROWN(abs(x)) - .8 * SUNK(abs(x)), left % .5), (x + OPEN, CROWN(abs(x + OPEN)), left % .5)]
+            line += [(x, CROWN(abs(x)) + lift, .35) for x, lift in ((.083, 0), (.0985, .0006))] + [(out_at(.3570) + .0007, .3570, .35)]
+            rings.append([bm.verts.new(round_to(x, -(s / 2 + t) / PITCH, r)) for x, r, t in line])
         for i, a in enumerate(rings):
             c = rings[(i + 1) % len(rings)]
             for j in range(len(a) - 1):
@@ -112,17 +135,7 @@ def tread(rubber, detail):
         if sum(p.normal.dot(k.Vector((0, p.center.y, p.center.z))) for p in o.data.polygons) < 0:
             o.data.flip_normals()
         return [k.uv.hold(o, lambda e, p: True)]
-    rows = [lambda t: (-zig(0, t) + OPEN, zig(0, t) - OPEN)]
-    for side in (1, -1):
-        rows += [lambda t, side=side: tuple(side * x for x in (zig(0, t) + OPEN, zig(1, t) - OPEN)), lambda t, side=side: tuple(side * x for x in (zig(1, t) + OPEN, .074, .083, .092, .1010))]
-    parts, gap, slit = [], .045, .013                        # shares of a repeat: the cuts between blocks and the fine slits within them
-    for q, edges in enumerate(rows):
-        start = 0 if q in (0, 2, 4) else .5                   # cut each row at its widest, so its blocks are waisted
-        marks = (0, .25, .5, .75, 1)
-        for a, c in zip(marks, marks[1:]):
-            one = lug(edges, start + a + (gap if a == 0 else slit), start + c - (gap if c == 1 else slit), rubber, 0, 2)
-            parts.append(one)
-        parts.append(lug(edges, start + gap + .02, start + 1 - gap - .02, rubber, .0065))          # the floor of the slits
+    parts = [b.panel("tread", on_tread, block(q), rubber, step=.007, roll=.0008, turn=.0125, steps=2) for q in range(4)]
     turn = [k.Matrix.Rotation(-2 * math.pi * i / PITCH, 4, "X") for i in range(PITCH)]
     parts = [k.copies(k.join(parts, "tread"), turn, "tread")]
     for side in (1, -1):                                     # four fine ribs to each repeat, down over the shoulder
@@ -220,6 +233,8 @@ def disc(m, detail):
             parts.append(k.mesh.solid("nut", bm, m["nut"], 30))
         a, r = math.radians(-118), .1790                     # the valve, poking out of the barrel beside the disc
         parts.append(k.lathe("valve", [(.0060, .0520), (.0058, .0600), (.0042, .0680), (.0042, .0850), (0, .0862)], 16 if hi else 8, m["cap"], "X", (0, r * math.cos(a), r * math.sin(a)), smooth=45))
+    if detail != 1:                                          # the brake behind it, which fills its windows with dark
+        parts.append(k.lathe("drum", [(.0700, .0060), (.1550, .0040), (.1610, -.0040), (.1610, -.0300), (0, -.0300)], {"hi": 96, 0: 32}[detail], m["drum"], "X", smooth=45))
     cap = [(.0578, HUB - .0010), (.0578, HUB + .0030), (.0568, HUB + .0045), (.0560, FACE - .0070), (.0540, FACE - .0020), (.0500, FACE), (.0376, FACE), (.0368, FACE - .0012), (0, FACE - .0004)]
     cap = cap if hi else [cap[i] for i in (0, 3, 5, 8)] if detail == 0 else [cap[i] for i in (0, 4, 8)]
     parts.append(k.lathe("cap", cap, {"hi": 96, 0: 28, 1: 12}[detail], m["cap"], "X", smooth=45, cuts=(1,) if detail == 0 else ()))
@@ -229,12 +244,12 @@ def disc(m, detail):
 
 
 def tyre_rubber():
-    """Red dust packed between the blocks and lying on the walls, and the tops of the blocks scrubbed black by the road."""
+    """A little grey road dust packed between the blocks, and the tops of the blocks scrubbed clean by the road, as on the car in the photographs."""
     s = k.Surface("tyre")
-    s.base = s.mix(s.step(s.noise(0.10, 6, seed=1), 0.3, 0.75), k.colour("#232324"), k.colour("#333332"))
+    s.base = s.mix(s.step(s.noise(0.10, 6, seed=1), 0.3, 0.75), k.colour("#2C2D2D"), k.colour("#3B3C3C"))
     s.rough, s.height = s.blend(s.noise(0.02, 5, seed=2), 0.78, 0.94), s.math("MULTIPLY", s.noise(0.0025, 4, seed=3), 0.5)
     clean, dull = s.base, s.rough
-    s.weather(amount=0.11, rolling=True)
+    s.weather("#8E877C", amount=0.05, rolling=True)
     flat = s.node("VectorMath", operation="MULTIPLY")
     s.put(s.where, flat.inputs[0])
     flat.inputs[1].default_value = (0, 1, 1)
@@ -242,12 +257,16 @@ def tyre_rubber():
     s.put(flat.outputs[0], out.inputs[0])
     scrubbed = s.math("MULTIPLY", s.step(out.outputs["Value"], R - .0120, R - .0040), s.blend(s.step(s.noise(0.05, 5, seed=11), 0.3, 0.7), 0.70, 0.94))
     s.base, s.rough = s.mix(scrubbed, s.base, clean), s.blend(scrubbed, s.rough, dull)
+    xyz = s.node("SeparateXYZ")                              # dry dust lies on the floors of the three grooves, paler than the blocks (st1)
+    s.put(s.where, xyz.inputs[0])
+    floor = s.math("MULTIPLY", s.step(out.outputs["Value"], R - .0108, R - .0124), s.step(s.math("ABSOLUTE", xyz.outputs[0], clamp=False), .066, .060))
+    s.base = s.mix(s.math("MULTIPLY", floor, s.blend(s.step(s.noise(0.03, 5, seed=13), 0.3, 0.7), 0.45, 0.85)), s.base, k.colour("#85807A"))
     return s.done(0.0012, 0.0002)
 
 
 def build(detail):
-    m = {"rubber": tyre_rubber(), "paint": k.painted("wheel_paint", "#DEDBD2", 0.34, 0.35, dust=0.22, rolling=True),
-         "nut": k.painted("nut", "#4B4743", 0.48, 0.55, dust=0.14, fade=0.1, rolling=True, soil="#B08A6C"), "ring": k.plated("ring", rolling=True), "cap": k.painted("cap", "#26272A", 0.46, 0.0, dust=0.12, fade=0.1, rolling=True, soil="#B08A6C"),
+    m = {"rubber": tyre_rubber(), "paint": k.painted("wheel_paint", "#D8CCBD", 0.40, 0.35, dust=0.34, rolling=True, soil="#7A5F4A"), "drum": k.painted("drum", "#1D1B1A", 0.8, 0.0, dust=0.10, fade=0.0, rolling=True, soil="#6E5A4A"),
+         "nut": k.painted("nut", "#4B4743", 0.48, 0.55, dust=0.14, fade=0.1, rolling=True, soil="#B08A6C"), "ring": k.plated("ring", rolling=True), "cap": k.painted("cap", "#363534", 0.56, 0.0, dust=0.12, fade=0.1, rolling=True, soil="#B08A6C"),
          "white": k.painted("white", "#DCDAD2", 0.75, 0.0, dust=0.5, fade=0.1, rolling=True)}
     parts = [carcass(m["rubber"], detail), *tread(m["rubber"], detail), rim(m["paint"], detail), *disc(m, detail)]
     if detail == "hi":
@@ -262,6 +281,6 @@ def collision():
 TEXTURES = [1024, 512, 128]
 RECORD = {
     "id": "touring_wheel", "class": "wheel", "size_m": [0.250, 0.772, 0.772], "origin": "centre",
-    "references": ["gq-st-rear", "tyre-31-listings", "wheel-15x8-listing"], "sizes_from": "Measured from the photograph gq-st-rear through its solved camera: disc edge 330 mm across and 55 mm inside the lip, eight windows 45 degrees apart from 93 to 150 mm out, cap 115 mm across standing to 21 mm inside the lip; within about 8 mm. Rim width 7 inches is the nearest size made to the measured lip. Tyre 772 mm across and its shoulder ribs from 327 mm out, by the same camera; it is a 31x10.50R15, which makers list at 30.2 to 30.8 inches; tread depth, stud circle and centre hole are from sellers' listings as quoted in search results",
+    "references": ["gq-st-rear", "gq-st-front", "tyre-31-listings", "wheel-15x8-listing"], "sizes_from": "Measured from the photograph gq-st-rear through its solved camera: disc edge 330 mm across and 55 mm inside the lip, eight windows 45 degrees apart from 93 to 150 mm out, cap 115 mm across standing to 21 mm inside the lip; within about 8 mm. Rim width 7 inches is the nearest size made to the measured lip. Tyre 772 mm across and its shoulder ribs from 327 mm out, by the same camera; it is a 31x10.50R15, which makers list at 30.2 to 30.8 inches; tread depth, stud circle and centre hole are from sellers' listings as quoted in search results",
     "licence": "own work",
-    "notes": "The white steel wheel of a 1989 Nissan Patrol (GQ) ST with a 31x10.50R15 all-terrain. Turns about X, outside face at +X. The cap's lettering is left off until licensed. Tread pattern and tyre name are our own."}
+    "notes": "The white steel wheel of a 1989 Nissan Patrol (GQ) ST with a 31x10.50R15 all-terrain. Turns about X, outside face at +X. The cap's lettering is left off until licensed. The tread is measured from the turned front wheel in gq-st-front, to about 2 mm; the tyre's name is our own."}

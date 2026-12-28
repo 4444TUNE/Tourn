@@ -22,13 +22,13 @@ GAUGES = {"speed": (DRIVER - .060, GAUGE_Z), "revs": (DRIVER + .060, GAUGE_Z)}
 GAUGE_Y, GAUGE_LEAN, GAUGE_R = -0.620, 26, 0.0515               # the gauge face looks back at the driver, leaning away at the top
 
 
-RUBBER, FOOT_RUBBER, TOP_RUBBER = .692, .042, s.SCREEN_LONG - .034   # where the windscreen's rubber stops: across, up from the foot, and at the head
+RUBBER, FOOT_RUBBER, TOP_RUBBER = .714, .033, s.SCREEN_LONG - .020   # where the windscreen's rubber stops: across, up from the foot, and at the head
 
 
-def inner(deep):
+def inner(deep, outer=s.thin_side):
     """The side of the car seen from inside: the same skin, `deep` metres in, facing the other way. u runs backwards."""
     def skin(u, v):
-        x, y, z = s.thin_side(-u, v)
+        x, y, z = outer(-u, v)
         return x - deep, y, z
     return skin
 
@@ -51,10 +51,10 @@ def linings(m, o, detail):
     out, far = [], detail == 2
     kw = dict(step={0: .20, 1: .4, 2: 1}[detail], roll=0, turn=0, steps=0)
     deep, trim_, gate = (.052, .050, .045) if not far else (.016, .016, .016)      # far off there is no edge trim between the skins, so they sit close together or the light shows through
-    for bone, line, hole, front in (("door_front_l", o.front_door, o.front_glass, True), ("door_rear_l", o.rear_door, o.rear_glass, False)):
-        edge, eye = b.grow(line, -.010), b.grow(hole, .006 if far else -.0125)
-        parts = [b.panel("door_inner", inner(deep), turned([(p[0], p[1]) for p in edge]), m["paint_dark"], (turned([(p[0], p[1]) for p in eye]),), rows=(s.BELT,), **kw)]
-        thin = lambda depth: (lambda u, v: (lambda q: (q[0] - depth, q[1], q[2]))(s.side(u, v)))
+    for bone, outer, line, hole, front in (("door_front_l", s.front_frame, o.front_door, o.front_glass if far else o.front_pane, True), ("door_rear_l", s.rear_frame, o.rear_door, o.rear_glass if far else o.rear_pane, False)):
+        edge, eye = b.grow(line, -.010), b.grow(hole, .006 if far else -.0015)
+        parts = [b.panel("door_inner", inner(deep, outer), turned([(p[0], p[1]) for p in edge]), m["paint_dark"], (turned([(p[0], p[1]) for p in eye]),), rows=(s.BELT,), **kw)]
+        thin = lambda depth: (lambda u, v: (lambda q: (q[0] - depth, q[1], q[2]))(outer(u, v)))
         parts.append(rim("door_edge", thin(.007), edge, thin(deep), edge, m["paint_dark"], kw["step"], flip=True))
         if not far:
             parts.append(rim("glass_edge", thin(.010), eye, thin(deep), eye, m["black"], kw["step"]))
@@ -78,11 +78,11 @@ def linings(m, o, detail):
                 parts.append(b.stand(lathe("winder_knob", [(.010, 0), (.011, .018), (.007, .026), (0, .027)], 10, m["black"]), (wx - .024, u0 + w * .55 + .075, .845), (0, -90, 0)))
                 hx = s.thin_side(u0 + .2, 1.08)[0] - deep - .016
                 parts.append(box("latch_cup", (.008, .110, .050), (hx, u0 + .16, 1.095), m["black"], .006, 1))
-                parts.append(box("latch", (.010, .070, .016), (hx - .006, u0 + .165, 1.097), m["chrome"], .004, 1))
+                parts.append(box("latch", (.010, .070, .016), (hx - .006, u0 + .165, 1.097), m["black"], .004, 1))
                 pocket = b.shape([(u0 + .09, .575, .02), (u1 - .10 if front else .775, .575, .02), (u1 - .10 if front else .775, .690, .02), (u0 + .09, .690, .02)], 3)
-                parts.append(b.panel("pocket", inner(deep + .034), turned(pocket), m["vinyl"], step=.3, roll=.005, turn=.022, steps=2))
+                parts.append(b.panel("pocket", inner(deep + .034), turned(pocket), m["vinyl"], step=.3, roll=.005, turn=.022, steps=1))
                 if front:
-                    parts.append(b.stand(lathe("speaker", [(.082, 0), (.080, .007), (.070, .009), (.066, .005), (0, .009)], 16, m["black"]), (s.thin_side(u0 + .15, .76)[0] - deep - .012, u0 + .165, .760), (0, -90, 0)))
+                    parts.append(b.stand(lathe("speaker", [(.082, 0), (.080, .007), (.070, .009), (.066, .005), (0, .009)], 12, m["black"]), (s.thin_side(u0 + .15, .76)[0] - deep - .012, u0 + .165, .760), (0, -90, 0)))
         out += [(bone, p) for p in parts]
     # quarter trims: the whole of the cargo side
     db, back = o.door_back, 2.150
@@ -93,22 +93,22 @@ def linings(m, o, detail):
         arc = [(y, z) for y, z in arc if y0 + .01 < y < y1 - .01 and z > low + .01]
         return [(y0, max(low, s.TYRE + math.sqrt(max(0, r * r - (s.AXLE - y0) ** 2))))] + arc + [(s.AXLE + math.sqrt(r * r - (low - s.TYRE) ** 2), low), (y1, low)]
     line = b.shape(over_wheel(.566, db + .004, back, CARGO - .007) + [(back, EAVE - .008), (db + .004, EAVE - .008)], 0)
-    eye = b.grow(o.quarter_glass, .006 if far else -.0255)
+    eye = b.grow(o.quarter_glass, .006) if far else b.grow(o.quarter_pane, .0005)
     parts = [b.panel("quarter_inner", inner(trim_), turned(line), m["lining"], (turned([(p[0], p[1]) for p in eye]),), rows=(s.BELT,), **kw)]
     if not far:
         thin = lambda depth: (lambda u, v: (lambda q: (q[0] - depth, q[1], q[2]))(s.side(u, v)))
-        parts.append(rim("quarter_glass_edge", thin(.010), eye, thin(.050), eye, m["black"], kw["step"]))
+        parts.append(rim("quarter_glass_edge", thin(.0095), eye, thin(.050), eye, m["black"], kw["step"]))
     out += [("body", q) for p in parts for q in b.both(p)]
     # corner posts between the quarter windows and the back door
     if not far:
         post = [[(lambda q: (q[0] - .050, q[1], z))(s.thin_side(back, z)), (s.gate_side(z) + .030, s.back(s.gate_side(z), z) - .046, z), (s.gate_side(z) + .0045, s.back(s.gate_side(z), z) - .046, z), (s.gate_side(z) + .0045, s.back(s.gate_side(z), z) - .004, z)] for z in (.686, .90, s.BELT, 1.40, 1.60, EAVE - .004)]
-        out += [("body", q) for q in b.both(b.grid("corner_post", post, m["paint_dark"], smooth=50, flip=True))]
+        out += [("body", q) for q in b.both(b.grid("corner_post", post, m["vinyl"], smooth=50, flip=True))]
         # the step behind the load floor, down to the panel under the doors
         step = [(2.300, CARGO - .001), (2.316, .700), (2.322, .686), (2.350, .6805)] if detail == 0 else [(2.300, CARGO - .001), (2.350, .6805)]
-        out.append(("body", b.grid("tail_step", [[(x, y, z) for x in (.716, -.716)] for y, z in step], m["paint_dark"], smooth=50, flip=True)))
+        out.append(("body", b.grid("tail_step", [[(x, y, z) for x in (.716, -.716)] for y, z in step], m["vinyl"], smooth=50, flip=True)))
     for bone, line, hole in (("barn_left", o.barn_left, o.left_glass), ("barn_right", o.barn_right, o.right_glass)):
         back_skin = lambda u, v: (lambda q: (q[0], q[1] - gate, q[2]))(s.rear(-u, v))
-        edge, eye = b.grow(line, -.005), b.grow(hole, .006 if far else -.0215)      # up to the inner edge of the window rubber, whose back must not show from inside
+        edge, eye = b.grow(line, -.005), b.grow(hole, .006 if far else -.0195)      # up to the inner edge of the window rubber, whose back must not show from inside
         out.append((bone, b.panel("gate_inner", back_skin, turned([(p[0], p[1]) for p in edge]), m["paint_dark"], (turned([(p[0], p[1]) for p in eye]),), rows=(s.BELT,), **kw)))
         if not far:
             thin = lambda depth: (lambda u, v: (lambda q: (q[0], q[1] - depth, q[2]))(s.rear(u, v)))
@@ -132,7 +132,7 @@ def gate_card(m, o, detail, line):
     mid = (x0 + x1) / 2
     out.append(slab("gate_cover", x0 + .080, .800, x1 - .080, 1.060, .020, .0600, "vinyl", .003))
     for x in (x0 + .062, x1 - .062):
-        out += [b.stand(lathe("gate_screw", [(.0075, 0), (.0070, .003), (0, .004)], 10, m["plated"]), (x, s.back(x, z) - .056, z), (90, 0, 0)) for z in (.760, .940, 1.115)]
+        out += [b.stand(lathe("gate_screw", [(.0075, 0), (.0070, .003), (0, .004)], 6, m["plated"]), (x, s.back(x, z) - .056, z), (90, 0, 0)) for z in (.760, .940, 1.115)]
     if x0 > -.5:                                             # the car's left: this one opens first, from a lever by the middle
         at = x0 + .115
         out += [box("gate_cup", (.112, .008, .052), (at + .02, s.back(at, 1.095) - .060, 1.100), m["black"], .004, 1), box("gate_pull", (.090, .016, .020), (at + .02, s.back(at, 1.095) - .068, 1.106), m["satin"], .005, 1)]
@@ -171,18 +171,23 @@ def floor(m, o, detail):
         out.append(b.panel("headlining", lambda u, v: (lambda q: (q[0] * .94, q[1], q[2] - .035))(s.roof(-u, v)), [(-.74, -.42), (.74, -.42), (.74, 2.16), (-.74, 2.16)], m["lining"], step=2, roll=0, turn=0, steps=0))
         return [("body", p) for p in out]
     # sills and the frame round the doors
-    sill = [[(.748, y, .575), (.768, y, .575), (.784, y, .562), (.788, y, .478), (.786, y, .430)] for y in (-.830, 0, .30, .86)]
+    sill = [[(.748, y, .575), (.762, y, .575), (.769, y, .566), (.768, y, .478), (.764, y, .430)] for y in (-.830, 0, .30, .86)]
     out += b.both(b.grid("sill_top", sill, m["paint_dark"], smooth=40, flip=False))
     if detail == 0:
         out += b.both(box("scuff", (.018, .62, .003), (.759, -.29, .5775), m["satin"], .001, 1), box("scuff", (.018, .44, .003), (.759, .54, .5775), m["satin"], .001, 1))
 
-    def post(name, y0, y1, u, bottom=.56, mat="paint_dark", deep=.105):
+    def post(name, front, back, u, bottom=.56, mat="paint_dark", deep=.105, split=False):
+        """An upright between two doors, from y `front` to y `back` at each height."""
         rows = []
         for z in (bottom, .80, 1.0, 1.16, s.BELT + .016, 1.40, 1.60, EAVE - .004) if detail == 0 else (bottom, s.BELT + .016, EAVE - .004):
-            x = s.thin_side(u, z)[0] - .006
-            rows.append([(x - .014, y0, z), (x - .014, y1, z), (x - deep, y1 - .010, z), (x - deep, y0 + .010, z)])
-        return b.grid(name, rows, m[mat], around=True, smooth=30)
-    out += b.both(post("post_b", o.pillar - .050, o.pillar + .050, o.pillar), post("post_c", o.door_back - .012, o.door_back + .060, o.door_back, .93), post("post_c2", o.door_back + .049, o.door_back + .070, o.door_back, .93))
+            x, y0, y1 = s.thin_side(u, z)[0] - (.006 if z < s.BELT else .010), front(z), back(z)
+            rows.append([(x - .034, y0 + .002, z), (x - .014, y0, z), (x - .014, y1, z), (x - .034, y1 - .002, z), (x - deep, y1 - .010, z), (x - deep, y0 + .010, z)])
+        if not split:
+            return [b.grid(name, [r[1:3] + r[4:] for r in rows], m[mat], around=True, smooth=30)]
+        return [b.grid(name, [r[:4] for r in rows], m[mat], smooth=30), b.grid(name, [r[3:] + r[:1] for r in rows], m["vinyl"], smooth=30)]
+    low = lambda below, above: lambda z: below if z < s.BELT else above(z)      # above the waist each stands behind its own pillar, a little wider than it
+    out += b.both(*post("post_b", low(o.pillar - .050, lambda z: s.MID_FRONT(z) - .010), low(o.pillar + .050, lambda z: s.MID_REAR(z) + .012), o.pillar, split=detail == 0),
+                  *post("post_c", low(o.door_back - .012, lambda z: s.BACK_FRONT(z) - .012), lambda z: o.door_back + .060, o.door_back, .93, split=detail == 0), *post("post_c2", lambda z: o.door_back + .049, lambda z: o.door_back + .070, o.door_back, .93))
     # side of the footwell, ahead of the door
     out += b.both(b.grid("kick_panel", [[(s.thin_side(-.83, z)[0] - .062, y, z) for y in (-.812, -.925)] for z in (.545, .8, 1.0, 1.13)], m["vinyl"], smooth=40))
     out += b.both(b.grid("hinge_post", [[(s.thin_side(-.83, z)[0] - .012, -.835, z), (s.thin_side(-.83, z)[0] - .062, -.812, z)] for z in (.47, .8, 1.0, 1.15, s.BELT)], m["vinyl"], smooth=40))
@@ -209,7 +214,7 @@ def floor(m, o, detail):
         u = -.765 * i / (4 if detail == 0 else 2)
         x, y, z = flat(u, end + .015)
         over.append([(x, y, z), (x, s.back(min(.6, abs(x)), 1.660) - .053, 1.664), (x, s.back(min(.6, abs(x)), 1.655) - .022, 1.6525)])
-    out.append(b.grid("rear_header", over, m["paint_dark"], smooth=30))
+    out.append(b.grid("rear_header", over, m["lining"], smooth=30))
     ys = (-.36, -.2, .3, .9, 1.5, 2.08)
     rail = [[(s.side(y, s.HEAD)[0] - .036, y, EAVE - .002), (s.side(y, s.HEAD)[0] - .078, y, EAVE - .018), (s.side(y, s.HEAD)[0] - .098, y, EAVE + .034)] for y in ys]
     out += b.both(b.grid("roof_rail", rail, m["lining"], smooth=60, flip=False))
@@ -222,7 +227,7 @@ def floor(m, o, detail):
             out.append(c.cushion("visor", [((x, y + .055, 1.692), .185, .008, 0), ((x, y + .062, 1.693), .195, .011, 0), ((x, y + .185, 1.708), .195, .011, 0), ((x, y + .192, 1.709), .185, .008, 0)], m["lining"], 12))
         for y in (-.02, .72):
             for x in (.585,) if y < 0 else (.585, -.585):
-                out.append(c.rod("grab_handle", [(x, y - .085, 1.694), (x - .035, y - .070, 1.668), (x - .035, y + .070, 1.668), (x, y + .085, 1.694)], .0085, m["vinyl"], 8, .02, 2))
+                out.append(c.rod("grab_handle", [(x, y - .085, 1.694), (x - .035, y - .070, 1.668), (x - .035, y + .070, 1.668), (x, y + .085, 1.694)], .0085, m["vinyl"], 6, .02, 2))
         out.append(box("dome_lamp", (.075, .125, .022), (0, .42, 1.731), m["dash_pale"], .008, 1))
     # the inside mirror
     g = s.screen(0, s.SCREEN_LONG - .055)
@@ -237,7 +242,7 @@ def dial(at, r, marks, major, label, m, detail, top, start=-130, end=130, unit=N
     parts = [b.stand(lathe("gauge_face", [(0, 0), (r, 0)][::-1], c.seg(detail, 32, 14), m["gauge"]), (0, 0, 0), (-90, 0, 0))]
     if detail != 0:
         return [b.move(p, at) for p in parts]
-    ring = lathe("gauge_ring", [(r * 1.0, 0), (r * 1.01, .006), (r * 1.06, .007), (r * 1.08, 0)], 28 if r > .04 else 20, m["satin"])
+    ring = lathe("gauge_ring", [(r * 1.0, 0), (r * 1.01, .006), (r * 1.06, .007), (r * 1.08, 0)], 24 if r > .04 else 16, m["satin"])
     if sum(p.normal.z for p in ring.data.polygons) < 0:
         ring.data.flip_normals()
     parts.append(b.stand(ring, (0, 0, 0), (-90, 0, 0)))
@@ -284,7 +289,7 @@ def dash(m, o, detail):
         return x * (half(z) if x not in wall else .70), y, z - drop(x, z)
     rows = [[face(x, y, z) for x in xs] for y, z in prof]
     if not far:                                              # its front edge runs up to the glass, all the way round the curve of it
-        g = [s.screen(x * .690, FOOT_RUBBER) for x in xs]
+        g = [s.screen(x * .712, FOOT_RUBBER) for x in xs]
         rows[0] = [(q[0], max(q[1], p[1] + .030), q[2]) for q, p in zip(rows[0], g)]
         rows = [[(p[0], p[1] + .004, p[2] - .020) for p in g], [(p[0], p[1] + .001, p[2]) for p in g]] + rows
     out.append(("body", b.grid("dash", [list(r) for r in zip(*rows)], m["dash"], smooth=38, caps=True, flip=True)))
@@ -377,16 +382,14 @@ def bucket(x, y, z, m, detail, wide=.25, arms=False):
         # cloth middles, stitched in three rolls, standing a little proud
         for i in range(4):
             yy = y - .205 + .115 * i
-            out.append(c.cushion("squab_roll", [((x, yy - .055, top + .000 - .012 * (i > 1)), wide - .085, .010, 0), ((x, yy - .045, top + .003 - .012 * (i > 1)), wide - .070, .016, 0), ((x, yy + .045, top + .001 - .012 * (i > 1)), wide - .070, .016, 0), ((x, yy + .055, top - .003 - .012 * (i > 1)), wide - .085, .010, 0)], m["cloth"], 12))
+            out.append(c.cushion("squab_roll", [((x, yy - .055, top + .000 - .012 * (i > 1)), wide - .085, .010, 0), ((x, yy - .045, top + .003 - .012 * (i > 1)), wide - .070, .016, 0), ((x, yy + .045, top + .001 - .012 * (i > 1)), wide - .070, .016, 0), ((x, yy + .055, top - .003 - .012 * (i > 1)), wide - .085, .010, 0)], m["cloth"], 10))
         for i in range(4):
             d = (-.095 - .125 * i) * tall
-            out.append(b.move(c.cushion("back_roll", [((0, d + .060, .050 - .003 * i), wide - .095, .010, 0), ((0, d + .050, .053 - .003 * i), wide - .080, .016, 0), ((0, d - .050, .053 - .003 * i), wide - .080, .016, 0), ((0, d - .060, .050 - .003 * i), wide - .095, .010, 0)], m["cloth"], 12), lean))
+            out.append(b.move(c.cushion("back_roll", [((0, d + .060, .050 - .003 * i), wide - .095, .010, 0), ((0, d + .050, .053 - .003 * i), wide - .080, .016, 0), ((0, d - .050, .053 - .003 * i), wide - .080, .016, 0), ((0, d - .060, .050 - .003 * i), wide - .095, .010, 0)], m["cloth"], 10), lean))
         for dx in (-1, 1):
-            out.append(c.cushion("bolster", [((x + dx * (wide - .035), y - .24, top - .012), .020, .018, 0), ((x + dx * (wide - .036), y - .20, top - .006), .034, .032, 0), ((x + dx * (wide - .036), y + .08, top - .010), .034, .034, 0), ((x + dx * (wide - .035), y + .14, top - .016), .020, .020, 0)], m["bolster"], 10))
-            out.append(b.move(c.cushion("back_bolster", [((dx * (wide - .036), -.06, .048), .020, .020, 0), ((dx * (wide - .038), -.12, .056), .034, .034, 0), ((dx * (wide - .046), -.42 * tall, .048), .032, .030, 0), ((dx * (wide - .052), -.48 * tall, .040), .018, .018, 0)], m["bolster"], 10), lean))
-        for dx in (-.055, .055):
-            out.append(b.move(c.rod("headrest_post", [(dx, -.595 * tall, .004), (dx, -.790, .004)], .006, m["chrome"], 6), lean))
-    rest = [((0, -.745, .012), .095, .028, 0), ((0, -.755, .012), .126, .044, 0), ((0, -.850, .010), .126, .044, 0), ((0, -.872, .010), .114, .037, 0), ((0, -.885, .010), .088, .022, 0)]
+            out.append(c.cushion("bolster", [((x + dx * (wide - .035), y - .24, top - .012), .020, .018, 0), ((x + dx * (wide - .036), y - .20, top - .006), .034, .032, 0), ((x + dx * (wide - .036), y + .08, top - .010), .034, .034, 0), ((x + dx * (wide - .035), y + .14, top - .016), .020, .020, 0)], m["bolster"], 8))
+            out.append(b.move(c.cushion("back_bolster", [((dx * (wide - .036), -.06, .048), .020, .020, 0), ((dx * (wide - .038), -.12, .056), .034, .034, 0), ((dx * (wide - .046), -.42 * tall, .048), .032, .030, 0), ((dx * (wide - .052), -.48 * tall, .040), .018, .018, 0)], m["bolster"], 8), lean))
+    rest = [((0, -.708, .012), .095, .028, 0), ((0, -.718, .012), .126, .044, 0), ((0, -.813, .010), .126, .044, 0), ((0, -.835, .010), .114, .037, 0), ((0, -.848, .010), .088, .022, 0)]      # down on the seat back
     out.append(b.move(c.cushion("headrest", rest if detail == 0 else [rest[i] for i in (0, 1, 4)], m["bolster"], q), lean))
     for dx in (-.17, .17):
         out.append(box("runner", (.034, .44, .028), (x + dx, y - .02, FLOOR + .020), m["satin"], .004, 1 if detail == 0 else 0))
@@ -417,10 +420,10 @@ def seats(m, o, detail):
             for dx, half in places:
                 for i in range(3):
                     yy, zz = y - .195 + .135 * i, top + .004 - .010 * i
-                    out.append(c.cushion("bench_roll", [((x + dx, yy - .062, zz - .004), half - .016, .010, 0), ((x + dx, yy - .052, zz), half, .015, 0), ((x + dx, yy + .052, zz - .002), half, .015, 0), ((x + dx, yy + .062, zz - .006), half - .016, .010, 0)], m["cloth"], 12))
+                    out.append(c.cushion("bench_roll", [((x + dx, yy - .062, zz - .004), half - .016, .010, 0), ((x + dx, yy - .052, zz), half, .015, 0), ((x + dx, yy + .052, zz - .002), half, .015, 0), ((x + dx, yy + .062, zz - .006), half - .016, .010, 0)], m["cloth"], 10))
                     d = -.105 - .145 * i
-                    out.append(b.move(c.cushion("bench_back_roll", [((dx, d + .070, .046 - .003 * i), half - .016, .010, 0), ((dx, d + .060, .049 - .003 * i), half, .015, 0), ((dx, d - .060, .048 - .004 * i), half, .015, 0), ((dx, d - .070, .044 - .004 * i), half - .016, .010, 0)], m["cloth"], 12), lean))
-                out.append(b.move(c.cushion("rear_headrest", [((dx, -.555, .008), .085, .026, 0), ((dx, -.565, .008), .108, .038, 0), ((dx, -.665, .006), .108, .038, 0), ((dx, -.690, .006), .085, .022, 0)], m["bolster"], 14), lean))
+                    out.append(b.move(c.cushion("bench_back_roll", [((dx, d + .070, .046 - .003 * i), half - .016, .010, 0), ((dx, d + .060, .049 - .003 * i), half, .015, 0), ((dx, d - .060, .048 - .004 * i), half, .015, 0), ((dx, d - .070, .044 - .004 * i), half - .016, .010, 0)], m["cloth"], 10), lean))
+                out.append(b.move(c.cushion("rear_headrest", [((dx, -.545, .008), .085, .026, 0), ((dx, -.553, .008), .108, .038, 0), ((dx, -.625, .006), .106, .036, 0), ((dx, -.645, .006), .085, .022, 0)], m["bolster"], 14), lean))
     # belts: from the post, over the shoulder's side, down to the floor, and a buckle on its stalk
     strap = [(-.0235, -.0008), (.0235, -.0008), (.0235, .0008), (-.0235, .0008)]
     if detail == 0:
