@@ -1,9 +1,9 @@
-/** What is open on one vehicle, and how far. A split tailgate only drops once the glass above it is up, and the glass only shuts once the tailgate is. */
+/** What is open on one vehicle, and how far. A split tailgate only drops once the glass above it is up, and the glass only shuts once the tailgate is; of two barn doors, the one that overlaps opens first and shuts last. */
 import tune from '../../data/driving.json';
 import type { Way } from './look';
 
 /** What has to be open before this can be. */
-const AFTER: Record<string, string> = { tailgate: 'hatch' };
+const AFTER: Record<string, string> = { tailgate: 'hatch', barn_right: 'barn_left' };
 /** How far one has to be out of the other's way. */
 const CLEAR = 0.45;
 const ease = (t: number) => t * t * (3 - 2 * t);

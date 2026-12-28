@@ -21,13 +21,13 @@ import type { GroundLight } from '../../world/bounce';
 import type { Point } from '../sim/damage';
 import type { Spec } from '../spec';
 import tune from '../../data/driving.json';
-import { Backlit, Indoors, Repaint } from './coat';
+import { Backlit, Indoors, Repaint, paintjob } from './coat';
 import { GLOW, LampStrip } from './lens';
 import type { Look, Way } from './look';
 import { Panels } from './panels';
 
 /** What a person calls each part that opens, to follow "open the". */
-const NAMES: Record<string, string> = { door_front_r: "driver's door", door_front_l: "passenger's door", door_rear_r: 'back door', door_rear_l: 'back door', bonnet: 'bonnet', tailgate: 'tailgate', hatch: 'back window' };
+const NAMES: Record<string, string> = { door_front_r: "driver's door", door_front_l: "passenger's door", door_rear_r: 'back door', door_rear_l: 'back door', bonnet: 'bonnet', tailgate: 'tailgate', hatch: 'back window', barn_left: 'cargo door', barn_right: 'other cargo door' };
 const X = new Vector3(1, 0, 0), Z = new Vector3(0, 0, 1), RAD = Math.PI / 180;
 /** The end of a material's name says what it covers: gibber_wagon_lod0_paint. */
 const covers = (m: Mesh) => m.material!.name.split('_').pop()!;
@@ -127,9 +127,10 @@ export class Models {
 function glaze(m: PBRMaterial): void { m.albedoColor = m.albedoColor.scale(tune.glass.dust); m.useRadianceOverAlpha = true; m.useSpecularOverAlpha = true; m.separateCullingPass = false; }
 
 /** The same surface again, for one vehicle to change without the others. Pictures are shared. */
-function again(m: PBRMaterial, name: string, scene: Scene): PBRMaterial {
+export function again(m: PBRMaterial, name: string, scene: Scene): PBRMaterial {
   const c = new PBRMaterial(name, scene);
   for (const k of ['albedoTexture', 'bumpTexture', 'metallicTexture', 'ambientTexture', 'albedoColor', 'metallic', 'roughness', 'useRoughnessFromMetallicTextureAlpha', 'useRoughnessFromMetallicTextureGreen', 'useMetallnessFromMetallicTextureBlue', 'useAmbientInGrayScale', 'useAmbientOcclusionFromMetallicTextureRed', 'invertNormalMapX', 'invertNormalMapY', 'backFaceCulling', 'sideOrientation', 'twoSidedLighting', 'enableSpecularAntiAliasing', 'transparencyMode'] as const) (c as unknown as Record<string, unknown>)[k] = m[k];
+  m.clearCoat.copyTo(c.clearCoat); // the lacquer over the paint
   return c;
 }
 
@@ -137,14 +138,14 @@ function again(m: PBRMaterial, name: string, scene: Scene): PBRMaterial {
 function finished(spec: Spec, master: Master, scene: Scene, light: GroundLight | null): Look {
   const { entry, wheelEntry, levels } = master, joints = entry.joints ?? {}, root = new TransformNode(spec.id, scene); root.rotationQuaternion = Quaternion.Identity();
   const body = new TransformNode(`${spec.id} body`, scene); body.parent = root; body.position.y = spec.lift;
-  const strip = new LampStrip(scene, 1), own: PBRMaterial[] = [], colour = (spec.build.colour ?? spec.data.colours[0]!).toLowerCase();
+  const strip = new LampStrip(scene, 1), own: PBRMaterial[] = [], job = paintjob(spec.build.colour ?? spec.data.colours[0]!), colour = job.join('/');
 
   // the skin: paint shared by everything of one colour, lamps and dials each vehicle's own
   const skeleton = levels[0]!.skeleton.clone(`${spec.id} bones`, `${spec.id} bones`);
   const dress = (m: Mesh): PBRMaterial => {
     const was = m.material as PBRMaterial, what = covers(m);
-    if (what === 'paint' && entry.paint && entry.paint.colour.toLowerCase() !== colour) {
-      const key = `${was.name} ${colour}`; let p = master.paints.get(key); if (!p) { p = again(was, key, scene); new Repaint(p, entry.paint.colour, entry.paint.dust, colour); light?.on(p); master.paints.set(key, p); } return p;
+    if (what === 'paint' && entry.paint && [entry.paint.colour, entry.paint.upper ?? job[1]].join('/').toLowerCase() !== colour) {
+      const key = `${was.name} ${colour}`; let p = master.paints.get(key); if (!p) { p = again(was, key, scene); new Repaint(p, entry.paint, colour); light?.on(p); master.paints.set(key, p); } return p;
     }
     if (what === 'lamp' || what === 'cabin' || what === 'rest') { const g = again(was, `${was.name} ${spec.id}`, scene); g.emissiveTexture = strip.texture; g.emissiveColor = Color3.White(); g.emissiveIntensity = GLOW; new Backlit(g, what === 'lamp' ? tune.glass.lens : 1); if (what === 'cabin') new Indoors(g, tune.cabin); light?.on(g); own.push(g); return g; }
     return was;

@@ -1,12 +1,15 @@
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
+import { Scene } from '@babylonjs/core/scene';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { repainted } from '../../../../apps/game/src/vehicles/play/coat';
+import { paintjob, repainted } from '../../../../apps/game/src/vehicles/play/coat';
 import { Doors } from '../../../../apps/game/src/vehicles/play/doors';
 import { LAMPS, type LampState } from '../../../../apps/game/src/vehicles/play/lamps';
 import { GLOW, LENS, glowing } from '../../../../apps/game/src/vehicles/play/lens';
-import { levelAt, needle } from '../../../../apps/game/src/vehicles/play/model';
+import { again, levelAt, needle } from '../../../../apps/game/src/vehicles/play/model';
 import tune from '../../../../apps/game/src/data/driving.json';
 
 const DT = 1 / 60;
@@ -33,6 +36,12 @@ describe('doors', () => {
     run(d, tune.doors.swing_s * 3); expect(d.share('hatch')).toBe(0); expect(d.share('tailgate')).toBe(0);
   });
 
+  it('opens the barn door with the handle before the one it overlaps, and shuts them the other way round', () => {
+    const d = new Doors(['barn_left', 'barn_right'].map((id) => ({ id, name: id }))); d.toggle('barn_right'); run(d, DT * 3); expect(d.share('barn_left')).toBeGreaterThan(0); expect(d.share('barn_right')).toBe(0);
+    run(d, tune.doors.swing_s * 3); expect(d.share('barn_right')).toBe(1);
+    d.toggle('barn_left'); run(d, DT * 3); expect(d.share('barn_left')).toBe(1); expect(d.share('barn_right')).toBeLessThan(1); run(d, tune.doors.swing_s * 3); expect(d.share('barn_left')).toBe(0);
+  });
+
   it('opens a tailgate with nothing above it straight away', () => {
     const d = new Doors([{ id: 'tailgate', name: 'tailgate' }]); d.toggle('tailgate'); run(d, tune.doors.swing_s * 1.1); expect(d.share('tailgate')).toBe(1);
   });
@@ -44,6 +53,16 @@ describe('doors', () => {
 
   it('takes no notice of a door the vehicle does not have', () => {
     const d = new Doors([]); expect(d.toggle('bonnet')).toBe(false); d.pass('door_front_r'); run(d, 1); expect(d.share('door_front_r')).toBe(0);
+  });
+});
+
+describe('a second lot of the same paint', () => {
+  it('keeps the lacquer over it, and the first lot stays as it was', () => {
+    const scene = new Scene(new NullEngine()), first = new PBRMaterial('navy', scene); first.roughness = 0.4; first.clearCoat.isEnabled = true; first.clearCoat.intensity = 0.9; first.clearCoat.roughness = 0.06;
+    const next = again(first, 'red', scene); expect(next.roughness).toBe(0.4);
+    expect([next.clearCoat.isEnabled, next.clearCoat.intensity, next.clearCoat.roughness]).toEqual([true, 0.9, 0.06]);
+    next.clearCoat.roughness = 0.5; expect(first.clearCoat.roughness).toBe(0.06);
+    expect(again(new PBRMaterial('steel', scene), 'steel 2', scene).clearCoat.isEnabled).toBe(false);
   });
 });
 
@@ -68,10 +87,19 @@ describe('gauges', () => {
 
 describe('repainting', () => {
   const was = new Color3(0.8, 0.75, 0.65), dust = new Color3(0.42, 0.26, 0.15), now = new Color3(0.05, 0.1, 0.06), close = (a: Color3, b: Color3) => { expect(a.r).toBeCloseTo(b.r, 5); expect(a.g).toBeCloseTo(b.g, 5); expect(a.b).toBeCloseTo(b.b, 5); };
-  it('changes clean paint all the way', () => { close(repainted(was, was, dust, now), now); });
-  it('leaves dust alone', () => { close(repainted(dust, was, dust, now), dust); });
-  it('mixes the two where the dust is thin', () => { close(repainted(Color3.Lerp(was, dust, 0.3), was, dust, now), Color3.Lerp(now, dust, 0.3)); });
-  it('does nothing when the colour is the one it was baked in', () => { const c = new Color3(0.6, 0.5, 0.4); close(repainted(c, was, dust, was), c); });
+  const one = (c: Color3, to = now) => repainted(c, [was, null], dust, [to, null]);
+  it('changes clean paint all the way', () => { close(one(was), now); });
+  it('leaves dust alone', () => { close(one(dust), dust); });
+  it('mixes the two where the dust is thin', () => { close(one(Color3.Lerp(was, dust, 0.3)), Color3.Lerp(now, dust, 0.3)); });
+  it('does nothing when the colour is the one it was baked in', () => { const c = new Color3(0.6, 0.5, 0.4); close(one(c, was), c); });
+
+  const upper = new Color3(0.01, 0.011, 0.045), nowUp = new Color3(0.3, 0.02, 0.02), two = (c: Color3) => repainted(c, [was, upper], dust, [now, nowUp]);
+  it('changes each half of a two-tone car to its own colour', () => { close(two(was), now); close(two(upper), nowUp); close(two(dust), dust); });
+  it('keeps dust over either half, and the line between them, in proportion', () => {
+    close(two(Color3.Lerp(upper, dust, 0.4)), Color3.Lerp(nowUp, dust, 0.4)); close(two(Color3.Lerp(was, upper, 0.5)), Color3.Lerp(now, nowUp, 0.5));
+    close(two(Color3.Lerp(Color3.Lerp(was, upper, 0.25), dust, 0.3)), Color3.Lerp(Color3.Lerp(now, nowUp, 0.25), dust, 0.3));
+  });
+  it('reads one colour as both halves', () => { expect(paintjob('#AABBCC')).toEqual(['#aabbcc', '#aabbcc']); expect(paintjob('#AABBCC/#112233')).toEqual(['#aabbcc', '#112233']); });
 });
 
 describe('the lamp strip', () => {

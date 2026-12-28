@@ -33,9 +33,19 @@ export function groundMap(size: [number, number], cell: number, colour: (x: numb
 }
 
 /** The light falling on flat ground at one time of day, split into sun and sky, and what the sky picture has below its horizon. All in the picture's own units. */
-export function onGround(sky: SkyEntry, tall: number): { sun: Rgb; sky: Rgb; was: Rgb; shade: [x: number, z: number, length: number] } {
+export function onGround(sky: SkyEntry, tall: number): { sun: Rgb; sky: Rgb; was: Rgb; rim: Rgb; shade: [x: number, z: number, length: number] } {
   const [tx, ty, tz] = sunTravel(sky), flat = Math.hypot(tx, tz), up = -ty, part = (v: readonly number[], k: number): Rgb => [v[0]! * k, v[1]! * k, v[2]! * k];
-  return { sun: part(sky.sun_color, (sky.sun_irradiance * up) / Math.PI), sky: part(sky.sky_on_ground, 1 / Math.PI), was: [...sky.ground], shade: [-tx / flat, -tz / flat, Math.min(40, (tall * flat) / up)] };
+  return { sun: part(sky.sun_color, (sky.sun_irradiance * up) / Math.PI), sky: part(sky.sky_on_ground, 1 / Math.PI), was: [...sky.ground], rim: [...sky.horizon], shade: [-tx / flat, -tz / flat, Math.min(40, (tall * flat) / up)] };
+}
+
+/**
+ * How much of a blurred reflection is the picture's own red ground, from its colour. Near the horizon it is part ground and part sky, and how much of each depends on how the picture was blurred,
+ * so the angle alone gets it wrong: take out too much ground and grey steel goes teal, too little and it goes pink. The two colours that went in are known, so what came out says how they were mixed.
+ * `most` is what the angle allows. The shader below does the same sum.
+ */
+export function groundShare(seen: Rgb, ground: Rgb, rim: Rgb, most: number): number {
+  const a = (seen[0] * rim[2] - seen[2] * rim[0]) / (ground[0] * rim[2] - ground[2] * rim[0]);
+  return Math.min(most, ...seen.map((x, i) => x / ground[i]!), Math.max(0, a));
 }
 
 /** About how tall a vehicle is, m: how far its own shadow reaches over the ground beside it. */
@@ -61,7 +71,7 @@ export class GroundLight {
   on(material: Material | null): void { if (material && !material.pluginManager?.getPlugin('Bounce')) new Bounce(material, this); }
 }
 
-const VEC = { groundBox: 4, groundSun: 3, groundSky: 3, groundWas: 3, groundShade: 3 } as const;
+const VEC = { groundBox: 4, groundSun: 3, groundSky: 3, groundWas: 3, groundRim: 3, groundShade: 3 } as const;
 
 /** The shader half: swaps the red ground in the sky picture for the ground nearby, in soft light and in reflections. */
 export class Bounce extends MaterialPluginBase {
@@ -77,12 +87,22 @@ export class Bounce extends MaterialPluginBase {
   }
   override bindForSubMesh(u: UniformBuffer): void {
     const { box, now, texture } = this.light; u.updateFloat4('groundBox', ...box); u.setTexture('groundMap', texture);
-    if (now) { u.updateFloat3('groundSun', ...now.sun); u.updateFloat3('groundSky', ...now.sky); u.updateFloat3('groundWas', ...now.was); u.updateFloat3('groundShade', ...now.shade); }
+    if (now) { u.updateFloat3('groundSun', ...now.sun); u.updateFloat3('groundSky', ...now.sky); u.updateFloat3('groundWas', ...now.was); u.updateFloat3('groundRim', ...now.rim); u.updateFloat3('groundShade', ...now.shade); }
   }
 
   override getCustomCode(shader: string) {
     return shader !== 'fragment' ? null : {
-      CUSTOM_FRAGMENT_DEFINITIONS: 'uniform sampler2D groundMap;',
+      CUSTOM_FRAGMENT_DEFINITIONS: `uniform sampler2D groundMap;
+#ifdef REFLECTION
+/** The light of the ground where a mirrored sight line really lands. */
+vec3 groundMet(vec3 ray, float rough) {
+  float drop = max(-ray.y, mix(.02, .55, rough)); // a rough surface looks all round, and most of the ground it sees is at its feet, not out at the horizon
+  float height = vPositionW.y - texture2D(groundMap, (vPositionW.xz - groundBox.xy) * groundBox.zw).a, run = clamp(height / drop, 0., 60.), flat_ = length(ray.xz);
+  vec3 met = texture2D(groundMap, (vPositionW.xz + ray.xz * run - groundBox.xy) * groundBox.zw).rgb;
+  float inShade = smoothstep(.2, .8, -dot(ray.xz, groundShade.xy) / max(flat_, .001)) * (1. - smoothstep(.5, 1., run * flat_ / groundShade.z));
+  return met * (groundSun * (1. - inShade) + groundSky);
+}
+#endif`,
       CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `
 #ifdef REFLECTION
 {
@@ -93,15 +113,15 @@ export class Bounce extends MaterialPluginBase {
   vec3 came = max(reflectionOut.environmentIrradiance, vec3(1e-7));
   vec3 old = max(groundWas, vec3(1e-7));
   finalIrradiance *= 1. + min(vec3(1.), old * (.5 - .5 * normalW.y) / came) * (nearGround.rgb * (groundSun * (1. - shaded) + groundSky) / old - 1.);
-  // reflections: where the mirrored sight line really meets the ground
-  vec3 ray = reflect(-viewDirectionW, normalW);
-  float drop = max(-ray.y, mix(.02, .55, roughness)); // a rough surface looks all round, and most of the ground it sees is at its feet, not out at the horizon
-  float run = clamp((vPositionW.y - nearGround.a) / drop, 0., 60.), flat_ = length(ray.xz);
-  vec3 met = texture2D(groundMap, (vPositionW.xz + ray.xz * run - groundBox.xy) * groundBox.zw).rgb;
-  float inShade = smoothstep(.2, .8, -dot(ray.xz, groundShade.xy) / max(flat_, .001)) * (1. - smoothstep(.5, 1., run * flat_ / groundShade.z));
-  float below = clamp(.5 - .5 * ray.y / max(roughness, .02), 0., 1.); // a rough surface sees some ground even when it faces the sky
-  vec3 seen = max(reflectionOut.environmentRadiance.rgb, vec3(1e-7));
-  finalRadianceScaled *= 1. + min(vec3(1.), old * below / seen) * (met * (groundSun * (1. - inShade) + groundSky) / old - 1.);
+  // reflections: how much of what it sees is the picture's ground (groundShare, above), then that much of the real ground instead
+  vec3 ray = reflect(-viewDirectionW, normalW), seen = max(reflectionOut.environmentRadiance.rgb, vec3(1e-7)), part = seen / old;
+  float most = clamp(.6 - ray.y / max(roughness, .04), 0., 1.), mixed = (seen.r * groundRim.b - seen.b * groundRim.r) / (old.r * groundRim.b - old.b * groundRim.r);
+  finalRadianceScaled *= 1. + min(min(most, max(0., mixed)), min(part.r, min(part.g, part.b))) * (groundMet(ray, roughness) - old) / seen;
+#ifdef CLEARCOAT
+  // the gloss on top is close to a mirror: what it sees is either ground or sky, with a thin line between
+  vec3 shine = reflect(-viewDirectionW, clearcoatOut.clearCoatNormalW);
+  clearcoatOut.finalClearCoatRadianceScaled *= mix(vec3(1.), groundMet(shine, clearcoatOut.clearCoatRoughness) / old, clamp(.5 - shine.y / .06, 0., 1.));
+#endif
 }
 #endif`,
     };

@@ -59,16 +59,16 @@
    ],
    "collision": "gibber_wagon.col.glb",
    "size_m": [
-    2.246,
-    1.784,
-    4.883
+    1.958,
+    1.586,
+    4.821
    ],
    "origin": "half way between the axles, on the ground",
    "switch_m": [
-    12.2,
-    61.0
+    12.1,
+    60.3
    ],
-   "hide_m": 1221,
+   "hide_m": 1205,
    "joints": {
     "door_front_l": {
      "axis": [
@@ -110,27 +110,27 @@
      ],
      "open": -52
     },
-    "tailgate": {
+    "barn_left": {
      "axis": [
-      1,
       0,
+      1,
       0
      ],
-     "open": -90
+     "open": -105
     },
-    "hatch": {
+    "barn_right": {
      "axis": [
-      1,
       0,
+      1,
       0
      ],
-     "open": 82
+     "open": 100
     },
     "steering_wheel": {
      "axis": [
       0,
-      -0.4695,
-      0.8829
+      -0.4067,
+      0.9135
      ]
     },
     "needle_speed": {
@@ -155,7 +155,8 @@
     }
    },
    "paint": {
-    "colour": "#E8E2D2",
+    "colour": "#B6B8BB",
+    "upper": "#1B1E42",
     "dust": "#B08A6C"
    }
   },
@@ -194,16 +195,16 @@
    ],
    "collision": "touring_wheel.col.glb",
    "size_m": [
-    0.267,
-    0.788,
-    0.788
+    0.25,
+    0.772,
+    0.772
    ],
    "origin": "centre",
    "switch_m": [
     10,
     50
    ],
-   "hide_m": 197
+   "hide_m": 193
   }
  ]
 }

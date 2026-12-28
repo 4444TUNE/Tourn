@@ -27,8 +27,8 @@ export interface AssetEntry {
   hide_m: number;
   /** What moves, by bone. */
   joints?: Record<string, Joint>;
-  /** The colour its paint was baked in, and the dust baked over it, so the game can paint it another. */
-  paint?: { colour: string; dust: string };
+  /** The colour its paint was baked in, the second one above the waist line if it has two, and the dust baked over both, so the game can paint it another. */
+  paint?: { colour: string; upper?: string; dust: string };
 }
 
 /** The list of everything the game can put in the world, looked up by id. */
@@ -84,6 +84,6 @@ function faultIn(row: AssetEntry): string | null {
     if (!Array.isArray(j.axis) || j.axis.length !== 3 || !(Math.hypot(...j.axis) > 0)) return `has a joint "${bone}" that turns about nothing`;
     if (j.top !== undefined && (!(j.top > 0) || j.from === undefined || j.to === undefined)) return `has a gauge "${bone}" with no scale`;
   }
-  if (row.paint && ![row.paint.colour, row.paint.dust].every((c) => /^#[0-9a-f]{6}$/i.test(c))) return 'has paint that is not a colour';
+  if (row.paint && !Object.values(row.paint).every((c) => /^#[0-9a-f]{6}$/i.test(c))) return 'has paint that is not a colour';
   return null;
 }

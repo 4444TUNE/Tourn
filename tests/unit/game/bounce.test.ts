@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import testMap from '../../../apps/game/src/data/test-ground.json';
 import { CATALOGUE } from '../../../apps/game/src/vehicles/catalogue';
-import { GroundLight, groundMap, onGround, type GroundMap, type Rgb } from '../../../apps/game/src/world/bounce';
+import { GroundLight, groundMap, groundShare, onGround, type GroundMap, type Rgb } from '../../../apps/game/src/world/bounce';
 import type { SkyEntry, TimeName } from '../../../apps/game/src/world/light';
 import { TestGround, type TestGroundData } from '../../../apps/game/src/world/testground';
 import { TestLand } from '../../../apps/game/src/world/testland';
@@ -47,6 +47,19 @@ describe('light on the ground', () => {
     expect(x).toBeGreaterThan(0.99); expect(z).toBeGreaterThan(0); expect(long).toBeCloseTo(1.8 / Math.tan((15.4 * Math.PI) / 180), 1);
     expect(onGround(SKIES['12:00'], 1.8).shade[2]).toBeLessThan(0.5);
   });
+});
+
+describe('how much of a reflection is the red ground', () => {
+  const { was, rim } = onGround(SKIES['12:00'], 1.8), mix = (k: number): Rgb => [0, 1, 2].map((i) => was[i]! * k + rim[i]! * (1 - k)) as Rgb;
+
+  it('is nothing where only the sky is seen', () => { expect(groundShare(rim, was, rim, 1)).toBeCloseTo(0, 6); });
+  it.each([0.2, 0.5, 0.8])('is read off the colour where the picture has %f of it', (k) => { expect(groundShare(mix(k), was, rim, 1)).toBeCloseTo(k, 6); });
+  it('is never more than the angle allows', () => { expect(groundShare(was, was, rim, 1)).toBeCloseTo(1, 6); expect(groundShare(was, was, rim, 0.3)).toBe(0.3); });
+  it('never takes out more light than is there', () => {
+    const dim = mix(0.5).map((x, i) => (i === 1 ? was[1]! * 0.05 : x)) as Rgb; // hardly any green came
+    expect(groundShare(dim, was, rim, 1)).toBeCloseTo(0.05, 6);
+  });
+  it('knows the colour of the sky along the horizon', () => { expect(rim).toEqual(SKIES['12:00'].horizon); });
 });
 
 describe('the ground light', () => {

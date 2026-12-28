@@ -289,6 +289,7 @@ export interface Build {
   gearbox?: string;
   /** Finished conversion work, by step id (fit.ts). */
   work?: string[];
+  /** Its paint: one colour, or below and above the waist line, "#b6b8bb/#1b1e42". */
   colour?: string;
   psi?: number;
   /** People and gear aboard. */

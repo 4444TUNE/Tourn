@@ -1,4 +1,7 @@
-"""The Gibber Wagon: an early-90s boxy touring wagon, right-hand drive, with a cabin, an engine bay, a chassis and everything that moves.
+"""The Gibber Wagon: a 1989 Nissan Patrol GQ (Y60) ST long wagon, right-hand drive, with a cabin, an engine bay, a chassis and everything that moves.
+
+The outside is a replica: every edge is fitted to photographs of real cars through solved cameras and to published sizes (design/art/measured/README.md).
+The maker's name and badges are left off until there is a licence; trim.BADGES keeps their places.
 
 The work is split up:  shell  the painted panels     trim   glass, lamps, bars, mirrors     cabin  dash, seats, door cards
                        under  chassis and engine     finish  materials and texture sets
@@ -19,21 +22,22 @@ from factory import bodywork as b
 from factory import carparts as c
 from factory import collision as col
 
-HUB = shell.TYRE
+HUB, AT = shell.TYRE, shell.tipped                            # bones belong to the car as it stands, so their places are tipped with it
 BONES = {
     "body": ((0, 0, 0), None),
-    "door_front_l": ((.862, shell.Outline(2).door_front, .90), "body"), "door_front_r": ((-.862, shell.Outline(2).door_front, .90), "body"),
-    "door_rear_l": ((.866, shell.Outline(2).pillar, .90), "body"), "door_rear_r": ((-.866, shell.Outline(2).pillar, .90), "body"),
-    "bonnet": ((0, shell.BONNET_BACK, 1.170), "body"), "tailgate": ((0, 2.310, .549), "body"), "hatch": ((0, 2.205, 1.790), "body"),
-    "steering_wheel": (cabin.WHEEL_AT, "body"),
-    "needle_speed": ((cabin.GAUGES["speed"][0], cabin.GAUGE_Y, cabin.GAUGE_Z), "body"), "needle_revs": ((cabin.GAUGES["revs"][0], cabin.GAUGE_Y, cabin.GAUGE_Z), "body"),
+    "door_front_l": (AT((.806, shell.Outline(2).door_front + .012, .90)), "body"), "door_front_r": (AT((-.806, shell.Outline(2).door_front + .012, .90)), "body"),
+    "door_rear_l": (AT((.812, shell.Outline(2).pillar + .012, .90)), "body"), "door_rear_r": (AT((-.812, shell.Outline(2).pillar + .012, .90)), "body"),
+    "bonnet": (AT((0, shell.BONNET_BACK + .015, 1.262)), "body"), "barn_left": (AT((.704, 2.350, .95)), "body"), "barn_right": (AT((-.704, 2.350, .95)), "body"),
+    "steering_wheel": (AT(cabin.WHEEL_AT), "body"),
+    "needle_speed": (AT((cabin.GAUGES["speed"][0], cabin.GAUGE_Y, cabin.GAUGE_Z)), "body"), "needle_revs": (AT((cabin.GAUGES["revs"][0], cabin.GAUGE_Y, cabin.GAUGE_Z)), "body"),
     "axle_front": ((0, -shell.AXLE, HUB), "body"), "axle_rear": ((0, shell.AXLE, HUB), "body"),
 }
-LIDS = ("door_front_l", "door_front_r", "door_rear_l", "door_rear_r", "bonnet", "tailgate", "hatch")
+LIDS = ("door_front_l", "door_front_r", "door_rear_l", "door_rear_r", "bonnet", "barn_left", "barn_right")
 SHUT = ("cabin",)                                             # shaded with everything closed; the rest is shaded open, so a shut line is not a black hole
 BARE = ("mirror",)
 SETS = finish.SETS
-EYES = ((cabin.DRIVER, 0, 1.60), (-cabin.DRIVER, 0, 1.55), (0, -.35, 1.20), (0, .60, 1.50), (-.50, .75, 1.45), (.50, .75, 1.45), (0, 1.70, 1.40), (cabin.DRIVER, -.55, .90))   # seats, footwell and cargo space: nothing here may be a hole
+HIDDEN = finish.HIDDEN
+EYES = tuple(AT(p) for p in ((cabin.DRIVER, 0, 1.48), (-cabin.DRIVER, 0, 1.44), (0, -.35, 1.15), (0, .60, 1.42), (-.45, .75, 1.38), (.45, .75, 1.38), (0, 1.70, 1.30), (cabin.DRIVER, -.55, .88)))   # seats, footwell and cargo space: nothing here may be a hole
 
 
 def lean(degrees):
@@ -48,7 +52,7 @@ def swing(axis, degrees):
 
 JOINTS = {
     "door_front_l": swing([0, 1, 0], -66), "door_front_r": swing([0, 1, 0], 66), "door_rear_l": swing([0, 1, 0], -68), "door_rear_r": swing([0, 1, 0], 68),
-    "bonnet": swing([1, 0, 0], -52), "tailgate": swing([1, 0, 0], -90), "hatch": swing([1, 0, 0], 82),
+    "bonnet": swing([1, 0, 0], -52), "barn_left": swing([0, 1, 0], -105), "barn_right": swing([0, 1, 0], 100),
     "steering_wheel": {"axis": lean(cabin.COLUMN)},
     "needle_speed": {"axis": lean(cabin.GAUGE_LEAN), "from": -130, "to": 130, "top": 180}, "needle_revs": {"axis": lean(cabin.GAUGE_LEAN), "from": -130, "to": 130, "top": 6000},
 }
@@ -56,14 +60,14 @@ JOINTS = {
 RECORD = {
     "id": "gibber_wagon",
     "class": "hero_vehicle",
-    "size_m": [2.246, 1.784, 4.883],                          # over the mirrors, from the mud flaps to the tip of the aerial, bar to tow tongue; no wheels
+    "size_m": [1.958, 1.586, 4.821],                          # over the mirrors, from the mud flaps to the roof, front bumper to spare wheel cover; no wheels
     "origin": "half way between the axles, on the ground",
-    "references": ["wagon-photo-front", "wagon-photo-side", "wagon-photo-dash", "headlamp-seven-inch", "plates-wa"],
-    "sizes_from": "No drawing: length, width, height, wheelbase and track are the game's own figures (vehicles.json, gibber). Lamp size is the 7 inch sealed beam's, plate size the state's; "
-                  "every panel, the grille, lamps' surrounds and dash are our own design",
+    "references": ["gq-st-front", "gq-st-rear", "gq-dx-front", "gq-dx-rear", "gq-red-front", "gq-red-rear", "headlamp-seven-inch", "plates-wa"],
+    "sizes_from": "The real car: wheelbase, tracks, length, width and height as published for the 1989-96 Patrol GQ wagon with flares; every outside edge from photographs measured through solved cameras "
+                  "(design/art/measured). The dash's layout, door cards, seat pattern and engine bay are not measured yet",
     "licence": "own work",
-    "notes": "Fictional early-90s touring wagon, our own design. Right-hand drive, km/h. No wheels: they are their own asset. Moving parts are bones; see joints.",
-    "paint": {"colour": finish.PAINT, "dust": finish.SOIL},
+    "notes": "Replica of a 1989 Nissan Patrol GQ (Y60) ST long wagon, without the maker's name or badges. Right-hand drive, km/h. No wheels: they are their own asset. Moving parts are bones; see joints.",
+    "paint": {"colour": finish.PAINT, "upper": finish.UPPER, "dust": finish.SOIL},
     "joints": JOINTS,
 }
 
@@ -77,7 +81,7 @@ def build(detail):
         if bone:                                             # springs and shafts come tied to two bones already
             b.bind(p, bone)
         out += [p, b.other_side(p)] if (bone or "").endswith("_l") else [p]
-    return k.join(out, "gibber_wagon")
+    return shell.tip(k.join(out, "gibber_wagon"))
 
 
 def after(o):
@@ -86,13 +90,13 @@ def after(o):
 
 
 def collision():
-    """Bonnet end, cabin, load space, glasshouse, bars and chassis: plain lumps."""
+    """Nose, bonnet, cabin, load space, glasshouse, bars and chassis: plain lumps, tipped like the rest."""
     def slab(name, x0, x1, y0, y1, z0, z1, top=None, draw=0.0):
         """A box whose top may be narrower by `draw` and run over a different length."""
         t = top or (y0, y1)
-        return col.hull(name, [(x, y, z0) for x in (x0, x1) for y in (y0, y1)] + [(x, y, z1) for x in (x0 + draw, x1 - draw) for y in t])
+        return col.hull(name, [AT((x, y, z0)) for x in (x0, x1) for y in (y0, y1)] + [AT((x, y, z1)) for x in (x0 + draw, x1 - draw) for y in t])
     return [
-        slab("nose", -.87, .87, -2.20, -.95, .60, 1.10), slab("bonnet", -.84, .84, -2.16, -.85, 1.10, 1.19), slab("middle", -.90, .90, -1.02, 1.02, .46, 1.24), slab("tail", -.88, .88, 1.02, 2.33, .54, 1.24),
-        slab("glasshouse", -.86, .86, -.90, 2.30, 1.24, 1.80, (-.48, 2.20), .08), slab("roof", -.77, .77, -.47, 2.18, 1.80, 1.87, (-.20, 2.02), .12),
-        slab("bar_front", -.93, .93, -2.40, -2.12, .50, .72), slab("bar_rear", -.90, .90, 2.20, 2.42, .50, .68), slab("chassis", -.48, .48, -1.95, 2.20, .33, .60),
+        slab("nose", -.84, .84, -2.15, -.95, .62, 1.10), slab("bonnet", -.80, .80, -2.12, -.85, 1.10, 1.27, (-1.90, -.85), .10), slab("middle", -.85, .85, -1.02, 1.02, .46, 1.18), slab("tail", -.87, .87, 1.02, 2.37, .56, 1.18),
+        slab("glasshouse", -.77, .77, -.85, 2.31, 1.18, 1.68, (-.43, 2.15), .09), slab("roof", -.68, .68, -.43, 2.16, 1.68, 1.765, (-.20, 1.95), .12),
+        slab("bar_front", -.90, .90, -2.30, -2.05, .50, .71), slab("bar_rear", -.86, .86, 2.30, 2.51, .45, .67), slab("chassis", -.46, .46, -1.95, 2.20, .33, .60), slab("spare", -.64, .14, 2.36, 2.60, .68, 1.44),
     ]

@@ -1,12 +1,14 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { shipped } from '../../../apps/game/content-plugin';
 import map from '../../../apps/game/src/data/proving-ground.json';
 import player from '../../../apps/game/src/data/player.json';
 import { facing } from '../../../apps/game/src/player/facing';
 import { heightAt, noise } from '../../../apps/game/src/world/ground';
-import { exposureFor, hazeDensity, sunTravel, type SkyEntry } from '../../../apps/game/src/world/light';
+import { cards, exposureFor, hazeDensity, sunTravel, type SkyEntry, type TimeName } from '../../../apps/game/src/world/light';
 
 const sky = (change: Partial<SkyEntry> = {}): SkyEntry => ({ file: 'x.hdr', sun_high_deg: 30, sun_bearing_deg: 90, sun_color: [1, 1, 1], sun_irradiance: 100, sky_on_ground: [10, 10, 10], horizon: [1, 1, 1], ground: [1, 1, 1], ...change });
+const times = ([r, g, b]: readonly [number, number, number], n: number): [number, number, number] => [r * n, g * n, b * n];
 const round = (v: readonly number[]) => v.map((x) => Math.round(x * 1000) / 1000 + 0);
 
 describe('ground', () => {
@@ -37,8 +39,18 @@ describe('light', () => {
   });
 
   it('shows a mid-grey card at the same brightness however strong the day is', () => {
-    const card = (s: SkyEntry) => exposureFor('12:00', s) * (s.sun_irradiance * Math.sin((s.sun_high_deg * Math.PI) / 180) + s.sky_on_ground[1]);
-    expect(card(sky())).toBeCloseTo(card(sky({ sun_irradiance: 7, sky_on_ground: [2, 2, 2] })), 6);
+    const day = sky(), strong = sky({ sun_irradiance: day.sun_irradiance * 7, sky_on_ground: times(day.sky_on_ground, 7), ground: times(day.ground, 7) });
+    for (const way of ['flat', 'upright'] as const) expect(exposureFor('12:00', strong) * cards(strong)[way]).toBeCloseTo(exposureFor('12:00', day) * cards(day)[way], 6);
+  });
+
+  it('keeps a car readable at every hour of the real skies: its sunny side in the morning, its sides at noon, and the road under it', () => {
+    const real = (JSON.parse(readFileSync(new URL('../../../assets/textures/skies/skies.json', import.meta.url), 'utf8')) as { times: Record<TimeName, SkyEntry> }).times;
+    const seen = (t: TimeName) => { const c = cards(real[t]), e = exposureFor(t, real[t]) / Math.PI; return { road: c.flat * e, side: c.upright * e }; }; // 1 is mid-grey on screen
+    expect(seen('07:00').side).toBeLessThan(2.7); // above about three, grey plastic turns cream
+    expect(seen('07:00').road).toBeGreaterThan(0.7);
+    expect(seen('12:00').side).toBeGreaterThan(0.55);
+    expect(seen('12:00').road).toBeLessThan(2);
+    expect(seen('night').road).toBeLessThan(0.3);
   });
 
   it('leaves two percent of contrast at the visibility distance', () => {

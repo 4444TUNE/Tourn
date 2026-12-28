@@ -7,34 +7,55 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 const linear = (hex: string) => Color3.FromHexString(hex).toLinearSpace();
 const GLSL_ONLY = 0; // ShaderLanguage.GLSL: the game draws with WebGL 2
 
-/**
- * A new colour on baked paint. The bake holds clean paint with dust mixed over it, so each point lies between the two;
- * how far along says how much dust there is, and only the paint under it changes colour.
- */
-export class Repaint extends MaterialPluginBase {
-  private readonly was: Color3;
-  private readonly dust: Color3;
-  private readonly now: Color3;
+/** What a car's skin was baked in: its paint, the second colour above the waist line if it has one, and the dust over both. Hex. */
+export interface Coat { colour: string; upper?: string; dust: string }
 
-  constructor(material: Material, was: string, dust: string, now: string) {
+/** A paint job as it is written down: one colour, or the colour below the waist line and the one above it, "#b6b8bb/#1b1e42". */
+export function paintjob(written: string): [below: string, above: string] {
+  const [below, above] = written.toLowerCase().split('/') as [string, string?]; return [below, above ?? below];
+}
+
+type V3 = [number, number, number];
+const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], v3 = (c: Color3): V3 => [c.r, c.g, c.b];
+
+/**
+ * How to read, from one baked point, how much of each paint is in it. The bake mixes them in straight proportion, so the point lies in the flat triangle between the two paints and the dust,
+ * and each share is a dot product: with `below` for the lower paint and with `above` for the upper. With one paint the triangle is a line, and `above` is nothing.
+ */
+function shares(was: Color3, upper: Color3 | null, dust: Color3): { below: V3; above: V3 } {
+  const u = v3(was.subtract(dust)), uu = dot(u, u); if (!upper) return { below: u.map((x) => x / uu) as V3, above: [0, 0, 0] };
+  const v = v3(upper.subtract(dust)), uv = dot(u, v), vv = dot(v, v), d = uu * vv - uv * uv;
+  return { below: u.map((x, i) => (x * vv - v[i]! * uv) / d) as V3, above: v.map((x, i) => (x * uu - u[i]! * uv) / d) as V3 };
+}
+
+/** New colours on baked paint. The bake holds clean paint with dust mixed over it: only the paint under the dust changes, in one colour or two. */
+export class Repaint extends MaterialPluginBase {
+  private readonly dust: Color3;
+  private readonly read: { below: V3; above: V3 };
+  private readonly change: [Color3, Color3];
+
+  constructor(material: Material, was: Coat, now: string) {
     super(material, 'Repaint', 210, {}, true, true);
-    this.was = linear(was); this.dust = linear(dust); this.now = linear(now);
+    const a = linear(was.colour), b = was.upper ? linear(was.upper) : null, [below, above] = paintjob(now);
+    this.dust = linear(was.dust); this.read = shares(a, b, this.dust); this.change = [linear(below).subtract(a), b ? linear(above).subtract(b) : new Color3(0, 0, 0)];
   }
 
   override getClassName(): string { return 'Repaint'; }
   override isCompatible(language: number): boolean { return language === GLSL_ONLY; }
-  override getUniforms() { return { ubo: ['repaintWas', 'repaintDust', 'repaintNow'].map((name) => ({ name, size: 3, type: 'vec3' })), fragment: 'uniform vec3 repaintWas;uniform vec3 repaintDust;uniform vec3 repaintNow;' }; }
-  override bindForSubMesh(u: UniformBuffer): void { u.updateColor3('repaintWas', this.was); u.updateColor3('repaintDust', this.dust); u.updateColor3('repaintNow', this.now); }
+  override getUniforms() { const all = ['repaintDust', 'repaintReadA', 'repaintReadB', 'repaintA', 'repaintB']; return { ubo: all.map((name) => ({ name, size: 3, type: 'vec3' })), fragment: all.map((name) => `uniform vec3 ${name};`).join('') }; }
+  override bindForSubMesh(u: UniformBuffer): void { u.updateColor3('repaintDust', this.dust); u.updateFloat3('repaintReadA', ...this.read.below); u.updateFloat3('repaintReadB', ...this.read.above); u.updateColor3('repaintA', this.change[0]); u.updateColor3('repaintB', this.change[1]); }
 
   override getCustomCode(shader: string) {
-    return shader !== 'fragment' ? null : { CUSTOM_FRAGMENT_UPDATE_ALBEDO: 'vec3 toDust=repaintDust-repaintWas;float dusty=clamp(dot(surfaceAlbedo-repaintWas,toDust)/dot(toDust,toDust),0.,1.);surfaceAlbedo=max(vec3(0.),surfaceAlbedo+(1.-dusty)*(repaintNow-repaintWas));' };
+    return shader !== 'fragment' ? null : { CUSTOM_FRAGMENT_UPDATE_ALBEDO: 'vec3 overDust=surfaceAlbedo-repaintDust;vec2 paints=clamp(vec2(dot(overDust,repaintReadA),dot(overDust,repaintReadB)),0.,1.);paints/=max(1.,paints.x+paints.y);surfaceAlbedo=max(vec3(0.),surfaceAlbedo+paints.x*repaintA+paints.y*repaintB);' };
   }
 }
 
-/** What the shader above does to one colour, for tests: linear red, green and blue. */
-export function repainted(c: Color3, was: Color3, dust: Color3, now: Color3): Color3 {
-  const to = dust.subtract(was), from = c.subtract(was), k = Math.min(1, Math.max(0, (from.r * to.r + from.g * to.g + from.b * to.b) / (to.r * to.r + to.g * to.g + to.b * to.b)));
-  return new Color3(c.r + (1 - k) * (now.r - was.r), c.g + (1 - k) * (now.g - was.g), c.b + (1 - k) * (now.b - was.b));
+/** What the shader above does to one colour, for tests: linear red, green and blue, with `null` for the upper colours of a car in one colour. */
+export function repainted(c: Color3, was: [Color3, Color3 | null], dust: Color3, now: [Color3, Color3 | null]): Color3 {
+  const read = shares(was[0], was[1], dust), over = v3(c.subtract(dust)), clamp = (x: number) => Math.min(1, Math.max(0, x));
+  let a = clamp(dot(over, read.below)), b = clamp(dot(over, read.above)); const all = Math.max(1, a + b); a /= all; b /= all;
+  const out = v3(c).map((x, i) => Math.max(0, x + a * (v3(now[0])[i]! - v3(was[0])[i]!) + (was[1] && now[1] ? b * (v3(now[1])[i]! - v3(was[1])[i]!) : 0))) as V3;
+  return new Color3(...out);
 }
 
 /**

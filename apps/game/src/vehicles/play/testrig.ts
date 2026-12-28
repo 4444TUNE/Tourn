@@ -12,6 +12,7 @@ import '@babylonjs/core/Meshes/instancedMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import type { Spec, WheelSpec } from '../spec';
+import { paintjob } from './coat';
 import { LAMPS, type LampState } from './lamps';
 import { GLOW, LENS, LampStrip, rgb, strip } from './lens';
 import type { Look } from './look';
@@ -168,7 +169,7 @@ const X = new Vector3(1, 0, 0), Z = new Vector3(0, 0, 1);
 
 /** Build a test chassis for a vehicle. */
 export function testRig(spec: Spec, scene: Scene): Look {
-  const root = new TransformNode(`${spec.id} test chassis`, scene), skin = paint(scene, spec.build.colour ?? spec.data.colours[0]!), casts: Mesh[] = []; root.rotationQuaternion = Quaternion.Identity();
+  const root = new TransformNode(`${spec.id} test chassis`, scene), skin = paint(scene, paintjob(spec.build.colour ?? spec.data.colours[0]!)[0]), casts: Mesh[] = []; root.rotationQuaternion = Quaternion.Identity();
   const own = <T extends Mesh>(m: T, parent: TransformNode = root): T => { m.material = skin.material; m.parent = parent; casts.push(m); return m; };
   // wheels: one mesh for each size, copied
   const kinds = new Map<string, Mesh>(), hubs = spec.wheels.map((w) => {

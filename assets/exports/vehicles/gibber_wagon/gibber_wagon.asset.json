@@ -3,23 +3,27 @@
  "category": "vehicles",
  "class": "hero_vehicle",
  "size_m": [
-  2.246,
-  1.784,
-  4.883
+  1.958,
+  1.586,
+  4.821
  ],
  "origin": "half way between the axles, on the ground",
  "references": [
-  "wagon-photo-front",
-  "wagon-photo-side",
-  "wagon-photo-dash",
+  "gq-st-front",
+  "gq-st-rear",
+  "gq-dx-front",
+  "gq-dx-rear",
+  "gq-red-front",
+  "gq-red-rear",
   "headlamp-seven-inch",
   "plates-wa"
  ],
- "sizes_from": "No drawing: length, width, height, wheelbase and track are the game's own figures (vehicles.json, gibber). Lamp size is the 7 inch sealed beam's, plate size the state's; every panel, the grille, lamps' surrounds and dash are our own design",
+ "sizes_from": "The real car: wheelbase, tracks, length, width and height as published for the 1989-96 Patrol GQ wagon with flares; every outside edge from photographs measured through solved cameras (design/art/measured). The dash's layout, door cards, seat pattern and engine bay are not measured yet",
  "licence": "own work",
- "notes": "Fictional early-90s touring wagon, our own design. Right-hand drive, km/h. No wheels: they are their own asset. Moving parts are bones; see joints.",
+ "notes": "Replica of a 1989 Nissan Patrol GQ (Y60) ST long wagon, without the maker's name or badges. Right-hand drive, km/h. No wheels: they are their own asset. Moving parts are bones; see joints.",
  "paint": {
-  "colour": "#E8E2D2",
+  "colour": "#B6B8BB",
+  "upper": "#1B1E42",
   "dust": "#B08A6C"
  },
  "joints": {
@@ -63,27 +67,27 @@
    ],
    "open": -52
   },
-  "tailgate": {
+  "barn_left": {
    "axis": [
-    1,
     0,
+    1,
     0
    ],
-   "open": -90
+   "open": -105
   },
-  "hatch": {
+  "barn_right": {
    "axis": [
-    1,
     0,
+    1,
     0
    ],
-   "open": 82
+   "open": 100
   },
   "steering_wheel": {
    "axis": [
     0,
-    -0.4695,
-    0.8829
+    -0.4067,
+    0.9135
    ]
   },
   "needle_speed": {
@@ -110,5 +114,5 @@
  "script": "assets/source/vehicles/gibber_wagon/gibber_wagon.py",
  "uv": "unique",
  "blender": "5.3.1",
- "built_from": "765302a9c240c5db"
+ "built_from": "28aac76fb4994884"
 }

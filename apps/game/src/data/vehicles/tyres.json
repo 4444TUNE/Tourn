@@ -1,7 +1,7 @@
 {
   "about": "Tyres and wheels. Sizes are exact conversions of common sizes; grip, stiffness and slip figures are approximate and set for the game. No maker or pattern is represented.",
   "items": {
-    "at31":   { "name": "31-inch all-terrain", "radius": 0.394, "width": 0.267, "mass": 40, "stiffness": 245000, "psi": 36, "load": 6000, "loadFade": 0.1, "relax": 0.42, "peak": { "slip": 0.14, "angle": 10.5 },
+    "at31":   { "name": "31-inch all-terrain", "radius": 0.386, "width": 0.267, "mass": 40, "stiffness": 245000, "psi": 36, "load": 6000, "loadFade": 0.1, "relax": 0.42, "peak": { "slip": 0.14, "angle": 10.5 },
       "grip": { "road": 0.8, "gravel": 1.02, "dirt": 1.02, "sand": 1.0, "mud": 0.95, "grass": 1.02, "rock": 0.98 }, "price": 1280 },
     "at33":   { "name": "33-inch all-terrain", "radius": 0.419, "width": 0.318, "mass": 48, "stiffness": 235000, "psi": 34, "load": 6800, "loadFade": 0.1, "relax": 0.46, "peak": { "slip": 0.15, "angle": 11 },
       "grip": { "road": 0.8, "gravel": 1.04, "dirt": 1.05, "sand": 1.06, "mud": 1.02, "grass": 1.05, "rock": 1.05 }, "price": 1790 },

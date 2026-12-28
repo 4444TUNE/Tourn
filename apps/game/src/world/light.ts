@@ -15,8 +15,8 @@ export interface SkyEntry {
 
 export type TimeName = '07:00' | '12:00' | 'sunset' | 'night';
 
-/** How bright a mid-grey card in the open should look at each time, where 1 is mid-grey on screen. The eye adapts, but night must still read as night. */
-const FEEL: Record<TimeName, number> = { '07:00': 1.2, '12:00': 1.35, sunset: 0.9, night: 0.2 };
+/** How bright mid-grey should look at each time, where 1 is mid-grey on screen. The eye adapts, but night must still read as night. */
+const FEEL: Record<TimeName, number> = { '07:00': 1.2, '12:00': 1.2, sunset: 1.1, night: 0.19 };
 
 const luminance = ([r, g, b]: readonly [number, number, number]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 const radians = (d: number) => (d * Math.PI) / 180;
@@ -28,13 +28,22 @@ export function sunTravel(sky: SkyEntry): [number, number, number] {
   return [-Math.sin(from) * Math.cos(up), -Math.sin(up), Math.cos(from) * Math.cos(up)];
 }
 
+/** How much the light on upright things counts against the light on the ground when setting the exposure. */
+const UPRIGHT = 0.35;
+
+/** The light on a card lying in the open, and on one standing up and facing the sun. */
+export function cards(sky: SkyEntry): { flat: number; upright: number } {
+  const sun = luminance(sky.sun_color) * sky.sun_irradiance, above = luminance(sky.sky_on_ground), high = radians(sky.sun_high_deg);
+  return { flat: sun * Math.sin(high) + above, upright: sun * Math.cos(high) + above / 2 + (luminance(sky.ground) * Math.PI) / 2 };
+}
+
 /**
  * The one number that turns measured light into screen light: sun, sky and haze are all multiplied by it, so their balance never changes.
- * A mid-grey card lying in the open comes out at mid-grey, times how bright that hour should feel.
+ * It is set the way a photographer would, for the ground and for what stands on it. By the ground alone, a car facing a low sun is bleached and its sides at noon are lost.
  */
 export function exposureFor(name: TimeName, sky: SkyEntry): number {
-  const onGround = luminance(sky.sun_color) * sky.sun_irradiance * Math.sin(radians(sky.sun_high_deg)) + luminance(sky.sky_on_ground);
-  return (FEEL[name] * Math.PI) / onGround;
+  const { flat, upright } = cards(sky);
+  return (FEEL[name] * Math.PI) / (flat ** (1 - UPRIGHT) * upright ** UPRIGHT);
 }
 
 /** Fog density for a visibility in kilometres: contrast is down to 2% there. */
