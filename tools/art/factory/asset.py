@@ -13,7 +13,8 @@ Something with many surfaces and moving parts, such as a vehicle, has these in p
     SETS      one dictionary for each detail level: {set name: (materials baked into it, texture size)}
     BONES     {name: (where it turns, the bone it hangs from)}; RECORD["joints"] tells the game which way each one moves
     EYES      places a person looks from; HIDDEN names the materials they must not see, such as the chassis
-    LIDS      bones lifted away while shade is baked, such as a bonnet; SHUT names the sets shaded with them on; SEAMS the sets whose shut lines go dark
+    LIDS      bones lifted away while shade is baked, such as a bonnet; SHUT names the sets shaded with them on; SEAMS the sets whose shut lines go dark;
+              BARE materials that get no shade, and BRIGHT ones, bare metal, that do not shade the paint beside them
 """
 import importlib.util
 import json
@@ -117,7 +118,7 @@ def produce(recipe, name=None, draft=False, out=None, only=None):
             continue
         if sets:
             first = low is near
-            low = bake_sets(low, {s: (ms, max(64, n // 4) if draft else n) for s, (ms, n) in px.items()}, getattr(r, "LIDS", ()), getattr(r, "SHUT", ()), getattr(r, "BARE", ()), thrifty=draft, seams=getattr(r, "SEAMS", ()))
+            low = bake_sets(low, {s: (ms, max(64, n // 4) if draft else n) for s, (ms, n) in px.items()}, getattr(r, "LIDS", ()), getattr(r, "SHUT", ()), getattr(r, "BARE", ()), bright=getattr(r, "BRIGHT", ()), thrifty=draft, seams=getattr(r, "SEAMS", ()))
             near = low if first else near
             low.data.name = low.name = "%s_lod%d" % (name, i)
             if hasattr(r, "after"):                          # last touches that need the finished mesh, such as which lamp each lens belongs to

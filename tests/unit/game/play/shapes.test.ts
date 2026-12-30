@@ -4,10 +4,12 @@ import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Scene } from '@babylonjs/core/scene';
 import '@babylonjs/core/Shaders/pbr.fragment';
+import '@babylonjs/core/Shaders/pbr.vertex';
+import '@babylonjs/core/Shaders/ShadersInclude/shadowsVertex';
 import '@babylonjs/core/Shaders/ShadersInclude/lightFragment';
 import { describe, expect, it } from 'vitest';
 import { lit, shineToo } from '../../../../apps/game/src/vehicles/play/beam';
-import { GAP, HEM, Hemmed, kept, skylit, sunny } from '../../../../apps/game/src/vehicles/play/coat';
+import { Backlit, GAP, HEM, Hemmed, OFF, filled, kept, skylit, sunny } from '../../../../apps/game/src/vehicles/play/coat';
 import { Panels, bend } from '../../../../apps/game/src/vehicles/play/panels';
 import { Shapes } from '../../../../apps/game/src/vehicles/play/shapes';
 import type { Dent } from '../../../../apps/game/src/vehicles/sim/damage';
@@ -80,8 +82,31 @@ describe('the folded edge of a panel', () => {
   it('makes the wall of a shut line black, as every gap is in the photographs', () => {
     expect(skylit(0, 0.14)).toBeLessThan(0.06); expect(skylit(0, 0.2)).toBeLessThan(0.3); // the darkest a gap is baked, and a little nearer its mouth
   });
+  it('turns an amber lens orange in full sun, not pink', () => {
+    const film = (c: number[]) => { const low = Math.min(...c), off = low < 0.08 ? low - 6.25 * low * low : 0.04, d = c.map((x) => x - off), peak = Math.max(...d); if (peak < 0.76) return d; const top = 1 - 0.0576 / (peak + 0.24 - 0.76), g = 1 - 1 / (0.15 * (peak - top) + 1); return d.map((x) => (x * top) / peak * (1 - g) + top * g); }; // the film's curve, KHR PBR Neutral
+    const amber = [0.7, 0.1, 0.01], lit = (by: number, held: (x: number) => number) => film(amber.map((x) => held(x * by))) as [number, number, number];
+    const before = lit(3, (x) => x), now = lit(3, filled);
+    expect(before[2] / before[1]).toBeGreaterThan(0.5); // as much blue as green: pink
+    expect(now[2] / now[1]).toBeLessThan(0.15); expect(now[1] / now[0]).toBeGreaterThan(0.3); expect(now[0]).toBeLessThan(0.76); // red held short of where the film washes it out, and green well up
+    expect(lit(0.5, filled)).toEqual(lit(0.5, (x) => x)); // under cloud, as in the photographs, nothing changes
+    for (let x = 0; x < 4; x += 0.05) expect(filled(x + 0.05)).toBeGreaterThan(filled(x));
+  });
+  it("holds a lens back like that in this version of Babylon's shader", () => {
+    const code = Backlit.prototype.getCustomCode.call(null as never, 'fragment')!, all = (s: string): string => s.replace(/#include<(\w+)>/g, (_, name: string) => all(ShaderStore.IncludesShadersStore[name] ?? '')), body = all(ShaderStore.ShadersStore.pbrPixelShader!);
+    const hook = body.indexOf('#define CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION'), late = code.CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION!;
+    for (const name of ['finalDiffuse', 'finalIrradiance']) { expect(late).toContain(`${name}*=lensHeld;`); expect(body.slice(0, hook)).toMatch(new RegExp(`\\b${name}\\b`)); expect(body.indexOf(name, hook)).toBeGreaterThan(hook); }
+    expect(late).toContain('vec3(0.45)+0.290*(1.-exp((0.45-lensOut)/0.290))'); // the same sum as `filled`
+    expect(code.CUSTOM_FRAGMENT_BEFORE_LIGHTS).toContain('lensDeep='); expect(body.indexOf('#define CUSTOM_FRAGMENT_BEFORE_LIGHTS')).toBeGreaterThan(0);
+  });
+  it('looks up the shadow on a car a finger off its paint, so that a crease in the sun is not combed by the panel over it', () => {
+    const code = Hemmed.prototype.getCustomCode.call(null as never, 'vertex')!.CUSTOM_VERTEX_MAIN_END!, all = (s: string): string => s.replace(/#include<(\w+)>/g, (_, name: string) => all(ShaderStore.IncludesShadersStore[name] ?? '')), body = all(ShaderStore.ShadersStore.pbrVertexShader!).replaceAll('{X}', '0');
+    const sun = code.slice(code.indexOf('SHADOWCSM0'), code.indexOf('#endif')); expect(sun).toContain(`lightMatrix0[i]*(worldPos+vec4(normalize(vNormalW)*${OFF.toFixed(3)},0.))`);
+    const hook = body.indexOf('#define CUSTOM_VERTEX_MAIN_END'), was = body.lastIndexOf('vPositionFromLight0[i]=lightMatrix0[i]*worldPos', hook); expect(was).toBeGreaterThan(0); // this version of Babylon still looks it up on the paint, and before this
+    expect(body.indexOf('vPositionFromLight0', hook)).toBe(-1);
+    for (const name of new Set(sun.match(/[A-Za-z_]\w{4,}/g)!.filter((w) => !['normalize', 'SHADOWCSM0'].includes(w)))) expect(body.slice(0, hook), name).toMatch(new RegExp(`\\b${name}\\b`));
+  });
   it("does that same sum in this version of Babylon's shader, with names that are there to be used", () => {
-    const code = Hemmed.prototype.getCustomCode.call(null as never, 'fragment')!.CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION, all = (s: string): string => s.replace(/#include<(\w+)>/g, (_, name: string) => all(ShaderStore.IncludesShadersStore[name] ?? '')), body = all(ShaderStore.ShadersStore.pbrPixelShader!);
+    const code = Hemmed.prototype.getCustomCode.call(null as never, 'fragment')!.CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION!, all = (s: string): string => s.replace(/#include<(\w+)>/g, (_, name: string) => all(ShaderStore.IncludesShadersStore[name] ?? '')), body = all(ShaderStore.ShadersStore.pbrPixelShader!);
     for (const [lo, hi] of Object.values(HEM)) expect(code).toContain(`smoothstep(${lo.toFixed(3)},${hi.toFixed(3)},`);
     const hook = body.indexOf('#define CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION'), before = body.slice(0, hook); expect(hook).toBeGreaterThan(0);
     const own = ['vec3', 'float', 'hemWay', 'hem', 'hemTurn', 'hemSun', 'hemSky', 'hemShut', 'hemOpen', 'max', 'ifdef', 'endif', 'REFLECTION', 'CLEARCOAT', 'SPECULARTERM', 'normalize', 'smoothstep', 'length', 'fwidth', 'abs', 'dot'], used = new Set(code.match(/[A-Za-z_]\w{2,}/g)!.filter((w) => !own.includes(w)));

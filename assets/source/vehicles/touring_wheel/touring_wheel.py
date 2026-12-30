@@ -281,12 +281,12 @@ def tyre_rubber():
     beside = 0.0                                             # but not the zigzag grooves
     for at, _ in GROOVES:
         beside = s.math("MAXIMUM", beside, s.step(free("ABSOLUTE", free("SUBTRACT", xyz.outputs[0], at), 0), OPEN + ZIG + .0012, OPEN + ZIG))
-    s.base = s.mix(s.math("MULTIPLY", s.step(down, .0012, .0026), s.math("MULTIPLY", s.math("SUBTRACT", 1.0, beside), s.step(across, .1005, .0990))), s.base, k.colour("#0B0B0B"))
-    # and so are the gaps between the fine ribs round each shoulder (st1, st2)
+    s.base = s.mix(s.math("MULTIPLY", s.step(down, .0012, .0026), s.math("MULTIPLY", s.math("SUBTRACT", 1.0, beside), s.step(across, .1005, .0990))), s.base, k.colour("#212122"))
+    # and so are the gaps between the fine ribs round each shoulder (st1, st2). No surface is really blacker than this: the rest of the dark is baked shade
     turn = free("MULTIPLY", free("ARCTAN2", xyz.outputs[1], xyz.outputs[2]), PITCH * 4 / (2 * math.pi))
     off = free("PINGPONG", free("ADD", turn, PITCH * 4 - RIB_AT), .5)      # 0 along the middle of a rib, .5 half way to the next
     band = s.math("MULTIPLY", s.step(out.outputs["Value"], RIBS[0] + .0005, RIBS[0] + .0025), s.step(across, EDGE_OUT + .0002, EDGE_OUT + .0010))
-    s.base = s.mix(s.math("MULTIPLY", s.math("MULTIPLY", s.step(off, .39, .43), band), .8), s.base, k.colour("#0B0B0B"))
+    s.base = s.mix(s.math("MULTIPLY", s.math("MULTIPLY", s.step(off, .39, .43), band), .8), s.base, k.colour("#212122"))
     return s.done(0.0012, 0.0002)
 
 

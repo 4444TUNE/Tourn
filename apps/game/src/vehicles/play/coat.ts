@@ -58,6 +58,15 @@ export function repainted(c: Color3, was: [Color3, Color3 | null], dust: Color3,
   return new Color3(...out);
 }
 
+/** Where a coloured lens in the sun starts to fill up, and where it is full: just under .76, where the film starts to wash a colour out. */
+const FULL = [0.45, 0.74] as const;
+/**
+ * What one of the three colours of a lens gives back, for what falls on it. Each fills up by itself, so an amber lens in full sun has all the red it can show and its green goes on climbing: it turns orange,
+ * as it does on film. Left to the film's own curve, which fades whatever is too bright towards white, it came out pink.
+ */
+export const filled = (x: number): number => (x < FULL[0] ? x : FULL[0] + (FULL[1] - FULL[0]) * (1 - Math.exp((FULL[0] - x) / (FULL[1] - FULL[0]))));
+const FILLED = `vec3 lensOut=finalDiffuse;\n#ifdef REFLECTION\nlensOut+=finalIrradiance;\n#endif\nvec3 lensHeld=mix(vec3(1.),mix(lensOut,vec3(${FULL[0]})+${(FULL[1] - FULL[0]).toFixed(3)}*(1.-exp((${FULL[0]}-lensOut)/${(FULL[1] - FULL[0]).toFixed(3)})),step(${FULL[0]},lensOut))/max(lensOut,.0001),lensDeep);finalDiffuse*=lensHeld;\n#ifdef REFLECTION\nfinalIrradiance*=lensHeld;\n#endif\n`;
+
 /**
  * Light shining through a lens, off a reflector, or through the figures of a dial: it comes out where the surface is pale and is held back where it is dark.
  * It asks the picture for its colour, not `surfaceAlbedo`, which is black by then for anything metal, and a headlamp's bowl is metal.
@@ -71,7 +80,7 @@ export class Backlit extends MaterialPluginBase {
   override getUniforms() { return { ubo: [{ name: 'lensSent', size: 1, type: 'float' }], fragment: 'uniform float lensSent;' }; }
   override bindForSubMesh(u: UniformBuffer): void { u.updateFloat('lensSent', this.sent); }
   override getCustomCode(shader: string) {
-    return shader !== 'fragment' ? null : { CUSTOM_FRAGMENT_BEFORE_LIGHTS: 'float lensHigh=max(surfaceAlbedo.r,max(surfaceAlbedo.g,surfaceAlbedo.b)),lensLow=min(surfaceAlbedo.r,min(surfaceAlbedo.g,surfaceAlbedo.b));surfaceAlbedo*=mix(1.,lensSent,smoothstep(.4,.8,(lensHigh-lensLow)/max(lensHigh,.001)));', CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: 'vec3 pale=albedoOpacityOut.surfaceAlbedo;finalEmissive*=smoothstep(.05,.3,max(pale.r,max(pale.g,pale.b)));' };
+    return shader !== 'fragment' ? null : { CUSTOM_FRAGMENT_BEFORE_LIGHTS: 'float lensHigh=max(surfaceAlbedo.r,max(surfaceAlbedo.g,surfaceAlbedo.b)),lensLow=min(surfaceAlbedo.r,min(surfaceAlbedo.g,surfaceAlbedo.b)),lensDeep=smoothstep(.4,.8,(lensHigh-lensLow)/max(lensHigh,.001));surfaceAlbedo*=mix(1.,lensSent,lensDeep);', CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `${FILLED}vec3 pale=albedoOpacityOut.surfaceAlbedo;finalEmissive*=smoothstep(.033,.2,max(pale.r,max(pale.g,pale.b)));` };
   }
 }
 
@@ -105,6 +114,14 @@ export const skylit = (turn: number, open: number) => Math.min(eased(GAP.deep, o
 const range = (r: readonly number[]) => r.map((n) => n.toFixed(3)).join(',');
 const step = (k: keyof typeof HEM, x: string) => `smoothstep(${range(HEM[k])},${x})`;
 
+/** How far off the surface, along its normal, a car looks up the shadow that falls on it, in metres: three dots of the shadow map up close, which is as far as its soft edge reaches. */
+export const OFF = 0.024;
+/**
+ * A crease that catches the sun under a panel it nearly grazes, such as the ledge along the waist at noon, came out as a comb: the soft edge of the shadow reached over the crease to the panel above it,
+ * one dot of the shadow map at a time. Looked up a finger's width off the paint, it is clear of the panel. For any of the first four lights that casts a cascaded shadow.
+ */
+const SHADED_OFF = [0, 1, 2, 3].map((n) => `\n#if defined(SHADOWS) && defined(SHADOWCSM${n})\nfor(int i=0;i<SHADOWCSMNUM_CASCADES${n};i++){vPositionFromLight${n}[i]=lightMatrix${n}[i]*(worldPos+vec4(normalize(vNormalW)*${OFF.toFixed(3)},0.));}\n#endif\n`).join('');
+
 /**
  * The folded edge of a panel. Seen edge on, it mirrors what is just past it, and for an edge that turns down or sideways that is the dark gap beside it, not the open ground the world's
  * reflections show there. Without this every shut line and the lip of the bonnet is drawn in white dashes. An edge is where the surface turns a long way inside one dot of the screen.
@@ -119,7 +136,8 @@ export class Hemmed extends MaterialPluginBase {
   override isCompatible(language: number): boolean { return language === GLSL_ONLY; }
   override getUniforms() { return { ubo: [{ name: 'hemShut', size: 1, type: 'float' }], fragment: 'uniform float hemShut;' }; }
   override bindForSubMesh(u: UniformBuffer): void { u.updateFloat('hemShut', this.shut ? 1 : 0); }
-  override getCustomCode(shader: string) {
+  override getCustomCode(shader: string): Record<string, string> | null {
+    if (shader === 'vertex') return { CUSTOM_VERTEX_MAIN_END: SHADED_OFF };
     return shader !== 'fragment' ? null : { CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `vec3 hemWay=normalize(vNormalW);float hemTurn=${step('turn', 'length(fwidth(hemWay))')};float hem=1.-hemTurn*(1.-${step('facing', 'abs(dot(hemWay,viewDirectionW))')})*(1.-${step('up', 'hemWay.y')});\n#ifdef REFLECTION\nfinalRadianceScaled*=hem;\n#ifdef CLEARCOAT\nclearcoatOut.finalClearCoatRadianceScaled*=hem;\n#endif\n#endif\nfloat hemOpen=aoOut.ambientOcclusionColor.r;float hemSun=1.-hemShut*max(1.-smoothstep(${range(GAP.wall)},hemOpen),hemTurn*(1.-smoothstep(${range(GAP.edge)},hemOpen)));finalDiffuse*=hemSun;\n#ifdef SPECULARTERM\nfinalSpecularScaled*=hemSun;\n#ifdef CLEARCOAT\nfinalClearCoatScaled*=hemSun;\n#endif\n#endif\n#ifdef REFLECTION\nfloat hemSky=1.-hemShut*max(1.-smoothstep(${range(GAP.deep)},hemOpen),hemTurn*(1.-smoothstep(${range(GAP.sky)},hemOpen)));finalIrradiance*=hemSky;finalRadianceScaled*=hemSky;\n#ifdef CLEARCOAT\nclearcoatOut.finalClearCoatRadianceScaled*=hemSky;\n#endif\n#endif\n` };
   }
 }

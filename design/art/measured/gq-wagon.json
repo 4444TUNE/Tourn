@@ -12,11 +12,16 @@
   "within": 0.0065,
   "source": "Height of the lip's lower edge along the car, front to back, in the solved frame made level: the middle reading of dx1, dx2, red1, red2, sgl, st1 and st2, found as the steepest step from dark to light up each photograph. Single photographs differ by about 5 mm where the edge is clean"
  },
+ "sill": {
+  "foot": 0.463,
+  "within": 0.0015,
+  "source": "Bottom edge of the sill, on the level body: the top of the black line between it and the side step, read at seven places along st1 and five along st2. They run from 0.462 to 0.464"
+ },
  "front_door": {
-  "gap_behind": 0.0059,
-  "gap_ahead": 0.0012,
-  "proud": 0.0015,
-  "source": "How wide each shut line reads as a black line half way down the door, in millimetres along the car: between the doors about 0.2 from in front (st1) and 7.5 from behind (st2), ahead of the door 1.5 and 0.7. One gap, one step and an edge about 1 mm round give both pairs: 6 mm and 1.5 proud behind, 3.5 mm and nearly level ahead. The guard's edge in the recipe is 2 mm round, which reads wider, so 1.2 mm at the bottom of it gives the same line. The door's fit is this one car's: on the DX (dx1, dx2) the same lines read 7 and 1.5, a step of about 1 mm the other way"
+  "gap_behind": 0.0026,
+  "gap_ahead": 0.0008,
+  "proud": 0.0021,
+  "source": "How wide each shut line reads as a black line half way down the door, in millimetres along the car: between the doors about 0.2 from in front (st1) and 7.5 from behind (st2), ahead of the door 1.5 and 0.7. From in front the real gap cannot be seen at all. An edge about 1 mm round, which shades as dark as the gap itself, gives both pairs with 2.6 mm between the flat walls and the door 2.1 mm proud behind, and 0.8 mm and level ahead. The door's fit is this one car's: on the DX (dx1, dx2) the same lines read 7 and 1.5, a step of about 1 mm the other way"
  },
  "photos": {
   "dx1": {

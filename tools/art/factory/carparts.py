@@ -14,7 +14,7 @@ from .core import FONT
 from .shapes import _capital, box, lathe, sweep
 
 LAMP = "lamp"                                                 # which lamp a face belongs to, counted from 1
-LAMPS = ("headLeft", "headRight", "tailLeft", "tailRight", "brakeLeft", "brakeRight", "turnLeft", "turnRight", "reverse", "dash")      # the order in apps/game/src/vehicles/play/lamps.ts
+LAMPS = ("headLeft", "headRight", "tailLeft", "tailRight", "brakeLeft", "brakeRight", "turnLeft", "turnRight", "reverse", "dash", "parkLeft", "parkRight", "plate")      # the order in apps/game/src/vehicles/play/lamps.ts
 
 
 def seg(detail, near, mid=None, far=None):

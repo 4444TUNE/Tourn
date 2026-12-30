@@ -9,6 +9,7 @@ import { LAMPS, type LampState } from './lamps';
 export const LENS: Record<(typeof LAMPS)[number], [off: string, on: string, power: number]> = {
   headLeft: ['#c9ccd0', '#fff2dc', 9], headRight: ['#c9ccd0', '#fff2dc', 9], tailLeft: ['#4a0b09', '#ff0a02', 0.45], tailRight: ['#4a0b09', '#ff0a02', 0.45], brakeLeft: ['#4f0c0a', '#ff0a02', 1.15], brakeRight: ['#4f0c0a', '#ff0a02', 1.15],
   turnLeft: ['#6a3a08', '#ff9a00', 1.25], turnRight: ['#6a3a08', '#ff9a00', 1.25], reverse: ['#b9bcc0', '#ffffff', 5], dash: ['#101214', '#ffd9a0', 0.12],
+  parkLeft: ['#c9ccd0', '#fff0d8', 0.9], parkRight: ['#c9ccd0', '#fff0d8', 0.9], plate: ['#c9ccd0', '#fff0d8', 0.9],
 };
 /** How brightly a full white square glows: the emissive strength of any material that wears a strip. */
 export const GLOW = 10;

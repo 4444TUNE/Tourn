@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import tune from '../../../../apps/game/src/data/driving.json';
 import { Lamps } from '../../../../apps/game/src/vehicles/play/lamps';
+import { LENS, rgb } from '../../../../apps/game/src/vehicles/play/lens';
 
 const ON = { brake: false, reverse: false, steer: 0, power: true }, DT = 1 / 60;
 const whole = { frontLeft: 0, frontRight: 0, rearLeft: 0, rearRight: 0 };
@@ -12,6 +13,13 @@ describe('the lights', () => {
     const l = new Lamps(); expect(Object.values(l.update(DT, { ...ON, power: false })).every((v) => v === 0)).toBe(true);
     l.next(); const s = l.update(DT, { ...ON, brake: true, reverse: true }); expect([s.headLeft > 0, s.tailLeft, s.brakeRight, s.reverse]).toEqual([true, 1, 1, 1]);
     expect(l.update(DT, ON).brakeLeft).toBe(0);
+  });
+
+  it('show white parkers and a white lamp over the number plate with either beam, never the red of the tail lamps', () => {
+    const l = new Lamps(); expect([l.update(DT, ON).parkLeft, l.state.plate]).toEqual([0, 0]);
+    for (const beam of ['low', 'high']) { expect(l.next()).toBe(beam); l.update(DT, ON); expect([l.state.parkLeft, l.state.parkRight, l.state.plate]).toEqual([1, 1, 1]); }
+    for (const lamp of ['parkLeft', 'parkRight', 'plate'] as const) { const [r, g, b] = rgb(LENS[lamp][1]); expect(Math.min(g, b) / r, `${lamp} is white`).toBeGreaterThan(0.75); }
+    l.update(DT, ON, { ...whole, frontLeft: 1 }); expect([l.state.parkLeft, l.state.parkRight], 'one corner broken').toEqual([0, 1]);
   });
 
   it('flash the indicator on one side at the set rate', () => {

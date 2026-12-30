@@ -57,15 +57,20 @@ The last three have a higher roof and other trim, so only the panels all of them
 | Bottom lip of the lamp panel, and the guard's corner beside it | `st1`, `red1`, `dx1` | 5 to 10 mm. How far back the lip runs is the least sure |
 | Air slots under the windscreen, their number and slant | `st1` | One photograph |
 | Gutter: it bows up over the doors and falls 22 mm to the back, and at the back corner it melts into the post | all seven; its end from `st2`, `dx2` | 5 mm (`gutter` in `gq-wagon.json`) |
-| How the front door hangs: 6 mm gap behind it, 1 to 3.5 mm ahead, standing 1.5 mm proud of the back door, so that gap shows from behind and hides from in front | `st1`, `st2` | About 1 mm. It is this car's own fit: the DX leans the other way |
+| How the front door hangs: 2.6 mm between it and the back door, standing 2.1 mm proud of it, so that gap shows from behind and hides from in front; 0.8 mm and level ahead (`front_door` in `gq-wagon.json`) | `st1`, `st2` | About 1 mm. The widths are what makes the black lines read as wide as the real ones, not a gauge in the gap. It is this car's own fit: the DX leans the other way |
+| Where the sill stops over the side step, 463 mm up on the level body (`sill` in `gq-wagon.json`) | `st1`, `st2` | 1 mm, at twelve places |
 | Headlamp surround: where its slope folds into the flat round the lamp | `st1`, `dx1`, `red1`, `sgl` | By eye, side by side: not measured |
 | Rear bumper's end, its bolts, and the ledge over the tail lamp | `st2` | One photograph |
 | Corner post and its vent, the pattern inside the tail lamp | `st2` | One photograph |
 | Wipers: where they pivot, the arms, the bow of the blades along the glass, the holes in the bridges | `st1`, `dx1` | 5 to 40 mm between the two cars, whose arms are not parked alike. `st1` is followed |
 | Tyre tread: rows, repeat, grooves, cuts, the four slits in each block, the ribs round the shoulder | `st1`, its shoulder also from `st2` | By eye, side by side. The slits' width and depth are chosen so that they read as they do in the photo |
 | Door handles: the bar's bevels and the scoop under it | `st1`, `st2` | One pair of photographs, about 1 px (4 mm) |
-| Front indicator: the amber's colour, up its height | `st1` | Colour set to that photograph's, light for light |
+| Front indicator: the amber's colour, up its height | `st1` | Colour set to that photograph's, light for light, under the same cloud. In full sun it has no photograph to go by |
+| Tail lamp: the red, amber and clear of each patch | `st2` | Within a tenth in brightness for nearly every patch, under the same cloud |
+| Side step and rear step: how pale the aluminium is on the tread, the ribs and the upright face | `st1`, `st2` | Within a tenth on the side step's tread; the upright faces are up to a seventh darker than the real ones from behind |
 | Side step: both ends and their black caps | `st1`, `st2` | About 10 mm: the ends are round, with no hard edge to pick. The small screw on top of each cap is left out |
+
+**Known to differ, outside:** the real one's lower doors mirror its own side step, and are a little paler there for it. Ours mirror only the sky and the ground.
 
 **Our own on it:** the name on the spare cover, the tyre drawing beside it, the number plate and the tyre's lettering stand where the real ones do, in the same size, but are not the makers'.
 

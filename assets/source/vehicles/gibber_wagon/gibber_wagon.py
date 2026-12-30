@@ -36,6 +36,7 @@ LIDS = ("door_front_l", "door_front_r", "door_rear_l", "door_rear_r", "bonnet", 
 SHUT = ("cabin",)                                             # shaded with everything closed; the rest is shaded open, so a jamb is not a black hole
 SEAMS = ("paint",)                                            # but the walls of its shut lines are dark: in the photos every gap is a black line
 BARE = ("mirror", "paint_cup", "paint_shade")
+BRIGHT = ("alu", "step", "nose", "rib")                                      # bare metal that throws the sky back up at the paint round it: the sills over the side steps are as light as the doors (st1, st2)
 SETS = finish.SETS
 HIDDEN = finish.HIDDEN
 EYES = tuple(AT(p) for p in ((cabin.DRIVER, 0, 1.48), (-cabin.DRIVER, 0, 1.44), (0, -.35, 1.15), (0, .60, 1.42), (-.45, .75, 1.38), (.45, .75, 1.38), (0, 1.70, 1.30), (cabin.DRIVER, -.55, .88)))   # seats, footwell and cargo space: nothing here may be a hole

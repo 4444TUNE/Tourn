@@ -447,10 +447,10 @@ def nose(m, o, detail):
     # corner lamps: clear over amber, four screws
     for left in (True, False):
         parts, split = [], .9350
-        for name, mat, v0, v1, lamp in (("side_lamp", "lens_clear", split + .001, .990, "tail"), ("indicator", "lens_amber", .790, split - .001, "turn")):
+        for name, mat, v0, v1, lamp in (("side_lamp", "lens_clear", split + .001, .990, "park"), ("indicator", "lens_amber", .790, split - .001, "turn")):
             cell = slab(b.grow(lens, -.0022), v0, v1)
             q = b.panel(name, s.prow, cell, m[mat], step=.06 if not far else .3, roll=.003 if near else 0, turn=.010 if not far else 0, steps=1 if near else 0, lift=.0035)
-            parts.append(c.lit(q, lamp + ("Left" if left else "Right")) if lamp == "turn" else c.lit(q, "tailLeft" if left else "tailRight"))
+            parts.append(c.lit(q, lamp + ("Left" if left else "Right")))
         if near:
             for x, z in ((.7660, .9705), (.8213, .9683), (.7625, .8135), (.8249, .8169)):
                 at, way = off(s.prow, U(x), z, .0038)
@@ -460,6 +460,23 @@ def nose(m, o, detail):
 
 
 # --- tail --------------------------------------------------------------------------------------------------------------------------------------------------------
+def repaint(o, mat, where, or_=lambda at, way: False):
+    """Give some faces of a part another material: those with every corner at a place `where` picks, and those whose middle and normal `or_` picks."""
+    slot = len(o.data.materials)
+    o.data.materials.append(mat)
+    for f in o.data.polygons:
+        if all(where(*o.data.vertices[i].co) for i in f.vertices) or or_(f.center, f.normal):
+            f.material_index = slot
+    return o
+
+
+def ribbed(o):
+    """A tread's ribs are two or three dots of the picture wide. Laid out in one piece, with half as many dots again, each has its shade along all of it; cut apart along its foot it came out as a row of specks."""
+    up = [tuple(sorted(e)) for f in o.data.polygons if f.normal.z > .3 for e in f.edge_keys]
+    k.uv.hold(o, lambda e, points: up.count(tuple(sorted(e.vertices))) == 2)
+    k.uv.fine(o, 1.6, lambda at, way: way.z > .3)
+
+
 def hinge(side, z0, z1, m, near):
     """One hinge of a back door: a grey plate across the shut line with nothing but dark behind it (st2, dx2)."""
     y, mid = s.back(.69, (z0 + z1) / 2), (z0 + z1) / 2
@@ -597,9 +614,9 @@ def tail(m, o, detail):
                 pieces = [(u0, um, both[0], v0, v1, lens), (um, u1, both[1], v0, v1, lens)]
             else:
                 deep, plain = ("red_deep", "red_box") if row == 0 else ("amber_deep", "amber_box")
-                cuts = {(0, 0): [(um, u1, .9440, v1, deep), (um, u1, .9050, .9440, plain), (um, u1, .8982, .9050, deep), (um, 2.4030, .8490, .8982, lens), (2.4030, strip, .8730, .8982, lens), (2.4030, strip, .8490, .8730, deep), (strip, 2.4455, .8490, .8982, plain),
-                                 (2.4455, u1, .8490, .8982, deep), (um, u1, v0, .8490, deep)],
-                        (0, 2): [(um, u1, v0, .6960, deep), (um, strip, .6960, .7165, plain), (um, 2.3930, .7165, .7785, lens), (2.3930, strip, .7580, .7785, lens), (2.3930, 2.4040, .7165, .7580, "amber_low"), (2.4040, strip, .7165, .7580, deep), (um, strip, .7785, v1, "amber_low"), (strip, u1, .6960, .7350, "amber_low"), (strip, u1, .7350, v1, lens)],
+                cuts = {(0, 0): [(um, u1, .9440, v1, deep), (um, u1, .9050, .9440, plain), (um, u1, .8982, .9050, "red_low"), (um, 2.4030, .8490, .8982, lens), (2.4030, strip, .8730, .8982, lens), (2.4030, strip, .8490, .8730, "red_low"), (strip, 2.4455, .8490, .8982, plain),
+                                 (2.4455, u1, .8490, .8982, "red_low"), (um, u1, v0, .8490, deep)],
+                        (0, 2): [(um, u1, v0, .6960, deep), (um, strip, .6960, .7165, plain), (um, 2.3930, .7165, .7785, lens), (2.3930, strip, .7580, .7785, lens), (2.3930, 2.4040, .7165, .7580, "amber_low"), (2.4040, strip, .7165, .7580, "amber_low"), (um, strip, .7785, v1, "amber_low"), (strip, u1, .6960, .7350, "amber_low"), (strip, u1, .7350, v1, "amber_side")],
                         (1, 0): [(um, u1, .9020, v1, plain), (um, u1, v0, .9020, lens)], (1, 2): [(um, u1, v0, v1, lens)]}
                 pieces = [(u0, um, both[0], v0, v1, deep)] + [(a, d, both[1], lo_, hi_, mat) for a, d, lo_, hi_, mat in cuts[detail, row]]
             crown = [(u1, .9498), (2.432, .9506), (2.407, .9499), (2.382, .9471), (2.3507, .9384), (2.3255, .9281), (2.3112, .9216), (2.3045, .9120), (u0, .8960)] if row == 0 else [(u1, v1), (u0, v1)]
@@ -627,7 +644,7 @@ def tail(m, o, detail):
             line = lambda pts, wide, mat, lamp=None: [q if lamp is None else c.lit(q, lamp) for a, d in zip(pts, pts[1:]) for q in [ribbon("tail_line", skin, a, d, wide, m[mat], proud + .0008, 1)]]
             across = lambda v: [(u, v) for u in (2.4672, 2.4050, 2.3910, 2.3775, 2.3610, 2.3400, 2.3010)]
             parts += line(across(.7950), .0014, "plate") + line(across(.8376), .0014, "plate") + [q for u in (2.4672, 2.3010) for q in line([(u, .7950), (u, .8376)], .0014, "plate")]
-            parts += line([(2.4435, .8335), (2.4435, .7990)], .0009, "alu") + line([(2.3775, .8335), (2.3775, .8030)], .0009, "alu")
+            parts += line([(2.4435, .8335), (2.4435, .7990)], .0009, "hinge") + line([(2.3775, .8335), (2.3775, .8030)], .0009, "hinge")
             parts += line([*across(.7893)[:-1], (2.2998, .7893), (2.2955, .7230), (2.2985, .7040)], .0013, "amber_box", "turn" + end)
             for u, v in SCREWS:
                 at, way = off(skin, u, v, proud + .0010)
@@ -659,7 +676,7 @@ def tail(m, o, detail):
         if near:
             out.append(("barn_left", facing(k.lathe("hood_peg", [(.0042, 0), (.0034, .0022), (0, .0030)], 7, m["chrome"]), (.5145, 2.3835, 1.0305), (0, .37, .93))))
             for x in (.405, .490):
-                out.append(("barn_left", c.lit(box("plate_lamp", (.046, .016, .006), (x, face(x, .95) + .030, .9512), m["lens_clear"]), "tailLeft")))
+                out.append(("barn_left", c.lit(box("plate_lamp", (.046, .016, .006), (x, face(x, .95) + .030, .9512), m["lens_clear"]), "plate")))
     out += [("barn_left", p) for p in c.number_plate((.4225, face(.4225, .855) + .006, .855), m, detail, PLATE, 180)]
     if near:                                                 # the wiper on the wide door's glass, parked along its foot and running in behind the spare (st2)
         lie = lambda pts: [(-u, s.back(u, v) + lift, v) for u, v, lift in pts]
@@ -767,7 +784,12 @@ def bumpers(m, o, detail):
     # the step: a shelf, a kick panel with a fine lip along its foot, a tread with four broad ribs, 17 mm apart, and its nose (st2)
     x = .464                                                 # its ends are inside the over-riders
     step = [(2.396, .6260), (2.4025, .6280), (2.4040, .6240), (2.4046, .5385), (2.4064, .5370), (2.4064, .5345), (2.4052, .5330), (2.4058, .5262), (2.4080, .5222), (2.4125, .5205)] + [(y + q, z - .052 * (y - 2.411)) for y in (2.4298 + .0173 * i for i in range(4)) for q, z in ((-.0050, .5203), (-.0024, .5235), (.0024, .5235), (.0050, .5203))] + [(2.4905, .5165), (2.4945, .5195), (2.508, .5165), (2.513, .508), (2.513, .4985), (2.5095, .4970), (2.5095, .485), (2.500, .482), (2.395, .490)] if near else [(2.396, .628), (2.4035, .628), (2.406, .526), (2.513, .517), (2.513, .483), (2.395, .490)]
-    out.append(outward(b.grid("rear_step", [[(q, y_, z) for y_, z in step] for q in (x, -x)], alu, around=True, caps=not near, smooth=30), 0, 2.45, .505, only=2.36))
+    rear = b.grid("rear_step", [[(q, y_, z) for y_, z in step] for q in (x, -x)], alu, around=True, caps=not near, smooth=30)
+    if near:                                                 # dirt in the corners of its ribs draws a dark line down each side of them; its nose is polished, a bright edge over a face that mirrors the road (st2)
+        repaint(rear, m["rib"], lambda x, y, z: False, lambda at, way: abs(way.y) > .6 and .515 < at.z < .5235 and at.y < 2.485)
+        repaint(rear, m["nose"], lambda x, y, z: y > 2.5075 and z < .5170)
+        ribbed(outward(rear, 0, 2.45, .505))
+    out.append(outward(rear, 0, 2.45, .505, only=2.36))
     if not far:
         # towing eye in the middle, on a plate with four bolts, and the bar under it
         out.append(box("eye_plate", (.115, .010, .074), (-.0075, 2.4115, .5815), m["rusty"], .006, 1 if near else 0))
@@ -922,18 +944,21 @@ def flares(m, o, detail):
         on_door.append(b.panel("door_plug", s.arch_side, [(.9240, .4840), (.9165, .4930), (.9040, .4715), (.9000, .4515), (.9140, .4610)][::-1], m["black"], lift=.0035, step=.1, roll=0, turn=.006, steps=0))
         out += b.both(box("sill_end", (.150, .030, .030), (.712, .888, .438), m["black"]))
     # sills under the doors, flush with them and tucked in below, and the aluminium side steps
-    line = b.shape([(-.920, .4535), (.893, .4535), (.905, s.SILL - s.GAP), (-.900, s.SILL - s.GAP)], 0)      # it comes down almost onto the step, with a thin black line between them (st1)
+    line = b.shape([(-.920, s.SILL_FOOT), (.893, s.SILL_FOOT), (.905, s.SILL - s.GAP), (-.900, s.SILL - s.GAP)], 0)      # it stops a finger's width over the step, and what shows between them is black (st1, st2)
     out += b.both(b.panel("sill", s.thin_side, line, m["paint"], step=.4 if near else 1, roll=0, turn=.05, steps=0))
     y0, y1, cap_ = -.818, .832, .028                         # the tread stops 28 mm short of each end, where a square black cap goes on (st1, st2)
     edge, top = (lambda y: .893 - .008 * (y + .773) / 1.564), (lambda y: .450 - .008 * (y + .773) / 1.564)       # it runs in and down a little towards the back
     x0, x1 = .779, .893                                      # its inner edge runs in under the sill
     groove = lambda at, z, wide, deep: [(at - wide, z), (at, z - deep), (at + wide, z)]
-    if near:                                                 # broad soft grooves over the outer two thirds, and a rounded edge (st1)
-        sec = [(x0, -.010), (x0 + .004, 0)] + [p for i in range(6) for p in groove(x0 + .0225 + .0132 * i, 0, .0030, .0030)] + [(x1 - .013, 0), (x1 - .004, -.0035), (x1, -.012), (x1 - .001, -.030), (x1 - .008, -.035), (x0, -.030)]
+    if near:                                                 # broad soft grooves over the outer two thirds, then a tight bend down to a flat upright face, which is a third darker than the tread because it mirrors the road (st1, st2)
+        sec = [(x0, -.010), (x0 + .004, 0)] + [p for i in range(6) for p in groove(x0 + .0225 + .0132 * i, 0, .0030, .0030)] + [(x1 - .0052, 0), (x1 - .0023, -.0007), (x1 - .0007, -.0023), (x1, -.0052), (x1, -.0315), (x1 - .0035, -.035), (x0, -.030)]
     else:
         sec = [(x0, 0), (x1 - .006, 0), (x1, -.014), (x1 - .006, -.034), (x0, -.030)] if not far else [(x0, 0), (x1, 0), (x1, -.034)]
     lay = lambda y, pts: [(x + (edge(y) - x1) * b.ease(x0, x1, x), y, top(y) + z) for x, z in pts]
-    tread = b.grid("side_step", [lay(y, sec) for y in (y0 + cap_, y1 - cap_)], m["alu"], around=True, smooth=30)
+    tread = b.grid("side_step", [lay(y, sec) for y in (y0 + cap_, y1 - cap_)], m["step"], around=True, smooth=34)
+    if near:                                                 # satin on top, where it is trodden; the bend and the upright face are brighter metal, and mirror the sky and then the road
+        repaint(tread, m["nose"], lambda x, y, z: x > edge(y) - .0055)
+        ribbed(outward(tread, (x0 + x1) / 2, .05, top(0) - .02))
     out += b.both(outward(tread, (x0 + x1) / 2, .05, top(0) - .02))
     if near:
         for y in (-.654, .073, .703):                        # screws in pairs, down to the arms

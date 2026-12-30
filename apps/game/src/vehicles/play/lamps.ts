@@ -5,7 +5,7 @@ import type { Wear } from '../sim/damage';
 export type Beam = 'off' | 'low' | 'high';
 export type Indicator = 'off' | 'left' | 'right' | 'hazard';
 /** Each lamp from 0 to 1, in the order the lamp strip on a model lists them. */
-export const LAMPS = ['headLeft', 'headRight', 'tailLeft', 'tailRight', 'brakeLeft', 'brakeRight', 'turnLeft', 'turnRight', 'reverse', 'dash'] as const;
+export const LAMPS = ['headLeft', 'headRight', 'tailLeft', 'tailRight', 'brakeLeft', 'brakeRight', 'turnLeft', 'turnRight', 'reverse', 'dash', 'parkLeft', 'parkRight', 'plate'] as const;
 export type LampState = Record<(typeof LAMPS)[number], number>;
 
 const BEAMS: Beam[] = ['off', 'low', 'high'];
@@ -15,7 +15,7 @@ export class Lamps {
   indicator: Indicator = 'off';
   private clock = 0;
   private turned = false;
-  readonly state: LampState = { headLeft: 0, headRight: 0, tailLeft: 0, tailRight: 0, brakeLeft: 0, brakeRight: 0, turnLeft: 0, turnRight: 0, reverse: 0, dash: 0 };
+  readonly state: LampState = { headLeft: 0, headRight: 0, tailLeft: 0, tailRight: 0, brakeLeft: 0, brakeRight: 0, turnLeft: 0, turnRight: 0, reverse: 0, dash: 0, parkLeft: 0, parkRight: 0, plate: 0 };
 
   /** Off, low beam, high beam, and round again. */
   next(): Beam { return (this.beam = BEAMS[(BEAMS.indexOf(this.beam) + 1) % BEAMS.length]!); }
@@ -41,6 +41,7 @@ export class Lamps {
     const head = this.beam === 'high' ? 1 : this.beam === 'low' ? 0.62 : 0, tail = this.beam === 'off' ? 0 : 1, brake = on.brake && on.power ? 1 : 0;
     s.headLeft = head * works('frontLeft'); s.headRight = head * works('frontRight');
     s.tailLeft = tail * works('rearLeft'); s.tailRight = tail * works('rearRight');
+    s.parkLeft = tail * works('frontLeft'); s.parkRight = tail * works('frontRight'); s.plate = tail; // the white parkers in front and the lamp over the number plate come on with the tail lamps
     s.brakeLeft = brake * works('rearLeft'); s.brakeRight = brake * works('rearRight');
     s.turnLeft = lit && this.indicator !== 'right' ? 1 : 0; s.turnRight = lit && this.indicator !== 'left' ? 1 : 0;
     s.reverse = on.reverse && on.power ? 1 : 0; s.dash = on.power ? 1 : 0;

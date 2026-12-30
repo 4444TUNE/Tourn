@@ -235,7 +235,7 @@ class CarKit(unittest.TestCase):
     def test_lamps_go_to_their_own_square_and_everything_else_to_the_dark_one(self):
         plain, lamp = k.box("a", (1, 1, 1), (0, 0, 0), self.m), c.lit(k.box("b", (1, 1, 1), (3, 0, 0), self.m), "brakeLeft")
         o = c.lamp_strip(k.join([plain, lamp], "car"))
-        at = {x > 1.5: {round(o.data.uv_layers["Lamps"].data[i].uv.x * 11 - .5, 3) for p in o.data.polygons if (p.center.x > 1.5) == (x > 1.5) for i in p.loop_indices} for x in (0, 3)}
+        at = {x > 1.5: {round(o.data.uv_layers["Lamps"].data[i].uv.x * (len(c.LAMPS) + 1) - .5, 3) for p in o.data.polygons if (p.center.x > 1.5) == (x > 1.5) for i in p.loop_indices} for x in (0, 3)}
         self.assertEqual(at, {False: {0}, True: {c.LAMPS.index("brakeLeft") + 1}})
         self.assertNotIn(c.LAMP, o.data.attributes)
         self.assertEqual(o.data.uv_layers.active_index, 0)
@@ -646,6 +646,33 @@ class CarKit(unittest.TestCase):
         self.assertLess(on, .35)
         self.assertGreater(free, .95)
 
+    def test_a_shiny_step_does_not_darken_the_paint_beside_it(self):
+        """The sill over a bare metal step is as light as the door, because the metal throws the sky back up. Its edge is another material on the same lump: it must be lifted away with the rest, not left behind as a tall black wall."""
+        def shade(bright):
+            k.start()
+            grey, metal = flat_colour("paint", "#808080"), flat_colour("step", "#C0C0C0")
+            sill = k.box("sill", (.1, 2, .4), (0, 0, .2), grey)
+            step = k.box("step", (.6, 2, .02), (.352, 0, .01), metal)
+            step.data.materials.append(flat_colour("edge", "#C0C0C0"))
+            bm = bmesh.new()
+            bm.from_mesh(step.data)
+            bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(.4, 0, 0), plane_no=(1, 0, 0))
+            for face in bm.faces:
+                face.material_index = int(face.calc_center_median().x > .4)
+            bm.to_mesh(step.data)
+            bm.free()
+            hollow = k.box("hollow", (.1, 2, .03), (0, 0, -.02), grey)    # what shows in the slot under the step
+            tray = k.box("tray", (.6, 2, .02), (.352, 0, -.05), metal)
+            o = k.join([sill, hollow, step, tray], "car_lod0")
+            o = bake.bake_sets(o, {"paint": (("paint",), 512), "trim": (("step", "edge"), 64)}, bright=bright, thrifty=True)
+            shaded = lambda where: under(o, "car_lod0_paint_orm", lambda p: p.normal.x > .9 and p.center.x < .1 and where(p.center.z))[0]
+            return shaded(lambda z: z > .1), shaded(lambda z: z < 0), under(o, "car_lod0_trim_orm", lambda p: p.normal.z > .9 and p.center.z > 0)[0]
+        there, away = shade(()), shade(("step",))
+        self.assertLess(there[0], .8)
+        self.assertGreater(away[0], .93, "the sill, with the step out of the way")
+        self.assertLess(away[1], .25, "in the hollow under the step, where the metal has no light to throw")
+        self.assertAlmostEqual(away[2], there[2], 1, msg="the step itself is still shaded by the sill")
+
     def test_the_walls_of_a_shut_line_go_dark_and_the_rest_of_the_jamb_does_not(self):
         """In a photograph every gap between panels is a black line. A jamb behind it still has to look right with the door open."""
         def shade(seams):
@@ -778,7 +805,7 @@ class CarKit(unittest.TestCase):
             else:
                 a = doc["accessors"][i]
                 u = np.frombuffer(blob, np.uint16, a["count"] * 2, start + doc["bufferViews"][a["bufferView"]]["byteOffset"]).reshape(-1, 2)[:, 0] / 65535
-                got[name] = set((u * 11).astype(int).tolist())
+                got[name] = set((u * (len(c.LAMPS) + 1)).astype(int).tolist())
         self.assertEqual(got, {"paint": None, "lamp": {0, c.LAMPS.index("reverse") + 1}})
 
     def bump_picture(self, name, slope):

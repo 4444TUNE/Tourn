@@ -16,11 +16,12 @@ HUB = 0.3625                                                  # how high a wheel
 SIT, NOD = 0.0265, 0.0035                                     # how far the measured body comes down onto those wheels, and how much more its nose drops for each metre: "stance" in design/art/measured/gq-wagon.json
 RAKE = 0.0155                                                 # how far the body rises for each metre back
 LAMP_AT, LAMP_Z, LAMP_R = 0.629, 0.918, 0.0825                # seven inch round headlamps: how far out, how high on the level body, how big
+SILL_FOOT = 0.463                                             # bottom of the sills, over the side steps
 SILL, CREASE, BELT, HEAD, GUTTER = 0.486, 1.012, 1.184, 1.668, 1.684    # bottom of the doors, top of the waist crease (where the two colours meet), foot of the window frames, top of the doors, roof gutter
 GAP = 0.0045                                                  # between panels
 # How the ST in the photographs has its front door hung: solved from how wide each shut line reads from in front (st1) and from behind (st2). The door stands a little
 # proud of the back one, which hides that gap from in front and opens it from behind; each door's edge is a tight fold. The DX (dx1, dx2) has its own fit, 1 mm the other way
-DOOR_GAP, GUARD_GAP, PROUD, DOOR_EDGE, GUARD_EDGE = .0059, .0012, .0015, .0012, .0022
+DOOR_GAP, GUARD_GAP, PROUD, DOOR_EDGE, GUARD_EDGE = .0026, .0008, .0021, .0012, .0016
 PILLAR, DOOR_BACK, SPLIT = 0.252, 1.186, 0.135                # shut lines: between the doors, behind the back door, between the two rear doors
 TURN, ROUND = 2.06, 0.42                                      # where the side starts to go round the back corner, and how much u that takes
 OVER, WING = 1.06, 1.30                                       # above OVER the front guard's v runs over its shoulder, and reaches the bonnet at WING

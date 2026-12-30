@@ -198,17 +198,37 @@ def cut(o, materials, name):
     return new
 
 
+TUCKED, BESIDE = 0.22, 0.42                               # how shaded a surface is by bright metal and all: under the first it is in a hollow behind the metal and stays dark, over the second it is beside it, in its light
 SEAM_REACH, SEAM_DARK = 0.015, 0.14                       # how near the other side of a shut line has to be to shade it, in metres, and the darkest that makes it
 
 
-def bake_sets(o, sets, lids=(), shut=(), bare=(), reach=1.6, thrifty=False, seams=()):
+def whole_parts(o, some):
+    """The corners in `some`, and every other corner of the closed lumps they belong to."""
+    label = np.arange(len(o.data.vertices))
+    ends = np.empty(len(o.data.edges) * 2, np.int32)
+    o.data.edges.foreach_get("vertices", ends)
+    a, b_ = ends[::2], ends[1::2]
+    while True:
+        low = np.minimum(label[a], label[b_])
+        new = label.copy()
+        np.minimum.at(new, a, low)
+        np.minimum.at(new, b_, low)
+        new = new[new]
+        if (new == label).all():
+            break
+        label = new
+    return set(np.flatnonzero(np.isin(label, label[list(some)])).tolist()) if some else set()
+
+
+def bake_sets(o, sets, lids=(), shut=(), bare=(), reach=1.6, thrifty=False, seams=(), bright=()):
     """Bake a finished mesh's own materials onto one texture set each, for things with too many surfaces for a single square, such as a car.
 
     sets is {set name: (names of the materials in it, texture size)}. Materials in no set, such as glass, stay as they are, and do not shade what is
     behind them. `lids` are bones whose parts are lifted away while shade is baked, so an engine is not black when its bonnet opens;
     the sets named in `shut` are shaded with everything closed instead. The sets named in `seams` are shaded open, and then once more closed but only from
     a finger's width away: the walls of a shut line go dark, and the rest of the jamb does not. Materials named in `bare` get no shade at all: a mirror shows what is in front of it,
-    however boxed in it is.
+    however boxed in it is. Materials named in `bright` are bare metal that throws the light back up: they are shaded like anything else, but a set with none of them in it is shaded as if they were
+    not there, so a sill is not black for having a shiny step under it. Its shut lines, and what is tucked in behind the metal where no light gets, stay as dark as they are.
     `reach` is how far off something can be and still shade a surface, in metres. Returns the new object; the old one is used up.
     """
     name, owner = o.name, {m: s for s, (ms, _) in sets.items() for m in ms}
@@ -248,7 +268,10 @@ def bake_sets(o, sets, lids=(), shut=(), bare=(), reach=1.6, thrifty=False, seam
         m.node_tree.nodes.active = t
     up = {o.vertex_groups[g].index for g in lids if g in o.vertex_groups}
     raised = [v.index for v in o.data.vertices if any(g.group in up and g.weight > 0.5 for g in v.groups)]
-    alone = {v for f in o.data.polygons if sources[f.material_index].name.split(".")[0] in bare for v in f.vertices}
+    corners = lambda names: {v for f in o.data.polygons if sources[f.material_index].name.split(".")[0] in names for v in f.vertices}
+    alone = corners(bare)
+    shiny = whole_parts(o, corners(bright)) - alone              # all of a step, with its edge and its screws: half of it lifted would stretch the rest into a wall
+    beside = {s for s in done if set(sets[s][0]) & set(bright)}   # these are shaded with the bright metal where it is
     for ch, kind, samples, big in (("color", "EMIT", 2, 2), ("rough", "EMIT", 2, 1), ("metal", "EMIT", 1, 1), ("normal", "NORMAL", 2, 2), ("shade", "AO", 48, 1)):
         big = 1 if thrifty else big
         b.margin = 8 * big
@@ -277,8 +300,11 @@ def bake_sets(o, sets, lids=(), shut=(), bare=(), reach=1.6, thrifty=False, seam
             near_ = {s: bpy.data.images.new("%s_%s_seam" % (name, s), sets[s][1], sets[s][1], float_buffer=False) for s in done if s in seams and s not in shut and raised}
             for i in near_.values():
                 i.colorspace_settings.name = "Non-Color"
-            passes = [(lifted, reach, {s: done[s][ch] for s in done if (s in shut and bool(raised)) != lifted}) for lifted in (True, False)] + [(False, SEAM_REACH, near_)]
-            for lifted, far, mine in passes:
+            lit = {s: bpy.data.images.new("%s_%s_lit" % (name, s), sets[s][1], sets[s][1], float_buffer=False) for s in done if shiny and s not in beside}
+            for i in lit.values():
+                i.colorspace_settings.name = "Non-Color"
+            passes = [(lifted, away, reach, {s: i for s, i in onto.items() if (s in shut and bool(raised)) != lifted}) for lifted in (True, False) for away, onto in ((False, {s: done[s][ch] for s in done}), (True, lit))] + [(False, False, SEAM_REACH, near_)]
+            for lifted, away, far, mine in passes:
                 if not mine:
                     continue
                 sc.world.light_settings.distance = far
@@ -289,7 +315,7 @@ def bake_sets(o, sets, lids=(), shut=(), bare=(), reach=1.6, thrifty=False, seam
                     t.image = mine.get(s, scrap)
                     blank.node_tree.nodes.active = t
                     o.data.materials[n] = blank
-                moves = [(raised if lifted else (), 6), (alone, 60)]
+                moves = [(raised if lifted else (), 6), (alone, 60), (shiny if away else (), 90)]
                 for vs, by in moves:
                     for v in vs:
                         o.data.vertices[v].co.z += by
@@ -298,6 +324,11 @@ def bake_sets(o, sets, lids=(), shut=(), bare=(), reach=1.6, thrifty=False, seam
                     for v in vs:
                         o.data.vertices[v].co.z -= by
             sc.world.light_settings.distance = reach
+            for s, i in lit.items():
+                a, q = (np.array(x.pixels[:]) for x in (done[s][ch], i))
+                w = np.clip((a - TUCKED) / (BESIDE - TUCKED), 0, 1)
+                done[s][ch].pixels = a + (np.maximum(a, q) - a) * w * w * (3 - 2 * w)
+                bpy.data.images.remove(i)
             for s, i in near_.items():
                 a, q = (np.array(x.pixels[:]) for x in (done[s][ch], i))
                 a[...] = np.minimum(a, np.maximum(q, SEAM_DARK))

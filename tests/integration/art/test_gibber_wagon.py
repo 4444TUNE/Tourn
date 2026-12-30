@@ -9,6 +9,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.a
 sys.path[:0] = [os.path.join(ROOT, "tools/art"), os.path.join(ROOT, "assets/source/vehicles/gibber_wagon")]
 try:
     import factory as k
+    from factory import carparts as c
 except ImportError:
     raise unittest.SkipTest("needs Blender's Python: .venv-art/bin/python")
 import finish  # noqa: E402
@@ -44,6 +45,22 @@ class GibberWagon(unittest.TestCase):
         front = [p for p in self.made_of("lens_amber") if p[1] < -1.9]
         self.assertAlmostEqual((finish.AMBER[0][0] + finish.AMBER[-1][0]) / 2, (min(p[2] for p in front) + max(p[2] for p in front)) / 2, delta=.008)
 
+    def lamps_of(self, parts, name):
+        """Which lamps light the faces of this material, on the car's left and on its right."""
+        out = {True: set(), False: set()}
+        for o in parts:
+            slots, marks = {i for i, x in enumerate(o.data.materials) if x and x.name.split(".")[0] == name}, o.data.attributes.get(c.LAMP)
+            for f in o.data.polygons:
+                if f.material_index in slots:
+                    out[f.center.x > 0].add(c.LAMPS[marks.data[f.index].value - 1] if marks else None)
+        return out
+
+    def test_the_clear_lenses_are_not_on_the_tail_lamps(self):
+        front = [o for o in self.parts if o.data.vertices and o.data.vertices[0].co.y < 0]
+        self.assertEqual(self.lamps_of(front, "lens_clear"), {True: {"parkLeft"}, False: {"parkRight"}})
+        near = [p for _, p in trim.tail(finish.materials(), s.Outline(0), 0)]
+        self.assertEqual(self.lamps_of(near, "lens_clear")[True], {"plate"})
+
     def test_the_gutter_is_as_high_as_it_was_measured(self):
         lip = [v.co for o in self.parts if o.name.split(".")[0] == "gutter" for v in o.data.vertices if v.co.x > 0]
         stations = sorted({round(p.y, 3) for p in lip})
@@ -54,6 +71,13 @@ class GibberWagon(unittest.TestCase):
         for y, z in MEASURED["gutter"]["under"]:
             (y0, z0), (y1, z1) = next((p, q) for p, q in zip(low, low[1:]) if p[0] <= y <= q[0])
             self.assertAlmostEqual(z0 + (z1 - z0) * (y - y0) / (y1 - y0), z, delta=MEASURED["gutter"]["within"], msg="at y = %g" % y)
+
+    def test_the_sill_stops_over_the_side_step_where_it_was_measured(self):
+        sills = [o for o in self.parts if o.name.split(".")[0] == "sill"]
+        self.assertEqual(len(sills), 2)
+        for o in sills:
+            face = [v.co for v in o.data.vertices if abs(v.co.x) > .79]
+            self.assertAlmostEqual(min(p.z for p in face), MEASURED["sill"]["foot"], delta=MEASURED["sill"]["within"])
 
     def test_the_front_door_hangs_as_it_was_measured(self):
         want, o = MEASURED["front_door"], s.Outline(0)

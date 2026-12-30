@@ -41,9 +41,9 @@ class Surface:
         self.put(b, n.inputs[1])
         return n.outputs[0]
 
-    def mix(self, amount, a, b):
+    def mix(self, amount, a, b, how="MIX"):
         """Blend colours (tuples of 4 or sockets) by amount."""
-        n = self.node("Mix", data_type="RGBA")
+        n = self.node("Mix", data_type="RGBA", blend_type=how)
         self.put(amount, n.inputs[0])
         self.put(a, n.inputs[6])
         self.put(b, n.inputs[7])
@@ -363,12 +363,13 @@ def woven(name, dark, light, pile=False, dust=0.12, worn=0.35):
     return s.weather("#B08A6C", dust, 0.0).done(0.003, 0.0011 if pile else 0.0004)
 
 
-def lens(name, hexa, flutes=0.0065, dust=0.10, grid=False, deep=1.0, levels=(), diamond=None, full=1.0):
+def lens(name, hexa, flutes=0.0065, dust=0.10, grid=False, deep=1.0, levels=(), diamond=None, full=1.0, under="#E4E4E4"):
     """Moulded lamp plastic: deep colour, glossy, with the fine upright prisms that spread the light, or with grid=True a fine mesh of square ones. `deep` is how strongly they show: 0 is a smooth lens.
     `full` is how far in from a square prism's edge its colour is at its brightest, as a share of the way to the middle: small leaves bright blocks with thin dark lines between them.
 
     `diamond` is a point, (out from the car's centre line, up), that square prisms are set round corner upwards, one inside the other.
     `levels` are (height, colour) pairs from the bottom up, for a moulding whose colour changes up its face as the lamp behind it comes nearer and goes away again.
+    `under` is what the colour of a levelled lens is multiplied by down between its prisms: amber goes redder there, not only darker.
     """
     s = Surface(name)
     xyz = s.node("SeparateXYZ")
@@ -390,7 +391,7 @@ def lens(name, hexa, flutes=0.0065, dust=0.10, grid=False, deep=1.0, levels=(), 
             e.position = (z - lo) / (hi - lo)
         for e, (_, tone) in zip(n.color_ramp.elements, levels):
             e.color = colour(tone)
-        dark, pale = s.mix(0.45 * deep, n.outputs[0], (0, 0, 0, 1)), s.mix(0.25, n.outputs[0], (1, 1, 1, 1))
+        dark, pale = s.mix(1.0, n.outputs[0], colour(under), "MULTIPLY"), s.mix(0.25, n.outputs[0], (1, 1, 1, 1))
     else:
         dark, pale = tuple(x * (1 - 0.45 * deep) for x in base[:3]) + (1,), tuple(min(1, x * 1.6 + 0.02) for x in base[:3]) + (1,)
     base = n.outputs[0] if levels else base
