@@ -22,8 +22,8 @@
  "licence": "own work",
  "notes": "Replica of a 1989 Nissan Patrol GQ (Y60) ST long wagon, without the maker's name or badges. Right-hand drive, km/h. No wheels: they are their own asset. Moving parts are bones; see joints.",
  "paint": {
-  "colour": "#B6B8BB",
-  "upper": "#1B1E42",
+  "colour": "#C1C3C6",
+  "upper": "#1D203D",
   "dust": "#B08A6C"
  },
  "joints": {
@@ -114,5 +114,5 @@
  "script": "assets/source/vehicles/gibber_wagon/gibber_wagon.py",
  "uv": "unique",
  "blender": "5.3.1",
- "built_from": "28aac76fb4994884"
+ "built_from": "f8a00f1f17c2cee6"
 }

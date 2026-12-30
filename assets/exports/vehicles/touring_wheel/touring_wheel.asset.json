@@ -2,6 +2,7 @@
  "id": "touring_wheel",
  "category": "vehicles",
  "class": "wheel",
+ "uv": "repeats",
  "size_m": [
   0.25,
   0.772,
@@ -10,14 +11,14 @@
  "origin": "centre",
  "references": [
   "gq-st-rear",
+  "gq-st-front",
   "tyre-31-listings",
   "wheel-15x8-listing"
  ],
  "sizes_from": "Measured from the photograph gq-st-rear through its solved camera: disc edge 330 mm across and 55 mm inside the lip, eight windows 45 degrees apart from 93 to 150 mm out, cap 115 mm across standing to 21 mm inside the lip; within about 8 mm. Rim width 7 inches is the nearest size made to the measured lip. Tyre 772 mm across and its shoulder ribs from 327 mm out, by the same camera; it is a 31x10.50R15, which makers list at 30.2 to 30.8 inches; tread depth, stud circle and centre hole are from sellers' listings as quoted in search results",
  "licence": "own work",
- "notes": "The white steel wheel of a 1989 Nissan Patrol (GQ) ST with a 31x10.50R15 all-terrain. Turns about X, outside face at +X. The cap's lettering is left off until licensed. Tread pattern and tyre name are our own.",
+ "notes": "The white steel wheel of a 1989 Nissan Patrol (GQ) ST with a 31x10.50R15 all-terrain. Turns about X, outside face at +X. The cap's lettering is left off until licensed. The tread is measured from the turned front wheel in gq-st-front, to about 2 mm; the tyre's name is our own.",
  "script": "assets/source/vehicles/touring_wheel/touring_wheel.py",
- "uv": "unique",
  "blender": "5.3.1",
- "built_from": "376b18bae3e0d849"
+ "built_from": "765e434993856e4a"
 }
