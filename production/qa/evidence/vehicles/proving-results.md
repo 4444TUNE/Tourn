@@ -7,7 +7,7 @@ These are the simulation's own numbers. Game values, not any maker's figures.
 
 | Vehicle | Kind | kg | kW | On the front | 0–60 s | 0–100 s | 60–0 m | 100–0 m | Cornering g | Lean | Top km/h |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
-| Gibber Wagon | 4wd | 2310 | 127 | 52 % | 6.7 | 14.5 | 21.4 | 58.2 | 0.67 | 4.4° | 171 |
+| Gibber Wagon | 4wd | 2310 | 127 | 52 % | 6.7 | 14.5 | 21.4 | 58.2 | 0.67 | 4.3° | 171 |
 | Mulga Troop Carrier | 4wd | 2370 | 90 | 51 % | 8.1 | 21.5 | 21.5 | 57.1 | 0.64 | 5.4° | 141 |
 | Monarch V8 Wagon | 4wd | 2800 | 200 | 52 % | 3.5 | 8.5 | 19.0 | 51.8 | 0.65 | 4.1° | 202 |
 | Banjo Single-Cab | ute | 1670 | 107 | 56 % | 6.3 | 13.2 | 20.7 | 56.2 | 0.69 | 3.9° | 172 |
@@ -29,7 +29,7 @@ These are the simulation's own numbers. Game values, not any maker's figures.
 
 | Vehicle | 0–60 s | 0–100 s | 60–0 m | 100–0 m | Cornering g | Lean |
 |---|--:|--:|--:|--:|--:|--:|
-| Gibber Wagon | 7.4 | 16.6 | 22.3 | 61.1 | 0.55 | 3.5° |
+| Gibber Wagon | 7.4 | 16.6 | 22.3 | 61.1 | 0.55 | 3.6° |
 | Mulga Troop Carrier | 9.1 | 27.0 | 22.3 | 61.0 | 0.54 | 4.1° |
 | Monarch V8 Wagon | 3.8 | 9.3 | 22.3 | 60.0 | 0.56 | 3.3° |
 | Banjo Single-Cab | 8.0 | 16.1 | 21.7 | 58.9 | 0.58 | 3.3° |
@@ -75,7 +75,7 @@ Low range and lockers where fitted, at a careful pace. A knock is something unde
 
 | Vehicle | Offset moguls | Ruts and mud | Side slope | Steep climb | Rock steps | Creek crossing |
 |---|--:|--:|--:|--:|--:|--:|
-| Gibber Wagon | through, 21 knocks | through | through | through | through | through |
+| Gibber Wagon | through, 19 knocks | through | through | through | through | through |
 | Mulga Troop Carrier | through, 10 knocks | through | through | through | through, 2 knocks | through |
 | Monarch V8 Wagon | through, 40 knocks | through | through | through | through, 1 knock | through |
 | Banjo Single-Cab | through, 17 knocks | through | through | through | through, 1 knock | through |
