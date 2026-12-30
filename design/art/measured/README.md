@@ -46,6 +46,10 @@ The last three have a higher roof and other trim, so only the panels all of them
 | Rear arch's front leg: where it slants, folds and falls back to the flare | `st1`, `red1`, `st2` | 2 mm |
 | Rear flare's foot, where it leans in and curls under the door | `st1`, `red1`, `st2` | 2 mm |
 | Front flare's foot | `st1`, `sgl` | 5 mm |
+| Front arch's rear leg: the edges of the flare and the sharp edge of the silver beside it | `st2`, `red2` | 4 mm on average, 12 mm at the worst |
+| The same leg where it meets the guard, a soft bend with no hard line to pick | `st2`, `red2` | 9 to 12 mm |
+| Front mud flap, and how it wraps round behind the flare | `st2`, `red2`, `dx2`; its front from `st1` | Not compared point by point |
+| Pressing round the top and outer corner of the tail lamp | `st2` | One photograph |
 | Bottom lip of the lamp panel, and the guard's corner beside it | `st1`, `red1`, `dx1` | 5 to 10 mm. How far back the lip runs is the least sure |
 | Air slots under the windscreen, their number and slant | `st1` | One photograph |
 | Corner post and its vent, the pattern inside the tail lamp | `st2` | One photograph |
