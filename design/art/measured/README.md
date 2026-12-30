@@ -35,7 +35,11 @@ The last three have a higher roof and other trim, so only the panels all of them
 
 **Published sizes:** 4810 mm long with the spare, 1930 mm wide with flares, 1815 mm high, wheelbase 2970 mm, tracks 1580 and 1585 mm ([CarExpert](https://www.carexpert.com.au/nissan/patrol/1996--jj8ks8s819960201), [CarsGuide](https://www.carsguide.com.au/nissan/patrol/car-dimensions/1994?id=DNlT), [Carsales](https://www.carsales.com.au/research/nissan/patrol/1991/gli/)).
 
-**The body sits nose-down** by 15.5 mm in every metre, as the real one does. The recipe builds it level and tips it at the end.
+**The body sits nose-down** by 19 mm in every metre, as the real one does: 15.5 mm in the solved photographs, and 3.5 mm more once the wheels stand where the game's do. The recipe builds it level and tips it at the end.
+
+**How high it rides over its wheels** is measured from the middle of the wheel, not from the ground (`stance` in `gq-wagon.json`). In the photographs the wheels' middles come out 385 mm over the ground at the back and 393 mm at the front, which is more than a loaded 31 inch tyre stands: in the game it is 362 mm. So the body is lowered with the wheels, and the gap between tyre and arch stays the photographed one. `st1` rides 12 mm lower at the front than the others because of the steel bull bar bolted to it, which ours does not have.
+
+**The roof is therefore about 1757 mm over the ground, and the published height is 1815 mm.** The photographs give the height of these cars as they stood in 2012 and 2015, on springs more than twenty years old. The published figure is for a new one. We copy the car in the photographs.
 
 **Read off afterwards with `sight.py`,** from `st2` and `dx2`: the back roof corner (the gutter stops part-way round it, and the rain lip over the doors is a piece of its own), the arch along the top of the rear doors, and the whole rear bumper (corners, black over-riders, step, towing eye). Where the two photographs both show an edge they agree to within about 10 mm. From `st1`, checked against `dx1`, `red1` and `sgl`: the front corner of the guard, where it rolls over the lamps, the bonnet's shut line round it, the grey strip under it and how far the lamp panel reaches. `st1` and `dx1` are the same view mirrored, so each of these is one pick on a known surface.
 
@@ -53,6 +57,8 @@ The last three have a higher roof and other trim, so only the panels all of them
 | Bottom lip of the lamp panel, and the guard's corner beside it | `st1`, `red1`, `dx1` | 5 to 10 mm. How far back the lip runs is the least sure |
 | Air slots under the windscreen, their number and slant | `st1` | One photograph |
 | Corner post and its vent, the pattern inside the tail lamp | `st2` | One photograph |
+| Wipers: where they pivot, the arms, the bow of the blades along the glass, the holes in the bridges | `st1`, `dx1` | 5 to 40 mm between the two cars, whose arms are not parked alike. `st1` is followed |
+| Side step: both ends and their black caps | `st1`, `st2` | About 10 mm: the ends are round, with no hard edge to pick. The small screw on top of each cap is left out |
 
 **Our own on it:** the name on the spare cover, the tyre drawing beside it, the number plate and the tyre's lettering stand where the real ones do, in the same size, but are not the makers'.
 
