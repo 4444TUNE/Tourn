@@ -9,7 +9,7 @@ import '@babylonjs/core/Shaders/ShadersInclude/shadowsVertex';
 import '@babylonjs/core/Shaders/ShadersInclude/lightFragment';
 import { describe, expect, it } from 'vitest';
 import { lit, shineToo } from '../../../../apps/game/src/vehicles/play/beam';
-import { Backlit, GAP, HEM, Hemmed, OFF, filled, kept, skylit, sunny } from '../../../../apps/game/src/vehicles/play/coat';
+import { Backlit, GAP, HEM, Hemmed, OFF, filled, kept, off, skylit, sunny } from '../../../../apps/game/src/vehicles/play/coat';
 import { Panels, bend } from '../../../../apps/game/src/vehicles/play/panels';
 import { Shapes } from '../../../../apps/game/src/vehicles/play/shapes';
 import type { Dent } from '../../../../apps/game/src/vehicles/sim/damage';
@@ -100,10 +100,15 @@ describe('the folded edge of a panel', () => {
   });
   it('looks up the shadow on a car a finger off its paint, so that a crease in the sun is not combed by the panel over it', () => {
     const code = Hemmed.prototype.getCustomCode.call(null as never, 'vertex')!.CUSTOM_VERTEX_MAIN_END!, all = (s: string): string => s.replace(/#include<(\w+)>/g, (_, name: string) => all(ShaderStore.IncludesShadersStore[name] ?? '')), body = all(ShaderStore.ShadersStore.pbrVertexShader!).replaceAll('{X}', '0');
-    const sun = code.slice(code.indexOf('SHADOWCSM0'), code.indexOf('#endif')); expect(sun).toContain(`lightMatrix0[i]*(worldPos+vec4(normalize(vNormalW)*${OFF.toFixed(3)},0.))`);
+    const sun = code.slice(code.indexOf('SHADOWCSM0'), code.indexOf('#endif')); expect(sun).toContain(`lightMatrix0[i]*(worldPos+vec4(normalize(vNormalW)*mix(${OFF.flat.toFixed(3)},${OFF.up.toFixed(3)},smoothstep(${OFF.rise.map((n) => n.toFixed(3)).join(',')},normalize(vNormalW).y)),0.))`); // the same sum as `off`
     const hook = body.indexOf('#define CUSTOM_VERTEX_MAIN_END'), was = body.lastIndexOf('vPositionFromLight0[i]=lightMatrix0[i]*worldPos', hook); expect(was).toBeGreaterThan(0); // this version of Babylon still looks it up on the paint, and before this
     expect(body.indexOf('vPositionFromLight0', hook)).toBe(-1);
-    for (const name of new Set(sun.match(/[A-Za-z_]\w{4,}/g)!.filter((w) => !['normalize', 'SHADOWCSM0'].includes(w)))) expect(body.slice(0, hook), name).toMatch(new RegExp(`\\b${name}\\b`));
+    for (const name of new Set(sun.match(/[A-Za-z_]\w{4,}/g)!.filter((w) => !['normalize', 'smoothstep', 'SHADOWCSM0'].includes(w)))) expect(body.slice(0, hook), name).toMatch(new RegExp(`\\b${name}\\b`));
+  });
+  it('looks it up nearer on a face that leans up a little, so that no sun comes round the car into the crease of its shaded doors', () => {
+    const ledge = Math.sin((26 * Math.PI) / 180), crease = Math.sin((16 * Math.PI) / 180), door = Math.sin((9 * Math.PI) / 180); // how much the ledge over the rear wheel, the wide face under the doors' crease and the doors themselves look up
+    expect(off(ledge)).toBeCloseTo(0.024, 6); expect(off(1)).toBeCloseTo(0.024, 6); // past three dots of the shadow map
+    expect(off(crease)).toBeCloseTo(0.012, 6); expect(off(door)).toBeCloseTo(0.012, 6); expect(off(-1)).toBeCloseTo(0.012, 6);
   });
   it("does that same sum in this version of Babylon's shader, with names that are there to be used", () => {
     const code = Hemmed.prototype.getCustomCode.call(null as never, 'fragment')!.CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION!, all = (s: string): string => s.replace(/#include<(\w+)>/g, (_, name: string) => all(ShaderStore.IncludesShadersStore[name] ?? '')), body = all(ShaderStore.ShadersStore.pbrPixelShader!);

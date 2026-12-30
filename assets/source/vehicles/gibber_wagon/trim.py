@@ -708,7 +708,7 @@ def tail(m, o, detail):
         ring_ = [(at[0] + .3685 * math.cos(2 * math.pi * i / n), at[1] + .1235, at[2] + .3685 * math.sin(2 * math.pi * i / n)) for i in range(n)]
         parts.append(k.sweep("piping", [(.0035 * math.cos(a), .0035 * math.sin(a)) for a in (.5, 2.6, 4.7)], ring_, m["cover"], closed=True))
     out += [("barn_right", sagged(p)) for p in parts]
-    out.append(("barn_right", b.stand(k.lathe("spare_tyre", ([(0, -.055), (.185, -.055), (.20, -.100), (r - .06, -.112), (r - .014, -.106)] if not far else [(0, -.108), (r - .014, -.108)])[::-1], n if far else n // 2, m["rubber"], "Z"), at, (-90, 0, 0))))
+    out.append(("barn_right", b.stand(k.lathe("spare_tyre", ([(0, -.055), (.185, -.055), (.20, -.100), (r - .06, -.112), (r - .014, -.106)] if not far else [(0, -.108), (r - .014, -.108)])[::-1], n // 2 if near else n, m["rubber"], "Z"), at, (-90, 0, 0))))
     if not far:
         out.append(("barn_right", box("spare_bracket", (.20, .040, .22), (at[0], 2.360, at[2]), m["black"], .006, 1 if near else 0)))
     return out
@@ -955,9 +955,11 @@ def flares(m, o, detail):
             turn = k.Matrix.Translation((0, y, z1)) @ k.Matrix.Rotation(math.radians(lean), 4, "X") @ k.Matrix.Translation((0, -y, -z1))
             out += b.both(b.move(flap, turn), b.move(back_, turn))
         out += b.both(*flap_cheek(m["flap"], near))
-    if near:                                                 # the black rubber plug where the back door's bottom corner meets the arch's foot (st1, red1)
-        on_door.append(b.panel("door_plug", s.arch_side, [(.9240, .4840), (.9165, .4930), (.9040, .4715), (.9000, .4515), (.9140, .4610)][::-1], m["black"], lift=.0035, step=.1, roll=0, turn=.006, steps=0))
+    if near:                                                 # the black rubber strip, 8 mm wide, that runs down the arch's foot from the back door's bottom corner (traced in st1, and the same in red1)
+        on_door.append(b.panel("door_plug", s.arch_side, [(.9175, .4878), (.9088, .4943), (.9066, .4798), (.9040, .4710), (.8975, .4630), (.8900, .4555), (.9050, .4595), (.9108, .4651), (.9146, .4748)][::-1], m["black"], lift=.0035, step=.1, roll=0, turn=.006, steps=0))
         out += b.both(box("sill_end", (.150, .030, .030), (.712, .888, .438), m["black"]))
+        # a dark line under the doors from end to end. The gap itself is thinner than the dots of the car's own texture, and came out as a row of specks to someone standing beside it
+        out += b.both(ribbon("sill_line", s.thin_side, (-.897, s.SILL - s.GAP / 2), (.902, s.SILL - s.GAP / 2), s.GAP + .0004, m["void"], -.0011, .4))
     # sills under the doors, flush with them and tucked in below, and the aluminium side steps
     line = b.shape([(-.920, s.SILL_FOOT), (.893, s.SILL_FOOT), (.905, s.SILL - s.GAP), (-.900, s.SILL - s.GAP)], 0)      # it stops a finger's width over the step, and what shows between them is black (st1, st2)
     out += b.both(b.panel("sill", s.thin_side, line, m["paint"], step=.4 if near else 1, roll=0, turn=.05, steps=0))
@@ -1003,23 +1005,18 @@ def handle(u, skin, m, detail):
     tip = lambda p: .0145 - .0050 * (p[1] - v + .0060) / .0185
     rings = [[out_(p, .0015) for p in foot], [out_(p, .0070) for p in foot], [out_(p, tip(p)) for p in brow]]
     out = [leftward(b.grid("handle_bar", rings, m["chrome"], around=True, caps=(False, True), smooth=20))]
-    if near:                                                  # a real hollow, let into a hole in the door: deepest up behind the front of the bar, with a long easy slope to the back and the bottom that catches the sky
+    if near:                                                  # a real hollow, let into a hole in the door: the same at both ends, and deepest up behind the bar. From in front its far end shows, wide and pale, and from behind the other one does (st1 with red1, st2 with red2)
         out.append(b.panel("handle_gap", skin, b.grow(foot, .0028), m["void"], [b.grow(foot, -.004)], lift=.0008, step=.3, roll=0, turn=0, steps=0))
         rings = []
         mid = k.Vector((u, v - .030))
-        for size, deep, fore, up, egg in ((1.015, .0025, 0, 0, 0), (.92, .0060, .0008, .0004, .25), (.66, .0140, .0070, .0030, .8), (.34, .0185, .0150, .0060, 1)):      # rounder and rounder on the way in, so no crease runs down its corners
+        for size, deep, up, egg in ((1.015, .0025, 0, 0), (.90, .0100, .0004, .25), (.66, .0220, .0030, .8), (.34, .0265, .0060, 1)):      # rounder and rounder on the way in, so no crease runs down its corners
             ring = []
             for p in cup:
                 off = k.Vector(p[:2]) - mid
                 off = off.lerp(off / k.Vector((off.x / .060, off.y / .021)).length, egg)
-                ring.append((lambda q: (q[0] - deep, q[1], q[2]))(skin(*(mid + off * size + k.Vector((-fore, up))))))
+                ring.append((lambda q: (q[0] - deep, q[1], q[2]))(skin(*(mid + off * size + k.Vector((0, up))))))
             rings.append(ring)
-        bowl = leftward(b.grid("handle_cup", rings, m["paint_cup"], around=True, caps=(False, True), smooth=60))
-        bowl.data.materials.append(m["paint_shade"])           # and the bar's own shadow, up at the front (st1, st2)
-        for f in bowl.data.polygons:
-            if .6 * (u - f.center.y) / .054 + .6 * (f.center.z - mid.y) / .020 > -.05 and f.center.y < u + .008 and f.center.z > mid.y - .008:
-                f.material_index = 1
-        out.append(bowl)
+        out.append(leftward(b.grid("handle_cup", rings, m["paint_cup"], around=True, caps=(False, True), smooth=60)))
     else:
         out.append(b.panel("handle_cup", skin, cup, m["paint_cup"], lift=.0030, step=.2, roll=0, turn=0, steps=0))
     return out

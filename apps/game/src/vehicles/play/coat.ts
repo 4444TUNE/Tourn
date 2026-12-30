@@ -153,13 +153,16 @@ export const skylit = (turn: number, open: number) => Math.min(eased(GAP.deep, o
 const range = (r: readonly number[]) => r.map((n) => n.toFixed(3)).join(',');
 const step = (k: keyof typeof HEM, x: string) => `smoothstep(${range(HEM[k])},${x})`;
 
-/** How far off the surface, along its normal, a car looks up the shadow that falls on it, in metres: three dots of the shadow map up close, which is as far as its soft edge reaches. */
-export const OFF = 0.024;
+/** How far off the surface, along its normal, a car looks up the shadow that falls on it, in metres: `flat` for what faces sideways or a little up, `up` for what looks up more than that, and between which two values (of the normal's height) one passes into the other. */
+export const OFF = { flat: 0.012, up: 0.024, rise: [0.3, 0.42] } as const;
+/** The distance for a surface that looks up this much. The shader below does the same sum. */
+export const off = (up: number) => OFF.flat + (OFF.up - OFF.flat) * eased(OFF.rise, up);
 /**
  * A crease that catches the sun under a panel it nearly grazes, such as the ledge along the waist at noon, came out as a comb: the soft edge of the shadow reached over the crease to the panel above it,
- * one dot of the shadow map at a time. Looked up a finger's width off the paint, it is clear of the panel. For any of the first four lights that casts a cascaded shadow.
+ * one dot of the shadow map at a time. Looked up a finger's width off the paint, three dots of the map up close, it is clear of the panel. The narrow face under the crease of the doors leans up
+ * only a little and needs the opposite: from that far out it saw past the edge of the car's own shade, and the sun came through in pale dashes. For any of the first four lights that casts a cascaded shadow.
  */
-const SHADED_OFF = [0, 1, 2, 3].map((n) => `\n#if defined(SHADOWS) && defined(SHADOWCSM${n})\nfor(int i=0;i<SHADOWCSMNUM_CASCADES${n};i++){vPositionFromLight${n}[i]=lightMatrix${n}[i]*(worldPos+vec4(normalize(vNormalW)*${OFF.toFixed(3)},0.));}\n#endif\n`).join('');
+const SHADED_OFF = [0, 1, 2, 3].map((n) => `\n#if defined(SHADOWS) && defined(SHADOWCSM${n})\nfor(int i=0;i<SHADOWCSMNUM_CASCADES${n};i++){vPositionFromLight${n}[i]=lightMatrix${n}[i]*(worldPos+vec4(normalize(vNormalW)*mix(${OFF.flat.toFixed(3)},${OFF.up.toFixed(3)},smoothstep(${range(OFF.rise)},normalize(vNormalW).y)),0.));}\n#endif\n`).join('');
 
 /**
  * The folded edge of a panel. Seen edge on, it mirrors what is just past it, and for an edge that turns down or sideways that is the dark gap beside it, not the open ground the world's

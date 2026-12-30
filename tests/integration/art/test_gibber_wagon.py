@@ -1,5 +1,6 @@
 """The GQ's recipe against what was measured, and faults it has had before. Builds two of its parts in Blender: .venv-art/bin/python -W ignore tests/integration/art/test_gibber_wagon.py"""
 import json
+import math
 import os
 import sys
 import unittest
@@ -9,7 +10,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.a
 sys.path[:0] = [os.path.join(ROOT, "tools/art"), os.path.join(ROOT, "assets/source/vehicles/gibber_wagon")]
 try:
     import factory as k
+    from factory import bodywork as b
     from factory import carparts as c
+    from mathutils.bvhtree import BVHTree
+    from mathutils.interpolate import poly_3d_calc
 except ImportError:
     raise unittest.SkipTest("needs Blender's Python: .venv-art/bin/python")
 import finish  # noqa: E402
@@ -91,6 +95,47 @@ class GibberWagon(unittest.TestCase):
             self.assertAlmostEqual(front[0] - max(u for u in guard if u < front[0]), want["gap_ahead"], delta=.0003)
             self.assertAlmostEqual(s.front_frame(front[-1], v)[0] - s.rear_frame(rear[0], v)[0], want["proud"], delta=.0004)
         self.assertAlmostEqual(s.front_frame(-.4, .9)[0], s.side(-.4, .9)[0], delta=1e-6)      # and nowhere else
+
+    def test_the_side_and_the_back_doors_are_pressed_where_they_were_measured(self):
+        for lo, hi, curve in s.PRESSED:
+            for v in (lo + (hi - lo) * i / 20 for i in range(21)):
+                self.assertAlmostEqual(curve(v), s.SECTION(v) + s.FOLD(v), delta=.001, msg=v)
+        for v, y in s.BACK_AT:
+            self.assertAlmostEqual(s.BACK(v), y, delta=.0002, msg=v)
+        for v in (1.1, 1.4, 1.75):                           # the waist crease runs level to the rear wheel, and from there falls 4 mm to the tail lamp (st2, dx2)
+            self.assertAlmostEqual(s.WAIST(v), s.CREASE, delta=.003)
+        self.assertAlmostEqual(s.CREASE - s.WAIST(2.22), .004, delta=.0005)
+
+    def strays(self, name, coarse, fine):
+        """How far the shading spread over a panel's triangles is from the same panel's cut far finer, in degrees, on average over its area."""
+        def read(o):
+            o.data.calc_loop_triangles()
+            return [v.co.copy() for v in o.data.vertices], [(t.vertices[:], t.loops[:]) for t in o.data.loop_triangles], [k.Vector(q.vector) for q in o.data.attributes[b.FACING].data]
+        (p, tris, n), (q, small, m) = read(coarse[name]), read(fine[name])
+        tree, total, off = BVHTree.FromPolygons(q, [t for t, _ in small]), 0, 0
+        for corners, loops in tris:
+            at = [p[i] for i in corners]
+            area = (at[1] - at[0]).cross(at[2] - at[0]).length / 2
+            for share in ((1 / 3, 1 / 3, 1 / 3), (.6, .2, .2), (.2, .6, .2), (.2, .2, .6)):
+                here, way = (sum((v * w for v, w in zip(vs, share)), k.Vector((0, 0, 0))) for vs in (at, [n[i] for i in loops]))
+                hit, _, i, away = tree.find_nearest(here)
+                if area < 2e-6 or away > .004:
+                    continue
+                parts = poly_3d_calc([q[j] for j in small[i][0]], hit)
+                true = sum((m[j] * w for j, w in zip(small[i][1], parts)), k.Vector((0, 0, 0)))
+                total, off = total + area, off + area * math.degrees(way.angle(true, 0))
+        return off / total
+
+    def test_the_doors_mirror_things_without_breaking_them_into_steps(self):
+        m = finish.materials()
+        by_name = lambda: {o.name.split(".")[0]: o for ps in s.shell(m, 0)[0].values() for o in ps}
+        coarse, cut = by_name(), b.panel
+        for o in coarse.values():
+            o.name = "drawn_" + o.name
+        with mock.patch.object(b, "panel", lambda *a, step=.1, **w: cut(*a, step=min(step, .018), **w)):
+            fine = by_name()
+        for name in ("front_door", "rear_door", "barn_left", "barn_right"):      # before their pressings were even these strayed by 1.4 to 2 degrees, and it showed
+            self.assertLess(self.strays(name, coarse, fine), .95, name)
 
     def test_the_back_corner_covers_the_roof_it_runs_into(self):
         """Where the two lie level they show through each other in torn patches."""

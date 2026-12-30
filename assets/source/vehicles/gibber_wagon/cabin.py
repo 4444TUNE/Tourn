@@ -177,23 +177,24 @@ def floor(m, o, detail):
         out.append(b.panel("headlining", lambda u, v: (lambda q: (q[0] * .94, q[1], q[2] - .035))(s.roof(-u, v)), [(-.74, -.42), (.74, -.42), (.74, 2.16), (-.74, 2.16)], m["lining"], step=2, roll=0, turn=0, steps=0))
         return [("body", p) for p in out]
     # sills and the frame round the doors
-    sill = [[(.748, y, .575), (.762, y, .575), (.769, y, .566), (.768, y, .478), (.764, y, .430)] for y in (-.830, 0, .30, .86)]
-    out += b.both(b.grid("sill_top", sill, m["paint_dark"], smooth=40, flip=False))
+    sill = [[(.748, y, .575), (.762, y, .575), (.769, y, .566), (.768, y, .478)] for y in (-.830, 0, .30, .86)]
+    out += b.both(b.grid("sill_top", sill, m["paint_dark"], smooth=40, flip=False), b.grid("sill_foot", [[r[-1], (.764, r[0][1], .430)] for r in sill], m["void"], flip=False))      # under the door it is black: that is what shows between the sill and the step (st1, st2)
     if detail == 0:
         out += b.both(box("scuff", (.018, .62, .003), (.759, -.29, .5775), m["satin"], .001, 1), box("scuff", (.018, .44, .003), (.759, .54, .5775), m["satin"], .001, 1))
 
-    def post(name, front, back, u, bottom=.56, mat="paint_dark", deep=.105, split=False):
-        """An upright between two doors, from y `front` to y `back` at each height."""
+    def post(name, front, back, u, bottom=.56, mat="paint_dark", deep=.105, split=False, foot=0):
+        """An upright between two doors, from y `front` to y `back` at each height. Up to `foot` its outside is black."""
         rows = []
-        for z in (bottom, .80, 1.0, 1.16, s.BELT + .016, 1.40, 1.60, EAVE - .004) if detail == 0 else (bottom, s.BELT + .016, EAVE - .004):
+        for z in (bottom, *(z for z in (.80, 1.0, 1.16) if z > bottom), s.BELT + .016, 1.40, 1.60, EAVE - .004) if detail == 0 else (bottom, s.BELT + .016, EAVE - .004):
             x, y0, y1 = s.thin_side(u, z)[0] - (.006 if z < s.BELT else .010), front(z), back(z)
             rows.append([(x - .034, y0 + .002, z), (x - .014, y0, z), (x - .014, y1, z), (x - .034, y1 - .002, z), (x - deep, y1 - .010, z), (x - deep, y0 + .010, z)])
         if not split:
             return [b.grid(name, [r[1:3] + r[4:] for r in rows], m[mat], around=True, smooth=30)]
-        return [b.grid(name, [r[:4] for r in rows], m[mat], smooth=30), b.grid(name, [r[3:] + r[:1] for r in rows], m["vinyl"], smooth=30)]
+        dark = [r[:4] for r in rows if r[0][2] <= foot]
+        return [b.grid(name, [r[:4] for r in rows][max(0, len(dark) - 1):], m[mat], smooth=30), *([b.grid(name + "_foot", dark, m["void"], smooth=30)] if len(dark) > 1 else []), b.grid(name, [r[3:] + r[:1] for r in rows], m["vinyl"], smooth=30)]
     low = lambda below, above: lambda z: below if z < s.BELT else above(z)      # above the waist each stands behind its own pillar, a little wider than it
     out += b.both(*post("post_b", low(o.pillar - .050, lambda z: s.MID_FRONT(z) - .010), low(o.pillar + .050, lambda z: s.MID_REAR(z) + .012), o.pillar, split=detail == 0),
-                  *post("post_c", low(o.door_back - .012, lambda z: s.BACK_FRONT(z) - .012), lambda z: o.door_back + .060, o.door_back, .93, split=detail == 0), *post("post_c2", lambda z: o.door_back + .049, lambda z: o.door_back + .070, o.door_back, .93))
+                  *post("post_c", low(o.door_back - .012, lambda z: s.BACK_FRONT(z) - .012), lambda z: o.door_back + .060, o.door_back, .93, split=detail == 0, foot=1.0), *post("post_c2", lambda z: o.door_back + .049, lambda z: o.door_back + .070, o.door_back, .93))
     # side of the footwell, ahead of the door
     out += b.both(b.grid("kick_panel", [[(s.thin_side(-.83, z)[0] - .062, y, z) for y in (-.812, -.925)] for z in (.545, .8, 1.0, 1.13)], m["vinyl"], smooth=40))
     out += b.both(b.grid("hinge_post", [[(s.thin_side(-.83, z)[0] - .012, -.835, z), (s.thin_side(-.83, z)[0] - .062, -.812, z)] for z in (.47, .8, 1.0, 1.15, s.BELT)], m["vinyl"], smooth=40))

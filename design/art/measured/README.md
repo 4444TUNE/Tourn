@@ -66,7 +66,11 @@ The last three have a higher roof and other trim, so only the panels all of them
 | Corner post and its vent, the pattern inside the tail lamp | `st2` | One photograph |
 | Wipers: where they pivot, the arms, the bow of the blades along the glass, the holes in the bridges | `st1`, `dx1` | 5 to 40 mm between the two cars, whose arms are not parked alike. `st1` is followed |
 | Tyre tread: rows, repeat, grooves, cuts, the four slits in each block, the ribs round the shoulder | `st1`, its shoulder also from `st2` | By eye, side by side. The slits' width and depth are chosen so that they read as they do in the photo |
-| Door handles: the bar's bevels and the scoop under it | `st1`, `st2` | One pair of photographs, about 1 px (4 mm) |
+| Door handles: the bar's bevels | `st1`, `st2` | One pair of photographs, about 1 px (4 mm) |
+| Door handles: the scoop under the bar | `st1` and `red1` from in front, `st2` and `red2` from behind | By eye. It is the same at both ends: whichever end is further off shows wide and pale, and the floor behind the bar is dark. How deep it is, 27 mm, is what makes the two show as they do |
+| The black rubber strip where the back door's bottom corner meets the arch's foot | `st1`, and `red1` to check | 8 mm wide. The two cars differ by about 10 mm in height, and `st1` is followed |
+| The waist crease behind the rear wheel, which falls 4 mm on its way to the tail lamp | `st2`, `dx2` | 1 to 2 mm |
+| The side's section and the back doors' ledge, drawn as even pressings from fold to fold | the points already measured | Within 1 mm on the side and .1 mm on the back doors. A curve through every point wavered between them, and the paint's reflections broke into steps |
 | Front indicator: the amber's colour, up its height | `st1` | Colour set to that photograph's, light for light, under the same cloud. In full sun it has no photograph to go by |
 | Tail lamp: the red, amber and clear of each patch | `st2` | Within a tenth in brightness for nearly every patch, under the same cloud |
 | Paint: the silver and the navy, under lacquer | `st1`, `st2` | Silver within a tenth in brightness on doors, guard and quarter, under the same cloud; the bonnet's mirrored sky within an eighth. The navy sides mirror whatever stands beside the car, houses in the photographs and open ground in the game, so they are not compared |
