@@ -59,7 +59,7 @@ The last three have a higher roof and other trim, so only the panels all of them
 | Bottom lip of the lamp panel, and the guard's corner beside it | `st1`, `red1`, `dx1` | 5 to 10 mm. How far back the lip runs is the least sure |
 | Air slots under the windscreen, their number and slant | `st1` | One photograph |
 | Gutter: it bows up over the doors and falls 22 mm to the back, and at the back corner it melts into the post | all seven; its end from `st2`, `dx2` | 5 mm (`gutter` in `gq-wagon.json`) |
-| How the front door hangs: 2.6 mm between it and the back door, standing 2.1 mm proud of it, so that gap shows from behind and hides from in front; 0.8 mm and level ahead (`front_door` in `gq-wagon.json`) | `st1`, `st2` | About 1 mm. The widths are what makes the black lines read as wide as the real ones, not a gauge in the gap. It is this car's own fit: the DX leans the other way |
+| How the front door hangs: 2.6 mm between it and the back door, standing 2.1 mm proud of it, so that gap shows from behind and hides from in front; 0.8 mm and level ahead (`front_door` in `gq-wagon.json`) | `st1`, `st2` | About 1 mm. The widths are what makes the black lines read as wide as the real ones, not a gauge in the gap. The step is spread along the whole of each door, as a stiff door hangs. It is this car's own fit: the DX leans the other way |
 | Where the sill stops over the side step, 463 mm up on the level body (`sill` in `gq-wagon.json`) | `st1`, `st2` | 1 mm, at twelve places |
 | Headlamp surround: where its slope folds into the flat round the lamp | `st1`, `dx1`, `red1`, `sgl` | By eye, side by side: not measured |
 | Rear bumper's end, its bolts, and the ledge over the tail lamp | `st2` | One photograph |

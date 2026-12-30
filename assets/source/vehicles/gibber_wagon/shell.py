@@ -451,8 +451,10 @@ def thin_side(u, v):
 
 
 def door_fit(u, v):
-    """How far out of the side of the car the doors stand near the shut line between them: half of PROUD either way, faired in over a hand's width and up to the waist."""
-    return PROUD / 2 * (1 if u < PILLAR else -1) * b.ease(.20, 0, abs(u - PILLAR)) * b.ease(1.184, 1.150, v)
+    """How far out of the side of the car the doors stand: half of PROUD either way at the shut line between them, and nothing at their other edges. A door is stiff, so the whole of it is turned a little.
+    Any bend near the shut line would show: 1 mm in a finger's width of height tips the paint by 2 degrees, and what it mirrors breaks there."""
+    share = (u + .83) / (PILLAR + .83) if u < PILLAR else (u - DOOR_BACK) / (DOOR_BACK - PILLAR)      # 0 at the guard, 1 one side of the shut line and -1 the other, 0 at the back door's far edge
+    return PROUD / 2 * (max(0.0, share) if u < PILLAR else min(0.0, share))
 
 
 def front_frame(u, v):

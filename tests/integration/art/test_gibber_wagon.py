@@ -94,7 +94,12 @@ class GibberWagon(unittest.TestCase):
             self.assertAlmostEqual(rear[0] - front[-1], want["gap_behind"], delta=.0003)
             self.assertAlmostEqual(front[0] - max(u for u in guard if u < front[0]), want["gap_ahead"], delta=.0003)
             self.assertAlmostEqual(s.front_frame(front[-1], v)[0] - s.rear_frame(rear[0], v)[0], want["proud"], delta=.0004)
-        self.assertAlmostEqual(s.front_frame(-.4, .9)[0], s.side(-.4, .9)[0], delta=1e-6)      # and nowhere else
+        for skin, far in ((s.front_frame, -.83), (s.rear_frame, s.DOOR_BACK)):                 # it is flush at its other edge
+            self.assertAlmostEqual(skin(far, .9)[0], s.thin_side(far, .9)[0], delta=1e-4)
+        for u in (-.7, -.3, .1, .2, .24, .26, .3, .4, .7, 1.1):                               # and stiff: a bend anywhere in it would break what the paint mirrors
+            for v in (.5, .75, .9, 1.1, 1.155, 1.17):
+                for du, dv in ((.004, 0), (0, .004)):
+                    self.assertLess(abs(s.door_fit(u + du, v + dv) - s.door_fit(u - du, v - dv)) / .008, math.tan(math.radians(.1)), (u, v))
 
     def test_the_side_and_the_back_doors_are_pressed_where_they_were_measured(self):
         for lo, hi, curve in s.PRESSED:
