@@ -647,6 +647,36 @@ class CarKit(unittest.TestCase):
         stray = b.bind(k.box("x", (1, 1, 1), (0, 0, 0), self.m), "dor_l")
         self.assertRaisesRegex(ValueError, "no bones called dor_l", b.fit, stray, b.skeleton("rig2", bones))
 
+    def test_a_point_the_exporter_gave_no_direction_across_the_surface_gets_one(self):
+        o = bake.bake_sets(k.join([k.box("shell", (1.6, 2, 1), (0, 0, 1), flat_colour("trim", "#303030"), .05, 2)], "sliver_lod0"), {"trim": (("trim",), 64)}, thrifty=True)
+        o.data.name = "sliver_lod0"
+
+        def read(path, name):
+            doc, blob = export._open(path)
+            a = doc["accessors"][doc["meshes"][0]["primitives"][0]["attributes"][name]]
+            v, kind = doc["bufferViews"][a["bufferView"]], np.dtype(export.KINDS[a["componentType"]])
+            step = v.get("byteStride", kind.itemsize * export.WIDE[a["type"]]) // kind.itemsize
+            at = v.get("byteOffset", 0) + a.get("byteOffset", 0)
+            x = np.frombuffer(blob, kind, a["count"] * step, at).reshape(-1, step)[:, :export.WIDE[a["type"]]]
+            return (x / 32767 if a.get("normalized") else x), at, blob
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "sliver.lod0.glb")
+            with mock.patch.object(export, "tighten", lambda p: None):
+                export.export([o], path)
+            before, at, blob = read(path, "TANGENT")
+            with open(path, "rb") as f:
+                data = f.read()
+            start = data.index(bytes(blob[at:at + 64]))
+            with open(path, "wb") as f:                      # what the exporter writes for a sliver with no room of its own in the texture
+                f.write(data[:start] + bytes(5 * 16) + data[start + 5 * 16:])
+            self.assertEqual(np.linalg.norm(read(path, "TANGENT")[0][:5]), 0)
+            export.tighten(path)
+            after, n = read(path, "TANGENT")[0], read(path, "NORMAL")[0]
+        self.assertGreater(np.linalg.norm(after[:, :3], axis=1).min(), .99)
+        self.assertLess(np.abs((after[:5, :3] * n[:5]).sum(1)).max(), .001, "it lies in the surface")
+        self.assertEqual(set(np.abs(np.round(after[:, 3], 3))), {1.0})
+        self.assertLess(np.abs(after[5:] - before[5:]).max(), .001, "the rest are as they were")
+
     def test_a_car_on_bones_comes_back_from_its_file_smaller_and_whole(self):
         bones = {"body": ((0, 0, 0), None), "door_l": ((.8, .5, .5), "body")}
         door = b.bind(k.box("door", (.1, 1, 1), (.85, 0, 1), flat_colour("paint", "#C03020"), .02, 2), "door_l")

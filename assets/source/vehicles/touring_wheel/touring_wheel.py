@@ -253,7 +253,7 @@ def disc(m, detail):
 def tyre_rubber():
     """A little grey road dust packed between the blocks, and the tops of the blocks scrubbed clean by the road, as on the car in the photographs."""
     s = k.Surface("tyre")
-    s.base = s.mix(s.step(s.noise(0.10, 6, seed=1), 0.3, 0.75), k.colour("#2C2D2D"), k.colour("#3B3C3C"))
+    s.base = s.mix(s.step(s.noise(0.10, 6, seed=1), 0.3, 0.75), k.colour("#3B3B3B"), k.colour("#4B4A49"))
     s.rough, s.height = s.blend(s.noise(0.02, 5, seed=2), 0.78, 0.94), s.math("MULTIPLY", s.noise(0.0025, 4, seed=3), 0.5)
     clean, dull = s.base, s.rough
     s.weather("#8E877C", amount=0.05, rolling=True)
@@ -293,7 +293,7 @@ def rim_paint(spread=True):
 
 
 def build(detail):
-    m = {"rubber": tyre_rubber(), "paint": rim_paint(False), "rim": rim_paint(), "drum": k.painted("drum", "#1D1B1A", 0.8, 0.0, dust=0.10, fade=0.0, rolling=True, soil="#6E5A4A"),
+    m = {"rubber": tyre_rubber(), "paint": rim_paint(False), "rim": rim_paint(), "drum": k.painted("drum", "#262322", 0.8, 0.0, dust=0.10, fade=0.0, rolling=True, soil="#6E5A4A"),
          "nut": k.painted("nut", "#4B4743", 0.48, 0.55, dust=0.14, fade=0.1, rolling=True, soil="#B08A6C"), "ring": k.plated("ring", rolling=True), "cap": k.painted("cap", "#3E3D3B", 0.56, 0.0, dust=0.12, fade=0.1, rolling=True, soil="#B08A6C"),
          "white": k.painted("white", "#E6E4DD", 0.75, 0.0, dust=0.22, fade=0.1, rolling=True)}
     parts = [carcass(m["rubber"], detail), *tread(m["rubber"], detail), rim(m["rim"], detail), *disc(m, detail)]

@@ -48,7 +48,7 @@ The last three have a higher roof and other trim, so only the panels all of them
 | Front flare's foot | `st1`, `sgl` | 5 mm |
 | Bottom lip of the lamp panel, and the guard's corner beside it | `st1`, `red1`, `dx1` | 5 to 10 mm. How far back the lip runs is the least sure |
 | Air slots under the windscreen, their number and slant | `st1` | One photograph |
-| Corner post and its vent, the pattern inside the tail lamp | `st2`, with `dx2` | 3 mm |
+| Corner post and its vent, the pattern inside the tail lamp | `st2` | One photograph |
 
 **Our own on it:** the name on the spare cover, the tyre drawing beside it, the number plate and the tyre's lettering stand where the real ones do, in the same size, but are not the makers'.
 

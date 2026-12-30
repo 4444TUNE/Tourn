@@ -9,7 +9,7 @@ import { paintjob, repainted } from '../../../../apps/game/src/vehicles/play/coa
 import { Doors } from '../../../../apps/game/src/vehicles/play/doors';
 import { LAMPS, type LampState } from '../../../../apps/game/src/vehicles/play/lamps';
 import { GLOW, LENS, glowing } from '../../../../apps/game/src/vehicles/play/lens';
-import { again, levelAt, needle } from '../../../../apps/game/src/vehicles/play/model';
+import { again, glaze, levelAt, needle, paneIndex } from '../../../../apps/game/src/vehicles/play/model';
 import tune from '../../../../apps/game/src/data/driving.json';
 
 const DT = 1 / 60;
@@ -53,6 +53,22 @@ describe('doors', () => {
 
   it('takes no notice of a door the vehicle does not have', () => {
     const d = new Doors([]); expect(d.toggle('bonnet')).toBe(false); d.pass('door_front_r'); run(d, 1); expect(d.share('door_front_r')).toBe(0);
+  });
+});
+
+describe('a window', () => {
+  const squarely = (n: number) => ((n - 1) / (n + 1)) ** 2; // what one face with this index reflects, looked at straight on
+
+  it('reflects off both its faces', () => {
+    expect(squarely(paneIndex(1.5, 1))).toBeCloseTo((2 * 0.04) / (1 + 0.04), 5); // clear glass, and what bounces about between the faces
+    expect(squarely(paneIndex(1.5, 0))).toBeCloseTo(0.04, 5); // glass so dark that the far face never shows
+    expect(squarely(paneIndex(1.5, 0.88))).toBeGreaterThan(0.065);
+  });
+
+  it('is glazed that way on every vehicle, and lets the sky show over what is behind it', () => {
+    const engine = new NullEngine(), scene = new Scene(engine), m = new PBRMaterial('car_lod0_glass', scene); m.albedoColor = new Color3(0.5, 0.5, 0.5); glaze(m);
+    expect(m.indexOfRefraction).toBeCloseTo(paneIndex(tune.glass.index, tune.glass.through), 6); expect(m.indexOfRefraction).toBeGreaterThan(1.6);
+    expect(m.albedoColor.r).toBeCloseTo(0.5 * tune.glass.dust, 6); expect(m.useRadianceOverAlpha && m.useSpecularOverAlpha).toBe(true); scene.dispose(); engine.dispose();
   });
 });
 

@@ -37,6 +37,8 @@ Photographs from the game: [2 m](../../production/qa/evidence/blender-pipeline/g
 | Measuring the real car through its own photographs | A bonnet, nose, tail and glass that had looked right to the eye and were centimetres out; a tow bar the real one never had |
 | Looking in from outside with a script | The flare on each back door built inside out, a wheel you could see through from under the car, a slit along the roof of the far version |
 | Photographing it from where the real photographer stood | Flares and bumpers bleached to cream at 7 am and sides lost in the dark at noon: the light was set for the ground alone. It is now set for the ground and for what stands on it |
+| Laying each piece over the photograph at full size, one at a time | A rear arch whose front leg leaned forward with a dent in it, flares cut off square at the foot, a lamp panel with half its bottom lip missing, half as many air slots as there should be, a false step behind the corner vent, a tail lamp with nothing moulded inside it |
+| Photographing it in the game under cloud | White streaks along every fold: the sun behind the cloud was still making bright spots, and the edges of the panels mirrored ground they could never see |
 
 Beside its neighbours, in a Blender test scene: [sign, road and ground](reviews/roadside.webp).
 

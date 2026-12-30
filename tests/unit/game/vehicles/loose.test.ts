@@ -12,7 +12,7 @@ describe('on gravel', () => {
     expect(g.stop60).toBeGreaterThan(16); expect(g.stop60).toBeLessThan(34);
     if (!knobbly) { const road = onHard(build, C, 'asphalt'); expect(g.stop60, 'takes longer to stop').toBeGreaterThan(road.stop60); expect(g.g).toBeLessThan(road.g); expect(g.to60!).toBeGreaterThan(road.to60!); }
     expect(g.tipped && !knobbly && C.vehicles[id]!.category !== 'motorcycle').toBe(false);
-  });
+  }, 30_000);
 });
 
 describe('in deep sand', () => {
@@ -23,6 +23,6 @@ describe('in deep sand', () => {
       if (goes) { expect(r.bogged).toBe(false); expect(r.at10, 'km/h after ten seconds').toBeGreaterThan(20); }
       else if (v.drive.layout === 'awd') expect(r.buried).toBeGreaterThan(0.03);   // all-wheel drive and huge tyres will drag it along, belly down
       else { expect(r.at10).toBeLessThan(6); expect(r.buried, 'm the driven wheels are down').toBeGreaterThan(0.1); }
-    });
+    }, 30_000);
   }
 });

@@ -65,6 +65,18 @@ KINDS = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: n
 WIDE = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 
 
+def _square(tangents, normals):
+    """A sliver with no room of its own in the texture has no direction across it, and the exporter writes nought. Give it any direction square to the surface."""
+    lost = np.linalg.norm(tangents[:, :3], axis=1) < .5
+    if not lost.any():
+        return tangents
+    n, out = normals[lost], tangents.copy()
+    aside = np.cross(n, np.eye(3, dtype=np.float32)[np.abs(n).argmin(1)])
+    out[lost, :3] = aside / np.linalg.norm(aside, axis=1, keepdims=True)
+    out[lost, 3] = np.where(out[lost, 3] < 0, -1, 1)
+    return out
+
+
 def tighten(path):
     """Store directions, texture places and bone shares as 16 and 8 bit numbers, which every graphics card reads as they are. Points stay exact.
 
@@ -76,6 +88,8 @@ def tighten(path):
     index = {p["indices"] for m in doc["meshes"] for p in m["primitives"] if "indices" in p}
     views, out = [], bytearray()
     partner = {p["attributes"]["JOINTS_0"]: p["attributes"]["WEIGHTS_0"] for m in doc["meshes"] for p in m["primitives"] if "JOINTS_0" in p["attributes"]}
+    upright = {p["attributes"]["TANGENT"]: p["attributes"]["NORMAL"] for m in doc["meshes"] for p in m["primitives"] if "TANGENT" in p["attributes"]}
+    read = lambda i: np.frombuffer(blob, np.float32, doc["accessors"][i]["count"] * 3, doc["bufferViews"][doc["accessors"][i]["bufferView"]].get("byteOffset", 0) + doc["accessors"][i].get("byteOffset", 0)).reshape(-1, 3)
     raw = lambda i: np.frombuffer(blob, KINDS[doc["accessors"][i]["componentType"]], doc["accessors"][i]["count"] * 4, doc["bufferViews"][doc["accessors"][i]["bufferView"]].get("byteOffset", 0)).reshape(-1, 4)
     shares = {j: np.floor(raw(w) * 255) > 0 for j, w in partner.items()}
     for i, n in enumerate(doc["nodes"]):                     # a mesh on bones ignores its parent, so it stands on its own
@@ -100,6 +114,8 @@ def tighten(path):
             raise RuntimeError("the exporter now mixes its data; tighten() must learn to read it")
         x = np.frombuffer(blob, dtype, a["count"] * wide, v.get("byteOffset", 0) + a.get("byteOffset", 0)).reshape(-1, wide)
         k, more = role.get(i, ""), {}
+        if k == "TANGENT" and dtype == np.float32:
+            x = _square(x, read(upright[i]))
         if k in ("NORMAL", "TANGENT") and dtype == np.float32:
             x, a["componentType"], a["normalized"] = np.round(np.clip(x, -1, 1) * 32767).astype(np.int16), 5122, True
             x = np.hstack([x, np.zeros((len(x), 1), np.int16)]) if wide == 3 else x      # each vertex starts on a multiple of four bytes

@@ -204,7 +204,7 @@ def engine(m, o, detail):
         add(lathe("oil_cap", [(.030, 0), (.030, .012), (.024, .018), (0, .019)], 16, m["battery"], "Z", (.02, e - .335, 1.031)))
         for i in range(6):                                   # spark plugs and their leads, on the driver's side
             y = y0 + .085 + .126 * i
-            add(b.stand(lathe("plug_boot", [(.010, 0), (.011, .035), (.007, .045), (0, .045)], 8, m["hose"]), (-.108, y, .935), (0, -70, 0)))
+            add(b.stand(lathe("plug_boot", [(.010, 0), (.011, .035), (0, .045)], 5, m["hose"]), (-.108, y, .935), (0, -70, 0)))
             add(c.rod("lead", [(-.148, y, .950), (-.185, y + .02, 1.00), (-.178, e + .06 + .012 * i, 1.010), (-.160, e + .125, .965)], .0042, m["hose"], 3, .05, 1))
         add(lathe("distributor", [(.028, 0), (.028, .070), (.046, .078), (.046, .110), (.036, .128), (.012, .132), (0, .132)], 16, m["battery"], "Z", (-.155, e + .130, .820)))
     # intake side, passenger's: manifold, carburettor and the round air cleaner over the top
@@ -243,7 +243,7 @@ def engine(m, o, detail):
         square = [[(max(-.31, min(.31, .46 * math.cos(a))), -1.955, .785 + max(-.185, min(.200, .34 * math.sin(a)))) for a in (2 * math.pi * i / 24 for i in range(24))]]
         add(b.grid("shroud", square + ring_, m["battery"], around=True, smooth=50, flip=True), b.grid("shroud_in", [[(x * .985, y, .815 + (z - .815) * .985) for x, y, z in r] for r in square + ring_], m["battery"], around=True, smooth=50))
     add(c.rod("top_hose", [(-.20, -1.975, .995), (-.19, -1.87, 1.005), (-.07, -1.79, .960), (0, y0 - .005, .935)], .023, m["hose"], c.seg(detail, 10, 6), .07, 4 if near else 1))
-    add(c.rod("bottom_hose", [(.22, -1.965, .570), (.20, -1.86, .565), (.09, -1.77, .690), (.045, y0, .800)], .023, m["hose"], c.seg(detail, 10, 6), .07, 4 if near else 1))
+    add(c.rod("bottom_hose", [(.22, -1.965, .570), (.20, -1.86, .565), (.09, -1.77, .690), (.045, y0, .800)], .023, m["hose"], c.seg(detail, 8, 6), .07, 3 if near else 1))
     # battery on the passenger's side, bottles, booster and its reservoir on the driver's
     bx, by = .575, -1.885                                    # lying across the car, so it clears the panel over the radiator
     if near:

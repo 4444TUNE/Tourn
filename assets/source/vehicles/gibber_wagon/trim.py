@@ -478,13 +478,13 @@ def cover_print(m, near):
             for shape in tread:
                 ring = within([at(p) for p in shape], edge)  # what runs over the edge of the face stops at it
                 if len(ring) > 2:
-                    out.append(flat("cover_tread", ring, m["plate"]))
+                    out.append(flat("cover_tread", ring, m["print"]))
             ring = [at(p) for p in inner]
             for p, q in zip(ring, ring[1:]):
                 if min(p.length, q.length) < edge - .003:
-                    out.append(flat("cover_tread", [p * min(1, edge / p.length), q * min(1, edge / q.length), q * (edge / q.length), p * (edge / p.length)], m["plate"]))
+                    out.append(flat("cover_tread", [p * min(1, edge / p.length), q * min(1, edge / q.length), q * (edge / q.length), p * (edge / p.length)], m["print"]))
     for text, x0, x1, z0, z1, drop in (("GIBBER", -.322, .100, .028, .106, -.026), ("4X4", -.130, .112, -.072, .002, -.014), ("WAGON", -.148, .322, -.160, -.084, .004)):
-        word = c.letters(text, .08, m["plate"], 1.10, 1 if near else 0, bold=.038)
+        word = c.letters(text, .08, m["print"], 1.10, 1 if near else 0, bold=.038)
         xs, zs = [v.co.x for v in word.data.vertices], [v.co.z for v in word.data.vertices]
         for v in word.data.vertices:                         # drawn out wide, leaning, and running a little downhill with the cloth
             s, u = (v.co.x - min(xs)) / (max(xs) - min(xs)), (v.co.z - min(zs)) / (max(zs) - min(zs))
@@ -757,17 +757,43 @@ def outward(o, x, y, z, only=None):
 
 
 # --- flares, steps, mud flaps ------------------------------------------------------------------------------------------------------------------------------------
+def cut_at(run, z):
+    """A run that starts in a foot, cut off level at height `z`, with a point exactly on the cut."""
+    i = next(i for i, q in enumerate(run) if q[1] > z)
+    p, q = run[i - 1], run[i]
+    t = (z - p[1]) / (q[1] - p[1])
+    return [tuple(a + (c - a) * t for a, c in zip(p, q)), *run[i:]]
+
+
 def foot_last(runs, heights, few, rest):
     """Pairs of points along two runs that both end in a foot: `few` of them below a height of its own on each run, and `rest` spread over what comes before."""
     at = [max(i for i, q in enumerate(run) if q[1] > z) for run, z in zip(runs, heights)]
     return [*zip(*(evenly(run[:i + 1], rest) for run, i in zip(runs, at))), *zip(*(evenly(run[i:], few)[1:] for run, i in zip(runs, at)))]
 
 
+def flap_cheek(mat, near):
+    """The back of the front mud flap: from its outer edge it wraps round behind the flare's foot and forward over the bottom of the guard's silver leg, cut off along a slant (st2, red2, dx2)."""
+    over = lambda u, v: (s.side(u, v)[0] + .004, u, v)
+    leg = [over(-1.026, .603), over(-.990, .594), over(-.971, .573), over(-.960, .546), over(-.950, .517), over(-.941, .486), over(-.933, .454), (.790, -.938, .420), (.745, -.965, .375), (.705, -1.004, .330)]
+    edge = [(.962, .605), (.962, .586), (.962, .556), (.962, .522), (.961, .485), (.959, .440), (.956, .395), (.952, .345), (.945, .290), (.930, .245)]
+    rows = []
+    for (x, y, z), (xo, zo) in zip(leg, edge):
+        yo = -1.066 + (.605 - zo) * .1228
+        at = lambda t, d: (x + (xo - x) * t, y + (yo - y) * t + d, z + (zo - z) * t)
+        rows.append([(x - .004, y, z), (x, y, z), at(.50, -.004), at(.80, -.004), at(.90, .010), at(.97, .008), at(1, 0)] if near else [(x, y, z), at(.90, .006), at(1, 0)])
+    if not near:
+        rows = rows[::2]
+    foot = lambda y: .8735 + (-1.037 - y) / .048 * .0745       # the flare's face at that height
+    lid = [[(min(p[0], foot(p[1]) - .004), p[1], p[2] + .002) for p in rows[0][1:]], rows[0][1:]]
+    return [leftward(b.grid("mud_flap_cheek", rows, mat, smooth=45)), leftward(b.grid("mud_flap_lid", lid, mat, smooth=45))]
+
+
 def flares(m, o, detail):
     """The moulded wheel-arch flares, mud flaps, sills and side steps."""
     out, on_door, far, near = [], [], detail == 2, detail == 0
     n = {0: 30, 1: 14, 2: 7}[detail]
-    face = b.through([(-1.912, .879), (-1.909, .886), (-1.900, .909), (-1.892, .927), (-1.879, .943), (-1.865, .947), (-1.85, .948), (-1.70, .958), (-1.45, .965), (-1.03, .962)])
+    face = b.through([(-1.912, .879), (-1.909, .886), (-1.900, .909), (-1.892, .927), (-1.879, .943), (-1.865, .947), (-1.85, .948), (-1.70, .958), (-1.45, .965), (-1.03, .965)])
+    leg = b.through([(.55, .941), (.62, .9493), (.65, .9515), (.70, .9555), (.75, .958), (.80, .9615), (.85, .964), (.90, .965)])      # the front flare's edge down its back leg, by height, where st2 and red2 cross
     aft = b.through([(1.03, .948), (1.45, .949), (1.70, .944), (1.86, .936)])
     # the foot of the rear flare's front leg leans in and curls forward under the door: how far out it is by its height, and past the bend by how far forward it has come (st1, st2 and red1, which agree to 2 mm)
     curl = b.through([(.3625, .815), (.3775, .830), (.3975, .848), (.4165, .866), (.4335, .885), (.4485, .904), (.4605, .919), (.480, .9267), (.500, .9301), (.520, .9322), (.560, .9359), (.600, .9385), (.640, .9411), (.680, .9441), (.720, .9463), (.760, .9477), (.800, .949)])
@@ -775,7 +801,7 @@ def flares(m, o, detail):
     for line, rim, wide, skin in ((s.OPEN_F, s.RIM_F, face, s.side), (s.OPEN_R, s.RIM_R, aft, s.arch_side)):
         rows, door, inner = [], [], []
         if line is s.OPEN_F:
-            pairs = foot_last([[q for q in run if q[1] > .575] for run in (line, rim)], (.800, .786), n // 5, n - n // 6)
+            pairs = foot_last([cut_at(run, .602) for run in (line, rim)], (.800, .786), n // 5, n - n // 6)
         else:                                                # more of them round the curl at the foot
             pairs = foot_last([line[::-1], rim[::-1]], (.480, .480), n // 4, n - n // 5)[::-1]
         cut = next((i for i, (e, f) in enumerate(zip(pairs, pairs[1:])) if (e[1][0] - o.joint[-1][0]) * (f[1][0] - o.joint[-1][0]) < 0), None) if line is s.OPEN_R and not far else None
@@ -789,7 +815,7 @@ def flares(m, o, detail):
             cut += 2
         for q, r in pairs:
             x0 = skin(r[0], r[1])[0]
-            x1 = wide(q[0]) if q[1] > .80 or skin is s.side or q[0] > 1.3 else curl(q[1] if q[1] > .4485 else .4485 - (1.021 - q[0]))
+            x1 = leg(q[1]) if -1.25 < q[0] < 0 and q[1] < .90 else wide(q[0]) if q[1] > .80 or skin is s.side or q[0] > 1.3 else curl(q[1] if q[1] > .4485 else .4485 - (1.021 - q[0]))
 
             def mix(t, x, proud=.004):
                 """A point `t` of the way from the paint to the opening, never sunk below the paint under it."""
@@ -822,11 +848,11 @@ def flares(m, o, detail):
                 """A point on the inside of the arch by the doors, at a height."""
                 (e, f) = next(q for q in legs if (q[0][0][1] - z) * (q[1][0][1] - z) <= 0)
                 y = e[0][0] + (f[0][0] - e[0][0]) * (z - e[0][1]) / (f[0][1] - e[0][1])
-                x = wide(y) if front or z > .80 else curl(z)
+                x = leg(z) if front else wide(y) if z > .80 else curl(z)
                 if not front and fold((y, z)):               # there the lining slants from the flare's fold in to the body
                     y += fold((y, z)) + (s.LEG_AT[2](z) + .012 - y - fold((y, z))) * min(1.0, max(0.0, (inwards - .008) / (x - .008 - .846)))
                 return x - inwards, y + way * proud, z
-            low, top, holes = (.590, .900, ((.616, .670, .028), (.712, .756, .033), (.795, .862, .038))) if front else (.470, .850, ((.585, .640, .034), (.655, .735, .034)))
+            low, top, holes = (.606, .900, ((.616, .670, .028), (.712, .756, .033), (.795, .862, .038))) if front else (.470, .850, ((.585, .640, .034), (.655, .735, .034)))
             strip = [[beside(z, q, .004) for q in (.0185, .076)] for z in (low + (top - low) * i / 6 for i in range(7))]
             out += b.both(wheelward(b.grid("arch_strip", strip, m["flap"], smooth=50), hub))
             for z0, z1, q0 in holes:
@@ -838,12 +864,13 @@ def flares(m, o, detail):
     if not far:
         # the black piece behind the front wheel, down to the flap, and the flaps
         for y, z1, lean, sides in (
-                (-1.066, .605, 7, [(.670, .210, .03), (.944, .220, .055), (.966, .500), (.962, .605, .004), (.930, .607), (.930, .690), (.670, .690)]),      # its top corner shows past the flare's foot (st1)
+                (-1.066, .605, 7, [(.670, .210, .03), (.944, .220, .055), (.962, .500), (.962, .605, .004), (.905, .607), (.900, .690), (.670, .690)]),      # its top corner shows past the flare's foot (st1)
                 (1.930, .590, 5, [(.595, .214, .03), (.956, .224, .055), (.980, .590, .012), (.595, .590, .01)])):
             flap = b.panel("mud_flap", lambda u, v: (u, y, v), b.shape(sides, o.n), m["flap"], step=.25, roll=.002 if near else 0, turn=.008, steps=1 if near else 0)
-            back_ = b.panel("mud_flap_back", lambda u, v: (-u, y + .008, v), b.shape([(-q[0], *q[1:]) for q in reversed(sides)], o.n), m["flap"], step=.3, roll=0, turn=0, steps=0)
+            back_ = b.panel("mud_flap_back", lambda u, v: (-u, y + .008, v), b.shape([(-q[0], *q[1:]) for q in reversed(sides if y > 0 else [*sides[:2], (.950, .330), (.670, .330)])], o.n), m["flap"], step=.3, roll=0, turn=0, steps=0)
             turn = k.Matrix.Translation((0, y, z1)) @ k.Matrix.Rotation(math.radians(lean), 4, "X") @ k.Matrix.Translation((0, -y, -z1))
             out += b.both(b.move(flap, turn), b.move(back_, turn))
+        out += b.both(*flap_cheek(m["flap"], near))
     if near:                                                 # the black rubber plug where the back door's bottom corner meets the arch's foot (st1, red1)
         on_door.append(b.panel("door_plug", s.arch_side, [(.9240, .4840), (.9165, .4930), (.9040, .4715), (.9000, .4515), (.9140, .4610)][::-1], m["black"], lift=.0035, step=.1, roll=0, turn=.006, steps=0))
         out += b.both(box("sill_end", (.150, .030, .030), (.712, .888, .438), m["black"]))

@@ -123,8 +123,18 @@ export class Models {
   }
 }
 
-/** Window glass: you see through it and see the sky in it. Its own colour is nearly black, because all that sunlight can light up on clean glass is a little dust. */
-function glaze(m: PBRMaterial): void { m.albedoColor = m.albedoColor.scale(tune.glass.dust); m.useRadianceOverAlpha = true; m.useSpecularOverAlpha = true; m.separateCullingPass = false; }
+/**
+ * A window reflects off both its faces, and the model of it is one sheet with a single face. This is the refractive index
+ * a single face needs to reflect as much as the whole pane does, looked at squarely.
+ * @param index the glass's own refractive index.
+ * @param through the share of the light that one crossing of the pane lets by, which dims what comes back off the far face.
+ */
+export function paneIndex(index: number, through: number): number {
+  const f = ((index - 1) / (index + 1)) ** 2, t = through * through, whole = f + (f * (1 - f) ** 2 * t) / (1 - f * f * t), r = Math.sqrt(whole); return (1 + r) / (1 - r);
+}
+
+/** Window glass: you see through it and see the sky in it, off both its faces. Its own colour is nearly black, because all that sunlight can light up on clean glass is a little dust. */
+export function glaze(m: PBRMaterial): void { m.indexOfRefraction = paneIndex(tune.glass.index, tune.glass.through); m.albedoColor = m.albedoColor.scale(tune.glass.dust); m.useRadianceOverAlpha = true; m.useSpecularOverAlpha = true; m.separateCullingPass = false; }
 
 /** The same surface again, for one vehicle to change without the others. Pictures are shared. */
 export function again(m: PBRMaterial, name: string, scene: Scene): PBRMaterial {

@@ -402,7 +402,7 @@ def lens(name, hexa, flutes=0.0065, dust=0.10, grid=False, deep=1.0, levels=(), 
         s.base = s.mix(ridge, dark, base)
     else:
         s.base = s.mix(s.math("MULTIPLY", ridge, 0.35 * deep), base, pale)
-    s.rough = s.blend(s.noise(0.02, 5, seed=2), 0.06, 0.16)
+    s.rough = s.blend(s.step(s.noise(0.02, 5, seed=2), 0.3, 0.7), 0.06, 0.17)
     s.height = ridge
     return s.weather("#B08A6C", dust, 0.7).done(0, 0.0012 * deep)
 
