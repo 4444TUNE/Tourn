@@ -493,15 +493,27 @@ def hinge(side, z0, z1, m, near):
 
 
 def handle_hood(m, near):
-    """The deep hood over the plate lamps, on the left of the back door's handle: a lip against the door, a rounded brow down to a crease, an upright face, and a lip below a groove. Its left end runs away to the door (st2)."""
-    prof = [(None, 1.0425), (2.3750, 1.0415), (2.3756, 1.0378), (2.4010, 1.0362), (2.4180, 1.0290), (2.4300, 1.0185), (2.4375, 1.0070), (2.4456, .9700), (2.4395, .9676), (2.4395, .9648), (2.4490, .9622), (2.4490, .9535), (2.4470, .9515), (None, .9505)]
+    """The deep hood over the plate lamps, on the left of the back door's handle: a lip against the door, a rounded brow down to a sharp crease, an upright face, and a lip below a groove. Its left end runs back to the door along a slant, and the brow is the wider the higher up (st2 and dx2 agree within 6 mm)."""
+    prof = [(None, 1.0425), (2.3750, 1.0415), (2.3756, 1.0378), (2.4010, 1.0362), (2.4180, 1.0290), (2.4300, 1.0185), (2.4378, 1.0045), (2.4456, .9700), (2.4395, .9676), (2.4395, .9648), (2.4490, .9622), (2.4490, .9535), (2.4470, .9515), (None, .9505)]
     prof = prof if near else [prof[i] for i in (0, 4, 6, 7, 11, 13)]
+    door_ = b.through([(.9505, .5630), (.9622, .5615), (.9700, .5575), (1.0425, .5575)])                                     # where the left end meets the door
+    left = b.through([(.9505, .5310), (1.0045, .5310), (1.010, .5345), (1.018, .5390), (1.026, .5440), (1.033, .5490), (1.0378, .5540), (1.0425, .5545)])
+    right = b.through([(.9505, .3600), (.9846, .3593), (1.0008, .3577), (1.0136, .3561), (1.0243, .3550), (1.0345, .3520), (1.0425, .3510)])
+    ends = ((door_, 0, 0), (left, 0, .975), (left, -.0050, 1), (right, .0120, 1), (right, .0040, .985), (right, 0, .940)) if near else ((door_, 0, 0), (left, -.0010, 1), (right, 0, 1))
     rows = []
-    end = b.through([(.9505, .5560), (.9622, .5500), (.9700, .5456), (.9990, .5427), (1.0228, .5405), (1.0400, .5366)])      # where the left end meets the door
-    for x, q in ((None, 0), (.5335, .975), (.5285, 1), (.3735, 1), (.3655, .985), (.3615, .940)) if near else ((None, 0), (.530, 1), (.3615, 1)):
-        door = [s.back(x or .545, z) for _, z in prof]
-        rows.append([(x or end(z), d - .001 + ((y or d + .001) + .0017 * (.529 - (x or .529)) / .168 - d + .001) * q, z - (.0035 * (1 - q) if y is None and z > 1 else 0)) for d, (y, z) in zip(door, prof)])
-    return outward(b.grid("handle_hood", rows, m["hood"], around=True, caps=(False, True), smooth=32), .46, 2.39, .985)
+    for edge, on, q in ends:
+        row = []
+        for y, z in prof:
+            x = edge(z) + on
+            d = s.back(x, z)
+            row.append((x, d - .001 + ((y or d + .001) + .0017 * (.529 - x) / .168 - d + .001) * q, z - (.0035 * (1 - q) if y is None and z > 1 else 0)))
+        rows.append(row)
+    hood = b.grid("handle_hood", rows, m["hood"], around=True, caps=(False, True), smooth=32)
+    fold = 6 if near else 2
+    for e in hood.data.edges:                                # the crease is a sharp one: a pale brow over a dark face
+        if all(v % len(prof) == fold for v in e.vertices):
+            e.use_edge_sharp = True
+    return outward(hood, .46, 2.39, .985)
 
 
 # the spare in its vinyl cover: the axle's place, then the cover from its open back edge round to the piping, as (radius, how far behind the axle's place) (st2)
@@ -761,11 +773,11 @@ def bumpers(m, o, detail):
         back = lambda z: b.ease(.555, .490, z) * .046 * (1 - b.ease(0, .085, u))      # its front edge leans back towards the bottom
         rows.append([(x + nx * q, y + ny * q + back(z), z) if q > -.03 else (*deep, z) for q, z in sec] + [(.752 + (.536 - .752) * w, 2.345 + .025 * w + (back(z) if z == low else 0), z) for z in (top, low)])
     out += b.both(outward(b.grid("rear_corner", rows, m["corner"], around=True, caps=True, smooth=40), .75, 2.40, .57))
-    bolt = lambda x, y, z, mat: b.stand(k.lathe("bolt_head", [(.0118, 0), (.0100, .0040), (0, .0064)], 12, mat), (x, y, z), (-90, 0, 0))
+    bolt = lambda x, y, z, mat: b.stand(k.lathe("bolt_head", [(.0101, 0), (.0086, .0038), (0, .0064)], 12, mat, smooth=80), (x, y, z), (-90, 0, 0))      # shallow domes, no flats
     if near:
         for x in (.632, .731):
             for z in (.606, .539):
-                out += b.both(bolt(x, 2.4675, z, m["corner"]))
+                out += b.both(bolt(x, 2.4675, z, m["bumper"]))
     # over-riders: black mouldings that stand out past the corners, each with a foot hooked round the end of the step and a flange screwed to its kick panel
     rider = b.shape([(2.330, .486), (2.521, .486, .018), (2.523, .632, .026), (2.495, .651, .02), (2.365, .665, .01), (2.330, .665)], {0: 3, 1: 1, 2: 0}[detail])
     rows = [[(x, 2.43 + (y_ - 2.43) * q, .575 + (z - .575) * q) for y_, z in rider] for x, q in (((.460, .90), (.464, .965), (.472, 1), (.534, 1), (.542, .97), (.547, .91)) if near else ((.461, 1), (.546, 1)))]
@@ -776,8 +788,11 @@ def bumpers(m, o, detail):
             out += b.both(box("rider_floor", (.046, .100, .010), (.444, 2.455, .5255), m["black"]), bolt(.446, 2.4135, .600, m["black"]), bolt(.446, 2.4135, .554, m["black"]))
     else:
         out += b.both(box("over_rider", (.085, .19, .17), (.503, 2.425, .571), m["cover"]))
-    lip = lambda u, v: (u, s.back(u, .69) + .004 - .016 * b.ease(.667, .679, v), v)
-    out.append(b.panel("rear_sill", lambda u, v: lip(-u, v), b.shape([(-.70, .6545), (.70, .6545), (.70, .6785), (-.70, .6785)], 0), m["paint"], rows=(.666, .673) if near else (), step=.35, roll=0, turn=.02 if not far else 0, steps=0))
+    lip = lambda u, v: (u, s.back(u, .69) + .0012 - .002 * b.ease(.660, .679, v), v)      # a flat clean strip, flush with the doors over it and as bright (st2, dx2)
+    sill = b.panel("rear_sill", lambda u, v: lip(-u, v), b.shape([(-.6995, .6545), (.6995, .6545), (.6995, .6785), (-.6995, .6785)], 0), m["paint"], step=.35, roll=0, turn=.008 if not far else 0, steps=0)
+    out.append(k.uv.fine(sill, 3) if near else sill)         # 24 mm tall: at the body's own share of the picture it came out in blotches
+    if near:                                                 # the seam where the corner's pressing laps over it (st2)
+        out += [ribbon("sill_seam", lambda u, v: lip(-u, v), (x, .6555), (x, .6775), .0016, m["black"], .0004, 1) for x in (-.650, .650)]
     if not far:                                              # under it a black gap, and the step's dull shelf (st2)
         out.append(b.panel("sill_gap", lambda u, v: (-u, s.back(u, .69) - .014, v), b.shape([(-.70, .600), (.70, .600), (.70, .668), (-.70, .668)], 0), m["void"], step=.5, roll=0, turn=0, steps=0))
         out.append(b.grid("step_shelf", [[(q, y_, z) for y_, z in ((2.350, .6365), (2.4030, .6300), (2.4040, .6270))] for q in (.464, -.464)], m["hinge"], smooth=30))
@@ -934,7 +949,7 @@ def flares(m, o, detail):
         # the black piece behind the front wheel, down to the flap, and the flaps
         for y, z1, lean, sides in (
                 (-1.066, .605, 7, [(.670, .210, .03), (.944, .220, .055), (.962, .500), (.962, .605, .004), (.905, .607), (.900, .690), (.670, .690)]),      # its top corner shows past the flare's foot (st1)
-                (1.930, .590, 5, [(.595, .214, .03), (.956, .224, .055), (.980, .590, .012), (.595, .590, .01)])):
+                (1.930, .590, 5, [(.620, .2270, .042), (.956, .2360, .055), (.980, .590, .012), (.620, .590, .01)])):
             flap = b.panel("mud_flap", lambda u, v: (u, y, v), b.shape(sides, o.n), m["flap"], step=.25, roll=.002 if near else 0, turn=.008, steps=1 if near else 0)
             back_ = b.panel("mud_flap_back", lambda u, v: (-u, y + .008, v), b.shape([(-q[0], *q[1:]) for q in reversed(sides if y > 0 else [*sides[:2], (.950, .330), (.670, .330)])], o.n), m["flap"], step=.3, roll=0, turn=0, steps=0)
             turn = k.Matrix.Translation((0, y, z1)) @ k.Matrix.Rotation(math.radians(lean), 4, "X") @ k.Matrix.Translation((0, -y, -z1))

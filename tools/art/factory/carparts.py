@@ -136,6 +136,8 @@ def number_plate(at, m, detail, text, facing=0):
     """A 372 x 134 mm plate with its rolled edge, `facing` degrees round from the front."""
     w, h = .372, .134
     parts = [box("plate", (w, .003, h), (0, 0, 0), m["plate"], .0012, 1 if detail == 0 else 0)]
+    if detail == 0:                                          # its rim and beads are a few millimetres wide: at the plate's own share of the picture they came out as dashes
+        uv.fine(parts[0], 4, lambda at_, way: abs(way.y) < .9)
     if detail != 2:
         t = letters(text, .070, m["plate_ink"], 1.04, 2 if detail == 0 else 0)
         wide = max(v.co.x for v in t.data.vertices) - min(v.co.x for v in t.data.vertices)
@@ -143,7 +145,7 @@ def number_plate(at, m, detail, text, facing=0):
         parts.append(b.stand(t, (0, -.0021, -.008)))
     if detail == 0:
         for z in (-h / 2 + .004, h / 2 - .004):
-            parts.append(box("bead", (w - .008, .0036, .0035), (0, -.0012, z), m["plate"]))
+            parts.append(uv.fine(box("bead", (w - .008, .0036, .0035), (0, -.0012, z), m["plate"]), 4))
         t = letters("WESTERN AUSTRALIA", .0125, m["plate_ink"], 1.05, 0)
         parts.append(b.stand(t, (0, -.0021, .051)))
     return [b.stand(p, at, (0, 0, facing)) for p in parts]

@@ -53,6 +53,8 @@ The last three have a higher roof and other trim, so only the panels all of them
 | Front arch's rear leg: the edges of the flare and the sharp edge of the silver beside it | `st2`, `red2` | 4 mm on average, 12 mm at the worst |
 | The same leg where it meets the guard, a soft bend with no hard line to pick | `st2`, `red2` | 9 to 12 mm |
 | Front mud flap, and how it wraps round behind the flare | `st2`, `red2`, `dx2`; its front from `st1` | Not compared point by point |
+| Hood over the number plate: its crease, and how its ends run back to the door | `st2` and `dx2`, each crossed with the hood's own section | The two agree within 6 mm |
+| Rear mud flap: its inner edge, the round of its corner, its foot | `st2`, `dx2` | The two agree within 4 mm |
 | Pressing round the top and outer corner of the tail lamp | `st2` | One photograph |
 | Bottom lip of the lamp panel, and the guard's corner beside it | `st1`, `red1`, `dx1` | 5 to 10 mm. How far back the lip runs is the least sure |
 | Air slots under the windscreen, their number and slant | `st1` | One photograph |
@@ -72,7 +74,7 @@ The last three have a higher roof and other trim, so only the panels all of them
 | Side step and rear step: how pale the aluminium is on the tread, the ribs and the upright face | `st1`, `st2` | Within a tenth on the side step's tread; the upright faces are up to a seventh darker than the real ones from behind |
 | Side step: both ends and their black caps | `st1`, `st2` | About 10 mm: the ends are round, with no hard edge to pick. The small screw on top of each cap is left out |
 
-**Known to differ, outside:** the real one's lower doors mirror its own side step, and are a little paler there for it. Ours mirror only the sky and the ground.
+**Known to differ, outside:** the real one's lower doors mirror its own side step, and are a little paler there for it. Ours mirror only the sky and the ground. For the same reason the strip of vents below the windscreen is paler in ours: the real one mirrors the windscreen.
 
 **Our own on it:** the name on the spare cover, the tyre drawing beside it, the number plate and the tyre's lettering stand where the real ones do, in the same size, but are not the makers'.
 

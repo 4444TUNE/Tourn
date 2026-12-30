@@ -816,7 +816,10 @@ def shell(m, detail):
         body = ribs(foot[3:], ledge, (.14, .5, .86, 1)) + [[(u, OVER_LAMP(u) + HANG(u) * w) for u in (2.48, 2.43, 2.384, 2.350, 2.3203, 2.3047, 2.2955, 2.288, 2.278, 2.267, 2.255, 2.240)] for w in (0, .5, 1)] + [[(u, OVER_LAMP(u) + HANG(u) * .25) for u in (2.288, 2.278, 2.267, 2.255, 2.240)]]
     else:
         body = [] if far else [thinned(EDGE_R, 5)]
-    add("body", *b.both(roof_shaded(pane("quarter", side, o.quarter, (o.quarter_glass, VENT_HOLLOW) if detail == 0 else (o.quarter_glass,), cols=bends, rows=[*rows, HEAD, *(HEAD + CORNER_UP * q for q in ((.2, .4, .6, .8, 1) if detail == 0 else (.35, .7, 1) if detail == 1 else (.5, 1)))], lines=[foot] + body + [[(1.1, v), (2.2, v)] for v in (BROW if detail == 0 else ())] + ([[(GROOVE_END + w + (.690 - v) * .5, v) for v in (.690, .6665, .630)] for w in (0, .022)] + [[(1.46, CREASE), (1.10, CREASE)], [(1.335, .9945), (1.27, .9945), (1.225, .9945), (1.10, .9945)], [q for q in thinned(wide(FOOT_R, -.006), 2) if 1.200 < q[0] < 1.31]] if detail == 0 else [[(1.46, CREASE), (1.10, CREASE)]] if not far else []) if not far else waist, room=.003), HEAD + .012)))
+    around = b.both(roof_shaded(pane("quarter", side, o.quarter, (o.quarter_glass, VENT_HOLLOW) if detail == 0 else (o.quarter_glass,), cols=bends, rows=[*rows, HEAD, *(HEAD + CORNER_UP * q for q in ((.2, .4, .6, .8, 1) if detail == 0 else (.35, .7, 1) if detail == 1 else (.5, 1)))], lines=[foot] + body + [[(1.1, v), (2.2, v)] for v in (BROW if detail == 0 else ())] + ([[(GROOVE_END + w + (.690 - v) * .5, v) for v in (.690, .6665, .630)] for w in (0, .022)] + [[(1.46, CREASE), (1.10, CREASE)], [(1.335, .9945), (1.27, .9945), (1.225, .9945), (1.10, .9945)], [q for q in thinned(wide(FOOT_R, -.006), 2) if 1.200 < q[0] < 1.31]] if detail == 0 else [[(1.46, CREASE), (1.10, CREASE)]] if not far else []) if not far else waist, room=.003), HEAD + .012))
+    if detail == 0:                                          # the narrow strip between the lamp and the bumper: at the panel's own share of the picture its shade came out in smears
+        around = [k.uv.fine(p, 3, lambda at, way: at.y > 2.30 and at.z < .704) for p in around]
+    add("body", *around)
     level = b.through(BACK_LINE)
     lid = lambda u, v: v > level(u)
     ramp = [[(u, .930), (u, 1.090)] for u in HOLLOW] if detail == 0 else []
