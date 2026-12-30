@@ -12,6 +12,8 @@ import factory as k
 from factory import bodywork as b
 
 AXLE, TYRE = 1.485, 0.394                                      # half the wheelbase, tyre radius
+HUB = 0.3625                                                  # how high a wheel's middle stands in the game, with the car's weight on its tyre
+SIT, NOD = 0.0265, 0.0035                                     # how far the measured body comes down onto those wheels, and how much more its nose drops for each metre: "stance" in design/art/measured/gq-wagon.json
 RAKE = 0.0155                                                 # how far the body rises for each metre back
 SILL, CREASE, BELT, HEAD, GUTTER = 0.486, 1.012, 1.184, 1.668, 1.684    # bottom of the doors, top of the waist crease (where the two colours meet), foot of the window frames, top of the doors, roof gutter
 GAP = 0.0045                                                  # between panels
@@ -779,7 +781,7 @@ def shell(m, detail):
 
 
 def tip(o):
-    """Sit the level body at the angle the real car sits: everything rises with y, except what hangs on the axles."""
+    """Sit the level body on its wheels as the real car sits. What hangs on the axles goes with the wheels instead."""
     me = o.data
     held = {g.index for g in o.vertex_groups if g.name.startswith("axle")}
     share = [1 - sum(g.weight for g in v.groups if g.group in held) for v in me.vertices]
@@ -789,12 +791,15 @@ def tip(o):
             for i in p.loop_indices:
                 n, s = k.Vector(face.data[i].vector), share[me.loops[i].vertex_index]
                 if n.length_squared:
-                    face.data[i].vector = k.Vector((n.x, n.y - RAKE * s * n.z, n.z)).normalized()
+                    y, z = n.y - RAKE * s * n.z, n.z
+                    face.data[i].vector = k.Vector((n.x, y - NOD * s * z, z + NOD * s * y)).normalized()
     for v, s in zip(me.vertices, share):
-        v.co.z += RAKE * v.co.y * s
+        sat = k.Vector(tipped(v.co))
+        v.co = sat * s + (v.co + k.Vector((0, 0, HUB - TYRE))) * (1 - s)
     return o
 
 
 def tipped(at):
-    """The same for one point."""
-    return at[0], at[1], at[2] + RAKE * at[1]
+    """The same for one point: up with y by the rake, then turned nose-down about the wheels and let down onto them."""
+    z = at[2] + RAKE * at[1]
+    return at[0], at[1] - NOD * (z - TYRE), z + NOD * at[1] - SIT

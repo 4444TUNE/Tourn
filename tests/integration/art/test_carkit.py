@@ -404,13 +404,23 @@ class CarKit(unittest.TestCase):
     def test_a_wiper_lies_along_the_glass_under_a_bright_arm(self):
         m, up = {n: flat_colour(n, "#888888") for n in ("black", "alu", "rubber")}, Vector((0, -1, 0))
         ends = Vector((-.2, 0, .1)), Vector((.3, 0, .1))
-        parts = c.wiper((-.2, 0, 0), (-.15, 0, .02), (.05, 0, .1), *ends, (.05, 0, .1), up, m, 0)
+        parts = c.wiper((-.2, 0, 0), (-.15, 0, .02), (.05, 0, .1), [ends[0], (.05, 0, .11), ends[1]], up, m, 0)
         by = lambda name: next(o for o in parts if o.name.startswith(name))
         off = lambda o: [v.co.dot(up) for v in o.data.vertices]
         self.assertAlmostEqual(min(off(by("wiper_rubber"))), 0, 3)
         self.assertGreater(np.mean(off(by("wiper_arm"))), max(off(by("wiper_blade"))))
         self.assertGreater(area_facing(by("wiper_arm"), up), -1e-9)
         self.assertEqual({by(n).data.materials[0].name for n in ("wiper_arm", "wiper_bridge")}, {"alu"})
+        self.assertEqual(by("wiper_channel").data.materials[0].name, "black")
+        for name in ("wiper_arm", "wiper_hole"):              # flat on top: every face looks out of the glass
+            self.assertTrue(all(p.normal.dot(up) > .9 for o in parts if o.name.startswith(name) for p in o.data.polygons), name)
+        self.assertTrue(all(p.normal.dot(up) < .5 for p in by("wiper_channel").data.polygons), "a channel has no lid of its own")
+        for name in ("wiper_rubber", "wiper_bridge"):         # and blade and bridge follow the glass, not a straight line from end to end
+            self.assertAlmostEqual(np.mean([v.co.z for v in by(name).data.vertices if abs(v.co.x - .05) < .02]), .11, 3, name)
+        bridge = by("wiper_bridge").data
+        ends_ = [v.co.x for v in bridge.vertices if v.co.dot(up) > .0154]
+        for hole in (o for o in parts if o.name.startswith("wiper_hole")):
+            self.assertTrue(all(min(ends_) <= v.co.x <= max(ends_) for v in hole.data.vertices), "a hole hangs off the end of the bridge")
         for name in ("wiper_rubber", "wiper_blade"):
             along = [v.co.x for v in by(name).data.vertices]
             self.assertAlmostEqual(min(along), ends[0].x, 3)

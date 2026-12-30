@@ -114,7 +114,7 @@ export class Models {
 
   private async body(entry: AssetEntry, file: string): Promise<Level> {
     const { meshes, skeleton } = await this.meshes(entry, file); if (!skeleton) throw new Error(`${file} has no bones.`);
-    for (const m of meshes) { if (covers(m) === 'glass') glaze(m.material as PBRMaterial); if (covers(m) === 'under') new Indoors(m.material!, tune.bay); if (covers(m) === 'paint' || covers(m) === 'trim') new Hemmed(m.material!); }
+    for (const m of meshes) { if (covers(m) === 'glass') glaze(m.material as PBRMaterial); if (covers(m) === 'under') new Indoors(m.material!, tune.bay); if (covers(m) === 'paint' || covers(m) === 'trim') new Hemmed(m.material!, covers(m) === 'paint'); }
     return { meshes, skeleton };
   }
 
@@ -152,16 +152,20 @@ function finished(spec: Spec, master: Master, scene: Scene, light: GroundLight |
 
   // the skin: paint shared by everything of one colour, lamps and dials each vehicle's own
   const skeleton = levels[0]!.skeleton.clone(`${spec.id} bones`, `${spec.id} bones`);
+  const coat = (was: PBRMaterial, shut: boolean): PBRMaterial => {
+    const baked = entry.paint, other = baked && [baked.colour, baked.upper ?? job[1]].join('/').toLowerCase() !== colour; if (shut && !other) return was;
+    const key = `${was.name} ${colour}${shut ? '' : ' open'}`; let p = master.paints.get(key); if (!p) { p = again(was, key, scene); if (other) new Repaint(p, baked, colour); new Hemmed(p, shut); light?.on(p); master.paints.set(key, p); } return p;
+  };
   const dress = (m: Mesh): PBRMaterial => {
-    const was = m.material as PBRMaterial, what = covers(m);
-    if (what === 'paint' && entry.paint && [entry.paint.colour, entry.paint.upper ?? job[1]].join('/').toLowerCase() !== colour) {
-      const key = `${was.name} ${colour}`; let p = master.paints.get(key); if (!p) { p = again(was, key, scene); new Repaint(p, entry.paint, colour); new Hemmed(p); light?.on(p); master.paints.set(key, p); } return p;
-    }
+    const was = m.material as PBRMaterial, what = covers(m); if (what === 'paint') return coat(was, true);
     if (what === 'lamp' || what === 'cabin' || what === 'rest') { const g = again(was, `${was.name} ${spec.id}`, scene); g.emissiveTexture = strip.texture; g.emissiveColor = Color3.White(); g.emissiveIntensity = GLOW; new Backlit(g, what === 'lamp' ? tune.glass.lens : 1); if (what === 'cabin') new Indoors(g, tune.cabin); light?.on(g); own.push(g); return g; }
     return was;
   };
   strip.texture.coordinatesIndex = 1;
   const shells = levels.map((l) => l.meshes.map((m) => { const c = m.clone(`${spec.id} ${covers(m)}`, body, true, false); c.isVisible = true; c.isPickable = false; c.receiveShadows = true; c.skeleton = skeleton; c.material = dress(m); return c; }));
+
+  let shut = true; // the sun gets into the edges of the doors as soon as one of them is open
+  const air = (now: boolean) => { if (now === shut) return; shut = now; levels.forEach((l, i) => l.meshes.forEach((m, k) => { if (covers(m) === 'paint') shells[i]![k]!.material = coat(m.material as PBRMaterial, now); })); };
 
   // wheels: every level of every wheel, only the ones wanted switched on
   const [wide, tall] = wheelEntry.size_m;
@@ -218,7 +222,7 @@ function finished(spec: Spec, master: Master, scene: Scene, light: GroundLight |
       }
       panels.bend(dents);
     },
-    open(id, share) { const j = joints[id]; if (j?.open === undefined) return; swung.set(id, share); move(id, axes.get(id)!, j.open * share * RAD); },
+    open(id, share) { const j = joints[id]; if (j?.open === undefined) return; swung.set(id, share); air([...swung.values()].every((s) => s <= 0)); move(id, axes.get(id)!, j.open * share * RAD); },
     hand(id) {
       const at = master.middle.get(id), p = master.pivot.get(id), j = joints[id]; if (!at || !p || j?.open === undefined) return null;
       const d = at.subtract(p).applyRotationQuaternionInPlace(Quaternion.RotationAxis(axes.get(id)!, j.open * (swung.get(id) ?? 0) * RAD)); return [p.x + d.x, p.y + d.y + spec.lift, p.z + d.z] satisfies Point;

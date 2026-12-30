@@ -710,7 +710,7 @@ def bumpers(m, o, detail):
     rider = b.shape([(2.330, .486), (2.521, .486, .018), (2.523, .632, .026), (2.495, .651, .02), (2.365, .665, .01), (2.330, .665)], {0: 3, 1: 1, 2: 0}[detail])
     rows = [[(x, 2.43 + (y_ - 2.43) * q, .575 + (z - .575) * q) for y_, z in rider] for x, q in (((.460, .90), (.464, .965), (.472, 1), (.534, 1), (.542, .97), (.547, .91)) if near else ((.461, 1), (.546, 1)))]
     if not far:
-        out += b.both(outward(b.grid("over_rider", rows, m["black"], around=True, caps=True, smooth=45), .503, 2.43, .575))
+        out += b.both(outward(b.grid("over_rider", rows, m["cover"], around=True, caps=True, smooth=45), .503, 2.43, .575))
         out += b.both(box("rider_foot", (.050, .034, .050), (.444, 2.505, .5065), m["black"], .009, 1), box("rider_flange", (.046, .010, .108), (.446, 2.4085, .571), m["black"]))
         if near:
             out += b.both(box("rider_floor", (.046, .100, .010), (.444, 2.455, .5255), m["black"]), bolt(.446, 2.4135, .600, m["black"]), bolt(.446, 2.4135, .554, m["black"]))
@@ -877,7 +877,7 @@ def flares(m, o, detail):
     # sills under the doors, flush with them and tucked in below, and the aluminium side steps
     line = b.shape([(-.920, .4535), (.893, .4535), (.905, s.SILL - s.GAP), (-.900, s.SILL - s.GAP)], 0)      # it comes down almost onto the step, with a thin black line between them (st1)
     out += b.both(b.panel("sill", s.thin_side, line, m["paint"], step=.4 if near else 1, roll=0, turn=.05, steps=0))
-    y0, y1 = -.785, .805
+    y0, y1, cap_ = -.818, .832, .028                         # the tread stops 28 mm short of each end, where a square black cap goes on (st1, st2)
     edge, top = (lambda y: .893 - .008 * (y + .773) / 1.564), (lambda y: .450 - .008 * (y + .773) / 1.564)       # it runs in and down a little towards the back
     x0, x1 = .779, .893                                      # its inner edge runs in under the sill
     groove = lambda at, z, wide, deep: [(at - wide, z), (at, z - deep), (at + wide, z)]
@@ -886,7 +886,7 @@ def flares(m, o, detail):
     else:
         sec = [(x0, 0), (x1 - .006, 0), (x1, -.014), (x1 - .006, -.034), (x0, -.030)] if not far else [(x0, 0), (x1, 0), (x1, -.034)]
     lay = lambda y, pts: [(x + (edge(y) - x1) * b.ease(x0, x1, x), y, top(y) + z) for x, z in pts]
-    tread = b.grid("side_step", [lay(y, sec) for y in (y0 + .040, y1 - .040)], m["alu"], around=True, smooth=30)
+    tread = b.grid("side_step", [lay(y, sec) for y in (y0 + cap_, y1 - cap_)], m["alu"], around=True, smooth=30)
     out += b.both(outward(tread, (x0 + x1) / 2, .05, top(0) - .02))
     if near:
         for y in (-.654, .073, .703):                        # screws in pairs, down to the arms
@@ -895,8 +895,8 @@ def flares(m, o, detail):
     if not far:
         cap = [(x0 - .003, -.028), (x0 - .003, -.004), (x0 + .004, .003), (x1 - .012, .003), (x1 + .001, -.004), (x1 + .005, -.014), (x1 + .003, -.031), (x1 - .008, -.037)]
         for way, y in ((-1, y0), (1, y1)):
-            rows = [[(px, py, pz + (top(y) - .017 - pz) * f) for px, py, pz in lay(y - way * d, cap)] for d, f in ((0, .55), (.004, .22), (.014, .05), (.044, 0))]
-            out += b.both(outward(b.grid("step_end", rows if near else rows[1:], m["satin"], around=True, caps=True, smooth=45), (x0 + x1) / 2, y - way * .02, top(y) - .017))
+            rows = [[(px, py, pz + (top(y) - .017 - pz) * f) for px, py, pz in lay(y - way * d, cap)] for d, f in ((0, .30), (.003, .10), (.010, .02), (cap_, 0))]
+            out += b.both(outward(b.grid("step_end", rows if near else rows[1:], m["black"], around=True, caps=True, smooth=45), (x0 + x1) / 2, y - way * .02, top(y) - .017))
         for y in (-.55, .10, .60):
             out += b.both(box("step_arm", (.22, .040, .008), (.70, y, top(y) - .036), m["frame"]))
     return [("body", p) for p in out] + [("door_rear_l", p) for p in on_door]
@@ -993,9 +993,11 @@ def fittings(m, o, detail):
             out += [("body", p) for p in b.both(b.panel("vent_hollow", cover, disc(.0052), m["void"], lift=.0005, step=.2, roll=0, turn=0, steps=0), b.panel("vent_screw", cover, disc(.0022, -.0016), m["pale"], lift=.0009, step=.2, roll=0, turn=0, steps=0))]
     if far:
         return out
-    # right-hand drive: both arms pivot at the foot of the glass and lie to the car's left (st1, red1)
-    for w in (((-.50, -.007), (-.456, .018), (-.190, .085), (-.390, .080), (.065, .040), (-.145, .082)), ((.115, -.007), (.188, .030), (.430, .092), (.215, .058), (.665, .088), (.430, .0725))):
-        out += [("body", p) for p in c.wiper(*(s.screen(*q) for q in w), (0, -.73, .69), m, detail)]
+    # right-hand drive: both arms pivot at the foot of the glass and lie to the car's left, each under its blade until it reaches the middle of it (st1; dx1 the same within 40 mm)
+    for pivot, knuckle, tip, blade in (((-.507, -.014), (-.463, .008), (-.190, .0785), ((-.3813, .0868), (-.2801, .0832), (-.1903, .0796), (-.0182, .0619), (.0716, .0473))),
+                                       ((.103, -.018), (.162, .011), (.425, .0785), ((.2210, .0588), (.3052, .0674), (.4335, .0810), (.5901, .0893), (.6692, .0875)))):
+        blade = blade if near else blade[::2]
+        out += [("body", p) for p in c.wiper(s.screen(*pivot), s.screen(*knuckle), s.screen(*tip), [s.screen(*q) for q in blade], (0, -.73, .69), m, detail)]
     if near:
         for u, v in ((-.2953, -1.1935), (.178, -1.240)):
             out.append(("bonnet", facing(k.lathe("washer_jet", [(.0112, 0), (.0098, .0030), (.0060, .0110), (0, .0130)], 9, m["black"]), *off(s.bonnet, u, v))))

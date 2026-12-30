@@ -160,44 +160,64 @@ def door_handle(skin, u, v, m, detail):
     return out
 
 
-def wiper(pivot, knuckle, tip, end_a, end_b, meet, up, m, detail):
-    """A wiper parked on the glass: a chunky black boot over its pivot, a flat bright arm that narrows from the knuckle to the tip, and a blade from end_a to end_b that hangs from a bridge around `meet`.
+def wiper(pivot, knuckle, tip, blade, up, m, detail):
+    """A wiper parked on the glass: a chunky black boot over its pivot, an arm that is bright on top and black down its sides, and a blade that hangs by its middle from the arm's tip.
 
-    Every point is on the glass; `up` is the way out of it.
+    Every point is on the glass; `up` is the way out of it. `blade` runs from one end to the other through as many points as it takes to follow the glass.
     """
-    pivot, knuckle, tip, a, d, meet, up = (Vector(q) for q in (pivot, knuckle, tip, end_a, end_b, meet, up))
+    pivot, knuckle, tip, up = (Vector(q) for q in (pivot, knuckle, tip, up))
+    blade = [Vector(q) for q in blade]
     up.normalize()
     if detail == 2:
         return []
-    n, way = seg(detail, 8, 5), (d - a).normalized()
-    out = [tapered("wiper_boot", [(*(pivot - up * .012), .019), (*(pivot + up * .010), .018), (*(pivot.lerp(knuckle, .35) + up * .024), .015), (*(knuckle + up * .023), .0125)], m["black"], n, .02, seg(detail, 1, 0))]
+    n, near = seg(detail, 8, 5), detail == 0
+    out = [tapered("wiper_boot", [(*(pivot - up * .014), .024), (*(pivot + up * .009), .024), (*(pivot.lerp(knuckle, .40) + up * .022), .0165), (*(knuckle + up * .021), .0135)], m["black"], n, .02, seg(detail, 1, 0))]
 
-    def bar(name, rows, mat):
-        """A strip through `rows` of corners, faced away from its own middle."""
-        o = b.grid(name, rows, m[mat], around=True, caps=True, smooth=35)
-        middles = [sum(r, Vector()) / len(r) for r in rows]
-        if sum((p.center - min(middles, key=lambda q: (q - p.center).length)).dot(p.normal) * p.area for p in o.data.polygons) < 0:
+    def faced(name, rows, mat, way, **kw):
+        """A skin through `rows`, turned so that it looks the way `way` says for the middle of a face."""
+        o = b.grid(name, rows, m[mat], smooth=35, **kw)
+        if sum(way(p.center).dot(p.normal) * p.area for p in o.data.polygons) < 0:
             o.data.flip_normals()
         return o
 
-    def flat(name, wide, high, line, mat):
-        """A strip `wide` by `high`, lying flat on the glass whichever way that slopes."""
-        side = up.cross(line[-1] - line[0]).normalized() * wide / 2
-        return bar(name, [[q - side - up * high / 2, q + side - up * high / 2, q + side + up * high / 2, q - side + up * high / 2] for q in line], mat)
+    def bar(name, rows, mat, **kw):
+        """The same for a bar, open or closed: it looks away from its own middle."""
+        middles = [sum(r, Vector()) / len(r) for r in rows]
+        return faced(name, rows, mat, lambda q: q - min(middles, key=lambda s: (s - q).length), **kw)
 
-    rows = []
-    for t, wide, high in (((-.04, .0100, .024), (.10, .0122, .026), (.45, .0088, .024), (.92, .0045, .020), (1, .0038, .015)) if detail == 0 else ((0, .0095, .025), (1, .004, .016))):
-        p, side = knuckle.lerp(tip, t), up.cross(tip - knuckle).normalized()
-        rows.append([p + side * wide + up * (high - .005), p + side * wide * .8 + up * high, p - side * wide * .8 + up * high, p - side * wide + up * (high - .005)])
-    out.append(bar("wiper_arm", rows, "alu"))
-    long = (d - a).length                                    # a bright pressed bridge along all but the ends of the blade, close down on it, with dark holes through it
-    out.append(flat("wiper_bridge", .0105, .0032, [a + way * long * t + up * h for t, h in ((.12, .0130), (.16, .0155), (.84, .0155), (.88, .0130))], "alu"))
-    if detail == 0:
-        for t in (.22, .29, .36, .64, .71, .78):
-            if abs((a + way * long * t - meet).dot(way)) > .03:
-                out.append(flat("wiper_hole", .0048, .0008, [a + way * (long * t + q) + up * .0174 for q in (-.011, .011)], "black"))
-    out.append(flat("wiper_blade", .0068, .0032, [a + up * .0115, d + up * .0115], "black"))
-    out.append(flat("wiper_rubber", .0024, .0104, [a + up * .0052, d + up * .0052], "rubber"))
+    run = [0.0]
+    for q, r in zip(blade, blade[1:]):
+        run.append(run[-1] + (r - q).length)
+
+    def at(t):
+        """A point that far along the blade, 0 to 1."""
+        i = max(k for k in range(len(run) - 1) if k == 0 or run[k] <= t * run[-1])
+        return blade[i].lerp(blade[i + 1], (t * run[-1] - run[i]) / (run[i + 1] - run[i]))
+
+    def across(line, i, wide):
+        return up.cross(line[min(i + 1, len(line) - 1)] - line[max(i - 1, 0)]).normalized() * wide / 2
+
+    # the arm: a channel, its bright top bent over black sides (st1)
+    line, wide, high = [], [], []
+    for t, w, h in (((-.04, .0215, .026), (.10, .0235, .026), (.45, .0170, .0240), (.78, .0088, .0215), (1, .0070, .0185)) if near else ((0, .019, .025), (1, .008, .018))):
+        line.append(knuckle.lerp(tip, t))
+        wide.append(w)
+        high.append(h)
+    sides = [across(line, i, w) for i, w in enumerate(wide)]
+    out.append(faced("wiper_arm", [[p + up * h + s, p + up * h - s] for p, s, h in zip(line, sides, high)], "alu", lambda q: up))
+    out.append(bar("wiper_channel", [[p + up * h + s, p + up * (h - .016) + s, p + up * (h - .016) - s, p + up * h - s] for p, s, h in zip(line, sides, high)], "black"))
+    # the pressed bridge over the middle of the blade, bright, with dark holes through it: three, a wide one where the arm hooks on, and four
+    spans = ((.19, .0125), (.235, .0155), (.50, .0155), (.788, .0155), (.813, .0125)) if near else ((.20, .0145), (.79, .0145))
+    line = [at(t) + up * h for t, h in spans]
+    rows = [[q + s - up * .0032, q + s, q - s, q - s - up * .0032] for q, s in ((q, across(line, i, .0105)) for i, q in enumerate(line))]
+    out.append(bar("wiper_bridge", rows, "alu"))
+    if near:
+        for t0, t1 in ((.283, .303), (.327, .347), (.371, .391), (.560, .625), (.648, .667), (.689, .708), (.730, .749), (.768, .784)):
+            line = [at(t) + up * .0161 for t in (t0, t1)]
+            out.append(faced("wiper_hole", [[q + s, q - s] for q, s in ((q, across(line, i, .0052)) for i, q in enumerate(line))], "black", lambda q: up))
+    for name, w, low, top, mat in (("wiper_blade", .0068, .0096, .0128, "black"), ("wiper_rubber", .0024, 0, .0100, "rubber")):
+        side = [across(blade, i, w) for i in range(len(blade))]
+        out.append(bar(name, [[q + s + up * low, q + s + up * top, q - s + up * top, q - s + up * low] for q, s in zip(blade, side)], mat, around=name == "wiper_blade", caps=name == "wiper_blade"))
     return out
 
 

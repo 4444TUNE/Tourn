@@ -1,6 +1,12 @@
 {
  "car": "Nissan Patrol GQ (Y60) long wagon, 1988-1991 body",
  "vehicle": "gibber",
+ "stance": {
+  "about": 0.394,
+  "sit": 0.0265,
+  "nod": 0.0035,
+  "source": "The solved frame puts its ground 385 mm under the rear hubs, taller than a loaded 31 inch tyre stands (362 mm in the game, and in st2 the real tyre meets the road where that says). Hubs in that frame: rear 385 mm (dx2, st2), front 393 mm (dx1). st1's front reads about 405 mm, which is its bull bar's weight on the springs"
+ },
  "photos": {
   "dx1": {
    "title": "1988 Nissan Patrol (GQ) DX wagon (2012-08-07) 01.jpg",

@@ -36,8 +36,9 @@ const asPhotographed = (vehicle, name) => {
     const car = read(f), solved = f.replace('.json', '.solved.json'); if (car.vehicle !== vehicle || !car.photos[key] || !existsSync(join(folder, solved))) continue;
     const [a, b, c, x, y, z, focal, cx, cy] = read(solved).cameras[key], [w, h] = car.photos[key].size, n = Math.hypot(a, b, c), k = [a / n, b / n, c / n], s = Math.sin(n), t = 1 - Math.cos(n);
     const turn = (i, j) => (i === j ? 1 - t : 0) + t * k[i] * k[j] + s * (i === j ? 0 : ((j - i + 3) % 3 === 1 ? -1 : 1) * k[3 - i - j]); // rows: right, down and forward, as photofit.py has them
-    const game = ([p, q, r]) => [p, r, -q], row = (i) => [turn(i, 0), turn(i, 1), turn(i, 2)], f_ = Math.exp(focal), away = row(2).map((v, i) => v * f_ + row(0)[i] * (w / 2 - cx) + row(1)[i] * (h / 2 - cy));
-    return { from: game([x, y, z]), to: game([x + away[0], y + away[1], z + away[2]]), up: game(row(1).map((v) => -v)), steer: car.photos[key].steer, fov: 2 * Math.atan(h / 2 / f_), time: cloud ? 'cloud' : '07:00', at: [PAD[0], PAD[1], -50 - (Math.atan2(x, -y) * 180) / Math.PI] }; // parked so the morning sun is behind the camera, whichever side it is
+    const { about, sit, nod } = car.stance ?? { about: 0, sit: 0, nod: 0 }, stand = ([p, q, r]) => [p, q - nod * (r - about), r + nod * q - sit]; // the measured body comes down onto its wheels: the camera comes with it
+    const lean = ([p, q, r]) => [p, q - nod * r, r + nod * q], game = ([p, q, r]) => [p, r, -q], row = (i) => [turn(i, 0), turn(i, 1), turn(i, 2)], f_ = Math.exp(focal), away = row(2).map((v, i) => v * f_ + row(0)[i] * (w / 2 - cx) + row(1)[i] * (h / 2 - cy));
+    return { from: game(stand([x, y, z])), to: game(stand([x + away[0], y + away[1], z + away[2]])), up: game(lean(row(1).map((v) => -v))), steer: car.photos[key].steer, fov: 2 * Math.atan(h / 2 / f_), time: cloud ? 'cloud' : '07:00', at: [PAD[0], PAD[1], -50 - (Math.atan2(x, -y) * 180) / Math.PI] }; // parked so the morning sun is behind the camera, whichever side it is
   }
   throw new Error(`${vehicle} was not measured from a photograph called ${key}`);
 };

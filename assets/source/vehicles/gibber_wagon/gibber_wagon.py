@@ -22,7 +22,7 @@ from factory import bodywork as b
 from factory import carparts as c
 from factory import collision as col
 
-HUB, AT = shell.TYRE, shell.tipped                            # bones belong to the car as it stands, so their places are tipped with it
+HUB, AT = shell.HUB, shell.tipped                             # bones belong to the car as it stands, so their places are tipped with it
 BONES = {
     "body": ((0, 0, 0), None),
     "door_front_l": (AT((.806, shell.Outline(2).door_front + .012, .90)), "body"), "door_front_r": (AT((-.806, shell.Outline(2).door_front + .012, .90)), "body"),

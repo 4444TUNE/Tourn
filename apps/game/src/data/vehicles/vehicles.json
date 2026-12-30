@@ -12,9 +12,9 @@
       "drive": { "layout": "part-time", "final": 4.11, "rear": { "kind": "lsd", "preload": 60, "bias": 0.25 }, "transfer": { "high": 1.0, "low": 2.02, "rating": 6200 }, "shaft": 4300 },
       "engine": "coastline42", "gearbox": "gibber5", "steering": { "lock": 33, "ratio": 19 },
       "brakes": { "g": 0.98, "bias": 0.62, "park": 0.32, "abs": false }, "aids": { "traction": false, "stability": false }, "aero": { "cda": 1.3 },
-      "hull": { "belly": 0.33, "nose": [0.5, 2.2], "tail": [0.52, -2.42], "roof": [1.815, -2.2, 0.45], "halfWidth": 0.9 },
-      "bay": { "length": 1.1, "width": 0.84, "height": 0.84, "mounts": "gibber-six", "coolingKw": 62, "fuel": "petrol", "loom": "carburettor", "exhaustMm": 57, "at": [0.78, 1.32] },
-      "tow": { "kg": 2500, "ball": [0.5, -2.52] }, "seats": [[-0.39, 0.88, 0.1], [0.39, 0.88, 0.1], [-0.4, 0.9, -0.8], [0.4, 0.9, -0.8]], "tank": 95,
+      "hull": { "belly": 0.33, "nose": [0.47, 2.2], "tail": [0.5, -2.42], "roof": [1.755, -2.2, 0.45], "halfWidth": 0.9 },
+      "bay": { "length": 1.1, "width": 0.84, "height": 0.84, "mounts": "gibber-six", "coolingKw": 62, "fuel": "petrol", "loom": "carburettor", "exhaustMm": 57, "at": [0.755, 1.32] },
+      "tow": { "kg": 2500, "ball": [0.475, -2.52] }, "seats": [[-0.39, 0.855, 0.1], [0.39, 0.855, 0.1], [-0.4, 0.875, -0.8], [0.4, 0.875, -0.8]], "tank": 95,
       "colours": ["#b6b8bb/#1d203d", "#7a1c30", "#21383b", "#8c9aad", "#e9e9e4"], "parts": [], "model": { "body": "gibber_wagon", "wheel": "touring_wheel" },
       "class": { "to100": [12.5, 17], "stop100": [46, 60], "g": [0.6, 0.78], "top": [148, 175] }
     },
