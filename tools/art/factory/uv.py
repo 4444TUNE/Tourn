@@ -175,11 +175,15 @@ def _tangled(o, most=0.004):
         own[piece] = k
     order = np.argsort(own[face], kind="stable")
     for piece, mine in zip(pieces, np.split(order, np.cumsum(np.bincount(own[face], minlength=len(pieces)))[:-1])):
-        if len(mine) < 3:
+        if o.data.polygons[piece[0]].hide or not len(mine):  # a hidden piece is a repeat, which `share` lays on the first one later
             continue
         t = q[mine]
         size = np.ptp(t.reshape(-1, 2), 0)
-        if size.max() <= 0:
+        if size.max() < 1e-7:                                # Blender gives up on a piece without an error, and leaves all of it on one point
+            if sum(o.data.polygons[f].area for f in piece) > 1e-7:
+                out.append(piece)
+            continue
+        if len(mine) < 3:
             continue
         cell = max(size.max() / 700, min(size.min() / 40, size.max() / 90), 1e-12)
         t = (t - t.reshape(-1, 2).min(0)) / cell
@@ -230,13 +234,16 @@ def _untangle(o):
         for piece in bad if go else ():
             _part(o, piece, go == 1)
         want = {f for piece in bad for f in piece}
+        bpy.context.scene.tool_settings.mesh_select_mode = (False, False, True)      # by faces, or the points still selected pull every face back in
         o.data.polygons.foreach_set("select", [i in want for i in range(len(o.data.polygons))])
-        bpy.ops.object.mode_set(mode="EDIT")
-        bpy.ops.mesh.select_mode(type="FACE")
-        bpy.ops.uv.select_all(action="SELECT")
+        bpy.ops.object.mode_set(mode="EDIT")                 # and no uv.select_all here: it selects the whole part again
         bpy.ops.uv.unwrap(method="MINIMUM_STRETCH", margin=0)
         bpy.ops.object.mode_set(mode="OBJECT")
-    worst = max(_tangled(o), key=len, default=None)
+    _stop_if(o, _tangled(o))
+
+
+def _stop_if(o, bad):
+    worst = max(bad, key=len, default=None)
     if worst:
         raise RuntimeError("%s: a part of %d faces at %s cannot be laid flat without folding over itself; it needs seams" % (o.name, len(worst), [round(x, 2) for x in np.mean([o.data.polygons[f].center for f in worst], 0)]))
 
@@ -283,6 +290,7 @@ def unwrap(o, px, angle=50):
     for gap in (0, 3.3 / px):                                # the first pass fills the square, so the second one's gap is a true three pixels
         bpy.ops.uv.pack_islands(rotate=True, margin_method="ADD", margin=gap, shape_method="CONCAVE")
     bpy.ops.object.mode_set(mode="OBJECT")
+    _stop_if(o, _tangled(o))                                 # looked at again as it will be baked: anything after the last look could have spoiled it
 
 
 def box_map(o, tile):

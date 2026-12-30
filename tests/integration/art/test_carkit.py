@@ -489,6 +489,34 @@ class CarKit(unittest.TestCase):
                 uv.unwrap(o, 256)
                 self.assertLess(uv.layout(o, 256)["folded"], .01)
 
+    def test_a_part_blender_gives_up_on_stops_the_build(self):
+        """It says nothing and leaves the whole part on one point, or every face on the same corner of the picture: a smooth strip then shows creases that are not there."""
+        o = k.join([k.box("strip", (1, .1, .1), (0, 0, 0), self.m), k.box("door", (1, .1, 1), (0, 1, 0), self.m)], "car")
+        uv.unwrap(o, 256)
+        at = o.data.uv_layers.active.data
+        self.assertEqual(uv._tangled(o), [])
+        piece = uv._pieces(o)[0]
+        for f in piece:
+            for i in o.data.polygons[f].loop_indices:
+                at[i].uv = (.5, .5)
+        self.assertEqual([sorted(p) for p in uv._tangled(o)], [sorted(piece)])
+        with mock.patch.object(uv, "_untangle"), mock.patch.object(uv, "_tangled", return_value=[piece]), self.assertRaises(RuntimeError):
+            uv.unwrap(o, 256)                                  # whatever spoiled it after the last look
+
+    def test_only_the_parts_that_need_it_are_laid_out_again(self):
+        o = k.join([k.box("a", (1, .1, .1), (0, 0, 0), self.m), k.box("b", (1, .1, 1), (0, 1, 0), self.m)], "car")
+        uv.unwrap(o, 256)
+        pieces, at = uv._pieces(o), o.data.uv_layers.active.data
+        corners = lambda piece: [i for f in piece for i in o.data.polygons[f].loop_indices]
+        for piece in pieces:                                   # marks a new layout would wipe out
+            for n, i in enumerate(corners(piece)):
+                at[i].uv = (.5, .5) if piece is pieces[0] else at[i].uv * .3
+        before = [at[i].uv.copy() for piece in pieces[1:] for i in corners(piece)]
+        uv._untangle(o)
+        at = o.data.uv_layers.active.data
+        self.assertEqual(uv._tangled(o), [])
+        self.assertLess(max((at[i].uv - w).length for i, w in zip((i for piece in pieces[1:] for i in corners(piece)), before)), 1e-6)
+
     def test_a_crease_runs_right_up_to_the_edge_it_meets(self):
         """A crease drawn from well outside the panel, in steps too long to land near its edge by luck."""
         edge = [Vector(q) for q in SQUARE]
