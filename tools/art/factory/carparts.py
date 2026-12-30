@@ -123,7 +123,7 @@ def round_lamp(at, r, m, detail, lamp, ring=None, sealed=False):
         out.append(aimed(lathe("glass", dome[::-1], n, m["glass"])))
     lip = [(r * .965, -.002), (r * 1.0, .006), (r * 1.055, .007), (r * 1.10, .001), (r * 1.11, -.012)] if detail == 0 else [(r * .965, -.002), (r * 1.05, .007), (r * 1.11, -.012)]
     if sealed:                                                # its ring is a thin one, with the dark of the bucket showing round it
-        lip = [(r * .965, -.002), (r * .995, .005), (r * 1.035, .005), (r * 1.05, -.012)] if detail == 0 else [(r * .965, -.002), (r * 1.02, .006), (r * 1.05, -.012)]
+        lip = [(r * .985, -.002), (r * 1.002, .004), (r * 1.022, .004), (r * 1.035, -.012)] if detail == 0 else [(r * .965, -.002), (r * 1.02, .006), (r * 1.05, -.012)]
         out.append(aimed(lathe("bucket", [(r * 1.0, -.030), (r * 1.16, -.030)][::-1], n, m["void"])))
     o = lathe("ring", lip, n, ring or m["chrome"])
     if sum(p.normal.z for p in o.data.polygons) < 0:

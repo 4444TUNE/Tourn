@@ -7,6 +7,17 @@
   "nod": 0.0035,
   "source": "The solved frame puts its ground 385 mm under the rear hubs, taller than a loaded 31 inch tyre stands (362 mm in the game, and in st2 the real tyre meets the road where that says). Hubs in that frame: rear 385 mm (dx2, st2), front 393 mm (dx1). st1's front reads about 405 mm, which is its bull bar's weight on the springs"
  },
+ "gutter": {
+  "under": [[-0.3, 1.687], [0, 1.692], [0.3, 1.692], [0.6, 1.689], [0.9, 1.690], [1.1, 1.686], [1.3, 1.687], [1.5, 1.687], [1.7, 1.677], [1.9, 1.680], [2, 1.668], [2.05, 1.667]],
+  "within": 0.0065,
+  "source": "Height of the lip's lower edge along the car, front to back, in the solved frame made level: the middle reading of dx1, dx2, red1, red2, sgl, st1 and st2, found as the steepest step from dark to light up each photograph. Single photographs differ by about 5 mm where the edge is clean"
+ },
+ "front_door": {
+  "gap_behind": 0.0059,
+  "gap_ahead": 0.0012,
+  "proud": 0.0015,
+  "source": "How wide each shut line reads as a black line half way down the door, in millimetres along the car: between the doors about 0.2 from in front (st1) and 7.5 from behind (st2), ahead of the door 1.5 and 0.7. One gap, one step and an edge about 1 mm round give both pairs: 6 mm and 1.5 proud behind, 3.5 mm and nearly level ahead. The guard's edge in the recipe is 2 mm round, which reads wider, so 1.2 mm at the bottom of it gives the same line. The door's fit is this one car's: on the DX (dx1, dx2) the same lines read 7 and 1.5, a step of about 1 mm the other way"
+ },
  "photos": {
   "dx1": {
    "title": "1988 Nissan Patrol (GQ) DX wagon (2012-08-07) 01.jpg",

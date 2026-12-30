@@ -96,10 +96,12 @@ export const HEM = { turn: [0.05, 0.25], facing: [0.3, 0.65], up: [-0.05, 0.3] }
 const eased = ([lo, hi]: readonly [number, number], x: number) => { const t = Math.min(1, Math.max(0, (x - lo) / (hi - lo))); return t * t * (3 - 2 * t); };
 /** The share of its reflections an edge keeps. The shader below does the same sum. */
 export const kept = (turn: number, facing: number, up: number) => 1 - eased(HEM.turn, turn) * (1 - eased(HEM.facing, Math.abs(facing))) * (1 - eased(HEM.up, up));
-/** How open to the sky, by its baked shade, paint has to be before the sun starts to reach it and reaches it whole, on a car with everything shut: anywhere, which leaves out the wall of a gap, and where it turns inside a dot of the screen, which dims the rolled edge above that wall. */
-export const GAP = { wall: [0.35, 0.8], edge: [0.75, 1] } as const;
+/** How open to the sky, by its baked shade, paint has to be before the sun starts to reach it and reaches it whole, on a car with everything shut: anywhere, which leaves out the wall of a gap, and where it turns inside a dot of the screen, which dims the rolled edge above that wall. And how far down in a gap the wall loses the sky as well, and is black. */
+export const GAP = { wall: [0.35, 0.8], edge: [0.75, 1], sky: [0.4, 0.85], deep: [0.1, 0.4] } as const;
 /** The share of the sun that paint keeps. The shader below does the same sum. */
 export const sunny = (turn: number, open: number) => Math.min(eased(GAP.wall, open), 1 - eased(HEM.turn, turn) * (1 - eased(GAP.edge, open)));
+/** The share of the sky's light that paint keeps, on a car with everything shut. The shader below does the same sum. */
+export const skylit = (turn: number, open: number) => Math.min(eased(GAP.deep, open), 1 - eased(HEM.turn, turn) * (1 - eased(GAP.sky, open)));
 const range = (r: readonly number[]) => r.map((n) => n.toFixed(3)).join(',');
 const step = (k: keyof typeof HEM, x: string) => `smoothstep(${range(HEM[k])},${x})`;
 
@@ -118,6 +120,6 @@ export class Hemmed extends MaterialPluginBase {
   override getUniforms() { return { ubo: [{ name: 'hemShut', size: 1, type: 'float' }], fragment: 'uniform float hemShut;' }; }
   override bindForSubMesh(u: UniformBuffer): void { u.updateFloat('hemShut', this.shut ? 1 : 0); }
   override getCustomCode(shader: string) {
-    return shader !== 'fragment' ? null : { CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `vec3 hemWay=normalize(vNormalW);float hemTurn=${step('turn', 'length(fwidth(hemWay))')};float hem=1.-hemTurn*(1.-${step('facing', 'abs(dot(hemWay,viewDirectionW))')})*(1.-${step('up', 'hemWay.y')});\n#ifdef REFLECTION\nfinalRadianceScaled*=hem;\n#ifdef CLEARCOAT\nclearcoatOut.finalClearCoatRadianceScaled*=hem;\n#endif\n#endif\nfloat hemOpen=aoOut.ambientOcclusionColor.r;float hemSun=1.-hemShut*max(1.-smoothstep(${range(GAP.wall)},hemOpen),hemTurn*(1.-smoothstep(${range(GAP.edge)},hemOpen)));finalDiffuse*=hemSun;\n#ifdef SPECULARTERM\nfinalSpecularScaled*=hemSun;\n#ifdef CLEARCOAT\nfinalClearCoatScaled*=hemSun;\n#endif\n#endif\n` };
+    return shader !== 'fragment' ? null : { CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `vec3 hemWay=normalize(vNormalW);float hemTurn=${step('turn', 'length(fwidth(hemWay))')};float hem=1.-hemTurn*(1.-${step('facing', 'abs(dot(hemWay,viewDirectionW))')})*(1.-${step('up', 'hemWay.y')});\n#ifdef REFLECTION\nfinalRadianceScaled*=hem;\n#ifdef CLEARCOAT\nclearcoatOut.finalClearCoatRadianceScaled*=hem;\n#endif\n#endif\nfloat hemOpen=aoOut.ambientOcclusionColor.r;float hemSun=1.-hemShut*max(1.-smoothstep(${range(GAP.wall)},hemOpen),hemTurn*(1.-smoothstep(${range(GAP.edge)},hemOpen)));finalDiffuse*=hemSun;\n#ifdef SPECULARTERM\nfinalSpecularScaled*=hemSun;\n#ifdef CLEARCOAT\nfinalClearCoatScaled*=hemSun;\n#endif\n#endif\n#ifdef REFLECTION\nfloat hemSky=1.-hemShut*max(1.-smoothstep(${range(GAP.deep)},hemOpen),hemTurn*(1.-smoothstep(${range(GAP.sky)},hemOpen)));finalIrradiance*=hemSky;finalRadianceScaled*=hemSky;\n#ifdef CLEARCOAT\nclearcoatOut.finalClearCoatRadianceScaled*=hemSky;\n#endif\n#endif\n` };
   }
 }

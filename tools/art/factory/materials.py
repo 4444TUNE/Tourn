@@ -434,10 +434,10 @@ def beam(name, at, r, hexa="#EDF1F3", dust=0.03):
     fine, wide = ramp(out, 0.0046), ramp(out, 0.0120)
     at_side = s.step(side, 0.35, 0.65)
     # each part's brightness, out of 1
-    flutes = s.math("MULTIPLY", s.blend(s.step(fine, 0.25, 0.75), 0.95, 0.16), s.blend(cell(out, rise, 0.0092, 0.030, 1), 0.45, 1.0))
-    block = s.blend(cell(out, rise, 0.0120, 0.0090, 2), 0.42, 1.0)
+    flutes = s.math("MULTIPLY", s.blend(s.step(fine, 0.25, 0.75), 0.95, 0.22), s.blend(cell(out, rise, 0.0092, 0.030, 1), 0.45, 1.0))
+    block = s.math("MULTIPLY", s.blend(cell(out, rise, 0.0120, 0.0090, 2), 0.55, 1.0), s.blend(cell(out, rise, 0.0480, 0.0180, 3), 0.75, 1.0))      # no two alike, in patches
     lines = s.math("MAXIMUM", s.step(wide, 0.16, 0.04), s.step(ramp(rise, 0.0090), 0.20, 0.05))
-    block = s.math("MULTIPLY", s.math("MAXIMUM", block, glow), s.blend(lines, 1.0, 0.45))
+    block = s.math("MULTIPLY", s.math("MAXIMUM", block, glow), s.blend(lines, 1.0, 0.62))
     smooth = s.math("MULTIPLY", s.blend(at_side, 1.0, s.blend(s.step(wide, 0.3, 0.7), 0.95, 0.20)), s.blend(s.step(ramp(rise, 0.0150), 0.10, 0.03), 0.96, 0.60))
     face = s.blend(top, s.blend(foot, block, smooth), flutes)
     line = lambda z, w: s.step(free("ABSOLUTE", free("SUBTRACT", up, z)), w, w * 0.4)

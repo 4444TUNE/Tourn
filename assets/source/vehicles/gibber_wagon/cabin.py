@@ -138,7 +138,7 @@ def gate_card(m, o, detail, line):
     mid = (x0 + x1) / 2
     out.append(slab("gate_cover", x0 + .080, .800, x1 - .080, 1.060, .020, .0600, "vinyl", .003))
     for x in (x0 + .062, x1 - .062):
-        out += [b.stand(lathe("gate_screw", [(.0075, 0), (.0070, .003), (0, .004)], 6, m["plated"]), (x, s.back(x, z) - .056, z), (90, 0, 0)) for z in (.760, .940, 1.115)]
+        out += [b.stand(lathe("gate_screw", [(.0075, 0), (.0070, .003), (0, .004)], 5, m["plated"]), (x, s.back(x, z) - .056, z), (90, 0, 0)) for z in (.760, .940, 1.115)]
     if x0 > -.5:                                             # the car's left: this one opens first, from a lever by the middle
         at = x0 + .115
         out += [box("gate_cup", (.112, .008, .052), (at + .02, s.back(at, 1.095) - .060, 1.100), m["black"], .004, 1), box("gate_pull", (.090, .016, .020), (at + .02, s.back(at, 1.095) - .068, 1.106), m["satin"], .005, 1)]

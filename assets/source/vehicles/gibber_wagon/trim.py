@@ -13,7 +13,7 @@ from factory import carparts as c
 from factory.shapes import box, rib
 from mathutils.geometry import tessellate_polygon
 
-LAMP_AT, LAMP_Z, LAMP_R = 0.629, 0.918, 0.0825                # seven inch round headlamps
+LAMP_AT, LAMP_Z, LAMP_R = s.LAMP_AT, s.LAMP_Z, s.LAMP_R
 PLATE = "GBR 091"
 BADGES = {"grille": (0, -2.170, .900), "guard": (.832, -.985, 1.080), "rear": (.500, 2.352, 1.135), "handle": (.446, 2.446, .988), "bonnet": None}
 
@@ -52,10 +52,10 @@ def off(skin, u, v, lift=0.0):
     return p + n * lift, n
 
 
-def screw(at, m, r=.0045, way=(0, -1, 0), cup=0.0, mat="chrome"):
+def screw(at, m, r=.0045, way=(0, -1, 0), cup=0.0, mat="chrome", round_=6):
     """A domed screw head, in a dark hole `cup` across when it is sunk into a moulding; `way` is where it faces."""
-    head = facing(k.lathe("screw", [(r, 0), (r * .74, r * .55), (0, r * .82)], 6, m[mat]), at, way)
-    return [head, facing(k.lathe("screw_cup", [(cup, .0003), (0, .0003)], 7, m["void"]), at, way)] if cup else [head]
+    head = facing(k.lathe("screw", [(r, 0), (r * .74, r * .55), (0, r * .82)], round_, m[mat]), at, way)
+    return [head, facing(k.lathe("screw_cup", [(cup, .0003), (0, .0003)], round_ + 1, m["void"]), at, way)] if cup else [head]
 
 
 # --- glass -------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -158,7 +158,7 @@ def pillars(m, o, detail):
     # over the top it runs on into the roof as one pressing: past the roof's own front edge, and a little way along its surface
     top = rows[-1]
 
-    def onto(along, across, lift):
+    def onto(along, across, lift):                           # from far off a single row does it
         out = []
         for i in range(len(top)):
             q = max(0.0, min(1.0, (i - 1) / (len(top) - 3)))
@@ -168,11 +168,32 @@ def pillars(m, o, detail):
     if far:
         rows.append(onto(0, 0, -.002))
     else:
-        over = onto(.004, 0, .0008)
-        rows.append([(p[0] + (q[0] - p[0]) * .42, p[1] + (q[1] - p[1]) * .38, max(p[2], q[2]) - .001) for p, q in zip(top, over)])
-        rows += [over, onto(.028, .010, .0005)]
+        curve, below = top[1:-1], rows[-2][1:-1]
+        last, reach = len(curve) - 1, .046
+
+        def cap(j, t):
+            """The pressing over the pillar's end: up out of the pillar at t = 0, and lying on the roof by t = 1. Next to the gutter it is the roof already, so no edge stands up there."""
+            p, before, after = curve[j], curve[max(0, j - 1)], curve[min(last, j + 1)]
+            w = math.dist(before[:2], after[:2])
+            in_ = -(before[1] - after[1]) / w, (before[0] - after[0]) / w
+            spot = lambda d: s.roof_at(p[0] + in_[0] * d, p[1] + in_[1] * d)
+            q, on, span = spot(reach), spot(reach + .004), 1.1 * math.dist(p, spot(reach))
+            aim = lambda f, g: tuple((d - c) * span / math.dist(f, g) for c, d in zip(f, g))
+            a, c = 2 * t ** 3 - 3 * t ** 2 + 1, t ** 3 - 2 * t ** 2 + t
+            here = [a * i + c * u + (1 - a) * r + (t ** 3 - t ** 2) * o_ for i, u, r, o_ in zip(p, aim(below[j], p), q, aim(q, on))]
+            u1, v1 = s.roof_spot(q[0], q[1])
+            flat = b.ease(0, .25, t) * (1 - b.ease(0, .30, j / last))
+            here = [i + (r - i) * flat for i, r in zip(here, s.roof(s.ROOF_HALF + (u1 - s.ROOF_HALF) * t, v1))]
+            high = s.roof_at(here[0], here[1])[2]
+            return here[0], here[1], (max(here[2], high + .0016) if t < (1 if j < last else .6) else high - .0016) - .0032 * flat
+        for t in ((.25, .5, .75, 1) if near else (.5, 1)):
+            row = [cap(j, t) for j in range(last + 1)]
+            if t == .25:                                     # straight between its neighbours along the edge by the screen, where the strip over the screen meets it
+                row[-1] = tuple((p + q) / 2 for p, q in zip(curve[-1], cap(last, .5)))
+            rows.append([(row[0][0] - .012, row[0][1] + .004, row[0][2] - .006)] + row + [(row[-1][0] - .012, row[-1][1] + .006, row[-1][2] - .006)])
     rows_p = rows
-    out += b.both(b.grid("pillar", rows, paint, smooth=50, flip=True))
+    pillar = b.grid("pillar", rows, paint, smooth=50, flip=True)
+    out += b.both(pillar if far else s.roof_shaded(pillar, top[1][2] + .001))
     # scuttle: body coloured, from the bonnet's back edge to the glass, dropping away at the corners to the guards
     near_ = [q / s.U_CREST for q in s.BACK_CUTS[detail][::-1]] + ([.97] if near else [])
     half = [("mid", q) for q in near_] + [("corner", 1.0)] + ([("fold", q) for q in ((.25, .5, .75) if near else (.5,))] if not far else []) + [("notch", 1.0)]
@@ -211,30 +232,47 @@ def pillars(m, o, detail):
                 out.append(b.grid("intake", [[on(x + d + lean, ahead) for d in (-.0017, .0017)] for ahead, lean in ((.088, -.015), (.028, .015))], m["void"]))
     # gutters along the tops of the doors, over the screen and across the back
     if not far:
-        zs = [(-.034, s.HEAD - .012), (-.034, s.GUTTER + .001), (.0105, s.GUTTER + .001), (.0105, s.GUTTER + .010), (.0135, s.GUTTER + .010), (.0135, s.GUTTER), (.004, s.HEAD + .004)][::-1]
+        # a thin lip, 12 mm tall, with a flat underside and nothing slanted under it: the body goes straight up behind (st2, dx2)
+        foot, zs = s.HEAD + .002 - s.GUTTER, [(-.034, None), (-.034, .001), (.0105, .001), (.0105, .012), (.0135, .012), (.0135, 0), (.0015, 0), (.0015, None)][::-1]      # heights over its underside; None is down at the doors
         if detail == 1:
-            zs = [(-.034, s.HEAD - .012), (-.034, s.GUTTER + .001), (.0135, s.GUTTER + .009), (.0135, s.GUTTER)][::-1]
+            zs = [(-.034, None), (-.034, .001), (.0135, .011), (.0135, 0), (.0015, 0), (.0015, None)][::-1]
 
         def rail(u):
             p, q = s.side(u - .001, s.HEAD), s.side(u + .001, s.HEAD)
             w = math.hypot(q[0] - p[0], q[1] - p[1])
             return (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (q[1] - p[1]) / w, -(q[0] - p[0]) / w
-        round_ = [s.TURN + s.ROUND * q for q in ((.25, .5, .53, .56, .59) if near else (.5, .56))] + [s.GUTTER_END + .002]      # it stops where the corner turns into the roof
-        out += b.both(b.band("gutter", rail, [-.330, 0, .6, 1.2, 1.7, 2.05] + round_, zs, paint, caps=(True, True)))
+        # round the back corner it melts into the body, which fills its trough and swells out past its lip (dx2, st2)
+        round_ = [s.TURN + s.ROUND * .25, s.GUTTER_FADE] + [s.GUTTER_FADE + (s.GUTTER_END - s.GUTTER_FADE) * q for q in ((.35, .7, 1) if near else (1,))]
+        rows = []
+        joint = s.BACK_FRONT(s.HEAD)                         # in front of here there are doors under it, with a dark slit; behind, the body's side runs straight up into it
+        start = -.345                                        # it runs right up to the windscreen pillar, whose edge slants away from it downwards
+        for u in [start, 0, .6, joint - .012, joint + .012, 1.7, 1.9, 2.05] + round_:
+            x, y, nx, ny = rail(u)
+            gone, row = b.ease(s.GUTTER_FADE, s.GUTTER_END, u), []
+            for d, high in zs:
+                if high is None and d > 0 and u > joint:
+                    d, high = -.0015, s.HEAD - .006 - s.GUTTER - s.SAG(u)
+                z = s.GUTTER + (foot - (.014 if d < 0 else 0) if high is None else s.SAG(u) + high)
+                p, skin = (x + nx * d, y + ny * d - (.0155 if high is None and u == start else 0), z), s.corner(u, z) if gone and d > 0 else None
+                row.append(tuple(a + (c - e - a) * gone for a, c, e in zip(p, skin, (nx * .0015, ny * .0015, 0))) if skin else p)
+            rows.append(row)
+        out += b.both(outward(b.grid("gutter", rows, paint, around=True, caps=True, smooth=40), .60, .9, s.GUTTER + .004))
         # in front it carries on round the top of the windscreen pillar as a ledge that shrinks away to the corner of the screen's rubber (st1, red1)
         way = across(s.GUTTER + .004, 8 if near else 4)
-        way = [(s.side(-.330, s.HEAD)[0], -.330), *((p[0], p[1]) for p in way[:-1])]
+        way = [(s.side(start, s.HEAD)[0], start), *((p[0], p[1]) for p in way[1:-1])]
         rows = []
         for i, p in enumerate(way):
             a, c = way[max(0, i - 1)], way[min(len(way) - 1, i + 1)]
             w = math.dist(a, c)
             q, nx, ny = i / (len(way) - 1), (a[1] - c[1]) / w, (c[0] - a[0]) / w
-            over, deep, z = .0135 - .0095 * q, .010 - .005 * q, s.GUTTER + .004 * q
+            if i == 0:                                       # it starts square with the gutter it carries on from
+                nx, ny = rail(start)[2:]
+            over, deep, z = .0135 - .0095 * q, .012 - .007 * q, s.GUTTER + s.SAG(start) * (1 - q) + .004 * q
             rows.append([(p[0] + nx * d, p[1] + ny * d, z + h) for d, h in ((-.006, -.004), (over, 0), (over, deep), (over - .003, deep), (over - .003, .001 + .002 * q), (-.006, .001 + .002 * q))])
         out += b.both(outward(b.grid("gutter_end", rows, paint, around=True, caps=True, smooth=40), .60, -.36, 1.60))
     else:                                                    # only what closes the slit between the roof and the doors
         ends = [(s.side(y, s.HEAD)[0], y) for y in (-.352, .9, 2.06)]
-        out += b.both(b.grid("gutter", [[(x + .010, y, s.HEAD - .010), (x + .010, y, s.GUTTER + .006), (x - .040, y, s.GUTTER + .006)] for x, y in ends], paint, smooth=30, flip=True))
+        out += b.both(b.grid("gutter", [[(x + .010, y, s.HEAD - .010), (x + .010, y, s.GUTTER + .006 + s.SAG(y)), (x - .040, y, s.GUTTER + .006 + s.SAG(y))] for x, y in ends], paint, smooth=30, flip=True))
     # over the screen, body colour from the rubber up to the roof's front edge, and on round the rubber's top corners to the pillars
     us = [i / 6 for i in range(-6, 7)] if near else [i / 2 for i in range(-2, 3)]
     if far:
@@ -245,12 +283,13 @@ def pillars(m, o, detail):
         lo = [s.screen(q * (w - r), h) for q in us]
         hi = [s.roof(q * .650, s.ROOF_FRONT + .0004) for q in us]
         inner = lambda r: tuple(p + (q - p) * .35 for p, q in zip(r[-2], r[-3]))      # just inside the pillar's edge, so the pillar laps it
-        low = tuple(p + (q - p) * (.09 / (1.190 / n)) for p, q in zip(inner(rows_p[-4]), inner(rows_p[-5])))
-        outer = [s.roof(.690, s.ROOF_FRONT + .0004), inner(rows_p[-3]), inner(rows_p[-4]), low]
+        low = tuple(p + (q - p) * (.09 / (1.190 / n)) for p, q in zip(inner(rows_p[n]), inner(rows_p[n - 1])))
+        outer = [s.roof(.720, s.ROOF_FRONT + .0004), rows_p[n + (2 if near else 1)][-2], rows_p[n][-2], low]      # it meets the pressing over the pillar point for point
         round_a = [s.screen(w - r + r * math.sin(a), h - r + r * math.cos(a)) for a in (math.pi / 8 * i for i in range(1, 5))]
         flip = lambda ps: [(-x, y, z) for x, y, z in ps[::-1]]
         lo, hi = flip(round_a) + lo + round_a, flip(outer) + hi + outer
-    out.append(b.grid("header", [[(x, y + .02, z - .012) for x, y, z in lo], lo, hi], paint, smooth=50))
+    header = b.grid("header", [[(x, y + .02, z - .012) for x, y, z in lo], lo, hi], paint, smooth=50)
+    out.append(header if far else s.roof_shaded(header, rows_p[n][1][2] + .001))
     # over the rear doors: the roof flares out to a thin lip that throws the rain clear, 12 mm above them, with a dark seal in the slot between
     us = [q * w for w, qs in ((-1, (1, .965, .92, .84, .67, .5, .33, .17)), (1, (0, .17, .33, .5, .67, .84, .92, .965, 1))) for q in qs] if near else [i / 2 for i in range(-2, 3)]
     rows = []
@@ -353,12 +392,12 @@ def nose(m, o, detail):
         ways = sorted({round(2 * math.pi * i / n, 5) for i in range(n)} | {round(math.atan2(p[1] - eye[1], p[0] - eye[0]) % (2 * math.pi), 5) for p in (dish if near else [])})
         ways = [a for i, a in enumerate(ways) if i == 0 or a - ways[i - 1] > .03]
         rows, edge = [], [(eye[0] + out_to(dish, a) * math.cos(a), eye[1] + out_to(dish, a) * math.sin(a)) for a in ways]
-        for past, deep in (((0, 0), (None, None), (.80, .0200), (.96, .0240), (1.12, .0250)) if near else ((0, .002), (1, .024))):      # a soft shoulder, the slope, a soft bend at its foot, and the floor (st1, dx1)
+        for past, deep in (((0, 0), (None, None), (.89, .0222), (.97, .0242), (1.05, .0250)) if near else ((0, .002), (1, .024))):      # a soft shoulder, the slope, a soft bend at its foot, and the floor (st1, dx1)
             row = []
             for a in ways:
                 wide = out_to(dish, a) - out_to(floor, a)
                 if past is None:                             # the shoulder is as wide either side of where the slope and the face would meet
-                    soft = min(.0045, .25 * wide)
+                    soft = min(.0022, .25 * wide)
                     t, sink = out_to(dish, a) - 2 * soft, .0200 * soft / (.80 * wide - soft)
                 else:
                     t, sink = out_to(dish, a) - wide * past, deep
@@ -369,6 +408,10 @@ def nose(m, o, detail):
         ring = [(LAMP_AT + .093 * math.cos(a), mid + .029, LAMP_Z + .093 * math.sin(a)) for a in ways]
         rows += [ring, [(x, y + .02, z) for x, y, z in ring]]
         bowl = b.carry_on(b.grid("lamp_dish", rows, grey, around=True, smooth=50), s.prow, edge if near else ())
+        if near:                                             # its rolled edge and the bend at the foot of the slope catch the light all the way round, thin and pale (st1, dx1, red1)
+            bowl.data.materials.append(m["bumper"])
+            for f in bowl.data.polygons:
+                f.material_index = int({v // len(ways) for v in f.vertices} in ({0, 1}, {2, 3}))
         if near:                                             # open at the top
             without(bowl, lambda f: all(bowl.data.vertices[i].co.z > 1.0262 for i in f.vertices))
         out += b.both(bowl)
@@ -538,7 +581,7 @@ def tail(m, o, detail):
     for left in (True, False):
         parts, end = [], "Left" if left else "Right"
         if not far:
-            parts.append(b.panel("tail_housing", skin, ring, m["corner"], step=.05, roll=.003 if near else 0, turn=.012, steps=1 if near else 0, lift=.012))      # its silver rim shows round the top and the outer edge
+            parts.append(b.panel("tail_housing", skin, ring, m["corner"], step=.08, roll=0, turn=.012, steps=0, lift=.012))
         if near:                                             # and the dark behind the lenses, which shows between them
             parts.append(b.panel("tail_bed", skin, [(2.2975, .689), (inner(.70) - .003, .689), (inner(.94) - .003, .9490), (2.4316, .9500), (2.4068, .9493), (2.381, .9465), (2.3515, .9380), (2.3262, .9278), (2.3115, .9212), (2.3055, .912), (2.301, .893), (2.2958, .7272)], m["void"], step=.06, lift=.0150, roll=0, turn=.008, steps=0))
         for lens, row, v0, v1 in cells:
@@ -575,11 +618,11 @@ def tail(m, o, detail):
                 skirt = skirt if near else skirt[::2]
                 parts.append(c.lit(outside_of(b.grid("tail_skirt", skirt, m[("red_deep", "lens_tail", "amber_deep")[row]], around=True, smooth=50), skin, 2.39, .80), both[0]))
         if not far:                                          # the silver rim stands level with the lens, along the whole of its top and down its outer edge (st2)
-            rim = [((inner(.95), .9590), (inner(.95), .9512)), ((2.4170, .9581), (2.4165, .9516)), ((2.3840, .9560), (2.3820, .9488)), ((2.3461, .9481), (2.3510, .9401)), ((2.3203, .9350), (2.3250, .9297)), ((2.3047, .9266), (2.3103, .9231)),
-                   ((2.2955, .9150), (2.3028, .9128)), ((2.2900, .8960), (2.3010, .8958)), ((2.2840, .7937), (2.2960, .7937)), ((2.2822, .7220), (2.2925, .7220)), ((2.2838, .6920), (2.2912, .6920))]
+            rim = [((inner(.95), .9590), (inner(.95), .9512)), ((2.4170, .9581), (2.4165, .9516)), ((2.3840, .9560), (2.3820, .9488)), ((2.3461, .9481), (2.3510, .9401)), ((2.3203, .9350), (2.3250, .9297)), ((2.3047, .9266), (2.3118, .9224)),
+                   *([((2.2996, .9213), (2.3080, .9179))] if near else []), ((2.2955, .9150), (2.3046, .9121)), *([((2.2918, .9058), (2.3030, .9041))] if near else []), ((2.2900, .8960), (2.3022, .8956)), ((2.2840, .7937), (2.2960, .7937)), ((2.2822, .7220), (2.2925, .7220)), ((2.2838, .6920), (2.2912, .6920))]
             at_ = lambda p, q, w, lift: off(skin, p[0] + (q[0] - p[0]) * w, p[1] + (q[1] - p[1]) * w, lift)[0]
-            rows = [[at_(p, q, w, lift) for w, lift in ((0, .0100), (.04, .0205), (.22, .0232), (.84, .0232), (1, .0215), (1, .0130))] for p, q in rim]
-            parts.append(outside_of(b.grid("tail_rim", rows if near else rows[::2], m["corner"], smooth=45), skin, 2.39, .80))
+            rows = [[at_(p, q, w, lift) for w, lift in ((-.36, .0100), (-.32, .0205), (-.10, .0232), (.84, .0232), (1, .0215), (1, .0130))] for p, q in rim]
+            parts.append(outside_of(b.grid("tail_rim", rows if near else rows[::2], m["corner"], smooth=50), skin, 2.39, .80))
         if near:                                             # bright edges: the clear lens's whole outline and the window in it, and the amber one along its top and down its outside (st2)
             line = lambda pts, wide, mat, lamp=None: [q if lamp is None else c.lit(q, lamp) for a, d in zip(pts, pts[1:]) for q in [ribbon("tail_line", skin, a, d, wide, m[mat], proud + .0008, 1)]]
             across = lambda v: [(u, v) for u in (2.4672, 2.4050, 2.3910, 2.3775, 2.3610, 2.3400, 2.3010)]
@@ -588,7 +631,7 @@ def tail(m, o, detail):
             parts += line([*across(.7893)[:-1], (2.2998, .7893), (2.2955, .7230), (2.2985, .7040)], .0013, "amber_box", "turn" + end)
             for u, v in SCREWS:
                 at, way = off(skin, u, v, proud + .0010)
-                parts += screw(at, m, .0050, way, .0080)
+                parts += screw(at, m, .0050, way, .0080, round_=9)
         out += [("body", p if left else flip(p)) for p in parts]
     # hinges, bare grey metal, standing proud across the outer edge of each door
     if not far:
@@ -691,7 +734,7 @@ def bumpers(m, o, detail):
     # rear corners: an upright face, a steep band leaning in above it, and a nearly flat top (st2 and dx2, both edges of each)
     at, long = outline(CAP_R)
     low, top = .493, .6585
-    sec = [(-.020, low), (-.006, low + .005), (0, low + .019), (0, .6215), (-.0022, .6285), (-.0115, .6505), (-.0165, .6555), (-.060, .6585)] if near else [(-.006, low), (0, low + .015), (0, .626), (-.013, .654), (-.050, .6585)] if not far else [(0, low), (0, .632), (-.030, .6585)]
+    sec = [(-.020, low), (-.006, low + .005), (0, low + .019), (0, .6150), (-.0018, .6260), (-.0062, .6380), (-.0130, .6480), (-.0225, .6545), (-.060, .6585)] if near else [(-.006, low), (0, low + .015), (0, .626), (-.013, .654), (-.050, .6585)] if not far else [(0, low), (0, .632), (-.030, .6585)]
     rows = []
     for u in every(long, {0: 14, 1: 8, 2: 4}[detail]):       # its inner edge runs straight across behind the bend, so the top does not fold over itself
         x, y, nx, ny = at(u)[:4]
@@ -701,7 +744,7 @@ def bumpers(m, o, detail):
         back = lambda z: b.ease(.555, .490, z) * .046 * (1 - b.ease(0, .085, u))      # its front edge leans back towards the bottom
         rows.append([(x + nx * q, y + ny * q + back(z), z) if q > -.03 else (*deep, z) for q, z in sec] + [(.752 + (.536 - .752) * w, 2.345 + .025 * w + (back(z) if z == low else 0), z) for z in (top, low)])
     out += b.both(outward(b.grid("rear_corner", rows, m["corner"], around=True, caps=True, smooth=40), .75, 2.40, .57))
-    bolt = lambda x, y, z, mat: b.stand(k.lathe("bolt_head", [(.0118, 0), (.0100, .0040), (0, .0064)], 8, mat), (x, y, z), (-90, 0, 0))
+    bolt = lambda x, y, z, mat: b.stand(k.lathe("bolt_head", [(.0118, 0), (.0100, .0040), (0, .0064)], 12, mat), (x, y, z), (-90, 0, 0))
     if near:
         for x in (.632, .731):
             for z in (.606, .539):
@@ -837,7 +880,7 @@ def flares(m, o, detail):
                 row += [mix(turned, x1), mix(1.0, x1 - .0035), mix(1.0, x1 - .018)] if near else [mix(.95, x1), mix(1.0, x1 - .15)]
             rows.append(row)
             if near:
-                inner.append([deep(x1 - .009, .97), (.846, r[0] + .012, r[1]), (x1 - .290, r[0] + .012, r[1])] if back else [mix(.93, x1 - .017, 0), mix(.93, x1 - .090, 0), mix(.93, x1 - .290, 0)])
+                inner.append([deep(x1 - .0095, .86), (.846, r[0] + .012, r[1]), (x1 - .290, r[0] + .012, r[1])] if back else [mix(.93, x1 - .017, 0), mix(.93, x1 - .090, 0), mix(.93, x1 - .290, 0)])
         if near:                                             # past the flare's own narrow edge the arch is black, with a ribbed strip up the side by the doors, dusty in its recesses (st1, st2)
             front = line is s.OPEN_F
             hub = -1.485 if front else 1.485
@@ -860,6 +903,10 @@ def flares(m, o, detail):
         if cut is not None:
             door, rows = (rows[:cut], rows[cut:]) if first else (rows[cut:], rows[:cut])
             on_door.append(leftward(b.grid("flare", door, m["flare"], smooth=50)))
+            if near:                                         # the dark behind that joint, or daylight shows through the slit
+                p, q = rows[0 if first else -1], door[-1 if first else 0]
+                slit = [[tuple((a + c) / 2 + (c - a) * w - (.006 if j == 0 else 0) for j, (a, c) in enumerate(zip(p[i], q[i]))) for i in (0, 2, 5, 6, -1)] for w in (-2.6, 2.6)]
+                out += b.both(leftward(b.grid("flare_slit", slit, m["void"], smooth=50)))
         out += b.both(leftward(b.grid("flare", rows, m["flare"], smooth=50)))
     if not far:
         # the black piece behind the front wheel, down to the flap, and the flaps
@@ -904,7 +951,7 @@ def flares(m, o, detail):
 
 # --- handles, mirrors, wipers and small things --------------------------------------------------------------------------------------------------------------------
 def handle(u, skin, m, detail):
-    """A chrome lift-up bar over a painted finger scoop, centred at `u` just above the crease: bevelled all round, with a dark gap behind it. It stands out 14 mm (st1, st2)."""
+    """A chrome lift-up bar over a painted finger scoop, centred at `u` just above the crease: bevelled all round, its face tipped up to the sky, with a dark gap behind it. It stands out 14 mm (st1, st2)."""
     v, near = s.HANDLE_V, detail == 0
     if detail == 2:
         return [b.panel("handle", s.side, b.shape([(u - .078, v - .017), (u + .078, v - .017), (u + .078, v + .017), (u - .078, v + .017)], 0), m["chrome"], lift=.012, step=.3, roll=0, turn=0, steps=0)]
@@ -913,16 +960,28 @@ def handle(u, skin, m, detail):
     foot = b.shape([(u - .0765, v - .0170, .010), (u + .0765, v - .0170, .010), (u + .0765, v + .0165, .009), (u - .0765, v + .0165, .009)], bend)
     brow = b.shape([(u - .0655, v - .0060, .007), (u + .0655, v - .0060, .007), (u + .0665, v + .0125, .007), (u - .0665, v + .0125, .007)], bend)
     out_ = lambda p, lift: (lambda q: (q[0] + lift, q[1], q[2]))(skin(*p[:2]))
-    rings = [[out_(p, lift) for p in line] for line, lift in ((foot, .0015), (foot, .0070), (brow, .0140))]
+    tip = lambda p: .0145 - .0050 * (p[1] - v + .0060) / .0185
+    rings = [[out_(p, .0015) for p in foot], [out_(p, .0070) for p in foot], [out_(p, tip(p)) for p in brow]]
     out = [leftward(b.grid("handle_bar", rings, m["chrome"], around=True, caps=(False, True), smooth=20))]
-    if near:                                                  # a real hollow, let into a hole in the door
+    if near:                                                  # a real hollow, let into a hole in the door: deepest up behind the front of the bar, with a long easy slope to the back and the bottom that catches the sky
         out.append(b.panel("handle_gap", skin, b.grow(foot, .0028), m["void"], [b.grow(foot, -.004)], lift=.0008, step=.3, roll=0, turn=0, steps=0))
         rings = []
-        for inset, deep in ((-.0008, .0040), (.0030, .0110), (.0110, .0180), (.0200, .0195)):
-            rings.append([(lambda q: (q[0] - deep, q[1], q[2]))(skin(p.x, p.y)) for p in b.grow(cup, -inset)])
-        out.append(leftward(b.grid("handle_cup", rings, m["paint_dark"], around=True, caps=(False, True), smooth=60)))
+        mid = k.Vector((u, v - .030))
+        for size, deep, fore, up, egg in ((1.015, .0025, 0, 0, 0), (.92, .0060, .0008, .0004, .25), (.66, .0140, .0070, .0030, .8), (.34, .0185, .0150, .0060, 1)):      # rounder and rounder on the way in, so no crease runs down its corners
+            ring = []
+            for p in cup:
+                off = k.Vector(p[:2]) - mid
+                off = off.lerp(off / k.Vector((off.x / .060, off.y / .021)).length, egg)
+                ring.append((lambda q: (q[0] - deep, q[1], q[2]))(skin(*(mid + off * size + k.Vector((-fore, up))))))
+            rings.append(ring)
+        bowl = leftward(b.grid("handle_cup", rings, m["paint_cup"], around=True, caps=(False, True), smooth=60))
+        bowl.data.materials.append(m["paint_shade"])           # and the bar's own shadow, up at the front (st1, st2)
+        for f in bowl.data.polygons:
+            if .6 * (u - f.center.y) / .054 + .6 * (f.center.z - mid.y) / .020 > -.05 and f.center.y < u + .008 and f.center.z > mid.y - .008:
+                f.material_index = 1
+        out.append(bowl)
     else:
-        out.append(b.panel("handle_cup", skin, cup, m["paint_dark"], lift=.0030, step=.2, roll=0, turn=0, steps=0))
+        out.append(b.panel("handle_cup", skin, cup, m["paint_cup"], lift=.0030, step=.2, roll=0, turn=0, steps=0))
     return out
 
 

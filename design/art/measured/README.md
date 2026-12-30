@@ -56,8 +56,15 @@ The last three have a higher roof and other trim, so only the panels all of them
 | Pressing round the top and outer corner of the tail lamp | `st2` | One photograph |
 | Bottom lip of the lamp panel, and the guard's corner beside it | `st1`, `red1`, `dx1` | 5 to 10 mm. How far back the lip runs is the least sure |
 | Air slots under the windscreen, their number and slant | `st1` | One photograph |
+| Gutter: it bows up over the doors and falls 22 mm to the back, and at the back corner it melts into the post | all seven; its end from `st2`, `dx2` | 5 mm (`gutter` in `gq-wagon.json`) |
+| How the front door hangs: 6 mm gap behind it, 1 to 3.5 mm ahead, standing 1.5 mm proud of the back door, so that gap shows from behind and hides from in front | `st1`, `st2` | About 1 mm. It is this car's own fit: the DX leans the other way |
+| Headlamp surround: where its slope folds into the flat round the lamp | `st1`, `dx1`, `red1`, `sgl` | By eye, side by side: not measured |
+| Rear bumper's end, its bolts, and the ledge over the tail lamp | `st2` | One photograph |
 | Corner post and its vent, the pattern inside the tail lamp | `st2` | One photograph |
 | Wipers: where they pivot, the arms, the bow of the blades along the glass, the holes in the bridges | `st1`, `dx1` | 5 to 40 mm between the two cars, whose arms are not parked alike. `st1` is followed |
+| Tyre tread: rows, repeat, grooves, cuts, the four slits in each block, the ribs round the shoulder | `st1`, its shoulder also from `st2` | By eye, side by side. The slits' width and depth are chosen so that they read as they do in the photo |
+| Door handles: the bar's bevels and the scoop under it | `st1`, `st2` | One pair of photographs, about 1 px (4 mm) |
+| Front indicator: the amber's colour, up its height | `st1` | Colour set to that photograph's, light for light |
 | Side step: both ends and their black caps | `st1`, `st2` | About 10 mm: the ends are round, with no hard edge to pick. The small screw on top of each cap is left out |
 
 **Our own on it:** the name on the spare cover, the tyre drawing beside it, the number plate and the tyre's lettering stand where the real ones do, in the same size, but are not the makers'.

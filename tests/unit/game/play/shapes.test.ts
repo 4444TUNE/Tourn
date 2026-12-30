@@ -7,7 +7,7 @@ import '@babylonjs/core/Shaders/pbr.fragment';
 import '@babylonjs/core/Shaders/ShadersInclude/lightFragment';
 import { describe, expect, it } from 'vitest';
 import { lit, shineToo } from '../../../../apps/game/src/vehicles/play/beam';
-import { GAP, HEM, Hemmed, kept, sunny } from '../../../../apps/game/src/vehicles/play/coat';
+import { GAP, HEM, Hemmed, kept, skylit, sunny } from '../../../../apps/game/src/vehicles/play/coat';
 import { Panels, bend } from '../../../../apps/game/src/vehicles/play/panels';
 import { Shapes } from '../../../../apps/game/src/vehicles/play/shapes';
 import type { Dent } from '../../../../apps/game/src/vehicles/sim/damage';
@@ -71,13 +71,22 @@ describe('the folded edge of a panel', () => {
     const set = (shut?: boolean) => { let got = -1; new Hemmed(new PBRMaterial('m', scene), shut).bindForSubMesh({ updateFloat: (_: string, x: number) => { got = x; } } as never); return got; };
     expect([set(true), set(false), set()]).toEqual([1, 0, 0]); // paint on a car that is shut; the same with a door open; trim
   });
+  it('keeps the pale sky off the rolled edge down in a shut line, and off nothing else', () => {
+    expect(skylit(0.4, 0.3)).toBe(0); // the rolled edge of a door, down in the gap: it glowed white from end to end here
+    expect(skylit(0.4, 0.6)).toBeGreaterThan(0.2); expect(skylit(0.4, 0.6)).toBeLessThan(0.7); // and lightens on its way out
+    expect(skylit(0.4, 0.9)).toBe(1); // the lip of a guard, or a rib of the side step, out in the open
+    expect(skylit(0.01, 0.3)).toBeGreaterThan(0.7); expect(skylit(0.01, 0.4)).toBe(1); // a flat panel that is shaded, such as the sill under a step
+  });
+  it('makes the wall of a shut line black, as every gap is in the photographs', () => {
+    expect(skylit(0, 0.14)).toBeLessThan(0.06); expect(skylit(0, 0.2)).toBeLessThan(0.3); // the darkest a gap is baked, and a little nearer its mouth
+  });
   it("does that same sum in this version of Babylon's shader, with names that are there to be used", () => {
     const code = Hemmed.prototype.getCustomCode.call(null as never, 'fragment')!.CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION, all = (s: string): string => s.replace(/#include<(\w+)>/g, (_, name: string) => all(ShaderStore.IncludesShadersStore[name] ?? '')), body = all(ShaderStore.ShadersStore.pbrPixelShader!);
     for (const [lo, hi] of Object.values(HEM)) expect(code).toContain(`smoothstep(${lo.toFixed(3)},${hi.toFixed(3)},`);
     const hook = body.indexOf('#define CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION'), before = body.slice(0, hook); expect(hook).toBeGreaterThan(0);
-    const own = ['vec3', 'float', 'hemWay', 'hem', 'hemTurn', 'hemSun', 'hemShut', 'hemOpen', 'max', 'ifdef', 'endif', 'REFLECTION', 'CLEARCOAT', 'SPECULARTERM', 'normalize', 'smoothstep', 'length', 'fwidth', 'abs', 'dot'], used = new Set(code.match(/[A-Za-z_]\w{2,}/g)!.filter((w) => !own.includes(w)));
+    const own = ['vec3', 'float', 'hemWay', 'hem', 'hemTurn', 'hemSun', 'hemSky', 'hemShut', 'hemOpen', 'max', 'ifdef', 'endif', 'REFLECTION', 'CLEARCOAT', 'SPECULARTERM', 'normalize', 'smoothstep', 'length', 'fwidth', 'abs', 'dot'], used = new Set(code.match(/[A-Za-z_]\w{2,}/g)!.filter((w) => !own.includes(w)));
     expect(used.size).toBeGreaterThan(5); for (const name of used) expect(before).toMatch(new RegExp(`\\b${name}\\b`));
     expect(code).toContain('hemOpen=aoOut.ambientOcclusionColor.r;'); for (const r of Object.values(GAP)) expect(code).toContain(`smoothstep(${r.map((n) => n.toFixed(3)).join(',')},hemOpen)`);
-    for (const name of ['finalRadianceScaled', 'finalDiffuse', 'finalSpecularScaled', 'finalClearCoatScaled']) expect(body.indexOf(name, hook), name).toBeGreaterThan(hook); // each is still to be used after this
+    for (const name of ['finalRadianceScaled', 'finalIrradiance', 'finalDiffuse', 'finalSpecularScaled', 'finalClearCoatScaled']) expect(body.indexOf(name, hook), name).toBeGreaterThan(hook); // each is still to be used after this
   });
 });

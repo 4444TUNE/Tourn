@@ -21,7 +21,8 @@ DEEP = 0.0127                                      # 16/32 inch of tread
 PITCH, SHARE = 60, 12                              # how many times the tread repeats round the tyre, and how many equal pieces of it use one patch of the picture
 WINDOWS, STUDS, CIRCLE = 8, 6, 0.1397 / 2
 WALL = [(.1995, .0875), (.2078, .0960), (.2250, .1085), (.2580, .1205), (.2900, HALF), (.3100, .1232), (.3275, .1190), (.3450, .1120), (.3620, .1020)]      # sidewall: radius, then distance out
-CROWN = b.through([(0, R), (.040, .3850), (.074, .3805), (.090, .3735), (.1035, .3605)])                      # the tread's surface: distance across, then radius
+CROWN_AT = [(0, R), (.040, .3850), (.074, .3805), (.090, .3735), (.1035, .3605)]
+CROWN = b.through(CROWN_AT)                        # the tread's surface: distance across, then radius
 SUNK = b.through([(0, DEEP), (.074, .0115), (.091, .0060), (.1020, .0012)])                                   # how deep its grooves are there
 # The tread, read off the photograph of the front of the car (st1) once the turned front wheel's place was solved from 22 corners of its blocks, to 1.8 mm.
 # Across: metres from the middle. Round: shares of a repeat, counted down the front of the tyre.
@@ -29,9 +30,11 @@ GROOVES = ((-.0476, .33), (0, .10), (.0476, .85))      # the zigzag grooves: whe
 ZIG, OPEN = .0026, .0047                               # how far they swing, and half their width
 ROWS = ((-.0776, .02), (-.0238, .78), (.0238, .545), (.0760, .235))      # the rows of blocks: the middle of each, and where its cut starts at the left
 FINE = 2.6                                             # how much more of the picture the tread gets than the rest, now that it only needs a twelfth
-SLIT = .0013                                           # the thin slits, a little wider than the real ones or they would vanish between two dots of the picture
+SLIT = .0018                                           # the thin slits, wider than the real ones (about 1 mm) or they would vanish between two dots of the picture
+SEEN = .0072                                           # how deep the detailed version's grooves are: the bake looks 8 mm in and no further, and paints a deeper cut as if it were not there
+FLOOR = .72                                            # how much of a zigzag groove's width is its flat floor: they are square-cut, so from outside you see mostly floor (st1)
 EDGE_OUT = .1010                                       # the shoulder blocks' outer edge
-RIBS = (.3285, .3630)                              # the band of fine ribs round each shoulder
+RIBS, RIB_AT = (.3285, .3630), .26                 # the band of fine ribs round each shoulder, four to a repeat, and where they start: the cuts across the tread run out into the thin gaps between them (st1)
 DISC = b.through([(0, .0255), (.078, .0255), (.095, .0275), (.120, .0350), (.140, .0405), (.155, .0437), (.165, .0445)])
 STEP = .0672                                       # how far out the rim steps down from the tyre's seat to its well: a crease that holds dirt, 33 mm in from the lip
 EDGE, HUB, FACE = .1642, .0255, .0785              # the disc's edge, where the nuts sit, and the front of the cap
@@ -47,7 +50,7 @@ def carcass(rubber, detail):
     wall = {"hi": WALL, 0: [WALL[i] for i in (0, 2, 3, 4, 6, 8)], 1: [WALL[i] for i in (0, 3, 4, 6, 8)], 2: [WALL[i] for i in (0, 4, 8)]}[detail]
     if detail == "hi":                                       # a fine raised line where the ribs start, and another inside it
         wall = [q for r, x in wall for q in ([(r, x)] if r not in (.3100, .3275) else [(r - .0016, out_at(r - .0016)), (r - .0008, out_at(r) + .0008), (r + .0008, out_at(r) + .0008), (r + .0016, out_at(r + .0016))])]
-    floor = lambda x: CROWN(x) - (SUNK(x) + .0002 if detail == "hi" else .0012)
+    floor = lambda x: CROWN(x) - (min(SUNK(x) + .0002, SEEN) if detail == "hi" else .0012)
     top = [(floor(x), x) for x in ((.1010, .094, .086, .074, .055, .030, 0) if detail == "hi" else () if detail == 0 else (.086, .045) if detail == 1 else (.07,))]
     half = wall + top
     if detail == 0:
@@ -85,7 +88,7 @@ def slit(run, wide):
     ways = [k.Vector(d) - k.Vector(a) for a, d in zip(run, run[1:])]
     ways = [k.Vector((-w.y, w.x)).normalized() for w in ways]
     side = [ways[0]] + [(p + q) / (1 + p.dot(q)) for p, q in zip(ways, ways[1:])] + [ways[-1]]
-    left, right = ([tuple(k.Vector(p) + n * (s * wide / 2)) for p, n in zip(run, side)] for s in (1, -1))
+    left, right = ([tuple(k.Vector(p) + n * (s * wide / 2)) for p, n in zip(run, side)] for s in (-1, 1))      # in this order, or the outline crosses itself and the slit is filled in
     return left + right[::-1]
 
 
@@ -123,7 +126,7 @@ def tread(rubber, detail):
             line = [(x, r, .1) for x, r in line]
             for g, (_, left) in enumerate(GROOVES):          # each groove has its corners where it turns, or it would come out straight
                 x = zig(g, s / 2 + left % .5)
-                line += [(x - OPEN, CROWN(abs(x - OPEN)), left % .5), (x, CROWN(abs(x)) - .8 * SUNK(abs(x)), left % .5), (x + OPEN, CROWN(abs(x + OPEN)), left % .5)]
+                line += [(x + w * OPEN, CROWN(abs(x + w * OPEN)) - deep * SUNK(abs(x)), left % .5) for w, deep in ((-1, 0), (-FLOOR, .8), (FLOOR, .8), (1, 0))]
             line += [(x, CROWN(abs(x)) + lift, .35) for x, lift in ((.083, 0), (.0985, .0006))] + [(out_at(.3570) + .0007, .3570, .35)]
             rings.append([bm.verts.new(round_to(x, -(s / 2 + t) / PITCH, r)) for x, r, t in line])
         for i, a in enumerate(rings):
@@ -145,7 +148,7 @@ def tread(rubber, detail):
     for side in (1, -1):                                     # four fine ribs to each repeat, down over the shoulder
         bm = k.bmesh.new()
         for i in range(PITCH * 4):
-            mid, wide = i / (PITCH * 4), .31 / (PITCH * 4)
+            mid, wide = (i + RIB_AT) / (PITCH * 4), .41 / (PITCH * 4)
             line = [RIBS[0] + (RIBS[1] - RIBS[0]) * j / 4 for j in range(5)]
             up = [[bm.verts.new(round_to(side * (out_at(r) + (.0013 if 0 < j < 4 else .0005)), mid + w, r + (.0010 if j else 0))) for w in (-wide, wide)] for j, r in enumerate(line)]
             down = [[bm.verts.new(round_to(side * (out_at(r) - .002), mid + w * 1.2, r)) for w in (-wide, wide)] for r in line]
@@ -264,10 +267,26 @@ def tyre_rubber():
     s.put(flat.outputs[0], out.inputs[0])
     scrubbed = s.math("MULTIPLY", s.step(out.outputs["Value"], R - .0120, R - .0040), s.blend(s.step(s.noise(0.05, 5, seed=11), 0.3, 0.7), 0.70, 0.94))
     s.base, s.rough = s.mix(scrubbed, s.base, clean), s.blend(scrubbed, s.rough, dull)
-    xyz = s.node("SeparateXYZ")                              # dry dust lies on the floors of the three grooves, paler than the blocks (st1)
+    xyz = s.node("SeparateXYZ")
     s.put(s.where, xyz.inputs[0])
-    floor = s.math("MULTIPLY", s.step(out.outputs["Value"], R - .0108, R - .0124), s.step(s.math("ABSOLUTE", xyz.outputs[0], clamp=False), .066, .060))
-    s.base = s.mix(s.math("MULTIPLY", floor, s.blend(s.step(s.noise(0.03, 5, seed=13), 0.3, 0.7), 0.45, 0.85)), s.base, k.colour("#85807A"))
+    # dry dust lies on the floors of the three zigzag grooves, paler than the blocks;
+    # the cuts across the blocks and their thin slits are black, all the way down: too narrow for the road to dust or the sun to reach (st1)
+    across, free = s.math("ABSOLUTE", xyz.outputs[0], clamp=False), lambda op, a, c: s.math(op, a, c, clamp=False)
+    top = R
+    for (x0, r0), (x1, r1) in zip(CROWN_AT, CROWN_AT[1:]):   # how high the tread's surface is here
+        top = free("SUBTRACT", top, free("MULTIPLY", s.math("DIVIDE", free("SUBTRACT", across, x0), x1 - x0), r0 - r1))
+    down = free("SUBTRACT", top, out.outputs["Value"])
+    floor = s.math("MULTIPLY", s.step(down, .0050, .0064), s.step(s.math("ABSOLUTE", xyz.outputs[0], clamp=False), .066, .060))
+    s.base = s.mix(s.math("MULTIPLY", floor, s.blend(s.step(s.noise(0.03, 5, seed=13), 0.3, 0.7), 0.30, 0.62)), s.base, k.colour("#6E6A62"))
+    beside = 0.0                                             # but not the zigzag grooves
+    for at, _ in GROOVES:
+        beside = s.math("MAXIMUM", beside, s.step(free("ABSOLUTE", free("SUBTRACT", xyz.outputs[0], at), 0), OPEN + ZIG + .0012, OPEN + ZIG))
+    s.base = s.mix(s.math("MULTIPLY", s.step(down, .0012, .0026), s.math("MULTIPLY", s.math("SUBTRACT", 1.0, beside), s.step(across, .1005, .0990))), s.base, k.colour("#0B0B0B"))
+    # and so are the gaps between the fine ribs round each shoulder (st1, st2)
+    turn = free("MULTIPLY", free("ARCTAN2", xyz.outputs[1], xyz.outputs[2]), PITCH * 4 / (2 * math.pi))
+    off = free("PINGPONG", free("ADD", turn, PITCH * 4 - RIB_AT), .5)      # 0 along the middle of a rib, .5 half way to the next
+    band = s.math("MULTIPLY", s.step(out.outputs["Value"], RIBS[0] + .0005, RIBS[0] + .0025), s.step(across, EDGE_OUT + .0002, EDGE_OUT + .0010))
+    s.base = s.mix(s.math("MULTIPLY", s.math("MULTIPLY", s.step(off, .39, .43), band), .8), s.base, k.colour("#0B0B0B"))
     return s.done(0.0012, 0.0002)
 
 

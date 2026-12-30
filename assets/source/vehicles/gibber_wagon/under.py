@@ -108,7 +108,7 @@ def axles(m, o, detail):
             out += tied(tie, bone)
             out.append(shared(c.rod("drag_link", [aim(.560, y - .165, HUB + .070), aim(-.445, y - .185, HUB + .155)], .0135, m["plated"], few), bone, side_(.56, -.445)))
     # propeller shafts: each end follows what it is bolted to
-    n = c.seg(detail, 12, 7, 4)
+    n = c.seg(detail, 8, 6, 4)
     for bone, (x0, y0, z0), (x1, y1, z1), r in (("axle_front", (DIFF_F, F + .175, HUB + .010), (-.150, -.270, .500), .029), ("axle_rear", (0, R - .175, HUB + .015), (0, .170, .515), .036)):
         a, d = k.Vector((x0, y0, z0)), k.Vector((x1, y1, z1))
         long, line = (d - a).length, [(0, .030), (.045, .034), (.055, .046), (.070, .046), (.080, r), (.9, r), (.91, .046), (.925, .046), (.935, .034), (1, .030)]
@@ -158,7 +158,7 @@ def running_gear(m, o, detail):
     r = .0285
     out.append(c.rod("exhaust", [(.190, -1.10, .640), (.260, -.93, .470), (.265, -.40, .430), (.275, .10, .430)], r, m["exhaust"], c.seg(detail, 8, 6), .10, 4 if detail == 0 else 2))
     out.append(c.cushion("muffler", [((.275, .10, .430), .040, .030, 0), ((.275, .125, .430), .092, .060, 0), ((.275, .60, .430), .092, .060, 0), ((.275, .625, .430), .040, .030, 0)], m["exhaust"], c.seg(detail, 18, 10), 2.4))
-    out.append(c.rod("tail_pipe", [(.275, .62, .430), (.285, 1.02, .455), (.300, 1.30, .640), (.300, 1.66, .640), (.360, 1.95, .470), (.620, 2.26, .430)], r * .92, m["exhaust"], c.seg(detail, 9, 6), .14, 3 if detail == 0 else 2))
+    out.append(c.rod("tail_pipe", [(.275, .62, .430), (.285, 1.02, .455), (.300, 1.30, .640), (.300, 1.66, .640), (.360, 1.95, .470), (.620, 2.26, .430)], r * .92, m["exhaust"], c.seg(detail, 7, 5), .14, 3 if detail == 0 else 2))
     if detail == 0:                                          # its open end
         far, near = k.Vector((.620, 2.26, .430)), k.Vector((.360, 1.95, .470))
         bore = k.lathe("bore", [(r * .78, 0), (0, 0)], 10, m["void"])
@@ -219,7 +219,7 @@ def engine(m, o, detail):
         add(c.rod("snout", [(.300, e - .06, 1.065), (.420, e - .20, 1.040), (.500, -1.98, .985)], .034, m["battery"], 12, .08, 3))
     for i in range(6 if near else 3):                         # exhaust manifold below it
         y = y0 + .085 + (.126 if near else .28) * i
-        add(c.rod("header", [(.105, y, .870), (.165, y, .850), (.190, y + (e + .22 - y) * .35, .770)], .0185, m["exhaust"], c.seg(detail, 6, 5), .05, 2 if near else 1))
+        add(c.rod("header", [(.105, y, .870), (.165, y, .850), (.190, y + (e + .22 - y) * .35, .770)], .0185, m["exhaust"], c.seg(detail, 5, 4), .05, 2 if near else 1))
     add(c.rod("collector", [(.190, y0 + .16, .770), (.195, e + .10, .755), (.190, -1.10, .640)], .032, m["exhaust"], c.seg(detail, 10, 6), .1, 3 if near else 1))
     # front of the engine
     fan = lambda name, prof, x, z, y, mat="frame": add(b.stand(lathe(name, prof, n, m[mat]), (x, y, z), (90, 0, 0)))

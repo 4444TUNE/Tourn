@@ -15,8 +15,12 @@ AXLE, TYRE = 1.485, 0.394                                      # half the wheelb
 HUB = 0.3625                                                  # how high a wheel's middle stands in the game, with the car's weight on its tyre
 SIT, NOD = 0.0265, 0.0035                                     # how far the measured body comes down onto those wheels, and how much more its nose drops for each metre: "stance" in design/art/measured/gq-wagon.json
 RAKE = 0.0155                                                 # how far the body rises for each metre back
+LAMP_AT, LAMP_Z, LAMP_R = 0.629, 0.918, 0.0825                # seven inch round headlamps: how far out, how high on the level body, how big
 SILL, CREASE, BELT, HEAD, GUTTER = 0.486, 1.012, 1.184, 1.668, 1.684    # bottom of the doors, top of the waist crease (where the two colours meet), foot of the window frames, top of the doors, roof gutter
 GAP = 0.0045                                                  # between panels
+# How the ST in the photographs has its front door hung: solved from how wide each shut line reads from in front (st1) and from behind (st2). The door stands a little
+# proud of the back one, which hides that gap from in front and opens it from behind; each door's edge is a tight fold. The DX (dx1, dx2) has its own fit, 1 mm the other way
+DOOR_GAP, GUARD_GAP, PROUD, DOOR_EDGE, GUARD_EDGE = .0059, .0012, .0015, .0012, .0022
 PILLAR, DOOR_BACK, SPLIT = 0.252, 1.186, 0.135                # shut lines: between the doors, behind the back door, between the two rear doors
 TURN, ROUND = 2.06, 0.42                                      # where the side starts to go round the back corner, and how much u that takes
 OVER, WING = 1.06, 1.30                                       # above OVER the front guard's v runs over its shoulder, and reaches the bonnet at WING
@@ -188,9 +192,18 @@ OVER_LAMP = b.through([(2.210, .760), (2.240, .780), (2.262, .815), (2.280, .855
 HANG = b.through([(2.210, .150), (2.240, .130), (2.262, .100), (2.280, .054), (2.290, .040), (2.2955, .030), (2.3047, .018), (2.60, .0125)])
 
 
+SNUG = b.through([(2.0, 0), (2.262, 0), (2.270, .02), (2.292, .58), (2.3047, .50), (2.3203, .40), (2.346, .50), (2.384, .60), (2.60, .60)])
+
+
+def overhang(u, v):
+    """0 on the lamp's flat bed, 1 on the ledge over it. Along the top of the lamp and round its corner it starts most of the way up: the silver rim sits snug against it, with no groove between (st2)."""
+    t, snug = (v - OVER_LAMP(max(u, 2.21))) / HANG(max(u, 2.21)), SNUG(u)
+    return snug * b.ease(-.3, 0, t) + (1 - snug) * b.ease(0, 1, t)
+
+
 def cove(u, v):
     """How far the ledge over the lamp stands out behind the plain back, in metres."""
-    return max(0.0, BACK(.9705) - BACK(v)) * b.ease(0, 1, (v - OVER_LAMP(max(u, 2.21))) / HANG(max(u, 2.21))) if v < .9705 else 0.0
+    return max(0.0, BACK(.9705) - BACK(v)) * overhang(u, v) if v < .9705 else 0.0
 
 
 def flank(u, v, fat=True):
@@ -240,8 +253,8 @@ def arch_side(u, v):
 
 def side(u, v, fat=True, hung=True):
     """The skin of the left side, front guard to rear opening. Past the end of the gutter it runs on up into the roof."""
-    if v > HEAD and u > GUTTER_END - .02:
-        return corner(u, v)
+    if v > HEAD and u > GUTTER_FADE - .02:
+        return corner(round(u, 6), round(v, 6))
     x = flank(u, v, fat)
     if u <= TURN:
         return x, u, v
@@ -261,7 +274,7 @@ def side(u, v, fat=True, hung=True):
     m = tuple(i_ + (j - i_) * t for i_, j in zip(p, q)) if i % 2 else bend(p, runs[i // 2], q, t)
     if not hung or not .84 < v < 1.02:
         return (*m, v)
-    under = b.ease(0, 1, (v - OVER_LAMP(max(u, 2.21))) / HANG(max(u, 2.21))) * (1 - b.ease(1.004, 1.020, v))
+    under = overhang(u, v) * (1 - b.ease(1.004, 1.020, v))
     sweep = lambda x: (x, back(x, v) + out - ROUND_BACK(x))
     edge = sweep(flank(ROUND_AT, v, fat))
     ahead, behind = (edge[0], edge[1] - ROUND_SOFT), sweep(edge[0] - min(.45 * (edge[0] - ROUND_IN), ROUND_SOFT * .35))
@@ -285,21 +298,25 @@ def lamp_bed(u, v):
 
 CORNER_IN = .034                                              # how far in from the pillar's skin it meets the roof: short of the middle of the corner's own curve, .052, where its columns would cross
 CORNER_UP = .060                                              # the pillar's top, from the height of the doors to where it has become the roof
-GUTTER_END = TURN + ROUND * .606                              # the gutter stops part-way round the corner: st2 (952, 177), dx2 (722, 165)
+GUTTER_FADE, GUTTER_END = TURN + ROUND * .46, TURN + ROUND * .55      # over this stretch round the back corner the gutter shrinks into the body: st2 (952, 177), dx2 (722, 165)
 
 
+@functools.lru_cache(None)
 def corner(u, v):
     """The back pillar above the doors: no gutter and no joint, one smooth pressing that leans over into the roof."""
     foot, up, top, over, onto, side_on = _corner(round(u, 6))
     t = (v - HEAD) / CORNER_UP
-    under = .0035 * max(b.ease(.88, 1.12, t), b.ease(.05, .30, t) * (1 - b.ease(GUTTER_END, GUTTER_END + .022, u)))
+    under = .0035 * max(b.ease(.88, 1.12, t), b.ease(.05, .30, t) * (1 - b.ease(GUTTER_FADE, GUTTER_FADE + .017, u)))
     if t > 1:                                                # past the joint it runs on along the roof and dips just under it, so no edge shows
         x, y, z = onto(CORNER_IN + (t - 1) * CORNER_UP)
         return x, y, z - under
     a, c = 2 * t ** 3 - 3 * t ** 2 + 1, t ** 3 - 2 * t ** 2 + t
     here = tuple(a * p + c * q + (1 - a) * r + (t ** 3 - t ** 2) * w for p, q, r, w in zip(foot, up, top, over))
-    flat = (1 - b.ease(GUTTER_END, GUTTER_END + .045, u)) * b.ease(0, .30, t)      # beside the end of the gutter it still lies on the roof
+    flat = (1 - b.ease(GUTTER_FADE, GUTTER_END, u)) * b.ease(0, .30, t)      # where the gutter starts to shrink it still lies on the roof, and by the gutter's end it has filled the trough
     x, y, z = tuple(p + (q - p) * flat for p, q in zip(here, side_on(t))) if flat else here
+    clear = b.ease(GUTTER_FADE, GUTTER_FADE + .017, u) * b.ease(.18, .32, t) * (1 - b.ease(.80, 1, t))      # past the gutter it is the skin you see, so it stays clear of the roof's shoulder until the joint: level with it, the two would show through each other in torn patches
+    if clear:
+        z += max(0.0, roof_at(x, y)[2] + .0034 - z) * clear
     return x, y, z - under
 
 
@@ -323,6 +340,33 @@ def roof_at(x, y):
     return roof(*roof_spot(x, y))
 
 
+def roof_shaded(o, above, reach=.006):
+    """Where a part lies on the roof, or within `reach` of it, shade it as the roof is shaded there: the join does not show, and the two read as one pressing."""
+    me = o.data
+    face = me.attributes.get(b.FACING) or me.attributes.new(b.FACING, "FLOAT_VECTOR", "CORNER")
+    seen = {}
+    for loop in me.loops:
+        i = loop.vertex_index
+        if i not in seen:
+            x, y, z = me.vertices[i].co
+            x, left = abs(x), x >= 0
+            seen[i] = None
+            if z > above and y < ROOF_BACK - .002 and x < roof(ROOF_HALF, y)[0] + .02:
+                u, v = roof_spot(x, y)
+                p, q, r = (k.Vector(roof(*c)) for c in ((u, v), (u - 1e-4, v), (u, v + 1e-4)))
+                n = (r - p).cross(q - p).normalized()
+                share = 0 if u > ROOF_HALF - .004 else 1 - b.ease(reach * .6, reach, abs(n.dot(k.Vector((x, y, z)) - p)))
+                seen[i] = (n if left else k.Vector((-n.x, n.y, n.z)), share) if share else None
+        if seen[i]:
+            n, share = seen[i]
+            own = k.Vector(face.data[loop.index].vector)
+            if own.length_squared > .25:
+                face.data[loop.index].vector = own.lerp(n, share).normalized()
+            elif share > .5:
+                face.data[loop.index].vector = n
+    return o
+
+
 def roof_spot(x, y):
     """Where on the roof's own grid (x, y) falls."""
     v = y
@@ -340,9 +384,15 @@ def thin_side(u, v):
     return side(u, v, False)
 
 
+def door_fit(u, v):
+    """How far out of the side of the car the doors stand near the shut line between them: half of PROUD either way, faired in over a hand's width and up to the waist."""
+    return PROUD / 2 * (1 if u < PILLAR else -1) * b.ease(.20, 0, abs(u - PILLAR)) * b.ease(1.184, 1.150, v)
+
+
 def front_frame(u, v):
     """The front door's skin: the side of the car up to the waist, and above it a frame set in from the pillars. Along the windscreen pillar the frame has an outer half that stands nearly level with it."""
     x, y, z = side(u, v)
+    x += door_fit(u, v)
     if v <= 1.166:
         return x, y, z
     deep = SET_FRONT(v)
@@ -355,6 +405,7 @@ def front_frame(u, v):
 def rear_frame(u, v):
     """The back door's skin, the same way. It carries on flat behind its moulded arch."""
     x, y, z = side(u, v, False)
+    x += door_fit(u, v)
     return (x - SET_REAR(v), y, z) if v > 1.166 else (x, y, z)
 
 
@@ -549,6 +600,10 @@ ROOF_FRONT, ROOF_BACK, ROOF_HALF = -0.448, 2.180, 0.80
 CROWN = b.through([(-.45, 1.750), (-.10, 1.762), (.60, 1.768), (1.40, 1.762), (2.00, 1.746), (2.196, 1.730)])
 
 
+# the gutter is not level: it bows up a little over the doors and falls away towards the back, 22 mm in all, and the roof's edge goes with it. Read off seven photographs, which agree to about 5 mm
+SAG = b.through([(-.45, .003), (0, .0055), (.60, .0055), (1.10, .003), (1.50, -.002), (1.70, -.0065), (1.90, -.010), (2.05, -.0145), (2.20, -.0165), (2.45, -.017)])
+
+
 def roof_half(y):
     """Half the roof's width at the gutter."""
     return .676 - .012 * b.ease(.2, 2.2, y) - .055 * b.ease(.34, .448, -y) - .062 * (1 - math.sqrt(max(0.0, 1 - max(0.0, min(1.0, (y - 2.118) / .062)) ** 2)))
@@ -564,7 +619,8 @@ def roof(u, v):
     h = high * (.50 + .50 * f) * (.42 + .58 * r)
     turn = math.pi / 2 * (a ** 1.55 * .62 + a * .38)          # a squarish arch, its points spread evenly along it
     n = 2 / 4.2
-    x, z = w * math.sin(turn) ** n if turn > 0 else 0.0, h * max(0.0, math.cos(turn)) ** n
+    x, up = w * math.sin(turn) ** n if turn > 0 else 0.0, max(0.0, math.cos(turn)) ** n
+    z = h * up + SAG(v) * (1 - up)
     q = (x / .70) ** 2
     y = v + .062 * q * (1 - b.ease(ROOF_FRONT, ROOF_FRONT + .6, v)) - .040 * q * b.ease(ROOF_BACK - .3, ROOF_BACK, v)
     drop = .024 * (1 - q) * (1 - b.ease(ROOF_FRONT, ROOF_FRONT + .25, v)) * (1 - f)
@@ -617,7 +673,7 @@ QUARTER_PANE = [(1.348, 1.2055), (2.048, 1.2005), (2.080, 1.2045), (2.106, 1.217
 LEDGE_IN = .030                                               # how far behind that edge the frame steps in, along the car
 
 
-FRONT_GAP = b.through([(.486, -.800), (.640, -.828), (1.010, -.830), (1.180, -.812)])                              # the shut line ahead of the front door
+FRONT_GAP = b.through([(.486, -.798), (.600, -.813), (.660, -.822), (.720, -.829), (1.010, -.830), (1.180, -.812)])                              # the shut line ahead of the front door
 
 
 def wide(line, by):
@@ -643,11 +699,11 @@ class Outline:
     def __init__(self, detail):
         self.n = n = {0: 4, 1: 2, 2: 1}[detail]                # facets round a panel corner
         few = {0: 2, 1: 4, 2: 8}[detail]
-        g, p, db = GAP / 2, PILLAR, DOOR_BACK
+        g, p, db, d, w = GAP / 2, PILLAR, DOOR_BACK, DOOR_GAP / 2, GUARD_GAP / 2
         lead = [(FRONT_GAP(v), v) for v in ((1.178, 1.012, .994, .640) if detail == 0 else (1.178, .640))]
         step_in, up = 1.1895, {0: (1.25, 1.32, 1.40, 1.48, 1.56), 1: (1.30, 1.45), 2: ()}[detail]       # where the doors step in under the pillars' feet, and heights along those edges
         beside = lambda edge, by, vs: [(edge(v) + by, v) for v in vs]
-        self.front_door = b.shape([(FRONT_GAP(SILL) + g, SILL, .030), (p - g, SILL, .016), (p - g, step_in, .004)] + beside(MID_FRONT, -BESIDE, (step_in + .001, *up)) + [(MID_FRONT(HEAD) - BESIDE, HEAD, .006), (slant(HEAD) + g, HEAD, .050), (slant(1.194) + g, 1.194)] + [(y + g, v) for y, v in lead], n)
+        self.front_door = b.shape([(FRONT_GAP(SILL) + w, SILL, .030), (p - d, SILL, .016), (p - d, step_in, .004)] + beside(MID_FRONT, -BESIDE, (step_in + .001, *up)) + [(MID_FRONT(HEAD) - BESIDE, HEAD, .006), (slant(HEAD) + g, HEAD, .050), (slant(1.194) + g, 1.194)] + [(y + w, v) for y, v in lead], n)
         # the windows: the edge of the paint. The frames' corners are square, all but the one by the windscreen
         self.front_glass = b.shape([(-.717, 1.193, .010), (.141, 1.193, .004), (.145, 1.655, .004), (-.316, 1.655, .045)], n)
         self.rear_glass = b.shape([(.301, 1.194, .004), (1.116, 1.191, .004), (1.095, 1.650, .004), (.306, 1.654, .004)], n)
@@ -670,18 +726,18 @@ class Outline:
         ahead = [tuple(p + (q - p) * b.ease(.43, .52, rim[1]) for p, q in zip(rim, under)) for rim, under in thinned(list(zip(RIM_R, wide(RIM_R, -.010))), 2 * few) if rim[0] < joint[-1][0] - .02]
         # the flat of the door carries on a little under the arch piece, so their joint is a step and never a slot
         door_foot = [q for q in wide(FOOT_R, .022)[::-1] if SILL + .05 < q[1] < .955 and q[0] < db - g - .004]
-        self.rear_door = b.shape([(p + g, SILL, .016), (.925, SILL, .006)] + door_foot + [(db - g, .975), (db - g, step_in, .004)] + beside(BACK_FRONT, -BESIDE, (step_in + .001, *up)) + [(BACK_FRONT(HEAD) - BESIDE, HEAD, .006), (MID_REAR(HEAD) + BESIDE, HEAD, .006)] + beside(MID_REAR, BESIDE, (*up[::-1], step_in + .001)) + [(p + g, step_in, .004)], n)
+        self.rear_door = b.shape([(p + d, SILL, .016), (.925, SILL, .006)] + door_foot + [(db - g, .975), (db - g, step_in, .004)] + beside(BACK_FRONT, -BESIDE, (step_in + .001, *up)) + [(BACK_FRONT(HEAD) - BESIDE, HEAD, .006), (MID_REAR(HEAD) + BESIDE, HEAD, .006)] + beside(MID_REAR, BESIDE, (*up[::-1], step_in + .001)) + [(p + d, step_in, .004)], n)
         # the strip between the doors, hung over their waistline from the roof to a finger's width above it
         self.strip = b.shape([(MID_FRONT(1.203), 1.203, .004), (MID_REAR(1.203), 1.203, .004)] + beside(MID_REAR, 0, up) + [(MID_REAR(HEAD), HEAD + .004)] + [(MID_FRONT(HEAD), HEAD + .004)] + beside(MID_FRONT, 0, up[::-1]), n)
         foot = [q for q in FOOT_R[::-1] if .452 < q[1] < .957 and q[0] < 1.195]
         self.over = b.shape([(.876, .4365, .006), (.925, .4275)] + ahead + beside_joint(-half)[::-1] + [(1.2049, .9579)] + foot[::-1], n)
         # guard: from the door round to the grille surround, under the bonnet's shut line
         self.guard_front = -2.047
-        self.guard = b.shape(([(self.guard_front, .7356, .0015), (-2.035, .7314), (-1.984, .7236), (-1.940, .7202), (-1.893, .716)] if n > 1 else [(self.guard_front, .7356), (-1.893, .716)]) + [q for q in arch_f[::-1] if q[1] > .785] + [(arch_f[0][0], .426), (-.930, .428), (FRONT_GAP(SILL) - g, .441)] + [(y - g, v) for y, v in lead[::-1]] + [(-.826, 1.215), (-.845, WING)] + [(_guard_foot(v), v) for v in ((*SHOULDER[::-1], OVER, 1.046) if n > 1 else (WING, 1.12, 1.09, 1.075, 1.06))] + [(self.guard_front, 1.008)], n)
+        self.guard = b.shape(([(self.guard_front, .7356, .0015), (-2.035, .7314), (-1.984, .7236), (-1.940, .7202), (-1.893, .716)] if n > 1 else [(self.guard_front, .7356), (-1.893, .716)]) + [q for q in arch_f[::-1] if q[1] > .785] + [(arch_f[0][0], .426), (-.930, .428), (FRONT_GAP(SILL) - w, .441)] + [(y - w, v) for y, v in lead[::-1]] + [(-.826, 1.215), (-.845, WING)] + [(_guard_foot(v), v) for v in ((*SHOULDER[::-1], OVER, 1.046) if n > 1 else (WING, 1.12, 1.09, 1.075, 1.06))] + [(self.guard_front, 1.008)], n)
         # quarter: from the back door round to the rear opening, with the last window in it
         ue = TURN + ROUND
         tail = [q for q in behind if q[1] > .58]
-        self.quarter = b.shape([(ue, .482, .01), (2.270, .4795), (2.185, .4710), (2.086, .4580), (2.030, .4505, .010), (2.000, .4535), (1.980, .4720), (1.964, .5010), (1.950, .5360), (1.932, .5650)] + tail[::-1] + beside_joint(half)[::-1] + [(1.2203, .9690), (db + g, .9600), (db + g, step_in, .004)] + beside(BACK_FRONT, 0, (step_in + .003, *up)) + [(BACK_FRONT(HEAD), HEAD), (GUTTER_END, HEAD), (GUTTER_END, HEAD + CORNER_UP * 1.12), (ue, HEAD + CORNER_UP * 1.12)], n)
+        self.quarter = b.shape([(ue, .482, .01), (2.270, .4795), (2.185, .4710), (2.086, .4580), (2.030, .4505, .010), (2.000, .4535), (1.980, .4720), (1.964, .5010), (1.950, .5360), (1.932, .5650)] + tail[::-1] + beside_joint(half)[::-1] + [(1.2203, .9690), (db + g, .9600), (db + g, step_in, .004)] + beside(BACK_FRONT, 0, (step_in + .003, *up)) + [(BACK_FRONT(HEAD), HEAD), (GUTTER_FADE, HEAD), (GUTTER_FADE, HEAD + CORNER_UP * 1.12), (ue, HEAD + CORNER_UP * 1.12)], n)
         e = lambda v: gate_side(v) - GAP
         top = lambda *xs: [(q, door_top(q)) for q in xs]
         edge, over_l, over_r = e(1.667), {0: (.24, .36, .48), 1: (.36,), 2: ()}[detail], {0: (.48, .36, .24, .12, 0), 1: (.40, .15), 2: (.2,)}[detail]
@@ -738,8 +794,8 @@ def shell(m, detail):
     far = detail == 2
     waist = [[(-2, v), (3, v)] for v in ((.630, .6665, .690, .9945, CREASE) if detail == 0 else (CREASE,) if far else ())]      # holds the two-tone line and its ledge straight past the scoops
     brow = [[(-2, v), (3, v)] for v in BROW] if detail == 0 else []
-    add("door_front_l", pane("front_door", front_frame, o.front_door, step=step * 1.4, holes=(o.front_glass, *([scoop(HANDLES[0], 0)] if detail == 0 else [])), room=.003, lines=waist + brow + ([[(slant(v) + LEDGE_IN + q, v) for v in (1.215, 1.30, 1.40, 1.50, 1.60, 1.640)] for q in (0, .006)] if detail == 0 else [])))
-    add("door_rear_l", pane("rear_door", rear_frame, o.rear_door, step=step * 1.4, holes=(o.rear_glass, *([scoop(HANDLES[1], 0)] if detail == 0 else [])), lines=waist + brow, room=.003))
+    add("door_front_l", pane("front_door", front_frame, o.front_door, step=step * 1.4, roll=min(DOOR_EDGE, kw["roll"]), holes=(o.front_glass, *([scoop(HANDLES[0], 0)] if detail == 0 else [])), room=.003, lines=waist + brow + ([[(slant(v) + LEDGE_IN + q, v) for v in (1.215, 1.30, 1.40, 1.50, 1.60, 1.640)] for q in (0, .006)] if detail == 0 else [])))
+    add("door_rear_l", pane("rear_door", rear_frame, o.rear_door, step=step * 1.4, roll=min(DOOR_EDGE, kw["roll"]), holes=(o.rear_glass, *([scoop(HANDLES[1], 0)] if detail == 0 else [])), lines=waist + brow, room=.003))
     crowned = lambda u, v: (lambda q, t: (q[0] - .0035 * t * t, q[1], q[2]))(side(u, v), 2 * (u - MID_FRONT(v)) / (MID_REAR(v) - MID_FRONT(v)) - 1)      # a little rounder than flat, so it catches the light in two tones
     add("body", *b.both(b.panel("mid_strip", crowned, o.strip, high, **{**kw, "roll": .0045 if detail == 0 else 0, "turn": {0: .024, 1: .02, 2: .02}[detail], "cols": (.200, .224, .248) if detail == 0 else ()})))
     fold = lambda *runs: [thinned(r, 2 if detail == 0 else 5) for r in runs] if not far else []
@@ -748,9 +804,10 @@ def shell(m, detail):
     ledge = lambda foot, edge: ribs(foot, edge, (.25, .5, .75, 1)) if detail == 0 else [thinned(edge, 5)] if not far else []
     footing = [q for q in thinned(PARTING, 2 if detail == 0 else 5) if q[0] < -1.10] + [q for q in thinned(FOOT_LOW, 2 if detail == 0 else 5) if q[1] > .44]      # the swelling's foot, from the nose back and down to the side step
     corner = [NOSE_ROLL - WRAP * q for q in ((-1.4, 0, .2, .4, .6, .8, 1) if detail == 0 else (0, .5, 1) if detail == 1 else ())]
-    add("body", *b.both(pane("guard", guard, o.guard, cols=corner, rows=[*(q for q in rows if (q > .75 or not far) and q != CREASE), OVER, *over], lines=fold(PARTING) + ([[q for q in thinned(FOOT_LOW, 2 if detail == 0 else 5) if q[1] > .44]] if not far else []) + ledge(footing, EDGE_F) + ([[(-.70, .9945), (-.90, .9945), (-1.02, .9945), (-1.085, .9945)], *([(-.70, v), (FOOT_AT(v), v)] for v in (.630, .6665, .690)), [(FOOT_AT(v) + .016, v) for v in (.690, .6665, .630)], [(u, GUARD_FOLD(u)) for u in (-2.10, -1.98, -1.86)]] if detail == 0 else []) if not far else [thinned(PARTING, 9)], turn={0: .038, 1: .03, 2: 0}[detail])))
+    add("body", *b.both(pane("guard", guard, o.guard, roll=min(GUARD_EDGE, kw["roll"]), cols=corner, rows=[*(q for q in rows if (q > .75 or not far) and q != CREASE), OVER, *over], lines=fold(PARTING) + ([[q for q in thinned(FOOT_LOW, 2 if detail == 0 else 5) if q[1] > .44]] if not far else []) + ledge(footing, EDGE_F) + ([[(-.70, .9945), (-.90, .9945), (-1.02, .9945), (-1.085, .9945)], *([(-.70, v), (FOOT_AT(v), v)] for v in (.630, .6665, .690)), [(FOOT_AT(v) + .016, v) for v in (.690, .6665, .630)], [(u, GUARD_FOLD(u)) for u in (-2.10, -1.98, -1.86)]] if detail == 0 else []) if not far else [thinned(PARTING, 9)], turn={0: .038, 1: .03, 2: 0}[detail])))
     bends = [TURN + ROUND * q for q in ((.46, .50, .54, .615, .69, .73, .77) if detail == 0 else (.5, .73) if detail == 1 else (.62,))]
-    foot = [q for q in thinned(FOOT_R, 2 if detail == 0 else 5) if q[1] > .44]
+    on_crease = lambda q: (q[0], CREASE if abs(q[1] - CREASE) < .0025 else q[1])      # a hair off the waist crease, a point would miss its sharp fold and shade a pale wedge
+    foot = [on_crease(q) for q in thinned(FOOT_R, 2 if detail == 0 else 5) if q[1] > .44]
     if detail == 0:                                          # round the corner the ledge, and the underside that follows the lamp, each have their own lines
         turning = [TURN + ROUND * q for q in (.60, .54, .50, .46, .40)]
         foot = [(u, FOOT_R_AT(u)) for u in (2.48, 2.42, 2.36, *turning)] + [q for q in foot if q[0] < 2.20]
@@ -758,7 +815,7 @@ def shell(m, detail):
         body = ribs(foot[3:], ledge, (.14, .5, .86, 1)) + [[(u, OVER_LAMP(u) + HANG(u) * w) for u in (2.48, 2.43, 2.384, 2.350, 2.3203, 2.3047, 2.2955, 2.288, 2.278, 2.267, 2.255, 2.240)] for w in (0, .5, 1)] + [[(u, OVER_LAMP(u) + HANG(u) * .25) for u in (2.288, 2.278, 2.267, 2.255, 2.240)]]
     else:
         body = [] if far else [thinned(EDGE_R, 5)]
-    add("body", *b.both(pane("quarter", side, o.quarter, (o.quarter_glass, VENT_HOLLOW) if detail == 0 else (o.quarter_glass,), cols=bends, rows=[*rows, HEAD, *(HEAD + CORNER_UP * q for q in ((.2, .4, .6, .8, 1) if detail == 0 else (.35, .7, 1) if detail == 1 else (.5, 1)))], lines=[foot] + body + [[(1.1, v), (2.2, v)] for v in (BROW if detail == 0 else ())] + ([[(GROOVE_END + w + (.690 - v) * .5, v) for v in (.690, .6665, .630)] for w in (0, .022)] + [[(1.46, CREASE), (1.10, CREASE)], [(1.335, .9945), (1.27, .9945), (1.225, .9945), (1.10, .9945)], [q for q in thinned(wide(FOOT_R, -.006), 2) if 1.200 < q[0] < 1.31]] if detail == 0 else [[(1.46, CREASE), (1.10, CREASE)]] if not far else []) if not far else waist, room=.003)))
+    add("body", *b.both(roof_shaded(pane("quarter", side, o.quarter, (o.quarter_glass, VENT_HOLLOW) if detail == 0 else (o.quarter_glass,), cols=bends, rows=[*rows, HEAD, *(HEAD + CORNER_UP * q for q in ((.2, .4, .6, .8, 1) if detail == 0 else (.35, .7, 1) if detail == 1 else (.5, 1)))], lines=[foot] + body + [[(1.1, v), (2.2, v)] for v in (BROW if detail == 0 else ())] + ([[(GROOVE_END + w + (.690 - v) * .5, v) for v in (.690, .6665, .630)] for w in (0, .022)] + [[(1.46, CREASE), (1.10, CREASE)], [(1.335, .9945), (1.27, .9945), (1.225, .9945), (1.10, .9945)], [q for q in thinned(wide(FOOT_R, -.006), 2) if 1.200 < q[0] < 1.31]] if detail == 0 else [[(1.46, CREASE), (1.10, CREASE)]] if not far else []) if not far else waist, room=.003), HEAD + .012)))
     level = b.through(BACK_LINE)
     lid = lambda u, v: v > level(u)
     ramp = [[(u, .930), (u, 1.090)] for u in HOLLOW] if detail == 0 else []
