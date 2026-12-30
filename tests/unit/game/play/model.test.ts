@@ -1,11 +1,13 @@
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import '@babylonjs/core/Shaders/pbr.fragment';
+import { ShaderStore } from '@babylonjs/core/Engines/shaderStore';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Scene } from '@babylonjs/core/scene';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { paintjob, repainted } from '../../../../apps/game/src/vehicles/play/coat';
+import { Pane, paintjob, paneShare, repainted } from '../../../../apps/game/src/vehicles/play/coat';
 import { Doors } from '../../../../apps/game/src/vehicles/play/doors';
 import { LAMPS, type LampState } from '../../../../apps/game/src/vehicles/play/lamps';
 import { GLOW, LENS, glowing } from '../../../../apps/game/src/vehicles/play/lens';
@@ -65,10 +67,23 @@ describe('a window', () => {
     expect(squarely(paneIndex(1.5, 0.88))).toBeGreaterThan(0.065);
   });
 
+  it('reflects more the more it is seen from the side', () => {
+    const at = (degrees: number, through = 1) => paneShare(Math.cos((degrees * Math.PI) / 180), 1.5, through);
+    expect(at(0)).toBeCloseTo(0.0769, 4); expect(at(60)).toBeCloseTo(0.152, 3); expect(at(80)).toBeGreaterThan(0.5); // by hand from Fresnel's equations: 0.177 and 0.002 off one face at 60 degrees, 0.301 and 0.004 off two
+    for (let d = 0; d < 88; d += 2) expect(at(d + 2, 0.88)).toBeGreaterThanOrEqual(at(d, 0.88) - 1e-3);
+  });
+
+  it("lays what it mirrors over what is behind it, whole, in this version of Babylon's shader", () => {
+    const late = Pane.prototype.getCustomCode.call(null as never, 'fragment')!.CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION!, all = (s: string): string => s.replace(/#include<(\w+)>/g, (_, name: string) => all(ShaderStore.IncludesShadersStore[name] ?? '')), body = all(ShaderStore.ShadersStore.pbrPixelShader!);
+    const early = body.slice(0, body.indexOf('#define CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION')); // every sum it changes is there by then, under that name
+    for (const made of ['float NdotV=', 'vec3 colorSpecularEnvironmentReflectance=', 'vec3 finalRadianceScaled=', 'vec3 finalSpecularScaled=', 'vec3 finalIrradiance=', 'vec3 finalDiffuse=', 'vec3 finalAmbient=', 'float alpha=']) expect(early).toContain(made);
+    expect(late).toContain('paneSolid=1.-(1.-alpha)*(1.-paneAll)'); expect(late).toMatch(/finalRadianceScaled\*=[^;]*\/paneSolid;/); expect(late).toMatch(/alpha=paneSolid;\s*#endif/);
+  });
+
   it('is glazed that way on every vehicle, and lets the sky show over what is behind it', () => {
     const engine = new NullEngine(), scene = new Scene(engine), m = new PBRMaterial('car_lod0_glass', scene); m.albedoColor = new Color3(0.5, 0.5, 0.5); glaze(m);
     expect(m.indexOfRefraction).toBeCloseTo(paneIndex(tune.glass.index, tune.glass.through), 6); expect(m.indexOfRefraction).toBeGreaterThan(1.6);
-    expect(m.albedoColor.r).toBeCloseTo(0.5 * tune.glass.dust, 6); expect(m.useRadianceOverAlpha && m.useSpecularOverAlpha).toBe(true); scene.dispose(); engine.dispose();
+    expect(m.albedoColor.r).toBeCloseTo(0.5 * tune.glass.dust, 6); expect(m.useRadianceOverAlpha || m.useSpecularOverAlpha).toBe(false); expect(m.pluginManager?.getPlugin('Pane')).toBeTruthy(); scene.dispose(); engine.dispose();
   });
 });
 

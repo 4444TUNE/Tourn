@@ -450,14 +450,30 @@ class CarKit(unittest.TestCase):
                 self.assertAlmostEqual(share(want), want, 1)
 
     def test_lacquer_is_kept_when_everything_on_the_texture_wears_it(self):
-        for coats, want in (((.06, .06), .06), ((.06, None), None), ((None, None), None)):
+        boxes = lambda *coats: k.join([k.box("b", (1, 1, 1), (2 * i, 0, 1), k.painted("p%d" % i, "#B6B8BB", .4, 0, dust=0, coat=c)) for i, c in enumerate(coats)], "things")
+        for coats in ((.06, None), (.06, .1)):                 # it used to drop the coat from both without a word, and the whole wagon came out matt
+            k.start()
+            with self.subTest(coats), self.assertRaisesRegex(ValueError, "p0 0.06, p1"):
+                bake.bake_sets(boxes(*coats), {"all": (("p0", "p1"), 64)}, thrifty=True)
+        for coats, want in (((.06, .06), .06), ((None, None), None)):
             with self.subTest(coats):
                 k.start()
-                o = k.join([k.box("b", (1, 1, 1), (2 * i, 0, 1), k.painted("p%d" % i, "#B6B8BB", .4, 0, dust=0, coat=c)) for i, c in enumerate(coats)], "things")
-                p = bake.bake_sets(o, {"all": (("p0", "p1"), 64)}, thrifty=True).data.materials[0].node_tree.nodes["Principled BSDF"]
+                p = bake.bake_sets(boxes(*coats), {"all": (("p0", "p1"), 64)}, thrifty=True).data.materials[0].node_tree.nodes["Principled BSDF"]
                 self.assertEqual(p.inputs["Coat Weight"].default_value, 1 if want else 0)
                 if want:
                     self.assertAlmostEqual(p.inputs["Coat Roughness"].default_value, want, 5)
+
+    def test_how_rough_the_lacquer_is_reaches_the_game_even_at_blenders_own_default(self):
+        for rough in (.03, .06):
+            with self.subTest(rough), tempfile.TemporaryDirectory() as d:
+                k.start()
+                path = os.path.join(d, "a.glb")
+                export.export([k.box("a", (1, 1, 1), (0, 0, 1), k.lacquer(flat_colour("p", "#B6B8BB"), rough))], path)
+                with open(path, "rb") as f:
+                    blob = f.read()
+                coat = json.loads(blob[20:20 + struct.unpack("<I", blob[12:16])[0]])["materials"][0]["extensions"]["KHR_materials_clearcoat"]
+                self.assertEqual(coat["clearcoatFactor"], 1)
+                self.assertAlmostEqual(coat.get("clearcoatRoughnessFactor", 0), rough, 3)
 
     def test_two_colours_on_one_panel_are_laid_out_apart(self):
         flat = lambda n: bpy.data.materials.new(n)

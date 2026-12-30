@@ -67,6 +67,8 @@ The last three have a higher roof and other trim, so only the panels all of them
 | Door handles: the bar's bevels and the scoop under it | `st1`, `st2` | One pair of photographs, about 1 px (4 mm) |
 | Front indicator: the amber's colour, up its height | `st1` | Colour set to that photograph's, light for light, under the same cloud. In full sun it has no photograph to go by |
 | Tail lamp: the red, amber and clear of each patch | `st2` | Within a tenth in brightness for nearly every patch, under the same cloud |
+| Paint: the silver and the navy, under lacquer | `st1`, `st2` | Silver within a tenth in brightness on doors, guard and quarter, under the same cloud; the bonnet's mirrored sky within an eighth. The navy sides mirror whatever stands beside the car, houses in the photographs and open ground in the game, so they are not compared |
+| Windows | `st1`, `st2` | Not compared with a photograph: ordinary clear glass, reflecting off both faces by Fresnel's equations |
 | Side step and rear step: how pale the aluminium is on the tread, the ribs and the upright face | `st1`, `st2` | Within a tenth on the side step's tread; the upright faces are up to a seventh darker than the real ones from behind |
 | Side step: both ends and their black caps | `st1`, `st2` | About 10 mm: the ends are round, with no hard edge to pick. The small screw on top of each cap is left out |
 

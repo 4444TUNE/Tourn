@@ -2,6 +2,7 @@
 import glob
 import json
 import os
+import struct
 import sys
 import unittest
 
@@ -21,6 +22,20 @@ class ProjectAssets(unittest.TestCase):
         for path in self.records:
             with self.subTest(os.path.basename(path)):
                 self.assertEqual([i for i in gate.check_asset(path).items if i[0] == "FAIL"], [])
+
+    def test_the_paint_on_every_finished_vehicle_is_under_lacquer(self):
+        """In the files the game loads, near, middle and far. A whole bake once came out matt because one colour among the paints had been made without it."""
+        cars = [p for p in glob.glob(os.path.join(ROOT, "assets/exports/vehicles/**/*.lod*.glb"), recursive=True) if "_wheel" not in p]
+        self.assertTrue(cars)
+        for path in cars:
+            with self.subTest(os.path.basename(path)), open(path, "rb") as f:
+                head = f.read(20)
+                paints = [m for m in json.loads(f.read(struct.unpack("<I", head[12:16])[0]))["materials"] if m["name"].endswith("_paint")]
+                self.assertTrue(paints)
+                for m in paints:
+                    coat = m.get("extensions", {}).get("KHR_materials_clearcoat", {})
+                    self.assertEqual(coat.get("clearcoatFactor"), 1)
+                    self.assertTrue(0.01 < coat.get("clearcoatRoughnessFactor", 0) < 0.1)
 
     def test_no_model_without_a_record(self):
         known = {p[:-len(".asset.json")] for p in self.records}

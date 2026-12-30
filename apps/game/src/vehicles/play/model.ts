@@ -21,7 +21,7 @@ import type { GroundLight } from '../../world/bounce';
 import type { Point } from '../sim/damage';
 import type { Spec } from '../spec';
 import tune from '../../data/driving.json';
-import { Backlit, Hemmed, Indoors, Repaint, paintjob } from './coat';
+import { Backlit, Hemmed, Indoors, Pane, Repaint, paintjob, paneShare } from './coat';
 import { GLOW, LampStrip } from './lens';
 import type { Look, Way } from './look';
 import { Panels } from './panels';
@@ -130,11 +130,11 @@ export class Models {
  * @param through the share of the light that one crossing of the pane lets by, which dims what comes back off the far face.
  */
 export function paneIndex(index: number, through: number): number {
-  const f = ((index - 1) / (index + 1)) ** 2, t = through * through, whole = f + (f * (1 - f) ** 2 * t) / (1 - f * f * t), r = Math.sqrt(whole); return (1 + r) / (1 - r);
+  const r = Math.sqrt(paneShare(1, index, through)); return (1 + r) / (1 - r);
 }
 
 /** Window glass: you see through it and see the sky in it, off both its faces. Its own colour is nearly black, because all that sunlight can light up on clean glass is a little dust. */
-export function glaze(m: PBRMaterial): void { m.indexOfRefraction = paneIndex(tune.glass.index, tune.glass.through); m.albedoColor = m.albedoColor.scale(tune.glass.dust); m.useRadianceOverAlpha = true; m.useSpecularOverAlpha = true; m.separateCullingPass = false; }
+export function glaze(m: PBRMaterial): void { m.indexOfRefraction = paneIndex(tune.glass.index, tune.glass.through); m.albedoColor = m.albedoColor.scale(tune.glass.dust); m.useRadianceOverAlpha = false; m.useSpecularOverAlpha = false; m.separateCullingPass = false; new Pane(m, tune.glass); }
 
 /** The same surface again, for one vehicle to change without the others. Pictures are shared. */
 export function again(m: PBRMaterial, name: string, scene: Scene): PBRMaterial {

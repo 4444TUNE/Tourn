@@ -10,7 +10,7 @@
   "driver": { "eyes_over_seat_m": 0.62, "eyes_behind_seat_m": 0.16, "looks_down": 0.2, "view_deg": 72, "sway_m": 0.05 },
   "rider": { "eyes_over_seat_m": 0.72, "eyes_behind_seat_m": 0.24, "looks_down": 0.2, "view_deg": 78, "sway_m": 0.03 },
   "cabin": { "light": 3.4, "tint": 0.3, "shine": 0.35 },
-  "glass": { "dust": 0.12, "lens": 0.9, "index": 1.52, "through": 0.88 },
+  "glass": { "dust": 0.12, "lens": 0.9, "index": 1.52, "through": 0.88, "cabin": 0.08 },
   "bay": { "light": 1.3, "tint": 0.3, "shine": 0.7 },
   "doors": { "swing_s": 0.85, "stands_open_s": 0.9, "shut_above_kmh": 8, "reach_m": 1.7, "aim": 1.3 },
   "reach_m": 2.2,

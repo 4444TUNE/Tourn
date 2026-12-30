@@ -85,6 +85,45 @@ export class Backlit extends MaterialPluginBase {
 }
 
 /**
+ * The share of the light that a window reflects, off both its faces and what bounces about between them, by Fresnel's own sum.
+ * @param facing how squarely it is looked at: 1 straight on, 0 along the glass.
+ * @param index the glass's own refractive index.
+ * @param through the share of the light that one straight crossing of the pane lets by, which dims what comes back off the far face.
+ */
+export function paneShare(facing: number, index: number, through: number): number {
+  const c = Math.max(facing, 0.02), inside = Math.sqrt(1 - (1 - c * c) / (index * index)), s = (c - index * inside) / (c + index * inside), p = (index * c - inside) / (index * c + inside);
+  const t = through ** (2 / inside), both = (f: number) => f + (f * (1 - f) ** 2 * t) / (1 - f * f * t); return (both(s * s) + both(p * p)) / 2; // light swinging along the glass and across it, half of each
+}
+
+/**
+ * Window glass: what is behind it, dimmed by its tint, with the sky it mirrors laid over the top. The surface shader alone multiplies the mirrored sky by how solid the pane is, so clear glass
+ * showed next to none of it, and its quick sum for the angle is a third short for a window seen from the side.
+ * From inside, a window mirrors the dark cabin and not the sky: `cabin` is how bright that is beside the sky.
+ */
+export class Pane extends MaterialPluginBase {
+  constructor(material: Material, private readonly glass: { index: number; through: number; cabin: number }) { super(material, 'Pane', 214, {}, true, true); }
+
+  override getClassName(): string { return 'Pane'; }
+  override isCompatible(language: number): boolean { return language === GLSL_ONLY; }
+  override getUniforms() { return { ubo: [{ name: 'paneGlass', size: 3, type: 'vec3' }], fragment: 'uniform vec3 paneGlass;' }; }
+  override bindForSubMesh(u: UniformBuffer): void { u.updateFloat3('paneGlass', this.glass.index, this.glass.through, this.glass.cabin); }
+  override getCustomCode(shader: string): Record<string, string> | null {
+    return shader !== 'fragment' ? null : { CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `
+#if defined(REFLECTION) && defined(ALPHABLEND)
+float paneC=max(NdotV,.02),paneIn=sqrt(1.-(1.-paneC*paneC)/(paneGlass.x*paneGlass.x)),paneS=(paneC-paneGlass.x*paneIn)/(paneC+paneGlass.x*paneIn),paneP=(paneGlass.x*paneC-paneIn)/(paneGlass.x*paneC+paneIn);
+vec2 paneF=vec2(paneS*paneS,paneP*paneP);float paneT=pow(paneGlass.y,2./paneIn),paneAll=dot(paneF+paneF*(1.-paneF)*(1.-paneF)*paneT/(1.-paneF*paneF*paneT),vec2(.5));
+float paneSolid=1.-(1.-alpha)*(1.-paneAll),paneFrom=dot(vNormalW,viewDirectionW)>0.?1.:paneGlass.z; // blending multiplies everything by how solid it is: divided out of what is mirrored
+finalRadianceScaled*=paneAll/max(colorSpecularEnvironmentReflectance.g,.0001)*paneFrom/paneSolid;
+#ifdef SPECULARTERM
+finalSpecularScaled*=paneFrom/paneSolid;
+#endif
+finalDiffuse*=alpha/paneSolid;finalIrradiance*=alpha/paneSolid;finalAmbient*=alpha/paneSolid;alpha=paneSolid;
+#endif
+` };
+  }
+}
+
+/**
  * Daylight inside a car, or in under its bonnet and floor. The world's light is measured in the open, but in there it has come in through a gap and bounced about:
  * dimmer, nearly the same from every side, and mostly without the colour of the ground outside. What the sky would add to a shiny dash or an alloy cover is held back and dulled the same way, because the roof hides the sky.
  */

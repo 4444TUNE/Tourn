@@ -260,6 +260,7 @@ def lacquer(m, rough):
     """
     p = m.node_tree.nodes["Principled BSDF"]
     p.inputs["Specular IOR Level"].default_value = 0.0
+    rough += 1e-4 * (abs(rough - 0.03) < 5e-5)                # Blender's glTF writer leaves out a roughness that is its own usual .03, and a game then reads 0, a perfect mirror
     p.inputs["Coat Weight"].default_value, p.inputs["Coat Roughness"].default_value = 1.0, rough
     m[COAT] = rough
     return m

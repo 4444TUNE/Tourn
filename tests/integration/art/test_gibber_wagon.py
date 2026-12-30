@@ -72,6 +72,9 @@ class GibberWagon(unittest.TestCase):
             (y0, z0), (y1, z1) = next((p, q) for p, q in zip(low, low[1:]) if p[0] <= y <= q[0])
             self.assertAlmostEqual(z0 + (z1 - z0) * (y - y0) / (y1 - y0), z, delta=MEASURED["gutter"]["within"], msg="at y = %g" % y)
 
+    def test_everything_painted_wears_the_same_lacquer(self):
+        self.assertEqual({finish.materials()[n].get("coat") is not None for n in finish.PAINTED}, {True})
+
     def test_the_sill_stops_over_the_side_step_where_it_was_measured(self):
         sills = [o for o in self.parts if o.name.split(".")[0] == "sill"]
         self.assertEqual(len(sills), 2)

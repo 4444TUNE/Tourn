@@ -42,10 +42,12 @@ def _halve(image, ch):
     return out
 
 
-def _coat(sources):
-    """The lacquer over a texture set, if everything on it wears the same one. One set cannot be half lacquered."""
-    found = {m.get(COAT) for m in sources}
-    return found.pop() if len(found) == 1 else None
+def _coat(sources, name):
+    """The lacquer over a texture set. One set cannot be half lacquered, so if its materials do not agree this stops: a single bare one left the whole car matt once, and nothing said so."""
+    found = {m.name.split(".")[0]: m.get(COAT) for m in sources}
+    if len(set(found.values())) > 1:
+        raise ValueError("%s: everything on one texture set wears the same lacquer, and these do not: %s" % (name, ", ".join("%s %s" % (m, "none" if c is None else round(c, 4)) for m, c in sorted(found.items()))))
+    return next(iter(found.values()), None)
 
 
 def _dress(m, name, im, px, coat=None):
@@ -174,7 +176,7 @@ def bake(low, high, px, reach=None, layout=True):
             n.links.new(p.outputs[0], end.inputs[0])
             n.nodes.remove(e)
         say("  ", ch)
-    _dress(m, low.name, im, px, _coat(sources))
+    _dress(m, low.name, im, px, _coat(sources, low.name))
     say("baked", low.name, "%d px" % px, triangles(low), "triangles", "reach %.0f mm" % (reach * 1000))
 
 
@@ -254,6 +256,7 @@ def bake_sets(o, sets, lids=(), shut=(), bare=(), reach=1.6, thrifty=False, seam
     sc.world = sc.world or bpy.data.worlds.new("baking")
     sc.world.light_settings.distance = reach
     sources = list(o.data.materials)
+    coats = {s: _coat([m for m in sources if owner[m.name.split(".")[0]] == s], s) for s in sets}
     side = [sets[owner[m.name.split(".")[0]]][1] for m in sources]
     for x in sc.objects:
         x.hide_render = x is not o
@@ -352,7 +355,6 @@ def bake_sets(o, sets, lids=(), shut=(), bare=(), reach=1.6, thrifty=False, seam
                 bpy.data.images.remove(i)
                 done[s][ch].name = label
         say("  ", ch)
-    coats = {s: _coat([m for m in sources if owner[m.name.split(".")[0]] == s]) for s in done}
     index = [list(done).index(owner[m.name.split(".")[0]]) for m in sources]
     where = np.empty(len(o.data.polygons), np.int32)
     o.data.polygons.foreach_get("material_index", where)

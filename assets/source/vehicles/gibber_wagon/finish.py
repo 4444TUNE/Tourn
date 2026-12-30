@@ -3,7 +3,7 @@ import factory as k
 import shell as s
 
 SOIL = "#B08A6C"                                              # road dust. The outside carries as little as the cars in the photos; the game lays more on as it is driven
-PAINT, UPPER, CUP = "#B6B8BB", "#1D203D", "#5F616D"                            # silver below the waist crease, navy above it: the 1989 ST in the photos
+PAINT, UPPER, CUP = "#C1C3C6", "#1D203D", "#5F616D"                            # silver below the waist crease, navy above it: the 1989 ST in the photos
 
 
 # The front corner lamp's amber, up its height on the car as it stands: brightest over the bulb and just under the lip, dark in the shade of the lip (st1, dx1)
@@ -36,7 +36,7 @@ def materials():
         "paint": P("paint", PAINT, .40, .0, flake=.45, dust=.02, fade=.02, splash=.6, soil=SOIL, patchy=.2, coat=.03), "paint_dark": P("paint_dark", UPPER, .38, .0, flake=.12, dust=.006, fade=.0, splash=.4, soil=SOIL, patchy=.2, coat=.03),
         # the scoops under the door handles: the same navy, but turned up to the sky, where its flake shows pale (st1, st2). A fifth of the way from navy to silver, so another paint job still finds both colours in it. They get no baked shade: they are small round hollows, and the game would take their curve for the edge of a gap
         "paint_cup": P("paint_cup", CUP, .38, .0, flake=.12, dust=.006, fade=.0, splash=.4, soil=SOIL, patchy=.2, coat=.03),
-        "paint_shade": P("paint_shade", "#12131F", .5, .0, dust=.006, fade=.0, splash=.4, soil=SOIL, patchy=.2),
+        "paint_shade": P("paint_shade", "#12131F", .5, .0, dust=.006, fade=.0, splash=.4, soil=SOIL, patchy=.2, coat=.03),
         # the grey plastics and bare metal of the outside
         "grey": P("grey", "#6A6C6E", .42, .05, dust=.03, soil=SOIL, patchy=.2), "bumper": P("bumper", "#8A8B8C", .38, .0, flake=.35, dust=.05, soil=SOIL, patchy=.2), "corner": P("corner", "#747678", .38, .0, flake=.45, dust=.05, soil=SOIL, patchy=.2), "pale": M("pale", "#666663", .55, .03, soil=SOIL), "seal": k.rubber("seal", .02, soil=SOIL, dark="#4E4D4B", pale="#595856"),
         "hinge": P("hinge", "#82878C", .50, .04, dust=.05, soil=SOIL, patchy=.2), "flare": M("flare", "#3E4245", .55, .025, soil=SOIL), "alu": P("alu", "#DCDEE0", .45, .0, flake=.35, dust=.04, fade=.0, soil=SOIL, patchy=.2), "step": P("step", "#CDCFD1", .45, .0, flake=.35, dust=.04, fade=.0, soil=SOIL, patchy=.2), "rib": P("rib", "#B4B6B8", .55, .0, flake=.2, dust=.06, fade=.0, soil=SOIL, patchy=.2), "nose": P("nose", "#DADCDE", .42, .0, flake=.9, dust=.03, fade=.0, soil=SOIL, patchy=.2), "hood": M("hood", "#5A5D60", .40, .02, soil=SOIL), "cover": M("cover", "#3A3B3D", .46, .03, soil=SOIL),
