@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { Pane, paintjob, paneShare, repainted } from '../../../../apps/game/src/vehicles/play/coat';
 import { Doors } from '../../../../apps/game/src/vehicles/play/doors';
 import { LAMPS, type LampState } from '../../../../apps/game/src/vehicles/play/lamps';
-import { GLOW, LENS, glowing } from '../../../../apps/game/src/vehicles/play/lens';
+import { GLOW, LENS, glowing, worn } from '../../../../apps/game/src/vehicles/play/lens';
 import { again, cycle, glaze, levelAt, needle, paneIndex } from '../../../../apps/game/src/vehicles/play/model';
 import tune from '../../../../apps/game/src/data/driving.json';
 
@@ -150,6 +150,18 @@ describe('the lamp strip', () => {
   it('lights only the lamp that is on, one square along for the dark one', () => {
     const out = glowing({ ...dark, brakeLeft: 1 }, 1, new Uint8Array((LAMPS.length + 1) * 4)), at = (1 + LAMPS.indexOf('brakeLeft')) * 4; expect(out[at]).toBeGreaterThan(60);
     out.forEach((v, i) => { if (i % 4 !== 3 && (i < at || i > at + 3)) expect(v).toBe(0); });
+  });
+  describe('where one lens does for tail and stop', () => {
+    const red = (s: Partial<LampState>, shared: boolean, l: (typeof LAMPS)[number] = 'tailLeft') => glowing({ ...dark, ...s }, 1, new Uint8Array((LAMPS.length + 1) * 4), shared)[(1 + LAMPS.indexOf(l)) * 4]!;
+    it('brightens that lens when the brake is on, lights or no lights', () => {
+      expect(red({ tailLeft: 1, brakeLeft: 1 }, true)).toBeGreaterThan(red({ tailLeft: 1 }, true) * 1.3); expect(red({ brakeLeft: 1 }, true)).toBe(red({ tailLeft: 1, brakeLeft: 1 }, true)); expect(red({ brakeRight: 1 }, true)).toBe(0);
+      expect(red({ tailRight: 1, brakeRight: 1 }, true, 'tailRight')).toBe(red({ tailLeft: 1, brakeLeft: 1 }, true));
+    });
+    it('leaves the tail lamp alone on a car with a stop lens of its own', () => { expect(red({ tailLeft: 1, brakeLeft: 1 }, false)).toBe(red({ tailLeft: 1 }, false)); });
+    it('finds out from the model which lamps it has', () => {
+      const at = (l: (typeof LAMPS)[number]) => [(1 + LAMPS.indexOf(l) + 0.5) / (1 + LAMPS.length), 0.5], has = [null, [...at('tailLeft'), ...at('tailRight'), ...at('turnRight')]];
+      expect(worn('tailLeft', 1, has)).toBe(true); expect(worn('turnRight', 1, has)).toBe(true); expect(worn('brakeLeft', 1, has)).toBe(false); expect(worn('reverse', 1, has)).toBe(false);
+    });
   });
   it('has its lamps in the order Blender puts them in', () => {
     const kit = readFileSync(resolve(import.meta.dirname, '../../../../tools/art/factory/carparts.py'), 'utf8'), row = /^LAMPS = \(([^)]*)\)/m.exec(kit)![1]!;

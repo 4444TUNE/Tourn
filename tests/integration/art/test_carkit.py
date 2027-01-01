@@ -983,6 +983,33 @@ class WholeVehicleKit(unittest.TestCase):
             for c_ in f.loop_indices:
                 self.assertGreater(Vector(o.data.attributes[b.FACING].data[c_].vector).dot(f.normal), .9)
 
+    def test_no_daylight_shows_round_the_dash_from_the_drivers_seat(self):
+        """The corners by the pillars once looked out through the engine bay: too small a hole for the gate to count, and plain to see in the game."""
+        import importlib.util
+        from mathutils.bvhtree import BVHTree
+        spec = importlib.util.spec_from_file_location("monarch", os.path.join(ROOT, "assets/source/vehicles/monarch_wagon/monarch_wagon.py"))
+        recipe = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(recipe)
+        o = asset.split(recipe.build(0))
+        o.data.calc_loop_triangles()
+        tris = list(o.data.loop_triangles)
+        made_of = [o.data.materials[t.material_index].name.split(".")[0] for t in tris]
+        tree = BVHTree.FromPolygons([v.co for v in o.data.vertices], [t.vertices for t in tris], all_triangles=True)
+        out = 0
+        for i in range(-120, 121):                            # half a degree apart, a quarter turn each side
+            for j in range(-70, 1):
+                a, up = math.radians(i * .5), math.radians(j * .5)
+                way, at = Vector((-math.sin(a) * math.cos(up), -math.cos(a) * math.cos(up), math.sin(up))), Vector(recipe.EYES[0])
+                for _ in range(20):
+                    hit, normal, n, _far = tree.ray_cast(at, way)
+                    if n is None or "glass" in made_of[n] or normal.dot(way) < 0:
+                        break
+                    if made_of[n] == "paint":                 # the back of a panel, which the game does not draw: you would see straight past it
+                        out += 1
+                        break
+                    at = hit + way * 1e-4
+        self.assertLess(out, 20)
+
 
 if __name__ == "__main__":
     unittest.main()

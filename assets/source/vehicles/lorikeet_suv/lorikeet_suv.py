@@ -48,7 +48,8 @@ L = q.modern.cut(
     header=[E(0, 1.738), E(.30, 1.730), ROOF[-1], GATE[0], B(.30, 1.586), B(0, 1.588)],
     boot=[B(0, 1.588), B(.30, 1.586), *GATE, B(0, .775)], boot_holes=[GLASS], back=GLASS, back_chart="wrap",
     front_holes=[([F(0, .868), F(.36, .850), F(.452, .828, .02), F(.430, .660, .03), F(.33, .490, .05), F(0, .440)], "middle", "mesh", .05), ([F(0, .385), F(.40, .385), F(.470, .370, .02), F(.420, .285, .03), F(0, .275)], "middle", "black", .04)],
-    tail=[(TAIL, "lens_red", "tailLeft"), ([B(.450, 1.052, .02), B(.694, 1.066), B(.676, .985), B(.450, 1.005, .02)], "lens_red", "brakeLeft", dict(lift=.005, step=.05))],
+    tail=[(TAIL, "lens_red", "tailLeft"), ([B(.450, 1.052, .02), B(.694, 1.066), B(.676, .985), B(.450, 1.005, .02)], "lens_red", "brakeLeft", dict(lift=.005, step=.05)),
+          ([B(.708, 1.034, .006), B(.778, 1.040, .006), B(.776, 1.000, .006), B(.704, .998, .006)], "lens_clear", "turnLeft", dict(lift=.006, step=.03, steps=0)), ([B(.500, 1.032, .008), B(.664, 1.038), B(.658, 1.006), B(.500, 1.014, .008)], "lens_clear", "reverse", dict(lift=.010, step=.06, steps=0))],
     dark_front=.300, dark_rear=.460)
 L.coarse = 1.3
 L.cowl = [T(0, -1.085), T(.40, -1.058), T(.770, -1.000), T(.745, -.865), T(.694, -.855), T(.45, -.928), T(0, -.975)]

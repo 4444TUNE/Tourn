@@ -48,7 +48,7 @@ L.front_holes = [(GRILLE, "middle", "black", .05), (L.head[0], "pair", "void", .
 L.cowl = [T(0, -1.030), T(.40, -1.008), T(.738, -.955), T(.716, -.850), T(.676, -.845), T(.42, -.905), T(0, -.935)]
 L.bend = (.52, 1.64)
 LINING = [S(-.790, .560), S(-.800, 1.110), T(.656, -.868), T(.616, -.64), T(.570, -.34), *[T(p[1] - .03, p[2]) for p in ROOF[:-1]], S(.270, 1.580), S(.340, 1.380), S(.380, 1.150), S(.385, .560)]
-DASH = dict(crest=(-.480, 1.095), front=(-.905, 1.120), half=.68, driver=-.35, low=.72, top_speed=180, revs=6000, reach=.35, screen=(.18, .055), column=30)
+DASH = dict(crest=(-.480, 1.095), front=(-.905, 1.120), half=.68, driver=-.35, low=.72, top_speed=180, revs=6000, reach=.35, screen=(.18, .055), column=30, cheek=0.05)
 
 
 def build(detail):
@@ -57,6 +57,10 @@ def build(detail):
     fit, near = q.fittings, detail == 0
     q.modern.shell(c, L)
     q.modern.inside(c, L, LINING, 1.190, .560, (-.84, .36), [(-.35, -.10, .830), (.28, -.10, .830)], None, DASH, lever=(0, -.16, .78), half=.70, wall_top=1.09, back_top=1.20)
+    if detail == 0:                                          # the last of the daylight between the dash and the pillars
+        side = lambda z: c.h.side(-0.932, z)[0] - .028
+        for s in (1, -1):
+            c.add(q.cabin.facing(q.b.grid("plug", [[(s * x, -0.932, min(z, c.h.top(x, -0.932)[2] - .014)) for x in (.50, side(z))] for z in (0.8, 0.98, 1.16)], m["vinyl"]), (0, 1, 0)))
     q.cabin.bulkhead(c, .560, 1.712, [GLASS], belt=1.190)
     fit.wheel_well(c, FRONT, HUB, ARCH + .003, .52, low=.48)
     fit.belly(c, .50, [(FRONT, ARCH + .003)], .52, end=.44)

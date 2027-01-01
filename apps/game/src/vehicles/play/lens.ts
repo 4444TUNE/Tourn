@@ -24,11 +24,22 @@ export function strip(scene: Scene, squares: number, put: (i: number) => [number
   return new RawTexture(d, squares, 1, Constants.TEXTUREFORMAT_RGBA, scene, false, false, Texture.NEAREST_SAMPLINGMODE);
 }
 
-/** The lit squares for this state of the lamps, as bytes. The squares before `first` never glow. */
-export function glowing(s: LampState, first: number, out: Uint8Array): Uint8Array {
-  LAMPS.forEach((l, i) => { const [, on, power] = LENS[l], [r, g, b] = rgb(on), k = s[l] * (power / GLOW) ** (1 / 2.2), at = (first + i) * 4; out[at] = r * k; out[at + 1] = g * k; out[at + 2] = b * k; out[at + 3] = 255; });
+const level = (s: LampState, l: (typeof LAMPS)[number]) => s[l] * (LENS[l][2] / GLOW) ** (1 / 2.2);
+/**
+ * The lit squares for this state of the lamps, as bytes. The squares before `first` never glow.
+ * @param shared one lens does for tail and stop, as with the two-filament bulb most cars have: it brightens when the brake is on.
+ */
+export function glowing(s: LampState, first: number, out: Uint8Array, shared = false): Uint8Array {
+  LAMPS.forEach((l, i) => { const stop = shared && (l === 'tailLeft' ? 'brakeLeft' : l === 'tailRight' ? 'brakeRight' : null), [r, g, b] = rgb(LENS[l][1]), k = Math.max(level(s, l), stop ? level(s, stop) : 0), at = (first + i) * 4; out[at] = r * k; out[at + 1] = g * k; out[at + 2] = b * k; out[at + 3] = 255; });
   return out;
 }
+
+/** Whether anything in a model wears the square of this lamp. @param uv the second texture layout of its meshes. */
+export const worn = (lamp: (typeof LAMPS)[number], first: number, uv: Iterable<ArrayLike<number> | null>): boolean => {
+  const squares = first + LAMPS.length, want = first + LAMPS.indexOf(lamp);
+  for (const d of uv) for (let i = 0; d && i < d.length; i += 2) if (Math.floor(d[i]! * squares) === want) return true;
+  return false;
+};
 
 /** The glowing strip of one vehicle. Its lamps take the squares from `first` on, in the order of LAMPS. */
 export class LampStrip {
@@ -36,13 +47,13 @@ export class LampStrip {
   private readonly bytes: Uint8Array;
   private last = '';
 
-  constructor(scene: Scene, private readonly first: number) {
+  constructor(scene: Scene, private readonly first: number, private readonly shared = false) {
     const squares = first + LAMPS.length; this.bytes = new Uint8Array(squares * 4); this.texture = strip(scene, squares, () => [0, 0, 0]); this.texture.gammaSpace = true;
   }
 
   light(s: LampState): void {
     const key = LAMPS.map((l) => s[l].toFixed(2)).join(); if (key === this.last) return; this.last = key;
-    this.texture.update(glowing(s, this.first, this.bytes));
+    this.texture.update(glowing(s, this.first, this.bytes, this.shared));
   }
 
   dispose(): void { this.texture.dispose(); }

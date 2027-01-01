@@ -98,6 +98,7 @@ def build(detail):
     c.lens("corner_lamp", [F(.716, 1.060, .01), S(-2.062, 1.055, .01), S(-2.062, .890, .01), F(.716, .890, .01)], "lens_amber", "turnLeft", lift=.006, step=.04)
     c.lens("tail_lamp", [B(.772, 1.000, .01), S(2.615, 1.000, .01), S(2.615, .860, .01), B(.772, .860, .01)], "lens_red", "tailLeft", lift=.008, step=.03)
     c.lens("tail_turn", [B(.772, .855, .01), S(2.615, .855, .01), S(2.615, .775, .01), B(.772, .775, .01)], "lens_amber", "turnLeft", lift=.008, step=.03)
+    c.lens("tail_back", [B(.772, .770, .01), S(2.615, .770, .01), S(2.615, .700, .01), B(.772, .700, .01)], "lens_clear", "reverse", lift=.008, step=.03)
     fit.block(c, "bumper", (1.50, .10, .170), (0, -2.265, .590), "silver", .02)
     fit.block(c, "bumper_end", (.17, .30, .168), (.765, -2.170, .590), "black", .03, both=True)
     fit.block(c, "bumper_rear", (.30, .12, .14), (.66, 2.750, .560), "silver", .02, both=True)

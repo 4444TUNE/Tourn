@@ -22,7 +22,7 @@ import type { Point } from '../sim/damage';
 import type { Spec } from '../spec';
 import tune from '../../data/driving.json';
 import { Backlit, Hemmed, Indoors, Pane, Repaint, paintjob, paneShare } from './coat';
-import { GLOW, LampStrip } from './lens';
+import { GLOW, LampStrip, worn } from './lens';
 import type { Look, Way } from './look';
 import { Panels } from './panels';
 
@@ -68,6 +68,8 @@ class Master {
   readonly pivot = new Map<string, Vector3>();
   readonly middle = new Map<string, Vector3>();
   readonly ways: Way[];
+  /** No lens of its own for the brakes: the tail lamps are the stop lamps too. */
+  readonly shared: boolean;
 
   /** @param wheels the front wheel, and the one behind the front axle if that is different. */
   constructor(readonly entry: AssetEntry, readonly levels: Level[], readonly wheels: readonly Wheel[]) {
@@ -76,6 +78,7 @@ class Master {
     for (const name of Object.keys(entry.joints ?? {})) if (!this.pivot.has(name)) throw new Error(`${entry.id}: the record says ${name} moves, but there is no bone called that.`);
     this.ways = Object.entries(entry.joints ?? {}).filter(([, j]) => j.open !== undefined).map(([id]) => ({ id, name: NAMES[id] ?? id }));
     for (const [id, at] of middles(near)) this.middle.set(id, at);
+    this.shared = !worn('brakeLeft', 1, near.meshes.map((m) => m.getVerticesData(VertexBuffer.UV2Kind)));
   }
 }
 
@@ -163,7 +166,7 @@ export function again(m: PBRMaterial, name: string, scene: Scene): PBRMaterial {
 function finished(spec: Spec, master: Master, scene: Scene, light: GroundLight | null): Look {
   const { entry, levels } = master, joints = entry.joints ?? {}, root = new TransformNode(spec.id, scene); root.rotationQuaternion = Quaternion.Identity();
   const body = new TransformNode(`${spec.id} body`, scene); body.parent = root; body.position.y = spec.lift;
-  const strip = new LampStrip(scene, 1), own: PBRMaterial[] = [], job = paintjob(spec.build.colour ?? spec.data.colours[0]!), colour = job.join('/');
+  const strip = new LampStrip(scene, 1, master.shared), own: PBRMaterial[] = [], job = paintjob(spec.build.colour ?? spec.data.colours[0]!), colour = job.join('/');
 
   // the skin: paint shared by everything of one colour, lamps and dials each vehicle's own
   const skeleton = levels[0]!.skeleton.clone(`${spec.id} bones`, `${spec.id} bones`);

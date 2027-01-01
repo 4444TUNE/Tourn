@@ -182,7 +182,7 @@ def dial(at, r, marks, major, label, m, detail, top, start=-130, end=130):
 class Dash:
     """The dashboard: `crest` is the top edge nearest the driver (y, z), `front` where it meets the windscreen, half its half width, `driver` the driver's x."""
 
-    def __init__(self, car, crest, front, half, driver=-.37, low=.55, top_speed=240, revs=8000, screen=(.24, .15), wheel_r=.185, column=24, reach=.36, drop=.10, gauges=.052, rake=.05, wheel_z=None):
+    def __init__(self, car, crest, front, half, driver=-.37, low=.55, top_speed=240, revs=8000, screen=(.24, .15), wheel_r=.185, column=24, reach=.36, drop=.10, gauges=.052, rake=.05, wheel_z=None, cheek=.0):
         self.car, m, d = car, car.m, car.detail
         (y, z), (fy, fz) = crest, front
         self.driver = driver
@@ -197,15 +197,25 @@ class Dash:
         car.add(facing(b.grid("dash", rows, m["dash"], smooth=50), (0, .7, .7)))
         if d == 2:
             return
+        # the firewall: from behind the dash up to the underside of the bonnet, so the corners by the pillars do not look out through the engine bay
+        if d == 0:
+            at = max(fy - .03, car.h.front(0, fz)[1] + .05)
+            bonnet = car.h.top(0, at)[2] < fz + .25                  # a cab over its engine has none: no higher than the dash
+            tops = [(x, car.h.top(x, at)[2] - .014 if bonnet else fz - .01) for x in [(car.h.side(at, fz)[0] - .012) * i / 3 for i in range(-3, 4)]]
+            car.add(facing(b.grid("firewall", [[(x, at, low + .06) for x, _ in tops], [(x, at, max(q, low + .08)) for x, q in tops]], m["vinyl"]), (0, 1, 0)))
+            up = [low + .06 + (fz + cheek - low - .06) * i / 2 for i in range(3)]
+            for s in (1, -1):
+                car.add(facing(b.grid("cheek", [[(s * (car.h.side(q, p)[0] - .030), q, p) for p in up] for q in (at, at + .11, at + .22)], m["vinyl"]), (-s, 0, 0)))
         # the hood over the dials, and the dials
         w = gauges * 2.75
-        hood = [[(driver + w * 1.06 * a, y - .10, z + .004 + .030 * (1 - a * a)) for a in (-1, -.75, -.4, 0, .4, .75, 1)], [(driver + w * a, y + .055, z - .006 + .046 * (1 - a ** 4)) for a in (-1, -.75, -.4, 0, .4, .75, 1)]]
+        arc = [math.sin(math.pi / 2 * i / 6) for i in range(-6, 7)] if d == 0 else (-1, -.75, -.4, 0, .4, .75, 1)          # closer together at the ends, where it turns down; the driver looks straight at this edge
+        hood = [[(driver + w * 1.06 * a, y - .10, z + .004 + .030 * (1 - a * a)) for a in arc], [(driver + w * a, y + .055, z - .006 + .046 * (1 - a ** 4)) for a in arc]]
         car.add(facing(b.grid("hood", hood, m["dash"], smooth=50), (0, 0, 1)))
         under = [[(x, q + .001, p - .010) for x, q, p in r] for r in hood]
         car.add(facing(b.grid("hood_front", [[(x, q + .004, z - .020) for x, q, p in hood[0]], hood[0]], m["dash"], smooth=50), (0, -1, 0)))
         car.add(facing(b.grid("hood_under", under, m["vinyl"], smooth=50), (0, 0, -1)))
         car.add(facing(b.grid("hood_lip", [hood[1], under[1]], m["vinyl"], smooth=50), (0, 1, 0)))
-        face = (-.98, -.75, -.4, 0, .4, .75, .98)            # its top follows the hood, so no corner of it stands out
+        face = [.98 * a for a in arc]                        # its top follows the hood, so no corner of it stands out
         car.add(facing(b.grid("cluster", [[(driver + w * a, gy - .020, z - .145) for a in face], [(driver + w * a, gy - .034, z - .018 + .044 * (1 - a ** 4)) for a in face]], m["gauge"]), (0, 1, 0)))
         for name, label, top, marks, major in (("speed", "km/h", top_speed, top_speed // 10, 2), ("revs", "x1000", revs // 1000, revs // 500, 2)):
             at = Matrix.Translation(self.dials[name]) @ Matrix.Rotation(math.radians(LEAN), 4, "X")

@@ -56,7 +56,7 @@ L = q.modern.cut(
 L.coarse, L.bend = 1.2, (.48, 1.66)
 L.cowl = [T(0, -1.040), T(.40, -1.012), T(.795, -.950), T(.765, -.830), T(.715, -.820), T(.45, -.885), T(0, -.930)]
 LINING = [S(-.765, .480), S(-.775, 1.170), T(.690, -.848), T(.648, -.60), T(.580, -.30), *[T(p[1] - .03, p[2]) for p in ROOF[:-1]], S(.855, 1.640), S(.905, 1.450), S(.935, 1.200), S(.940, .480)]
-DASH = dict(crest=(-.395, 1.150), front=(-.920, 1.180), half=.72, driver=-.38, low=.72, top_speed=200, revs=5000, reach=.34)
+DASH = dict(crest=(-.395, 1.150), front=(-.920, 1.180), half=.72, driver=-.38, low=.72, top_speed=200, revs=5000, reach=.34, cheek=0.05)
 
 
 def build(detail):
@@ -66,6 +66,10 @@ def build(detail):
     fit, near = q.fittings, detail == 0
     q.modern.shell(c, L)
     q.modern.inside(c, L, LINING, 1.190, .480, (-.82, .86), [(-.38, .02, .800), (.38, .02, .800)], (.66, .820, .62), DASH, lever=(0, -.02, .78), wall_top=1.16, back_top=1.25)
+    if detail == 0:                                          # the last of the daylight between the dash and the pillars
+        side = lambda z: c.h.side(-0.947, z)[0] - .028
+        for s in (1, -1):
+            c.add(q.cabin.facing(q.b.grid("plug", [[(s * x, -0.947, min(z, c.h.top(x, -0.947)[2] - .014)) for x in (.50, side(z))] for z in (0.8, 1.02, 1.22)], m["vinyl"]), (0, 1, 0)))
     q.cabin.bulkhead(c, .480, 1.725, L.boot_holes, belt=1.190)
     fit.wheel_well(c, FRONT, HUB, ARCH + .003, .56, low=.44)
     fit.wheel_well(t, REAR, HUB, ARCH + .003, .56, low=.44)
@@ -78,7 +82,7 @@ def build(detail):
     t.sheet("tub_side", [S(1.052, .440), *arch(REAR, HUB, ARCH, 171, 9, 14), S(2.620, .455), B(.840, .640), B(.690, .640), B(.690, 1.226), S(2.630, 1.226), T(.862, 2.624), T(.862, 1.052)], holes=[lamp], step=.10 if near else .22, lines=t.folds())
     t.lens("tail_lamp", [lamp[0], lamp[1], lamp[2], S(2.560, 1.082), B(.800, 1.078), B(.700, 1.075)], "lens_red", "tailLeft", step=.05)
     t.lens("tail_turn", [B(.700, 1.075), B(.800, 1.078), S(2.560, 1.082), S(2.560, .985), B(.800, .982), B(.700, .980)], "lens_amber", "turnLeft", step=.05)
-    t.lens("tail_stop", [B(.700, .980), B(.800, .982), S(2.560, .985), lamp[3], lamp[4], lamp[5]], "lens_red", "brakeLeft", step=.05)
+    t.lens("tail_back", [B(.700, .980), B(.800, .982), S(2.560, .985), lamp[3], lamp[4], lamp[5]], "lens_clear", "reverse", step=.05)
     t.sheet("tailgate", t.whole([B(0, 1.226), B(.684, 1.224, .01), B(.684, .645, .01), B(0, .645)], "back"), both=False, step=.08 if near else .25)
     t.seam([B(.687, 1.236), B(.687, .640), B(0, .640)])
     t.sheet("bed_front", [T(-.86, 1.060), T(.86, 1.060), T(.86, 1.095), T(-.86, 1.095)], "black", chart="top", both=False, gap=0, step=.25)
