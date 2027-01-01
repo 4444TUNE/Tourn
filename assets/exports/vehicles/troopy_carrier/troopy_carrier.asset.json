@@ -1,0 +1,56 @@
+{
+ "id": "troopy_carrier",
+ "category": "vehicles",
+ "class": "road_vehicle",
+ "size_m": [
+  2.18,
+  1.87,
+  5.28
+ ],
+ "origin": "half way between the axles, on the ground",
+ "references": [
+  "troopy-sizes",
+  "troopy-tyres",
+  "plates-wa"
+ ],
+ "sizes_from": "Wheelbase, tracks, length, width and height as published; the rest drawn by eye, not measured off photographs",
+ "licence": "own work",
+ "notes": "Likeness of a 2004 Toyota LandCruiser 78 Series Troop Carrier, without the maker's name or badges. Right-hand drive, km/h. No wheels: they are their own asset.",
+ "paint": {
+  "colour": "#EDEAE2",
+  "dust": "#B08A6C"
+ },
+ "joints": {
+  "steering_wheel": {
+   "axis": [
+    0,
+    -0.5592,
+    0.829
+   ]
+  },
+  "needle_speed": {
+   "axis": [
+    0,
+    -0.342,
+    0.9397
+   ],
+   "from": -130,
+   "to": 130,
+   "top": 180
+  },
+  "needle_revs": {
+   "axis": [
+    0,
+    -0.342,
+    0.9397
+   ],
+   "from": -130,
+   "to": 130,
+   "top": 5000
+  }
+ },
+ "script": "assets/source/vehicles/troopy_carrier/troopy_carrier.py",
+ "uv": "unique",
+ "blender": "5.3.1",
+ "built_from": "983042f714e7ce22"
+}

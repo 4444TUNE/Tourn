@@ -1,0 +1,43 @@
+{
+ "id": "magpiemx_bike",
+ "category": "vehicles",
+ "class": "motorbike",
+ "size_m": [
+  0.83,
+  1.02,
+  2.15
+ ],
+ "origin": "half way between the axles, on the ground",
+ "references": [
+  "magpiemx-sizes",
+  "magpiemx-tyres",
+  "tyre-codes"
+ ],
+ "sizes_from": "Wheelbase, rake, trail, seat height, length, width and height as published; the rest drawn by eye, not measured off photographs",
+ "licence": "own work",
+ "notes": "Likeness of a 2022 Yamaha YZ450F, without the maker's name or badges. No lamps, as on the real one. No wheels: they are their own assets.",
+ "paint": {
+  "colour": "#E0562A",
+  "dust": "#B08A6C"
+ },
+ "joints": {
+  "fork": {
+   "axis": [
+    0,
+    0.89259,
+    -0.45088
+   ]
+  },
+  "swingarm": {
+   "axis": [
+    1,
+    0,
+    0
+   ]
+  }
+ },
+ "script": "assets/source/vehicles/magpiemx_bike/magpiemx_bike.py",
+ "uv": "unique",
+ "blender": "5.3.1",
+ "built_from": "8dccb137629a4da5"
+}

@@ -1,0 +1,23 @@
+{
+ "id": "magpie900_wheel_front",
+ "category": "vehicles",
+ "class": "wheel",
+ "uv": "repeats",
+ "size_m": [
+  0.15,
+  0.6,
+  0.6
+ ],
+ "origin": "on the axle, in the middle of the tyre",
+ "references": [
+  "magpie900-tyres",
+  "tyre-codes",
+  "magpie900-sizes"
+ ],
+ "sizes_from": "120/70ZR17 by its name; the wheel's shape drawn by eye, not measured off photographs",
+ "licence": "own work",
+ "notes": "Cast 17 x 3.5 wheel.",
+ "script": "assets/source/vehicles/magpie900_wheel_front/magpie900_wheel_front.py",
+ "blender": "5.3.1",
+ "built_from": "96938b2d05fb4324"
+}

@@ -1,0 +1,56 @@
+{
+ "id": "bullocky_ute",
+ "category": "vehicles",
+ "class": "road_vehicle",
+ "size_m": [
+  2.634,
+  1.809,
+  6.576
+ ],
+ "origin": "half way between the axles, on the ground",
+ "references": [
+  "bullocky-sizes",
+  "bullocky-tyres",
+  "plates-wa"
+ ],
+ "sizes_from": "Width, height, wheelbase and rear track as published; the length, front track and the rest drawn by eye, not measured off photographs",
+ "licence": "own work",
+ "notes": "Likeness of a 2021 Ford F-350 Super Duty dually, without the maker's name or badges. Right-hand drive conversion, km/h. No wheels: they are their own assets.",
+ "paint": {
+  "colour": "#EAEAE8",
+  "dust": "#B08A6C"
+ },
+ "joints": {
+  "steering_wheel": {
+   "axis": [
+    0,
+    -0.4384,
+    0.8988
+   ]
+  },
+  "needle_speed": {
+   "axis": [
+    0,
+    -0.342,
+    0.9397
+   ],
+   "from": -130,
+   "to": 130,
+   "top": 180
+  },
+  "needle_revs": {
+   "axis": [
+    0,
+    -0.342,
+    0.9397
+   ],
+   "from": -130,
+   "to": 130,
+   "top": 5000
+  }
+ },
+ "script": "assets/source/vehicles/bullocky_ute/bullocky_ute.py",
+ "uv": "unique",
+ "blender": "5.3.1",
+ "built_from": "53bcf28e7110b1ab"
+}

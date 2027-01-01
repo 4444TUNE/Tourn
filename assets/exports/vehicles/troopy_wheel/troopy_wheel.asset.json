@@ -1,0 +1,23 @@
+{
+ "id": "troopy_wheel",
+ "category": "vehicles",
+ "class": "wheel",
+ "uv": "repeats",
+ "size_m": [
+  0.267,
+  0.772,
+  0.772
+ ],
+ "origin": "centre",
+ "references": [
+  "troopy-tyres",
+  "tyre-codes",
+  "troopy-sizes"
+ ],
+ "sizes_from": "The tyre's size by its name; the wheel's shape drawn by eye, not measured off photographs",
+ "licence": "own work",
+ "notes": "16-inch steel wheel, five nuts, free-wheeling hub.",
+ "script": "assets/source/vehicles/troopy_wheel/troopy_wheel.py",
+ "blender": "5.3.1",
+ "built_from": "3677775401559b9a"
+}

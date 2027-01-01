@@ -1,0 +1,56 @@
+{
+ "id": "kingfisher_coupe",
+ "category": "vehicles",
+ "class": "road_vehicle",
+ "size_m": [
+  1.99,
+  1.17,
+  4.24
+ ],
+ "origin": "half way between the axles, on the ground",
+ "references": [
+  "kingfisher-sizes",
+  "kingfisher-tyres",
+  "plates-wa"
+ ],
+ "sizes_from": "Wheelbase, tracks, length, width and height as published; the rest drawn by eye, not measured off photographs",
+ "licence": "own work",
+ "notes": "Likeness of a 2013 Toyota 86, without the maker's name or badges. Right-hand drive, km/h. No wheels: they are their own asset.",
+ "paint": {
+  "colour": "#1C5FA8",
+  "dust": "#B08A6C"
+ },
+ "joints": {
+  "steering_wheel": {
+   "axis": [
+    0,
+    -0.342,
+    0.9397
+   ]
+  },
+  "needle_speed": {
+   "axis": [
+    0,
+    -0.342,
+    0.9397
+   ],
+   "from": -130,
+   "to": 130,
+   "top": 260
+  },
+  "needle_revs": {
+   "axis": [
+    0,
+    -0.342,
+    0.9397
+   ],
+   "from": -130,
+   "to": 130,
+   "top": 9000
+  }
+ },
+ "script": "assets/source/vehicles/kingfisher_coupe/kingfisher_coupe.py",
+ "uv": "unique",
+ "blender": "5.3.1",
+ "built_from": "b9afd6dea8186041"
+}

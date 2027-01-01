@@ -1,0 +1,56 @@
+{
+ "id": "banjo_ute",
+ "category": "vehicles",
+ "class": "road_vehicle",
+ "size_m": [
+  2.159,
+  1.624,
+  5.06
+ ],
+ "origin": "on the ground, 1.54 m behind the front axle",
+ "references": [
+  "banjo-sizes",
+  "banjo-tyres",
+  "plates-wa"
+ ],
+ "sizes_from": "Wheelbase as published for the single cab, length, width and height for the cab chassis; the tracks and the rest drawn by eye, not measured off photographs",
+ "licence": "own work",
+ "notes": "Likeness of a 1998 Toyota Hilux 4x4 single cab with a steel tray, without the maker's name or badges. Right-hand drive, km/h. No wheels: they are their own asset.",
+ "paint": {
+  "colour": "#ECEAE4",
+  "dust": "#B08A6C"
+ },
+ "joints": {
+  "steering_wheel": {
+   "axis": [
+    0,
+    -0.5,
+    0.866
+   ]
+  },
+  "needle_speed": {
+   "axis": [
+    0,
+    -0.342,
+    0.9397
+   ],
+   "from": -130,
+   "to": 130,
+   "top": 180
+  },
+  "needle_revs": {
+   "axis": [
+    0,
+    -0.342,
+    0.9397
+   ],
+   "from": -130,
+   "to": 130,
+   "top": 6000
+  }
+ },
+ "script": "assets/source/vehicles/banjo_ute/banjo_ute.py",
+ "uv": "unique",
+ "blender": "5.3.1",
+ "built_from": "7706bc82713d6d2b"
+}

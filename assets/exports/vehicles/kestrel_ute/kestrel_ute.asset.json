@@ -1,0 +1,56 @@
+{
+ "id": "kestrel_ute",
+ "category": "vehicles",
+ "class": "road_vehicle",
+ "size_m": [
+  2.274,
+  1.582,
+  5.375
+ ],
+ "origin": "half way between the axles, on the ground",
+ "references": [
+  "kestrel-sizes",
+  "kestrel-tyres",
+  "plates-wa"
+ ],
+ "sizes_from": "Wheelbase, tracks, length, width and height as published; the rest drawn by eye, not measured off photographs",
+ "licence": "own work",
+ "notes": "Likeness of a 2019 Toyota Hilux SR5 dual cab, without the maker's name or badges. Right-hand drive, km/h. No wheels: they are their own asset.",
+ "paint": {
+  "colour": "#EAEAE8",
+  "dust": "#B08A6C"
+ },
+ "joints": {
+  "steering_wheel": {
+   "axis": [
+    0,
+    -0.4067,
+    0.9135
+   ]
+  },
+  "needle_speed": {
+   "axis": [
+    0,
+    -0.342,
+    0.9397
+   ],
+   "from": -130,
+   "to": 130,
+   "top": 200
+  },
+  "needle_revs": {
+   "axis": [
+    0,
+    -0.342,
+    0.9397
+   ],
+   "from": -130,
+   "to": 130,
+   "top": 5000
+  }
+ },
+ "script": "assets/source/vehicles/kestrel_ute/kestrel_ute.py",
+ "uv": "unique",
+ "blender": "5.3.1",
+ "built_from": "1aacd5fc2706e5d1"
+}

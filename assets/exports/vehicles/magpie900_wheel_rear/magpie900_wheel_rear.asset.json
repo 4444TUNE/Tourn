@@ -1,0 +1,23 @@
+{
+ "id": "magpie900_wheel_rear",
+ "category": "vehicles",
+ "class": "wheel",
+ "uv": "repeats",
+ "size_m": [
+  0.18,
+  0.634,
+  0.634
+ ],
+ "origin": "centre",
+ "references": [
+  "magpie900-tyres",
+  "tyre-codes",
+  "magpie900-sizes"
+ ],
+ "sizes_from": "180/55ZR17 by its name; the wheel's shape drawn by eye, not measured off photographs",
+ "licence": "own work",
+ "notes": "Cast 17 x 5.5 wheel.",
+ "script": "assets/source/vehicles/magpie900_wheel_rear/magpie900_wheel_rear.py",
+ "blender": "5.3.1",
+ "built_from": "09001fa585c15d5e"
+}

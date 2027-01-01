@@ -1,0 +1,23 @@
+{
+ "id": "banjo_wheel",
+ "category": "vehicles",
+ "class": "wheel",
+ "uv": "repeats",
+ "size_m": [
+  0.267,
+  0.772,
+  0.772
+ ],
+ "origin": "centre",
+ "references": [
+  "banjo-tyres",
+  "tyre-codes",
+  "banjo-sizes"
+ ],
+ "sizes_from": "The tyre's size by its name; the wheel's shape drawn by eye, not measured off photographs",
+ "licence": "own work",
+ "notes": "Steel wheel, six nuts, free-wheeling hub.",
+ "script": "assets/source/vehicles/banjo_wheel/banjo_wheel.py",
+ "blender": "5.3.1",
+ "built_from": "62595c8a1b2da8cb"
+}

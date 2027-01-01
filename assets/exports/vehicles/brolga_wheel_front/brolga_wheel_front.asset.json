@@ -1,0 +1,23 @@
+{
+ "id": "brolga_wheel_front",
+ "category": "vehicles",
+ "class": "wheel",
+ "uv": "repeats",
+ "size_m": [
+  0.322,
+  1.044,
+  1.044
+ ],
+ "origin": "on the axle, in the middle of the tyre",
+ "references": [
+  "brolga-tyres",
+  "tyre-codes",
+  "wheel-ten-stud"
+ ],
+ "sizes_from": "11R22.5 by its name; the wheel's shape drawn by eye, not measured off photographs",
+ "licence": "own work",
+ "notes": "22.5 x 8.25 disc wheel, ten nuts.",
+ "script": "assets/source/vehicles/brolga_wheel_front/brolga_wheel_front.py",
+ "blender": "5.3.1",
+ "built_from": "5ad4ecaf13595480"
+}

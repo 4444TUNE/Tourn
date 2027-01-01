@@ -1,0 +1,23 @@
+{
+ "id": "currawong_wheel",
+ "category": "vehicles",
+ "class": "wheel",
+ "uv": "repeats",
+ "size_m": [
+  0.245,
+  0.666,
+  0.666
+ ],
+ "origin": "centre",
+ "references": [
+  "currawong-tyres",
+  "tyre-codes",
+  "currawong-sizes"
+ ],
+ "sizes_from": "245/45R18 by its name: 677 mm across; the wheel's spokes drawn by eye, not measured off photographs",
+ "licence": "own work",
+ "notes": "18 x 8 alloy, no maker's name.",
+ "script": "assets/source/vehicles/currawong_wheel/currawong_wheel.py",
+ "blender": "5.3.1",
+ "built_from": "89df191bbad4eef8"
+}

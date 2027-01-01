@@ -49,7 +49,7 @@ GRILLE = [F(0, 1.085), F(.34, 1.084), F(.425, 1.078, .02), F(.425, .865, .02), F
 L.front_holes = [(GRILLE, "middle", "black", .05)]
 L.cowl = [T(0, -1.000), T(.40, -.985), T(.752, -.950), T(.735, -.855), T(.700, -.845), T(.42, -.890), T(0, -.910)]
 LINING = [S(-.795, .600), S(-.800, 1.200), T(.690, -.850), T(.660, -.70), T(.620, -.50), *[T(p[1] - .03, p[2]) for p in ROOF[:-1]], S(2.420, 1.840), S(2.560, 1.300), S(2.580, .600), S(1.94, .600), S(1.90, .606), S(1.80, .726), S(1.65, .813), S(1.49, .843), S(1.33, .813), S(1.18, .726), S(1.08, .606), S(1.04, .600), S(.440, .600)]
-DASH = dict(crest=(-.520, 1.215), front=(-.895, 1.240), half=.70, driver=-.37, low=.84, top_speed=180, revs=5000, reach=.34, screen=(.18, .055), column=34)
+DASH = dict(crest=(-.520, 1.215), front=(-.895, 1.240), half=.70, driver=-.37, low=.84, top_speed=180, revs=5000, reach=.34, screen=(.18, .055), column=34, cheek=.05)
 
 
 def build(detail):
@@ -63,7 +63,11 @@ def build(detail):
         if detail != 2:
             c.sheet("gate_rubber", p, "rubber", holes=[q.b.grow(c.on(p), -.020)], lift=.004, gap=-.014, step=.10 if near else .3)
         c.flat("gate_glass", p, "gloss", .0025)
-    q.modern.inside(c, L, LINING, 1.255, .600, (-.84, 2.50), [(-.37, -.06, .940), (.37, -.06, .940)], None, DASH, lever=(0, -.10, .88), half=.76, wall_top=1.20, back_top=1.90, lip=.19)
+    L.roof = [T(0, -.470), T(.32, -.462), T(.600, -.430), *ROOF, T(.32, 2.560), T(0, 2.575)]      # the headlining reaches over the deep header to the top of the screen
+    q.modern.inside(c, L, LINING, 1.255, .600, (-.84, 2.50), [(-.37, -.06, .940), (.37, -.06, .940)], None, DASH, lever=(0, -.10, .88), half=.76, wall_top=1.20, back_top=1.90, lip=.14)
+    if detail == 0:                                          # the last of the daylight between the dash and the pillars
+        for s in (1, -1):
+            c.add(q.cabin.facing(q.b.grid("plug", [[(s * x, -.866, z) for x in (.765, c.h.side(-.866, z)[0] - .007)] for z in (1.22, 1.315)], m["lining"]), (0, 1, 0)))
     q.cabin.bulkhead(c, .600, 1.920, belt=1.255, panes=[GLASS_L])
     for y in (FRONT, REAR):
         fit.wheel_well(c, y, HUB, ARCH + .003, .52, low=.50)

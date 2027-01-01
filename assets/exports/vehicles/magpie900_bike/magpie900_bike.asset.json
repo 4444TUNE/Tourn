@@ -1,0 +1,43 @@
+{
+ "id": "magpie900_bike",
+ "category": "vehicles",
+ "class": "motorbike",
+ "size_m": [
+  0.805,
+  1.068,
+  1.933
+ ],
+ "origin": "half way between the axles, on the ground",
+ "references": [
+  "magpie900-sizes",
+  "magpie900-tyres",
+  "tyre-codes"
+ ],
+ "sizes_from": "Wheelbase, rake, trail, seat height, length, width and height as published; the rest drawn by eye, not measured off photographs",
+ "licence": "own work",
+ "notes": "Likeness of a 2021 Yamaha MT-09, without the maker's name or badges. No wheels: they are their own assets.",
+ "paint": {
+  "colour": "#24272C",
+  "dust": "#B08A6C"
+ },
+ "joints": {
+  "fork": {
+   "axis": [
+    0,
+    0.90631,
+    -0.42262
+   ]
+  },
+  "swingarm": {
+   "axis": [
+    1,
+    0,
+    0
+   ]
+  }
+ },
+ "script": "assets/source/vehicles/magpie900_bike/magpie900_bike.py",
+ "uv": "unique",
+ "blender": "5.3.1",
+ "built_from": "52b768cefc7d703a"
+}

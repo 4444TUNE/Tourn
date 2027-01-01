@@ -1,0 +1,43 @@
+{
+ "id": "magpietrail_bike",
+ "category": "vehicles",
+ "class": "motorbike",
+ "size_m": [
+  0.812,
+  0.98,
+  2.041
+ ],
+ "origin": "half way between the axles, on the ground",
+ "references": [
+  "magpietrail-sizes",
+  "magpietrail-tyres",
+  "tyre-codes"
+ ],
+ "sizes_from": "Wheelbase, rake, trail, seat height, length, width and height as published; the rest drawn by eye, not measured off photographs",
+ "licence": "own work",
+ "notes": "Likeness of a 2015 Yamaha TT-R230, without the maker's name or badges. No wheels: they are their own assets.",
+ "paint": {
+  "colour": "#2F7F4F",
+  "dust": "#B08A6C"
+ },
+ "joints": {
+  "fork": {
+   "axis": [
+    0,
+    0.88701,
+    -0.46175
+   ]
+  },
+  "swingarm": {
+   "axis": [
+    1,
+    0,
+    0
+   ]
+  }
+ },
+ "script": "assets/source/vehicles/magpietrail_bike/magpietrail_bike.py",
+ "uv": "unique",
+ "blender": "5.3.1",
+ "built_from": "65a82cb1f833ed57"
+}

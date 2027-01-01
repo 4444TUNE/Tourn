@@ -1,0 +1,23 @@
+{
+ "id": "kingfisher_wheel",
+ "category": "vehicles",
+ "class": "wheel",
+ "uv": "repeats",
+ "size_m": [
+  0.215,
+  0.626,
+  0.626
+ ],
+ "origin": "centre",
+ "references": [
+  "kingfisher-tyres",
+  "tyre-codes",
+  "kingfisher-sizes"
+ ],
+ "sizes_from": "215/45R17 by its name; the wheel's shape drawn by eye, not measured off photographs",
+ "licence": "own work",
+ "notes": "17 x 7 alloy, no maker's name.",
+ "script": "assets/source/vehicles/kingfisher_wheel/kingfisher_wheel.py",
+ "blender": "5.3.1",
+ "built_from": "3f69028b6acf701b"
+}

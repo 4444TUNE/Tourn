@@ -1,0 +1,23 @@
+{
+ "id": "lorikeet_wheel",
+ "category": "vehicles",
+ "class": "wheel",
+ "uv": "repeats",
+ "size_m": [
+  0.235,
+  0.728,
+  0.728
+ ],
+ "origin": "centre",
+ "references": [
+  "lorikeet-tyres",
+  "tyre-codes",
+  "lorikeet-sizes"
+ ],
+ "sizes_from": "The tyre's size by its name; the wheel's shape drawn by eye, not measured off photographs",
+ "licence": "own work",
+ "notes": "19 x 7 alloy, no maker's name.",
+ "script": "assets/source/vehicles/lorikeet_wheel/lorikeet_wheel.py",
+ "blender": "5.3.1",
+ "built_from": "7a3402e9e1d51228"
+}

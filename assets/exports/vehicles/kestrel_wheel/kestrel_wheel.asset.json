@@ -1,0 +1,23 @@
+{
+ "id": "kestrel_wheel",
+ "category": "vehicles",
+ "class": "wheel",
+ "uv": "repeats",
+ "size_m": [
+  0.267,
+  0.772,
+  0.772
+ ],
+ "origin": "centre",
+ "references": [
+  "kestrel-tyres",
+  "tyre-codes",
+  "kestrel-sizes"
+ ],
+ "sizes_from": "265/60R18 by its name: 775 mm across, drawn 772; the wheel's shape drawn by eye, not measured off photographs",
+ "licence": "own work",
+ "notes": "18 x 7.5 machined alloy, no maker's name.",
+ "script": "assets/source/vehicles/kestrel_wheel/kestrel_wheel.py",
+ "blender": "5.3.1",
+ "built_from": "d3b274571d2c315d"
+}

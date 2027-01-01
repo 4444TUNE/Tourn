@@ -983,6 +983,22 @@ class WholeVehicleKit(unittest.TestCase):
             for c_ in f.loop_indices:
                 self.assertGreater(Vector(o.data.attributes[b.FACING].data[c_].vector).dot(f.normal), .9)
 
+    def test_nothing_from_the_cabin_comes_out_through_the_side(self):
+        """The trim round an upright windscreen, made wide to fill a deep header, once ran off the edge of the roof and came out through the door sill as a black square."""
+        import importlib.util
+        from mathutils.bvhtree import BVHTree
+        spec = importlib.util.spec_from_file_location("troopy", os.path.join(ROOT, "assets/source/vehicles/troopy_carrier/troopy_carrier.py"))
+        recipe = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(recipe)
+        o = asset.split(recipe.build(0))
+        o.data.calc_loop_triangles()
+        tris = list(o.data.loop_triangles)
+        made_of = [o.data.materials[t.material_index].name.split(".")[0] for t in tris]
+        tree = BVHTree.FromPolygons([v.co for v in o.data.vertices], [t.vertices for t in tris], all_triangles=True)
+        out = [(y, z) for y in range(-110, 125) for z in range(20, 60) for hit, n in [tree.ray_cast(Vector((-3, y * .02, z * .02)), Vector((1, 0, 0)))[0:3:2]]
+               if n is not None and hit.x < -.7 and made_of[n] in ("lining", "vinyl", "carpet")]      # further in is the wheel housing, through the arch
+        self.assertEqual(out, [])
+
     def test_no_daylight_shows_round_the_dash_from_the_drivers_seat(self):
         """The corners by the pillars once looked out through the engine bay: too small a hole for the gate to count, and plain to see in the game."""
         import importlib.util

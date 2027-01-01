@@ -1,0 +1,23 @@
+{
+ "id": "wedgetail_wheel_front",
+ "category": "vehicles",
+ "class": "wheel",
+ "uv": "repeats",
+ "size_m": [
+  0.245,
+  0.655,
+  0.655
+ ],
+ "origin": "centre",
+ "references": [
+  "wedgetail-tyres",
+  "tyre-codes",
+  "wedgetail-sizes"
+ ],
+ "sizes_from": "245/30R20 by its name: 655 mm across; the wheel's shape drawn by eye, not measured off photographs",
+ "licence": "own work",
+ "notes": "20-inch forged alloy, no maker's name.",
+ "script": "assets/source/vehicles/wedgetail_wheel_front/wedgetail_wheel_front.py",
+ "blender": "5.3.1",
+ "built_from": "1ed68dac9134a5fe"
+}

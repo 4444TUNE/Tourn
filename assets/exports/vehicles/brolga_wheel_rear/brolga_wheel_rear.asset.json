@@ -1,0 +1,23 @@
+{
+ "id": "brolga_wheel_rear",
+ "category": "vehicles",
+ "class": "wheel",
+ "uv": "repeats",
+ "size_m": [
+  0.28,
+  1.044,
+  1.044
+ ],
+ "origin": "centre",
+ "references": [
+  "brolga-tyres",
+  "tyre-codes",
+  "wheel-ten-stud"
+ ],
+ "sizes_from": "11R22.5 by its name; the wheel's shape drawn by eye, not measured off photographs",
+ "licence": "own work",
+ "notes": "22.5 x 8.25 disc wheel, ten nuts, for dual fitting.",
+ "script": "assets/source/vehicles/brolga_wheel_rear/brolga_wheel_rear.py",
+ "blender": "5.3.1",
+ "built_from": "44e92bce3926ddef"
+}

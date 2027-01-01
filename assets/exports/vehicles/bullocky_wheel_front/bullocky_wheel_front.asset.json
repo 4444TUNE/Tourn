@@ -1,0 +1,23 @@
+{
+ "id": "bullocky_wheel_front",
+ "category": "vehicles",
+ "class": "wheel",
+ "uv": "repeats",
+ "size_m": [
+  0.263,
+  0.81,
+  0.81
+ ],
+ "origin": "on the axle, in the middle of the tyre",
+ "references": [
+  "bullocky-tyres",
+  "tyre-codes",
+  "bullocky-sizes"
+ ],
+ "sizes_from": "The tyre's size by its name; the wheel's shape drawn by eye, not measured off photographs",
+ "licence": "own work",
+ "notes": "17-inch forged wheel, eight nuts.",
+ "script": "assets/source/vehicles/bullocky_wheel_front/bullocky_wheel_front.py",
+ "blender": "5.3.1",
+ "built_from": "6d4e467e5d813206"
+}

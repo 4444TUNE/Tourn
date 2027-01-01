@@ -1,0 +1,23 @@
+{
+ "id": "magpiemx_wheel_rear",
+ "category": "vehicles",
+ "class": "wheel",
+ "uv": "repeats",
+ "size_m": [
+  0.15,
+  0.676,
+  0.676
+ ],
+ "origin": "on the axle, in the middle of the tyre",
+ "references": [
+  "magpiemx-tyres",
+  "tyre-codes",
+  "magpiemx-sizes"
+ ],
+ "sizes_from": "120/80-19 by its name; the wheel's shape drawn by eye, not measured off photographs",
+ "licence": "own work",
+ "notes": "Spoked 19-inch wheel.",
+ "script": "assets/source/vehicles/magpiemx_wheel_rear/magpiemx_wheel_rear.py",
+ "blender": "5.3.1",
+ "built_from": "bc25068292fe7705"
+}

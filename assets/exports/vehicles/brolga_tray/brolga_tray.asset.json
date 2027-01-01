@@ -1,0 +1,56 @@
+{
+ "id": "brolga_tray",
+ "category": "vehicles",
+ "class": "road_vehicle",
+ "size_m": [
+  2.749,
+  2.498,
+  8.593
+ ],
+ "origin": "half way between the axles, on the ground",
+ "references": [
+  "brolga-sizes",
+  "brolga-tyres",
+  "plates-wa"
+ ],
+ "sizes_from": "Wheelbase, tracks, length, width and height for this class of truck; the rest drawn by eye, not measured off photographs",
+ "licence": "own work",
+ "notes": "Likeness of a 2014 Isuzu F-series 4x2 medium rigid with a drop-side tray, without the maker's name or badges. Right-hand drive, km/h. No wheels: they are their own assets.",
+ "paint": {
+  "colour": "#EAEAE8",
+  "dust": "#B08A6C"
+ },
+ "joints": {
+  "steering_wheel": {
+   "axis": [
+    0,
+    -0.788,
+    0.6157
+   ]
+  },
+  "needle_speed": {
+   "axis": [
+    0,
+    -0.342,
+    0.9397
+   ],
+   "from": -130,
+   "to": 130,
+   "top": 120
+  },
+  "needle_revs": {
+   "axis": [
+    0,
+    -0.342,
+    0.9397
+   ],
+   "from": -130,
+   "to": 130,
+   "top": 3000
+  }
+ },
+ "script": "assets/source/vehicles/brolga_tray/brolga_tray.py",
+ "uv": "unique",
+ "blender": "5.3.1",
+ "built_from": "2cae6ba35ca55554"
+}

@@ -1,0 +1,23 @@
+{
+ "id": "wattle_wheel",
+ "category": "vehicles",
+ "class": "wheel",
+ "uv": "repeats",
+ "size_m": [
+  0.215,
+  0.668,
+  0.668
+ ],
+ "origin": "centre",
+ "references": [
+  "wattle-tyres",
+  "tyre-codes",
+  "wattle-sizes"
+ ],
+ "sizes_from": "215/60R16 by its name; the wheel's shape drawn by eye, not measured off photographs",
+ "licence": "own work",
+ "notes": "16 x 6.5 alloy, no maker's name.",
+ "script": "assets/source/vehicles/wattle_wheel/wattle_wheel.py",
+ "blender": "5.3.1",
+ "built_from": "a9233e31885c438e"
+}

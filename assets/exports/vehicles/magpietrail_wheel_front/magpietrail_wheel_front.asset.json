@@ -1,0 +1,23 @@
+{
+ "id": "magpietrail_wheel_front",
+ "category": "vehicles",
+ "class": "wheel",
+ "uv": "repeats",
+ "size_m": [
+  0.15,
+  0.69,
+  0.69
+ ],
+ "origin": "on the axle, in the middle of the tyre",
+ "references": [
+  "magpietrail-tyres",
+  "tyre-codes",
+  "magpietrail-sizes"
+ ],
+ "sizes_from": "The tyre's size by its name; the wheel's shape drawn by eye, not measured off photographs",
+ "licence": "own work",
+ "notes": "Spoked 21-inch wheel.",
+ "script": "assets/source/vehicles/magpietrail_wheel_front/magpietrail_wheel_front.py",
+ "blender": "5.3.1",
+ "built_from": "eb83bfaa91576193"
+}
