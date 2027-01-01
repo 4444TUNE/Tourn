@@ -117,7 +117,7 @@
       "hull": { "belly": 0.15, "nose": [0.22, 2.36], "tail": [0.3, -2.44], "roof": [1.46, -0.95, 0.35], "halfWidth": 0.87 },
       "bay": { "length": 0.72, "width": 0.76, "height": 0.72, "mounts": "wattle-four", "coolingKw": 58, "fuel": "petrol", "loom": "petrol-ecu", "exhaustMm": 51, "at": [0.6, 1.5] },
       "tow": { "kg": 1200, "ball": [0.4, -2.52] }, "seats": [[-0.38, 0.55, 0.11], [0.38, 0.55, 0.11], [-0.38, 0.59, -0.78], [0.38, 0.59, -0.78], [0, 0.59, -0.78]], "tank": 70,
-      "colours": ["#b6ae9b", "#8f9498", "#eceae3", "#3d4f66", "#6a2326"], "parts": [], "model": { "body": "wattle_sedan", "wheel": "wattle_wheel" },
+      "colours": ["#5f666b", "#b6ae9b", "#eceae3", "#3d4f66", "#6a2326"], "parts": [], "model": { "body": "wattle_sedan", "wheel": "wattle_wheel" },
       "class": { "to100": [8.8, 11.8], "stop100": [37, 47], "g": [0.76, 0.92], "top": [192, 218] }
     },
     "currawong": {

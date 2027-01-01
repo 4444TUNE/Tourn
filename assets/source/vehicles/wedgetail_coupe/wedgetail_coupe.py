@@ -58,6 +58,7 @@ DASH = dict(crest=(-.530, .775), front=(-.960, .785), half=.66, driver=-.37, low
 
 def build(detail):
     m = q.finish.materials("#D9A21B", flake=.10, cloth=("#25272B", "#33353A"), mesh=.022, trim="#25272B")
+    m["mesh"] = q.finish.honeycomb("mesh", .022, tone="#35373B", hole="#212427")      # the kit's own gaps are blacker than the standard lets a surface be, and there is a lot of mesh here
     c = q.Car(HULL, m, detail)
     fit, near = q.fittings, detail == 0
     q.modern.shell(c, L)

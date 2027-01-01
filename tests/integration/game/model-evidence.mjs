@@ -63,27 +63,33 @@ const big = about.dims.length / 4.81, tall = about.dims.height / 1.815, fit = ([
 if (id !== 'gibber') for (const v of Object.values(VIEWS)) if (v.from && v.to) { v.from = fit(v.from); v.to = fit(v.to); }
 const lamps = id !== 'magpiemx'; // a motocross bike has none
 for (const name of asked) if (name.startsWith('as-')) VIEWS[name] = asPhotographed(id, name.slice(3));
+
+/** Put a fresh vehicle on its spot, set up as the view asks, and the camera where the view says. */
+const stage = (view) => page.evaluate(async ({ s, id, pad, parts, colours }) => {
+  const { driving, sky, scene, engine } = window.tourn, frame = () => new Promise((ok) => engine.onEndFrameObservable.addOnce(ok)), time = s.time ?? '07:00';
+  if (sky.time !== time) await sky.setTime(time); scene.physicsEnabled = true;
+  // one of its own colours, and undented: a fresh one whenever the last picture changed it
+  if (driving.current) { const old = driving.current; driving.leave(); driving.fleet.remove(old); }
+  const d = driving.fleet.add({ vehicle: id, parts, colour: colours[s.colour ?? 0] }, ...(s.at ?? pad)); driving.enter(d);
+  const finished = () => d.look.casts.some((m) => m.skeleton), till = Date.now() + 120000; while (!finished() && Date.now() < till) await frame(); // its finished body may still be loading, and only that one has bones
+  if (!finished()) throw new Error(`the finished body of ${id} never turned up: is it in assets/exports/index.json?`);
+  d.doors.shut(); d.lamps.beam = s.beam ?? 'off'; if (s.signal) d.lamps.signal(s.signal); driving.eyes.seat = s.seat ?? 'chase'; driving.eyes.cut(); driving.eyes.turn = s.turn ?? 0; driving.eyes.tilt = s.tilt ?? 0;
+  driving.fleet.drivers.set(d, () => { const c = d.sim.controls; c.steer = (s.steer ?? 0) / d.spec.data.steering.lock; c.throttle = 0; c.brake = s.brake ?? 0; c.hand = s.brake ? 0 : 1; });
+  let n = 0; const count = scene.onAfterPhysicsObservable.add(() => { n++; }); while (n < 90 || (s.signal && d.lamps.state.turnLeft < 0.9 && n < 300)) { await frame(); d.doors.shut(); } scene.onAfterPhysicsObservable.remove(count); scene.physicsEnabled = false;
+  for (const way of s.open ?? []) d.look.open(way, 1); for (const hit of s.dents ?? []) d.damage.hit(...hit);
+  if (window.stay) scene.onBeforeRenderObservable.remove(window.stay); window.stay = null;
+  const r = d.look.root, V = r.position.constructor, out = (p) => new V(...p).applyRotationQuaternionInPlace(r.rotationQuaternion).addInPlace(r.position);
+  if (s.from) window.stay = scene.onBeforeRenderObservable.add(() => { const c = scene.activeCamera; c.upVector.copyFrom(s.up ? new V(...s.up).applyRotationQuaternionInPlace(r.rotationQuaternion) : V.Up()); c.position.copyFrom(out(s.from)); c.setTarget(out(s.to)); c.fov = s.fov ?? (45 * Math.PI) / 180; });
+  document.querySelector('#note')?.classList.add('gone'); await scene.whenReadyAsync(); for (let i = 0; i < 4; i++) await frame();
+  return `${d.look.ways.length} things open, colour ${d.spec.build.colour}, ${sky.time}`;
+}, { s: view, id, pad: PAD, parts: about.parts, colours: about.colours });
 for (const [name, view] of Object.entries(VIEWS)) {
   if (asked.length && !asked.includes(name)) continue;
-  const seen = await page.evaluate(async ({ s, id, pad, parts, colours }) => {
-    const { driving, sky, scene, engine } = window.tourn, frame = () => new Promise((ok) => engine.onEndFrameObservable.addOnce(ok)), time = s.time ?? '07:00';
-    if (sky.time !== time) await sky.setTime(time); scene.physicsEnabled = true;
-    // one of its own colours, and undented: a fresh one whenever the last picture changed it
-    if (driving.current) { const old = driving.current; driving.leave(); driving.fleet.remove(old); }
-    const d = driving.fleet.add({ vehicle: id, parts, colour: colours[s.colour ?? 0] }, ...(s.at ?? pad)); driving.enter(d);
-    const finished = () => d.look.casts.some((m) => m.skeleton), till = Date.now() + 120000; while (!finished() && Date.now() < till) await frame(); // its finished body may still be loading, and only that one has bones
-    if (!finished()) throw new Error(`the finished body of ${id} never turned up: is it in assets/exports/index.json?`);
-    d.doors.shut(); d.lamps.beam = s.beam ?? 'off'; if (s.signal) d.lamps.signal(s.signal); driving.eyes.seat = s.seat ?? 'chase'; driving.eyes.cut(); driving.eyes.turn = s.turn ?? 0; driving.eyes.tilt = s.tilt ?? 0;
-    driving.fleet.drivers.set(d, () => { const c = d.sim.controls; c.steer = (s.steer ?? 0) / d.spec.data.steering.lock; c.throttle = 0; c.brake = s.brake ?? 0; c.hand = s.brake ? 0 : 1; });
-    let n = 0; const count = scene.onAfterPhysicsObservable.add(() => { n++; }); while (n < 90 || (s.signal && d.lamps.state.turnLeft < 0.9 && n < 300)) { await frame(); d.doors.shut(); } scene.onAfterPhysicsObservable.remove(count); scene.physicsEnabled = false;
-    for (const way of s.open ?? []) d.look.open(way, 1); for (const hit of s.dents ?? []) d.damage.hit(...hit);
-    if (window.stay) scene.onBeforeRenderObservable.remove(window.stay); window.stay = null;
-    const r = d.look.root, V = r.position.constructor, out = (p) => new V(...p).applyRotationQuaternionInPlace(r.rotationQuaternion).addInPlace(r.position);
-    if (s.from) window.stay = scene.onBeforeRenderObservable.add(() => { const c = scene.activeCamera; c.upVector.copyFrom(s.up ? new V(...s.up).applyRotationQuaternionInPlace(r.rotationQuaternion) : V.Up()); c.position.copyFrom(out(s.from)); c.setTarget(out(s.to)); c.fov = s.fov ?? (45 * Math.PI) / 180; });
-    document.querySelector('#note')?.classList.add('gone'); await scene.whenReadyAsync(); for (let i = 0; i < 4; i++) await frame();
-    return `${d.look.ways.length} things open, colour ${d.spec.build.colour}, ${sky.time}`;
-  }, { s: view, id, pad: PAD, parts: about.parts, colours: about.colours });
-  const jpeg = await page.screenshot({ path: join(out, `${id}-${name}.jpg`), type: 'jpeg', quality: 86 }), n = view.shines ? await lit(page, jpeg, view.shines) : null; console.log(`${name}: ${seen}${n === null ? '' : `, ${n} points lit ${view.shines}`}`);
-  if (lamps && n !== null && n < 500) faults.push(`${name}: the lamps do not shine`);
+  // The same picture with every lamp off comes first: small modern lamps light few points, so what counts is how many more there are with them on.
+  let dark = 0;
+  if (view.shines && lamps) { await stage({ ...view, beam: 'off', signal: undefined, brake: 0 }); dark = await lit(page, await page.screenshot({ type: 'jpeg', quality: 86 }), view.shines); }
+  const seen = await stage(view);
+  const jpeg = await page.screenshot({ path: join(out, `${id}-${name}.jpg`), type: 'jpeg', quality: 86 }), n = view.shines ? await lit(page, jpeg, view.shines) : null; console.log(`${name}: ${seen}${n === null ? '' : `, ${n} points lit ${view.shines}, ${dark} with the lamps off`}`);
+  if (lamps && n !== null && n - dark < 150) faults.push(`${name}: the lamps do not shine`);
 }
 await close(); if (faults.length) throw new Error([...new Set(faults)].join('\n'));

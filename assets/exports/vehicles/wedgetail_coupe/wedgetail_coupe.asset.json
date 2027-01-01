@@ -1,0 +1,56 @@
+{
+ "id": "wedgetail_coupe",
+ "category": "vehicles",
+ "class": "road_vehicle",
+ "size_m": [
+  2.19,
+  1.06,
+  4.42
+ ],
+ "origin": "half way between the axles, on the ground",
+ "references": [
+  "wedgetail-sizes",
+  "wedgetail-tyres",
+  "plates-wa"
+ ],
+ "sizes_from": "Wheelbase, tracks, length, width and height as published; the rest drawn by eye, not measured off photographs",
+ "licence": "own work",
+ "notes": "Likeness of a 2017 Lamborghini Huracan, without the maker's name or badges. Right-hand drive, km/h. No wheels: they are their own assets.",
+ "paint": {
+  "colour": "#D9A21B",
+  "dust": "#B08A6C"
+ },
+ "joints": {
+  "steering_wheel": {
+   "axis": [
+    0,
+    -0.309,
+    0.9511
+   ]
+  },
+  "needle_speed": {
+   "axis": [
+    0,
+    -0.342,
+    0.9397
+   ],
+   "from": -130,
+   "to": 130,
+   "top": 350
+  },
+  "needle_revs": {
+   "axis": [
+    0,
+    -0.342,
+    0.9397
+   ],
+   "from": -130,
+   "to": 130,
+   "top": 9000
+  }
+ },
+ "script": "assets/source/vehicles/wedgetail_coupe/wedgetail_coupe.py",
+ "uv": "unique",
+ "blender": "5.3.1",
+ "built_from": "27c3b064c16a570b"
+}

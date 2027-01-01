@@ -57,12 +57,17 @@ DASH = dict(crest=(-.480, .975), front=(-.965, 1.005), half=.72, driver=-.38, lo
 
 
 def build(detail):
-    m = q.finish.materials("#B6AE9B", flake=.55, cloth=("#8C867A", "#9B9588"), trim="#26272A", dash="#5B564D", dust=.05, fade=.40)
+    m = q.finish.materials("#5F666B", flake=.55, cloth=("#8C867A", "#9B9588"), trim="#26272A", dash="#5B564D", dust=.05, fade=.12)
     c = q.Car(HULL, m, detail)
     fit = q.fittings
     q.modern.shell(c, L)
     q.modern.inside(c, L, LINING, 1.010, .295, (-.89, 1.04), [(-.38, .02, .580), (.38, .02, .580)], (.90, .610, .62), DASH, lever=(0, -.02, .58), shelf=(.67, 1.06, 1.10, 1.82, 1.135), back_top=1.09)
     q.modern.running(c, L, HUB, (FRONT, REAR), TRACK, [(FRONT, ARCH + .003, 1), (REAR, ARCH + .003, 1)], .205)
+    for _, o in c.parts:                                     # the floor's edge bows out 6 mm between the wheels: dead straight, it is filled with needle-thin triangles that no light can be worked out for
+        if o.name.startswith("belly"):
+            for v in o.data.vertices:
+                if FRONT < v.co.y < REAR and abs(v.co.x) > .7:
+                    v.co.x += (.006 if v.co.x > 0 else -.006) * (1 - (2 * (v.co.y - FRONT) / (REAR - FRONT) - 1) ** 2)
     for z, x in ((.738, .352), (.690, .352), (.642, .340)):
         fit.bar(c, [F(0, z + .006), F(.20, z + .003), F(x, z - .004)], .016, "chrome", .002)
     fit.wing_mirror(c, (.955, -.555, 1.075), (.205, .140, .12), (.842, -.600, 1.010))
@@ -78,5 +83,5 @@ def build(detail):
 
 globals().update(q.recipe(
     "wattle_sedan", build, HULL, [2.114, 1.306, 4.83], "Likeness of a 2007 Toyota Camry, without the maker's name or badges. Right-hand drive, km/h. No wheels: they are their own asset.",
-    "Wheelbase, tracks, length, width and height as published; the rest drawn by eye, not measured off photographs", ["wattle-sizes", "wattle-tyres", "plates-wa"], "#B6AE9B", (FRONT, REAR), HUB,
+    "Wheelbase, tracks, length, width and height as published; the rest drawn by eye, not measured off photographs", ["wattle-sizes", "wattle-tyres", "plates-wa"], "#5F666B", (FRONT, REAR), HUB,
     dash=((-.38, -.130, .875), {"speed": (-.445, -.450, .90), "revs": (-.315, -.450, .90)}, 24, 220, 7000), eyes=[(-.38, .05, 1.17)]))

@@ -1,0 +1,56 @@
+{
+ "id": "lorikeet_suv",
+ "category": "vehicles",
+ "class": "road_vehicle",
+ "size_m": [
+  2.19,
+  1.46,
+  4.55
+ ],
+ "origin": "half way between the axles, on the ground",
+ "references": [
+  "lorikeet-sizes",
+  "lorikeet-tyres",
+  "plates-wa"
+ ],
+ "sizes_from": "Wheelbase, tracks, length, width and height as published; the rest drawn by eye, not measured off photographs",
+ "licence": "own work",
+ "notes": "Likeness of a 2018 Mazda CX-5, without the maker's name or badges. Right-hand drive, km/h. No wheels: they are their own asset.",
+ "paint": {
+  "colour": "#9B1C22",
+  "dust": "#B08A6C"
+ },
+ "joints": {
+  "steering_wheel": {
+   "axis": [
+    0,
+    -0.4067,
+    0.9135
+   ]
+  },
+  "needle_speed": {
+   "axis": [
+    0,
+    -0.342,
+    0.9397
+   ],
+   "from": -130,
+   "to": 130,
+   "top": 240
+  },
+  "needle_revs": {
+   "axis": [
+    0,
+    -0.342,
+    0.9397
+   ],
+   "from": -130,
+   "to": 130,
+   "top": 8000
+  }
+ },
+ "script": "assets/source/vehicles/lorikeet_suv/lorikeet_suv.py",
+ "uv": "unique",
+ "blender": "5.3.1",
+ "built_from": "b6de087f1247d1a6"
+}

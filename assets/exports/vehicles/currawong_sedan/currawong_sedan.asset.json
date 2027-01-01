@@ -1,0 +1,56 @@
+{
+ "id": "currawong_sedan",
+ "category": "vehicles",
+ "class": "road_vehicle",
+ "size_m": [
+  2.184,
+  1.307,
+  4.921
+ ],
+ "origin": "half way between the axles, on the ground",
+ "references": [
+  "currawong-sizes",
+  "currawong-tyres",
+  "plates-wa"
+ ],
+ "sizes_from": "Wheelbase, tracks, length, width and height as published; the rest drawn by eye, not measured off photographs",
+ "licence": "own work",
+ "notes": "Likeness of a 2008 Holden Commodore VE SS sedan, without the maker's name or badges. Right-hand drive, km/h. No wheels: they are their own asset.",
+ "paint": {
+  "colour": "#C4401A",
+  "dust": "#B08A6C"
+ },
+ "joints": {
+  "steering_wheel": {
+   "axis": [
+    0,
+    -0.4067,
+    0.9135
+   ]
+  },
+  "needle_speed": {
+   "axis": [
+    0,
+    -0.342,
+    0.9397
+   ],
+   "from": -130,
+   "to": 130,
+   "top": 260
+  },
+  "needle_revs": {
+   "axis": [
+    0,
+    -0.342,
+    0.9397
+   ],
+   "from": -130,
+   "to": 130,
+   "top": 7000
+  }
+ },
+ "script": "assets/source/vehicles/currawong_sedan/currawong_sedan.py",
+ "uv": "unique",
+ "blender": "5.3.1",
+ "built_from": "c0544c9541fde7ab"
+}
