@@ -52,7 +52,8 @@ L = q.modern.cut(
     side_holes=[([S(.455, .400, .02), S(.850, .470, .05), S(.830, .600), S(.560, .640, .03), S(.400, .535, .04)], "void", .08, (-.8, .5, 0))],
     tail=[(TAIL, "lens_red", "tailLeft", dict(lift=-.004, step=.04)), ([B(.700, .640), B(.785, .646), B(.785, .630), B(.700, .622)], "lens_clear", "turnLeft", dict(lift=-.004, step=.06, steps=0)), ([B(.440, .636), B(.570, .638), B(.562, .622), B(.440, .621)], "lens_clear", "reverse", dict(lift=-.004, step=.06, steps=0))], dark_front=.155, fine=.06)
 L.cowl = [T(0, -1.105), T(.42, -1.080), T(.762, -1.000), T(.736, -.825), T(.676, -.810), T(.40, -.965), T(0, -1.006)]
-LINING = [S(-.895, .215), S(-.900, .775), T(.655, -.840), T(.580, -.58), T(.504, -.400), *[T(p[1] - .03, p[2]) for p in ROOF[:-1]], S(.425, 1.050), S(.435, .880), S(.435, .215)]
+# its foot goes 2 cm below the floor: level with it, a hairline of daylight showed along the bottom of the doors
+LINING = [S(-.895, .195), S(-.900, .775), T(.655, -.840), T(.580, -.58), T(.504, -.400), *[T(p[1] - .03, p[2]) for p in ROOF[:-1]], S(.425, 1.050), S(.435, .880), S(.435, .195)]
 DASH = dict(crest=(-.530, .775), front=(-.960, .785), half=.66, driver=-.37, low=.36, top_speed=350, revs=9000, reach=.34, screen=(.14, .20), wheel_r=.178)
 
 

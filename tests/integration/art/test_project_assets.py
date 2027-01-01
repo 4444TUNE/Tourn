@@ -74,6 +74,58 @@ class ProjectAssets(unittest.TestCase):
                         if not bike and name + side in lit:
                             self.assertGreater(float((lit[name + side][:, 0] * sign).min()), 0, "%s%s is on the wrong side" % (name, side))
 
+    def test_every_lamp_can_be_seen_from_where_the_others_drive(self):
+        """The prime mover's tail lamps were all there, and shut in between its mudguards and its mudflaps."""
+        with open(os.path.join(ROOT, "tools/art/factory/carparts.py")) as f:
+            names = re.findall(r'"(\w+)"', re.search(r"^LAMPS = \(([^)]*)\)", f.read(), re.M).group(1))
+        with open(os.path.join(ROOT, "apps/game/src/data/vehicles/vehicles.json")) as f:
+            bodies = {k: v["model"]["body"] for k, v in json.load(f)["items"].items() if v.get("model")}
+        for car, body in bodies.items():
+            with self.subTest(car), open(os.path.join(ROOT, "assets/exports/vehicles", body, body + ".lod0.glb"), "rb") as f:
+                model, tris, lamp = gate.Model(f.read()), [], []
+                for mesh in model.doc["meshes"]:
+                    for p in mesh["primitives"]:
+                        clear = model.doc["materials"][p["material"]].get("alphaMode") == "BLEND"
+                        at = model._accessor(p["attributes"]["POSITION"])
+                        square = np.floor(model._accessor(p["attributes"]["TEXCOORD_1"])[:, 0] * (len(names) + 1)).astype(int) if "TEXCOORD_1" in p["attributes"] else np.zeros(len(at), int)
+                        t = model._accessor(p["indices"]).reshape(-1, 3).astype(int)
+                        keep = (square[t[:, 0]] > 0) | (not clear)      # a clear cover hides nothing
+                        tris.append(at[t[keep]]), lamp.append(square[t[keep, 0]])
+                tris, lamp = np.concatenate(tris).astype(float), np.concatenate(lamp)
+                a, u, v = tris[:, 0], tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]
+                face = np.cross(u, v)
+                for i, name in enumerate(names, 1):
+                    if name in ("dash", "plate"):          # the dials' light is the driver's own, and the number plate's shines down on the plate
+                        continue
+                    for end, sign in (("front", 1), ("back", -1)):
+                        mine = np.where((lamp == i) & (tris[:, :, 2].mean(1) * sign > 0))[0]
+                        if not len(mine):
+                            continue
+                        best, out = 0.0, 1 if a[mine, 0].mean() > 0 else -1
+                        for side in (0, 5 * out):                # from straight ahead or behind, and from the next lane
+                            eye = np.array([side, 1.6, 14 * sign])
+                            to = eye - tris[mine].mean(1)
+                            size = (face[mine] * to).sum(1) / np.linalg.norm(to, axis=1)
+                            pick = np.argsort(-size)[:24]
+                            pick = pick[size[pick] > 0]
+                            free = [not self.blocked(tris[mine[k]].mean(0), to[k], a, u, v, lamp != i) for k in pick]
+                            best = max(best, float((size[pick] * free).sum() / max(size[pick].sum(), 1e-9)))
+                        self.assertGreater(best, 0.5, "%s at the %s is hidden behind something" % (name, end))
+
+    @staticmethod
+    def blocked(at, way, a, u, v, others):
+        """Does anything among the other triangles stand between a place and an eye?"""
+        h = np.cross(way, v)
+        d = (u * h).sum(1)
+        ok = np.abs(d) > 1e-12
+        k = 1 / np.where(ok, d, 1)
+        s = at - a
+        x = (s * h).sum(1) * k
+        q = np.cross(s, u)
+        y = (q @ way) * k
+        far = (v * q).sum(1) * k
+        return bool((ok & others & (x >= 0) & (y >= 0) & (x + y <= 1) & (far > 1e-5) & (far < 1)).any())
+
     def test_no_model_without_a_record(self):
         known = {p[:-len(".asset.json")] for p in self.records}
         models = glob.glob(os.path.join(ROOT, "assets/exports/**/*.glb"), recursive=True)

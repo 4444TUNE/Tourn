@@ -983,6 +983,33 @@ class WholeVehicleKit(unittest.TestCase):
             for c_ in f.loop_indices:
                 self.assertGreater(Vector(o.data.attributes[b.FACING].data[c_].vector).dot(f.normal), .9)
 
+    def test_no_daylight_shows_along_the_foot_of_the_passenger_door(self):
+        """Side trim that stopped level with the carpet left a bright hairline where the two met."""
+        import importlib.util
+        import math
+        from mathutils.bvhtree import BVHTree
+        spec = importlib.util.spec_from_file_location("coupe", os.path.join(ROOT, "assets/source/vehicles/kingfisher_coupe/kingfisher_coupe.py"))
+        recipe = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(recipe)
+        o = asset.split(recipe.build(0))
+        o.data.calc_loop_triangles()
+        tris = list(o.data.loop_triangles)
+        tree, eye, out = BVHTree.FromPolygons([v.co for v in o.data.vertices], [t.vertices for t in tris], all_triangles=True), Vector(recipe.EYES[0]), 0
+        for along in range(-25, 0):
+            for step in range(300):                          # from the passenger's floor up to half way up the door, in fine steps
+                down = math.radians(52 + step * .05)
+                way, at, closed = Vector((math.sin(down), along * .036, -math.cos(down))).normalized(), eye, False
+                for _ in range(30):
+                    hit, face, n, _far = tree.ray_cast(at, way)
+                    if n is None:
+                        break
+                    if face.dot(way) < 0:                    # only the side that faces the driver is drawn
+                        closed = True
+                        break
+                    at = hit + way * 1e-4
+                out += not closed
+        self.assertEqual(out, 0)
+
     def test_nothing_from_the_cabin_comes_out_through_the_side(self):
         """The trim round an upright windscreen, made wide to fill a deep header, once ran off the edge of the roof and came out through the door sill as a black square."""
         import importlib.util

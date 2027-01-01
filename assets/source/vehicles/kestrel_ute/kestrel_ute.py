@@ -55,7 +55,8 @@ L = q.modern.cut(
     dark_front=.445)
 L.coarse, L.bend = 1.2, (.48, 1.66)
 L.cowl = [T(0, -1.040), T(.40, -1.012), T(.795, -.950), T(.765, -.830), T(.715, -.820), T(.45, -.885), T(0, -.930)]
-LINING = [S(-.765, .480), S(-.775, 1.170), T(.690, -.848), T(.648, -.60), T(.580, -.30), *[T(p[1] - .03, p[2]) for p in ROOF[:-1]], S(.855, 1.640), S(.905, 1.450), S(.935, 1.200), S(.940, .480)]
+# its foot goes 2 cm below the floor: level with it, a hairline of daylight showed along the bottom of the doors
+LINING = [S(-.765, .460), S(-.775, 1.170), T(.690, -.848), T(.648, -.60), T(.580, -.30), *[T(p[1] - .03, p[2]) for p in ROOF[:-1]], S(.855, 1.640), S(.905, 1.450), S(.935, 1.200), S(.940, .460)]
 DASH = dict(crest=(-.395, 1.150), front=(-.920, 1.180), half=.72, driver=-.38, low=.72, top_speed=200, revs=5000, reach=.34, cheek=0.05)
 
 

@@ -174,9 +174,10 @@ def below(c, detail):
         fit.block(c, "flap", (.58, .010, .40), (.930, 3.790, .48), "rubber", 0, both=True)
         fit.block(c, "flap_arm", (.62, .03, .05), (.720, 3.780, .700), "steel", .004, both=True)
     fit.block(c, "tail_bar", (2.10, .050, .15), (0, 3.720, .760), "alu", .008)
+    fit.block(c, "lamp_box", (.46, .075, .125), (.830, 3.792, .760), "steel", .006, both=True)      # stands the lamps out behind the mudguards and above the flaps, where they can be seen
     for x, name, mat in ((.96, "turnLeft", "lens_amber"), (.83, "tailLeft", "lens_red"), (.70, "reverse", "lens_clear")):
         o = q.k.lathe("tail_lamp", [(0, .020), (.035, .018), (.050, .010), (.052, 0)], q.c.seg(detail, 20, 10, 6), m[mat], smooth=50)
-        c.add(fit.c.lit(q.b.stand(o, (x, 3.745, .760), (-90, 0, 0)), name), both=True)
+        c.add(fit.c.lit(q.b.stand(o, (x, 3.829, .760), (-90, 0, 0)), name), both=True)
 
 
 hull = q.k.collision.hull
