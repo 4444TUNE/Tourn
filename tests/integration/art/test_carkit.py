@@ -919,6 +919,70 @@ class CarKit(unittest.TestCase):
                 with self.subTest(name):
                     self.assertTrue(why in said if why else not re.search("seen through|has faults|Error", said), said)
 
+    def test_a_lid_on_a_ring_with_a_hollow_leaves_the_hollow_open(self):
+        """The floor of a car has the wheels cut out of it. Filled in, a dark sheet ran straight through every tyre."""
+        from carkit.car import cap
+        floor = [(-1, -2), (1, -2), (1, -1.5), (.5, -1.5), (.5, -.5), (1, -.5), (1, 2), (-1, 2), (-1, -.5), (-.5, -.5), (-.5, -1.5), (-1, -1.5)]
+        for ring in (floor, floor[::-1]):
+            o = cap("floor", [Vector((x, y, .4)) for x, y in ring], flat_colour("under", "#101010"), Vector((0, 0, -1)))
+            self.assertAlmostEqual(sum(p.area for p in o.data.polygons), 7.0, places=5)
+            self.assertAlmostEqual(area_facing(o, (0, 0, -1)), 7.0, places=5)
+            for x in (-.75, .75):
+                self.assertFalse(o.ray_cast(Vector((x, -1, 0)), Vector((0, 0, 1)))[0], "the floor runs through the wheel at x = %g" % x)
+
+
+@unittest.skipUnless(k, "needs Blender")
+class WholeVehicleKit(unittest.TestCase):
+    """tools/art/carkit: what the sixteen lighter vehicles and their wheels are made with."""
+
+    TYRE = {"radius": .386, "half": .1335, "seat": .2032}
+
+    def setUp(self):
+        k.start()
+        from carkit import wheels
+        self.w = wheels
+
+    def rubber(self, **more):
+        t = {**self.TYRE, **self.w.terrain(.1335), **more}
+        return self.w.tyre(t, self.w.materials(t), 0)
+
+    def test_a_tyre_is_six_equal_pieces_that_share_one_patch_of_texture(self):
+        for o in self.rubber():
+            n = self.w.ROUND
+            twin = [d.value for d in o.data.attributes[uv.TWIN].data]
+            self.assertEqual({i: twin.count(i) for i in range(1, n + 1)}, {i: len(twin) // n for i in range(1, n + 1)}, o.name)
+            home = [Vector(d.vector) for d in o.data.attributes[uv.HOME].data]
+            first = [Vector(v.co) for v in o.data.vertices]
+            for f in list(o.data.polygons)[:: max(1, len(twin) // 60)]:
+                back = Matrix.Rotation(2 * math.pi / n * (twin[f.index] - 1), 4, "X")
+                for c_ in f.loop_indices:
+                    self.assertLess((back @ first[o.data.loops[c_].vertex_index] - home[c_]).length, 1e-4)
+
+    def test_cutting_a_tyre_into_pieces_leaves_no_slits_and_does_not_change_its_size(self):
+        whole = self.rubber()[0]
+        bm = bmesh.new()
+        bm.from_mesh(whole.data)
+        open_ = [e for e in bm.edges if len(e.link_faces) == 1]
+        self.assertTrue(all(abs(math.hypot(v.co.y, v.co.z) - self.TYRE["seat"]) < .02 for e in open_ for v in e.verts), "open anywhere but at the rim")
+        self.assertAlmostEqual(max(v.co.x for v in bm.verts), .1335, places=3)
+        bm.free()
+
+    def test_blocks_that_would_not_meet_up_round_the_tyre_are_refused(self):
+        with self.assertRaises(ValueError):
+            self.rubber(**self.w.terrain(.1335, 50))
+
+    def test_a_part_turned_over_takes_its_shading_with_it(self):
+        from carkit.car import turn_over
+        bpy.ops.mesh.primitive_plane_add()
+        o = bpy.context.object
+        kept = o.data.attributes.new(b.FACING, "FLOAT_VECTOR", "CORNER")
+        for d in kept.data:
+            d.vector = (.1, 0, .99)
+        turn_over(o)
+        for f in o.data.polygons:
+            for c_ in f.loop_indices:
+                self.assertGreater(Vector(o.data.attributes[b.FACING].data[c_].vector).dot(f.normal), .9)
+
 
 if __name__ == "__main__":
     unittest.main()

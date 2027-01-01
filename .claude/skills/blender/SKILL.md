@@ -36,7 +36,7 @@ Before writing files, ask "May I write this to [path]?", unless the person has a
 4. Start: `python3 tools/art/make.py new <category> <name> --class <class>`. Budgets for each class are in `tools/art/standard.json`.
 5. Write `build(detail)` in the recipe with the factory's functions (`import factory as k`). Read `drum_letterbox.py` and `roo_sign.py` as examples. If a function is missing, add it to the factory with a test in `tests/integration/art/test_factory.py`.
 6. Look often: `python3 tools/art/make.py look <name> --turn 30 --high 1.6 --away 3`, then open the picture.
-7. Finish: `python3 tools/art/make.py dry <name>` (every check that needs no baking, in seconds: bad faces, budgets, holes seen from the seats or from outside, knife-sharp edges), then `build <name>`, `check`, `preview <name>` and `index`.
+7. Finish: `python3 tools/art/make.py dry <name>` (every check that needs no baking, in seconds: bad faces, budgets, holes seen from the seats or from outside, knife-sharp edges), then `rehearse <name>` (the whole build at an eighth of its texture size, through the real gate: soft textures, wrong colours, wrong sizes), then `build <name>`, `check`, `preview <name>` and `index`.
 8. Prove it in the game: place it in `apps/game/src/data/proving-ground.json`, run `pnpm build`, `node tests/integration/game/proof.mjs`, and `node tests/integration/game/evidence.mjs <folder>`.
 9. Score it in `design/art/asset-register.md` by the rules in `design/art/approval.md`, with its worst point.
 

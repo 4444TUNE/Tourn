@@ -1,6 +1,6 @@
 # Measured cars
 
-Every vehicle is an exact replica of a real one, without its maker's name or badges. This folder holds the measurements each one is built from. Nothing here is a photograph: the photographs stay at their links, and only the points picked on them are kept.
+Every vehicle copies a real one, without its maker's name or badges. **Only the Patrol GQ is measured from photographs.** On 1 January 2027 the owner asked for the other sixteen with less detail, as close to the real cars as they can be without that work: they are built to [published sizes](#the-other-sixteen-published-sizes-drawn-by-eye), and their shapes are drawn by eye. This folder holds the measurements the measured one is built from. Nothing here is a photograph: the photographs stay at their links, and only the points picked on them are kept.
 
 ## How a car is measured
 
@@ -85,3 +85,55 @@ The last three have a higher roof and other trim, so only the panels all of them
 **No tow bar:** the 1989 ST has none, only the towing eye on its plate. A tow bar is a part to add.
 
 **Not measured yet,** because no licensed photograph has been found: how the dash is laid out, the door cards, the pattern on the seats, the engine bay, and the underbody. They are built to look right for a car of this age and are not claimed to be exact.
+
+## The other sixteen: published sizes, drawn by eye
+
+Built with the shared kit in `tools/art/carkit/`. The sizes below are the published ones, read from search results that quoted these pages, not from the pages themselves. Everything else (the line of the roof, the shape of a lamp, where a door is cut) is drawn by eye from knowing the car. **None of the sixteen has been laid over a photograph yet:** the photo libraries we may use were refusing requests that day. Do that before calling any of them a replica.
+
+Lengths in millimetres. "Ours" is given only where it differs.
+
+| Vehicle | The real one | Length | Width | Height | Wheelbase | Tracks | Source |
+|---|---|---|---|---|---|---|---|
+| `troopy` | 2004 LandCruiser 78 Troop Carrier | 5060 | 1690 | 2115, ours 2090 | 2980 | 1435, 1420 | [Carsales](https://www.carsales.com.au/research/toyota/landcruiser/2004/rv-troopcarrier/) |
+| `monarch` | 2016 LandCruiser 200 | 4990 | 1980 | 1945 to 1970, ours 1946 | 2850 | 1650, 1645 | [Carsales](https://www.carsales.com.au/research/toyota/landcruiser/2016/sahara/7dfc435e-b226-4cfc-afef-efec3a5a735b/) |
+| `banjo` | 1998 Hilux 4x4 single cab, steel tray | 4725 bare, 5000 with our tray | 1690, our tray 1800 | 1780 | 2850 | not found, drawn 1510, 1480 | [CarsGuide](https://www.carsguide.com.au/toyota/hilux/car-dimensions/1998) |
+| `kestrel` | 2019 Hilux SR5 dual cab | 5330 | 1855 | 1815 | 3085 | 1535, 1550 | [CarExpert](https://www.carexpert.com.au/toyota/hilux/2019-sr5-2-8l-utility-4x4-diesel-manual-jjoa5gss20190101) |
+| `lorikeet` | 2018 CX-5 | 4550 | 1840 | 1675 | 2700 | 1595, 1595 | [CarExpert](https://www.carexpert.com.au/mazda/cx-5/2018/dimensions) |
+| `wattle` | 2007 Camry | 4815 | 1820 | 1480 | 2775 | 1575, 1565 | [Carsales](https://www.carsales.com.au/research/toyota/camry/2007/altise/) |
+| `currawong` | 2008 Commodore VE SS | 4894 | 1899 | 1471 to 1476 | 2915 | 1592, 1608 | [Carsales](https://www.carsales.com.au/research/holden/commodore/2008/ss) |
+| `butcherbird` | 2010 Falcon FG XR6 Turbo | 4970 | 1868 | 1453 | 2838 | 1583, 1598 | [Carsales](https://www.carsales.com.au/research/ford/falcon/2010/xr6-turbo-50th-anniversary) |
+| `kingfisher` | 2013 Toyota 86 | 4240 | 1775 | 1285, or 1320 with the aerial | 2570 | 1520, 1540 | [CarExpert](https://www.carexpert.com.au/toyota/86/2013-gts-2l-coupe-rwd-petrol-manual-jo85wkgm20140101) |
+| `wedgetail` | 2017 Huracan LP 610-4 | 4459 | 1924 | 1165 | 2620 | 1668, 1620 | [Lambocars](https://lambocars.com/huracan-lp610-4-specs-performance/) |
+| `brolga` | 2014 Isuzu F-series, drop-side tray | none for 2014: drawn for its class | | | | | [CarsGuide, later model](https://www.carsguide.com.au/isuzu/fsr/car-dimensions/2026) |
+| `stringybark` | 2012 Kenworth T409 6x4, sleeper | none clear: drawn for its class | | | | | [Kenworth brochure](https://issuu.com/loganhowell/docs/kenworth-t409-brochure_web) |
+| `bullocky` | 2021 F-350 crew cab, dual rears | not found for the short tray, drawn 6350 | 2438 | 2009 to 2070 | 4060 | front drawn 1740, rear 1897 | [Ford](https://media.ford.com/content/dam/fordmedia/North%20America/US/product/2021/super-duty/21-Super-Duty-Pickup-Tech-Specs.pdf) |
+| `magpie900` | 2021 MT-09 | 2090 | 795 | 1190 | 1430 | rake 25.0, trail 108 | [1000PS](https://1000ps.com/en-us/model/7490/yamaha-mt-09/2021) |
+| `magpiemx` | 2022 YZ450F | 2185 | 825 | 1285 | 1485, ours 1480 | rake 26.9, trail 119, ours 26.8, 116 | [Yamaha](https://cdn2.yamaha-motor.eu/prod/product-assets/2022/YZ450F/Factsheets/2022-YZ450F_en-GB.pdf) |
+| `magpietrail` | 2015 TT-R230 | 2065 | 800 | 1180 | 1385, ours 1380 | | [Yamaha](https://yamahamotorsports.com/models/tt-r230/specs) |
+
+**What checking the sizes changed.** The Troop Carrier had been given the wide guards and 1500 mm front track of the 2007 V8, 100 mm too wide for a 2004 one. The single-cab Hilux had 3080 mm between its axles instead of 2850. The LandCruiser 200 stood 42 mm low: its roof rails sat too close to the roof.
+
+### Their wheels and tyres
+
+Read the same way, from search results that quoted the pages. How far across a tyre is comes from its name: [the rim plus twice the wall](https://www.bridgestone.com.au/learn/understanding-tyre-sizes).
+
+| Vehicle | Factory tyre and rim | Ours | Source |
+|---|---|---|---|
+| `troopy` | 7.50R16 on split rims, or 265/70R16 on the RV | 772 mm across and 267 wide, which is the RV's tyre, on the plain steel rim | [GoAuto](https://www.goauto.com.au/amp/toyota/landcruiser-70/78-series-cab-chassis-utility/2002-04-04/34994.html) |
+| `monarch` | 285/60R18 on 18 x 8, 799 mm | 772 mm: 27 mm too small, because it shares the 31-inch tyre's driving figures | [Tire Wheel Guide](https://tirewheelguide.com/sizes/toyota/land-cruiser/2014/) |
+| `banjo` | 205R16 on 16 x 5.5 steel | 31-inch all-terrains on 15-inch steel: a common swap, not the factory fit | [Carsales](https://www.carsales.com.au/research/toyota/hilux/1998/no-badge/8d2ea9ae-e3e0-4153-8bfa-079228525aec) |
+| `kestrel` | 265/60R18 on 18 x 7.5, 775 mm | 772 mm on an 18 | [CarExpert](https://www.carexpert.com.au/toyota/hilux/2019-sr5-2-8l-utility-4x4-diesel-automatic-jo8gwkkm20190101) |
+| `lorikeet` | 225/55R19 on 19 x 7, 730 mm | 728 mm | [AutoPadre](https://www.autopadre.com/tire-and-wheel-sizes/mazda-cx-5/2018-gt-34977) |
+| `wattle` | 215/60R16 on 16 x 6.5, 664 mm | 668 mm | [AutoPadre](https://www.autopadre.com/tire-and-wheel-sizes/toyota-camry/2007--46216) |
+| `currawong` | 245/45R18 on 18 x 8, 678 mm | 666 mm | [Tire Wheel Guide](https://tirewheelguide.com/sizes/holden/commodore/2008/) |
+| `butcherbird` | 245/40R18 on 18 x 8, 653 mm | 666 mm | [Carsales](https://www.carsales.com.au/research/ford/falcon/2011/xr6-turbo/) |
+| `kingfisher` | 215/45R17 on 17 x 7, 625 mm | 626 mm | [Tire Wheel Guide](https://tirewheelguide.com/sizes/toyota/86/2013/) |
+| `wedgetail` | 245/30R20 front, 305/30R20 rear: 655 and 691 mm | 655 and 690 mm | [TireSize.com](https://tiresize.com/tires/Lamborghini/Huracan/2017/LP-610-4-Coupe/) |
+| `brolga` | 22.5 x 8.25, ten studs; 11R22.5 on its bigger sisters | 11R22.5 | [Isuzu](https://www.isuzu.com.au/Media/Isuzu_Files/Spec_Sheets/Current_spec_sheets/FTR%20150-260.pdf) |
+| `stringybark` | nothing for this model; 11R22.5 on others of the make | 11R22.5 | [Kenworth](https://www.kenworth.com.au/wp-content/uploads/dlm_uploads/2026/04/Kenworth-T909-Specifications-2026.pdf) |
+| `bullocky` | LT245/75R17 on forged 17 x 6.5, 799 mm | 810 mm, 225 wide | [AutoPadre](https://www.autopadre.com/tire-and-wheel-sizes/ford-f-350/2021-super-duty-drw-crew-cab-lariat-2575) |
+| `magpie900` | 120/70ZR17 and 180/55ZR17; discs 298 and 245 mm | the same | [Motorcycle.com](https://www.motorcycle.com/specs/yamaha/standard/2021/mt/09/detail.html) |
+| `magpiemx` | 80/100-21 and 120/80-19; discs 270 and 240 mm | the same | [Motorcycle.com](https://www.motorcycle.com/specs/yamaha/off-road/2022/yz/450f/detail.html) |
+| `magpietrail` | 80/100-21 and 100/100-18; 220 mm disc, 130 mm drum behind | the same | [Motorcycle.com](https://www.motorcycle.com/specs/yamaha/off-road/2015/tt-r/230/detail.html) |
+
+**What that changed.** The Hilux SR5's wheels were 17s and are now 18s. The supercar's front tyre was 680 mm across and is now 655, so the nose sits lower than the tail as it should. The motocross bike's back tyre was a 110 and is now a 120.

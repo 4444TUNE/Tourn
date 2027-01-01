@@ -14,6 +14,31 @@ import naming  # noqa: E402
 RECIPE = 'VARIANTS = {"%s_red": {}, "%s_blue": {}}\nRECORD = {"id": "%s"}\nraise SystemExit("a recipe must not be run to be listed")\n'
 
 
+class CarKit(unittest.TestCase):
+    """A vehicle goes stale when a part of the car kit it is made with changes, and only then."""
+
+    def parts(self, text, files):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(naming, "HERE", d):
+            os.mkdir(os.path.join(d, "carkit"))
+            for name, body in files.items():
+                with open(os.path.join(d, "carkit", name + ".py"), "w") as f:
+                    f.write(body)
+            with open(os.path.join(d, "recipe.py"), "w") as f:
+                f.write(text)
+            return [os.path.basename(p)[:-3] for p in naming.kit_parts(os.path.join(d, "recipe.py"))]
+
+    FILES = {"__init__": "from . import cabin, wheels\n", "cabin": "from .hull import Hull\n", "hull": "import math\n", "wheels": "from . import finish as f\n", "finish": ""}
+
+    def test_a_recipe_without_the_kit_has_none_of_it(self):
+        self.assertEqual(self.parts("import bpy\n", self.FILES), [])
+
+    def test_a_wheel_has_only_what_wheels_are_made_with(self):
+        self.assertEqual(self.parts("from carkit.wheels import recipe\n", self.FILES), ["finish", "wheels"])
+
+    def test_a_body_has_all_of_it(self):
+        self.assertEqual(self.parts("import carkit as q\n", self.FILES), sorted(self.FILES))
+
+
 class Names(unittest.TestCase):
     def test_good_names(self):
         for n in ("roo_sign", "drum_letterbox", "tank_22500", "a"):

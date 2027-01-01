@@ -58,6 +58,10 @@ if (!about?.model) { console.error(`There is no finished vehicle called ${id}.`)
 mkdirSync(out, { recursive: true });
 const { page, faults, close } = await openGame({ width: 1280, height: 720, scale: 1.5, map: 'test-ground' });
 page.setDefaultTimeout(180000); // a busy machine without a graphics card is slow
+// The places above suit a wagon 4.8 m long. Anything longer or shorter is looked at from as many times its own length, so a truck fits in the picture and a dirt bike fills it.
+const big = about.dims.length / 4.81, tall = about.dims.height / 1.815, fit = ([x, y, z]) => [x * big, y * tall, z * big];
+if (id !== 'gibber') for (const v of Object.values(VIEWS)) if (v.from && v.to) { v.from = fit(v.from); v.to = fit(v.to); }
+const lamps = id !== 'magpiemx'; // a motocross bike has none
 for (const name of asked) if (name.startsWith('as-')) VIEWS[name] = asPhotographed(id, name.slice(3));
 for (const [name, view] of Object.entries(VIEWS)) {
   if (asked.length && !asked.includes(name)) continue;
@@ -67,7 +71,8 @@ for (const [name, view] of Object.entries(VIEWS)) {
     // one of its own colours, and undented: a fresh one whenever the last picture changed it
     if (driving.current) { const old = driving.current; driving.leave(); driving.fleet.remove(old); }
     const d = driving.fleet.add({ vehicle: id, parts, colour: colours[s.colour ?? 0] }, ...(s.at ?? pad)); driving.enter(d);
-    for (let i = 0; i < 400 && !d.look.ways.length; i++) await frame(); // its finished body may still be loading
+    const finished = () => d.look.casts.some((m) => m.skeleton), till = Date.now() + 120000; while (!finished() && Date.now() < till) await frame(); // its finished body may still be loading, and only that one has bones
+    if (!finished()) throw new Error(`the finished body of ${id} never turned up: is it in assets/exports/index.json?`);
     d.doors.shut(); d.lamps.beam = s.beam ?? 'off'; if (s.signal) d.lamps.signal(s.signal); driving.eyes.seat = s.seat ?? 'chase'; driving.eyes.cut(); driving.eyes.turn = s.turn ?? 0; driving.eyes.tilt = s.tilt ?? 0;
     driving.fleet.drivers.set(d, () => { const c = d.sim.controls; c.steer = (s.steer ?? 0) / d.spec.data.steering.lock; c.throttle = 0; c.brake = s.brake ?? 0; c.hand = s.brake ? 0 : 1; });
     let n = 0; const count = scene.onAfterPhysicsObservable.add(() => { n++; }); while (n < 90 || (s.signal && d.lamps.state.turnLeft < 0.9 && n < 300)) { await frame(); d.doors.shut(); } scene.onAfterPhysicsObservable.remove(count); scene.physicsEnabled = false;
@@ -79,6 +84,6 @@ for (const [name, view] of Object.entries(VIEWS)) {
     return `${d.look.ways.length} things open, colour ${d.spec.build.colour}, ${sky.time}`;
   }, { s: view, id, pad: PAD, parts: about.parts, colours: about.colours });
   const jpeg = await page.screenshot({ path: join(out, `${id}-${name}.jpg`), type: 'jpeg', quality: 86 }), n = view.shines ? await lit(page, jpeg, view.shines) : null; console.log(`${name}: ${seen}${n === null ? '' : `, ${n} points lit ${view.shines}`}`);
-  if (n !== null && n < 500) faults.push(`${name}: the lamps do not shine`);
+  if (lamps && n !== null && n < 500) faults.push(`${name}: the lamps do not shine`);
 }
 await close(); if (faults.length) throw new Error([...new Set(faults)].join('\n'));

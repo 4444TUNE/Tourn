@@ -21,5 +21,5 @@ Anything a player can see follows `design/art/art-bible.md`.
 - **Nothing ships unapproved.** Run `tools/art/check_asset.py`, make the review sheet, score it, and add it to `design/art/asset-register.md` (`design/art/approval.md`).
 - **Look at the picture yourself** before giving a score, and write down its worst point. Any point under 4 means fix it, not list it.
 - Models from `prototypes/` never move into the new game.
-- **Vehicles are exact replicas** of the real cars they stand in for, measured as in `design/art/measured/README.md`. Never judge a body by eye. Say in the record which parts are not measured.
+- **Vehicles are exact replicas** of the real cars they stand in for, measured as in `design/art/measured/README.md`. Say in the record which parts are not measured. The sixteen after the Gibber Wagon are lighter copies, by the owner's decision of 1 January 2027: published sizes, shapes drawn by eye, and the record says so.
 - **No real makers' names, logos or badges**, on models, textures or in text players see, until there is a licence. List where each one goes in the recipe.

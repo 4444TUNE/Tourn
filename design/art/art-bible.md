@@ -100,7 +100,7 @@ In short: real size, rounded edges, a full texture set, dust where dust goes, th
 - Real photographs lead. Other games are only used to judge quality, never as a source.
 - Major assets need at least three references in the library, including one of the real thing in Australia.
 - References show proportion, material and wear. They are never traced, scanned or used as textures unless their licence allows it and the asset's record says so.
-- **Vehicles are exact replicas** of the real cars they stand in for (owner's decision, 28 December 2026): every panel, lamp, window and wheel to the measured size and shape. How to measure one is in [measured/README.md](measured/README.md).
+- **Vehicles are exact replicas** of the real cars they stand in for (owner's decision, 28 December 2026): every panel, lamp, window and wheel to the measured size and shape. How to measure one is in [measured/README.md](measured/README.md). Since 1 January 2027 that is the rule for the Gibber Wagon only: the owner asked for the other sixteen at less detail, close enough to look like the real car. They keep the published sizes, and their records say their shapes are drawn by eye.
 - **The maker's name, logo and badges stay off** until there is a licence. Leave the plain space where each one sits and list the places in the recipe, so they can go on later as a part of their own. The risks are in [licensing-real-names.md](../research/licensing-real-names.md).
 
 ## What this replaces

@@ -194,6 +194,7 @@ assets/previews/roads/             roo_sign.webp     its review sheet
 | Geometry nodes | `factory/nodes.py` | `wire`, `along` (chains, posts), `scatter` (stones, tufts), `sagging` |
 | Car bodies | `factory/bodywork.py` | Panels cut out of a curved skin with rolled edges and even shut lines, the matching inner skin, glass, seals, and `skeleton`/`fit` for everything that moves |
 | Car parts | `factory/carparts.py` | Lamps, handles, mirrors, wipers, plates, seats' rolls, springs, dampers, hoses, and `lit`, which ties a part to a lamp |
+| Whole vehicles, lighter | `tools/art/carkit/` | One kit for every vehicle after the first. `hull` works a body's shape out from a few sections; `modern.cut` and `modern.shell` cut it into panels, glass and lamps from lines written as places (`F` from the front, `S` from the side, `T` from above); `trucks`, `bikes`, `wheels`, `cabin` and `fittings` do the rest. A wheel goes stale only when `car.py`, `finish.py` or `wheels.py` changes; a body when any file of the kit does |
 | Materials | `factory/materials.py` | Paint, worn paint, rust, galvanised steel, fence wire, timber, concrete, rubber, plastic, glass |
 | Texture layout | `factory/uv.py` | Unwraps, packs, and measures the result |
 | Baking | `factory/bake.py` | Works out its own reach. Refuses a bad layout or a surface with nothing to bake from |
@@ -249,6 +250,12 @@ Run every check the build makes before it bakes (faults, triangle budgets, gaps 
 
 ```bash
 python3 tools/art/make.py dry drum_letterbox
+```
+
+Rehearse the whole build through the real gate. It is laid out at full size but baked at an eighth of it, so a wheel takes about 20 seconds and a car two minutes. It finds what `dry` cannot see: soft textures, colours no real surface has, faces lit from behind, and sizes that do not match the record. Do this before any bake longer than a few minutes, and always when a shared kit changes:
+
+```bash
+python3 tools/art/make.py rehearse drum_letterbox
 ```
 
 Build one, a category, or everything that is out of date:

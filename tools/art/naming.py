@@ -64,11 +64,30 @@ def recipes(root=ROOT):
     return {os.path.basename(p)[:-3]: p for p in sorted(glob.glob(os.path.join(root, "assets/source/*/*/*.py"))) if os.path.basename(p)[:-3] == os.path.basename(os.path.dirname(p))}
 
 
+def kit_parts(recipe):
+    """The car kit's files that a recipe is made with: the ones it asks for, and the ones those ask for in turn. A wheel does not go stale because a door handle changed."""
+    folder = os.path.join(HERE, "carkit")
+    with open(recipe) as f:
+        asked = re.findall(r"^(?:import|from) carkit(?:\.(\w+))?", f.read(), re.M)
+    left, got = [name or "__init__" for name in asked], set()
+    while left:
+        name = left.pop()
+        path = os.path.join(folder, name + ".py")
+        if name in got or not os.path.exists(path):
+            continue
+        got.add(name)
+        with open(path) as f:
+            for one, many in re.findall(r"^\s*from \.(\w*) import ([\w, ]+)", f.read(), re.M):
+                left += [one] if one else [w.strip().split(" as ")[0] for w in many.split(",")]
+    return [os.path.join(folder, n + ".py") for n in sorted(got)]
+
+
 def fingerprint(recipe):
     """Changes whenever the recipe or the factory does, so the batch builder knows what is out of date. The preview tool does not count."""
     parts = [f for f in sorted(glob.glob(os.path.join(HERE, "factory/*.py"))) if os.path.basename(f) not in ("preview.py", "__init__.py")]
     h = hashlib.sha256()
     beside = [f for f in sorted(glob.glob(os.path.join(os.path.dirname(recipe), "*.py"))) if f != recipe]
+    parts += kit_parts(recipe)
     for path in [recipe] + beside + parts:
         with open(path, "rb") as f:
             h.update(f.read())

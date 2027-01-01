@@ -46,6 +46,20 @@ export function levelAt(away: number, switches: readonly number[], hide: number,
 export const needle = (j: Joint, value: number): number => j.from! + (j.to! - j.from!) * Math.min(1.03, Math.max(0, value / j.top!));
 
 interface Level { meshes: Mesh[]; skeleton: Skeleton }
+interface Wheel { entry: AssetEntry; views: Mesh[] }
+
+/** The distance between the middles of a pair of dual tyres, in tyre widths: they must never rub where they bulge. */
+const DUAL = 1.2;
+/**
+ * How far a motorbike's fork and swingarm have moved for its wheels to have come up by these amounts, m. The front wheel slides up the
+ * fork, which leans back, so it goes back as it goes up.
+ * @param axis the steering axis, pointing up. @param arm from the swingarm's pivot to the back wheel's middle at rest, [up, forward].
+ */
+export function cycle(axis: Vector3, front: number, arm: readonly [number, number], rear: number): { slide: Vector3; swing: number } {
+  const long = Math.hypot(...arm), at = (y: number) => Math.asin(Math.max(-0.95, Math.min(0.95, y / long))); return { slide: axis.scale(front / axis.y), swing: at(arm[0] + rear) - at(arm[0]) };
+}
+/** One key for a body with its wheels. */
+const key = (m: { body: string; wheel: string; rear?: string }) => `${m.body} ${m.wheel} ${m.rear ?? ''}`;
 
 /** One finished body with its wheel, loaded and out of sight. */
 class Master {
@@ -55,7 +69,8 @@ class Master {
   readonly middle = new Map<string, Vector3>();
   readonly ways: Way[];
 
-  constructor(readonly entry: AssetEntry, readonly wheelEntry: AssetEntry, readonly levels: Level[], readonly wheels: Mesh[]) {
+  /** @param wheels the front wheel, and the one behind the front axle if that is different. */
+  constructor(readonly entry: AssetEntry, readonly levels: Level[], readonly wheels: readonly Wheel[]) {
     const near = levels[0]!; for (const b of near.skeleton.bones) this.pivot.set(b.name, Matrix.Invert(b.getAbsoluteInverseBindMatrix()).getTranslation());
     for (const l of levels) if (l.skeleton.bones.map((b) => b.name).join() !== near.skeleton.bones.map((b) => b.name).join()) throw new Error(`${entry.id}: its detail levels do not have the same bones.`);
     for (const name of Object.keys(entry.joints ?? {})) if (!this.pivot.has(name)) throw new Error(`${entry.id}: the record says ${name} moves, but there is no bone called that.`);
@@ -86,22 +101,22 @@ export class Models {
   constructor(private readonly scene: Scene, private readonly catalogue: Catalogue, private readonly light: GroundLight | null = null) {}
 
   /** Whether this vehicle has a finished model at all. */
-  has(spec: Spec): boolean { const m = spec.data.model; return !!m && this.catalogue.has(m.body) && this.catalogue.has(m.wheel); }
+  has(spec: Spec): boolean { const m = spec.data.model; return !!m && [m.body, m.wheel, m.rear ?? m.wheel].every((id) => this.catalogue.has(id)); }
 
   /** Bring one in. Asking twice costs nothing. */
   load(spec: Spec): Promise<void> {
-    const { body, wheel } = spec.data.model!, key = `${body} ${wheel}`; let going = this.loads.get(key);
+    const m = spec.data.model!, id = key(m); let going = this.loads.get(id);
     if (!going) {
-      const b = this.catalogue.get(body), w = this.catalogue.get(wheel);
-      going = Promise.all([Promise.all(b.lods.map((f) => this.body(b, f))), Promise.all(w.lods.map((f) => this.wheel(w, f)))]).then(([levels, wheels]) => { this.done.set(key, new Master(b, w, levels, wheels)); });
-      this.loads.set(key, going); going.catch(() => this.loads.delete(key));
+      const b = this.catalogue.get(m.body), wheels = [m.wheel, ...(m.rear ? [m.rear] : [])].map(async (w): Promise<Wheel> => { const entry = this.catalogue.get(w); return { entry, views: await Promise.all(entry.lods.map((f) => this.wheel(entry, f))) }; });
+      going = Promise.all([Promise.all(b.lods.map((f) => this.body(b, f))), Promise.all(wheels)]).then(([levels, ws]) => { this.done.set(id, new Master(b, levels, ws)); });
+      this.loads.set(id, going); going.catch(() => this.loads.delete(id));
     }
     return going;
   }
 
   /** One of them, ready to drive, or null while it is still loading. */
   make(spec: Spec): Look | null {
-    const m = spec.data.model, master = m && this.done.get(`${m.body} ${m.wheel}`); return master ? finished(spec, master, this.scene, this.light) : null;
+    const m = spec.data.model, master = m && this.done.get(key(m)); return master ? finished(spec, master, this.scene, this.light) : null;
   }
 
   private async meshes(entry: AssetEntry, file: string): Promise<{ meshes: Mesh[]; skeleton: Skeleton | undefined }> {
@@ -146,7 +161,7 @@ export function again(m: PBRMaterial, name: string, scene: Scene): PBRMaterial {
 
 /** One finished vehicle in the world. */
 function finished(spec: Spec, master: Master, scene: Scene, light: GroundLight | null): Look {
-  const { entry, wheelEntry, levels } = master, joints = entry.joints ?? {}, root = new TransformNode(spec.id, scene); root.rotationQuaternion = Quaternion.Identity();
+  const { entry, levels } = master, joints = entry.joints ?? {}, root = new TransformNode(spec.id, scene); root.rotationQuaternion = Quaternion.Identity();
   const body = new TransformNode(`${spec.id} body`, scene); body.parent = root; body.position.y = spec.lift;
   const strip = new LampStrip(scene, 1), own: PBRMaterial[] = [], job = paintjob(spec.build.colour ?? spec.data.colours[0]!), colour = job.join('/');
 
@@ -168,26 +183,28 @@ function finished(spec: Spec, master: Master, scene: Scene, light: GroundLight |
   const air = (now: boolean) => { if (now === shut) return; shut = now; levels.forEach((l, i) => l.meshes.forEach((m, k) => { if (covers(m) === 'paint') shells[i]![k]!.material = coat(m.material as PBRMaterial, now); })); };
 
   // wheels: every level of every wheel, only the ones wanted switched on
-  const [wide, tall] = wheelEntry.size_m;
   const hubs = spec.wheels.map((w) => {
     const hub = new TransformNode('hub', scene), roll = new TransformNode('roll', scene); hub.parent = root; roll.parent = hub; hub.rotationQuaternion = new Quaternion(); roll.rotationQuaternion = new Quaternion();
-    const views = master.wheels.map((m) => { const i = m.createInstance('wheel'); i.parent = roll; i.isPickable = false; i.receiveShadows = true; i.scaling.set(w.tyre.width / wide, (w.tyre.radius * 2) / tall, (w.tyre.radius * 2) / tall); if (w.side < 0) i.rotation.y = Math.PI; return i; });
+    const { entry: made, views: levelled } = master.wheels[Math.min(w.axle, master.wheels.length - 1)]!, [wide, tall] = made.size_m;
+    // a pair of duals is the same wheel twice, back to back: the inner one looks in at the chassis
+    const sit = w.count === 2 ? [{ out: 1, x: (w.tyre.width * DUAL) / 2 }, { out: -1, x: (-w.tyre.width * DUAL) / 2 }] : [{ out: 1, x: 0 }], side = w.side < 0 ? -1 : 1;
+    const views = levelled.map((m) => sit.map(({ out, x }) => { const i = m.createInstance('wheel'); i.parent = roll; i.position.x = x * side; i.isPickable = false; i.receiveShadows = true; i.scaling.set(w.tyre.width / wide, (w.tyre.radius * 2) / tall, (w.tyre.radius * 2) / tall); if (out * side < 0) i.rotation.y = Math.PI; return i; }));
     return { hub, roll, views };
   });
 
   // bones: each one turned about its own place in the chassis, and moved, whatever way it was exported facing
   const bones = new Map(skeleton.bones.map((b) => { const bind = Matrix.Invert(b.getAbsoluteInverseBindMatrix()), up = b.getParent()?.getAbsoluteInverseBindMatrix() ?? Matrix.Identity(); return [b.name, { bone: b, bind, up, last: '' }]; }));
   const turn = new Quaternion(), rigid = new Matrix(), local = new Matrix(), tmp = new Vector3();
-  const move = (name: string, axis: Vector3, angle: number, dy = 0) => {
-    const b = bones.get(name); if (!b) return; const key = `${angle.toFixed(4)} ${dy.toFixed(4)}`; if (key === b.last) return; b.last = key;
+  const move = (name: string, axis: Vector3, angle: number, dy = 0, dz = 0) => {
+    const b = bones.get(name); if (!b) return; const key = `${angle.toFixed(4)} ${dy.toFixed(4)} ${dz.toFixed(4)}`; if (key === b.last) return; b.last = key;
     const p = master.pivot.get(name)!; Quaternion.RotationAxisToRef(axis, angle, turn); Matrix.FromQuaternionToRef(turn, rigid);
-    Vector3.TransformNormalToRef(p, rigid, tmp); rigid.setTranslationFromFloats(p.x - tmp.x, p.y - tmp.y + dy, p.z - tmp.z); // about the pivot, not the origin
+    Vector3.TransformNormalToRef(p, rigid, tmp); rigid.setTranslationFromFloats(p.x - tmp.x, p.y - tmp.y + dy, p.z - tmp.z + dz); // about the pivot, not the origin
     b.bind.multiplyToRef(rigid, local); local.multiplyToRef(b.up, local); b.bone.updateMatrix(local, false, true);
   };
   const axes = new Map(Object.entries(joints).map(([n, j]) => [n, Vector3.FromArray(j.axis).normalize()])), swung = new Map<string, number>();
 
-  const views = [...shells.flat(), ...hubs.flatMap((h) => h.views)]; let level = -2;
-  const show = (n: number) => { if (n === level) return; level = n; shells.forEach((s, i) => s.forEach((m) => m.setEnabled(i === n))); hubs.forEach((h) => h.views.forEach((v, i) => v.setEnabled(i === Math.min(n, h.views.length - 1) && n >= 0))); };
+  const views = [...shells.flat(), ...hubs.flatMap((h) => h.views.flat())]; let level = -2;
+  const show = (n: number) => { if (n === level) return; level = n; shells.forEach((s, i) => s.forEach((m) => m.setEnabled(i === n))); hubs.forEach((h) => h.views.forEach((pair, i) => pair.forEach((v) => v.setEnabled(i === Math.min(n, h.views.length - 1) && n >= 0)))); };
   show(0);
   let panels: Panels | null = null; const tip = new Quaternion();
 
@@ -202,8 +219,13 @@ function finished(spec: Spec, master: Master, scene: Scene, light: GroundLight |
         Quaternion.RotationAxisToRef(Vector3.UpReadOnly, steer(i), h.hub.rotationQuaternion!); Quaternion.RotationAxisToRef(Z, camber, tip); tip.multiplyToRef(h.hub.rotationQuaternion!, h.hub.rotationQuaternion!);
         Quaternion.RotationAxisToRef(X, angle(i) % (Math.PI * 2), h.roll.rotationQuaternion!);
       });
+      if (joints.fork && joints.swingarm) { // two wheels: the front one turns about a leaning axis, with the fork
+        const axis = axes.get('fork')!, head = master.pivot.get('fork')!, s = steer(0), [f, r] = [spec.wheels[0]!, spec.wheels[1]!], foot = master.pivot.get('swingarm')!, c = cycle(axis, lift(0), [r.y - foot.y, r.z - foot.z], lift(1)), h = hubs[0]!.hub;
+        Quaternion.RotationAxisToRef(axis, s, h.rotationQuaternion!); h.position.set(0, f.y - head.y, f.z - head.z).addInPlace(c.slide).applyRotationQuaternionInPlace(h.rotationQuaternion!).addInPlace(head); h.position.y += spec.lift;
+        move('fork', axis, s); move('fork_low', axis, 0, c.slide.y, c.slide.z); move('swingarm', X, c.swing);
+      }
       if (level < 0) return;
-      ['axle_front', 'axle_rear'].forEach((name, n) => {
+      ['axle_front', 'axle_rear', 'axle_rear_2'].forEach((name, n) => {
         const at = master.pivot.get(name), pair = spec.axles[n]?.wheels; if (!at || pair?.length !== 2) return;
         const [l, r] = pair as [number, number], yl = spec.wheels[l]!.y + lift(l), yr = spec.wheels[r]!.y + lift(r); move(name, Z, Math.atan2(yl - yr, spec.axles[n]!.data.track), (yl + yr) / 2 - spec.lift - at.y);
       });

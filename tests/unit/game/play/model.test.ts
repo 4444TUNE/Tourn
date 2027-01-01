@@ -3,6 +3,7 @@ import '@babylonjs/core/Shaders/pbr.fragment';
 import { ShaderStore } from '@babylonjs/core/Engines/shaderStore';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Scene } from '@babylonjs/core/scene';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -11,12 +12,22 @@ import { Pane, paintjob, paneShare, repainted } from '../../../../apps/game/src/
 import { Doors } from '../../../../apps/game/src/vehicles/play/doors';
 import { LAMPS, type LampState } from '../../../../apps/game/src/vehicles/play/lamps';
 import { GLOW, LENS, glowing } from '../../../../apps/game/src/vehicles/play/lens';
-import { again, glaze, levelAt, needle, paneIndex } from '../../../../apps/game/src/vehicles/play/model';
+import { again, cycle, glaze, levelAt, needle, paneIndex } from '../../../../apps/game/src/vehicles/play/model';
 import tune from '../../../../apps/game/src/data/driving.json';
 
 const DT = 1 / 60;
 const WAYS = ['door_front_r', 'door_front_l', 'bonnet', 'tailgate', 'hatch'].map((id) => ({ id, name: id }));
 const run = (d: Doors, seconds: number, kmh = 0) => { for (let t = 0; t < seconds; t += DT) d.update(DT, kmh); };
+
+describe('a motorbike on its suspension', () => {
+  const rake = 0.45, axis = new Vector3(0, Math.cos(rake), -Math.sin(rake)), arm = [-0.06, -0.55] as const;
+  it('slides the front wheel up its fork by as much as the wheel has risen', () => {
+    const { slide } = cycle(axis, 0.1, arm, 0); expect(slide.y).toBeCloseTo(0.1, 9); expect(slide.z).toBeCloseTo(-0.1 * Math.tan(rake), 9);
+  });
+  it('swings its arm until the back wheel has risen by as much as it should', () => {
+    for (const up of [-0.08, 0, 0.12]) { const { swing } = cycle(axis, 0, arm, up), y = arm[0] * Math.cos(swing) - arm[1] * Math.sin(swing); expect(y - arm[0]).toBeCloseTo(up, 9); }
+  });
+});
 
 describe('doors', () => {
   it('swings open and shut over the time it is told to', () => {

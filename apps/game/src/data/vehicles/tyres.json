@@ -17,7 +17,7 @@
       "grip": { "road": 1.17, "gravel": 0.86, "dirt": 0.82, "sand": 0.82, "mud": 0.55, "grass": 0.8, "rock": 0.85 }, "price": 1480 },
     "sport17":{ "name": "17-inch sports", "radius": 0.313, "width": 0.215, "mass": 18, "stiffness": 235000, "psi": 35, "load": 3300, "loadFade": 0.13, "relax": 0.25, "peak": { "slip": 0.1, "angle": 6.8 },
       "grip": { "road": 1.2, "gravel": 0.86, "dirt": 0.82, "sand": 0.82, "mud": 0.55, "grass": 0.8, "rock": 0.85 }, "price": 1180 },
-    "super20f":{ "name": "20-inch semi-slick, front", "radius": 0.34, "width": 0.245, "mass": 20, "stiffness": 300000, "psi": 32, "load": 3900, "loadFade": 0.12, "relax": 0.22, "peak": { "slip": 0.085, "angle": 5.8 },
+    "super20f":{ "name": "20-inch semi-slick, front", "radius": 0.3275, "width": 0.245, "mass": 20, "stiffness": 300000, "psi": 32, "load": 3900, "loadFade": 0.12, "relax": 0.22, "peak": { "slip": 0.085, "angle": 5.8 },
       "grip": { "road": 1.36, "gravel": 0.8, "dirt": 0.74, "sand": 0.75, "mud": 0.45, "grass": 0.7, "rock": 0.85 }, "price": 2600 },
     "super20r":{ "name": "20-inch semi-slick, rear", "radius": 0.345, "width": 0.305, "mass": 25, "stiffness": 330000, "psi": 32, "load": 5400, "loadFade": 0.12, "relax": 0.23, "peak": { "slip": 0.09, "angle": 5.8 },
       "grip": { "road": 1.4, "gravel": 0.8, "dirt": 0.74, "sand": 0.78, "mud": 0.45, "grass": 0.7, "rock": 0.85 }, "price": 3300 },
@@ -35,7 +35,7 @@
       "grip": { "road": 0.86, "gravel": 1.05, "dirt": 1.1, "sand": 1.02, "mud": 1.08, "grass": 1.1, "rock": 1.05 }, "price": 140 },
     "mx21":   { "name": "21-inch motocross soft", "radius": 0.345, "width": 0.085, "mass": 6, "stiffness": 88000, "psi": 13, "load": 950, "loadFade": 0.05, "relax": 0.18, "peak": { "slip": 0.15, "angle": 10 }, "crown": 0.045,
       "grip": { "road": 0.76, "gravel": 1.02, "dirt": 1.2, "sand": 1.15, "mud": 1.35, "grass": 1.2, "rock": 0.92 }, "price": 130 },
-    "mx19":   { "name": "19-inch motocross soft", "radius": 0.338, "width": 0.115, "mass": 8, "stiffness": 92000, "psi": 12, "load": 1150, "loadFade": 0.05, "relax": 0.18, "peak": { "slip": 0.16, "angle": 10 }, "crown": 0.055,
+    "mx19":   { "name": "19-inch motocross soft", "radius": 0.338, "width": 0.12, "mass": 8, "stiffness": 92000, "psi": 12, "load": 1150, "loadFade": 0.05, "relax": 0.18, "peak": { "slip": 0.16, "angle": 10 }, "crown": 0.055,
       "grip": { "road": 0.76, "gravel": 1.02, "dirt": 1.22, "sand": 1.22, "mud": 1.4, "grass": 1.22, "rock": 0.92 }, "price": 150 }
   }
 }
