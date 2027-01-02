@@ -17,6 +17,7 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import type { AssetEntry, Catalogue, Joint } from '../../assets/catalogue';
+import { CATALOGUE } from '../catalogue';
 import type { GroundLight } from '../../world/bounce';
 import type { Point } from '../sim/damage';
 import type { Spec } from '../spec';
@@ -111,6 +112,9 @@ export class Models {
   /** Whether this vehicle has a finished model at all. */
   has(spec: Spec): boolean { const m = spec.data.model; return !!m && [m.body, m.wheel, m.rear ?? m.wheel].every((id) => this.catalogue.has(id)); }
 
+  /** Whether this vehicle has finished models for a kind of part. */
+  shows(vehicle: string, part: string): boolean { const f = CATALOGUE.vehicles[vehicle]?.fit?.[part]; return !!f?.length && f.every((x) => this.catalogue.has(x.asset)); }
+
   /** What is bolted to it that has a finished model. */
   private bolted(spec: Spec): Fitting[] { return spec.fitted.filter((f) => this.catalogue.has(f.asset)); }
 
@@ -142,7 +146,7 @@ export class Models {
 
   /** One of them, ready to drive, or null while it is still loading. */
   make(spec: Spec): Look | null {
-    const m = spec.data.model, master = m && this.done.get(key(m)), on = this.bolted(spec).map(({ asset, at }) => ({ ...this.extras.get(asset)!, at }));
+    const m = spec.data.model, master = m && this.done.get(key(m)), on = this.bolted(spec).map(({ asset, at, turn }) => ({ ...this.extras.get(asset)!, at, turn }));
     return master && on.every((x) => x.levels) ? finished(spec, master, on, this.scene, this.light) : null;
   }
 
@@ -187,7 +191,7 @@ export function again(m: PBRMaterial, name: string, scene: Scene): PBRMaterial {
 }
 
 /** One finished vehicle in the world. */
-function finished(spec: Spec, master: Master, on: readonly (Extra & Pick<Fitting, 'at'>)[], scene: Scene, light: GroundLight | null): Look {
+function finished(spec: Spec, master: Master, on: readonly (Extra & Pick<Fitting, 'at' | 'turn'>)[], scene: Scene, light: GroundLight | null): Look {
   const { entry, levels } = master, joints = entry.joints ?? {}, root = new TransformNode(spec.id, scene); root.rotationQuaternion = Quaternion.Identity();
   const body = new TransformNode(`${spec.id} body`, scene); body.parent = root; body.position.y = spec.lift;
   const strip = new LampStrip(scene, 1, master.shared && on.every((x) => x.shared)), own: PBRMaterial[] = [], job = paintjob(spec.build.colour ?? spec.data.colours[0]!), colour = job.join('/');
@@ -204,7 +208,7 @@ function finished(spec: Spec, master: Master, on: readonly (Extra & Pick<Fitting
     return was;
   };
   strip.texture.coordinatesIndex = 1;
-  const bolted = on.map(({ entry: made, levels: ls, at }) => ls.map((l) => l.map((m) => { const c = m.clone(`${spec.id} ${made.id} ${covers(m)}`, body, true, false); c.position.set(...at); c.isVisible = true; c.isPickable = false; c.receiveShadows = true; c.material = dress(m); return c; })));
+  const bolted = on.map(({ entry: made, levels: ls, at, turn }) => ls.map((l) => l.map((m) => { const c = m.clone(`${spec.id} ${made.id} ${covers(m)}`, body, true, false); c.position.set(...at); if (turn) c.rotation.set(...(turn.map((d) => (d * Math.PI) / 180) as [number, number, number])); c.isVisible = true; c.isPickable = false; c.receiveShadows = true; c.material = dress(m); return c; })));
   const shells = levels.map((l) => l.meshes.map((m) => { const c = m.clone(`${spec.id} ${covers(m)}`, body, true, false); c.isVisible = true; c.isPickable = false; c.receiveShadows = true; c.skeleton = skeleton; c.material = dress(m); return c; }));
 
   let shut = true; // the sun gets into the edges of the doors as soon as one of them is open

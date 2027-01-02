@@ -2,6 +2,34 @@
  "about": "Written by tools/art/make.py index. The game loads assets by id from this list.",
  "assets": [
   {
+   "id": "awning_bag",
+   "category": "vehicles",
+   "class": "vehicle_part",
+   "folder": "vehicles/awning_bag",
+   "lods": [
+    "awning_bag.lod0.glb",
+    "awning_bag.lod1.glb",
+    "awning_bag.lod2.glb"
+   ],
+   "collision": "awning_bag.col.glb",
+   "size_m": [
+    0.25,
+    0.16,
+    2.62
+   ],
+   "origin": "at its back, in the middle, where the rack is",
+   "switch_m": [
+    10,
+    50
+   ],
+   "hide_m": 655,
+   "joints": {},
+   "paint": {
+    "colour": "#3B3F3C",
+    "dust": "#B08A6C"
+   }
+  },
+  {
    "id": "banjo_ute",
    "category": "vehicles",
    "class": "road_vehicle",
@@ -489,6 +517,34 @@
    "hide_m": 377
   },
   {
+   "id": "gibber_bullbar",
+   "category": "vehicles",
+   "class": "vehicle_part",
+   "folder": "vehicles/gibber_bullbar",
+   "lods": [
+    "gibber_bullbar.lod0.glb",
+    "gibber_bullbar.lod1.glb",
+    "gibber_bullbar.lod2.glb"
+   ],
+   "collision": "gibber_bullbar.col.glb",
+   "size_m": [
+    1.93,
+    0.754,
+    0.401
+   ],
+   "origin": "in the middle of the car's wheelbase, on the ground",
+   "switch_m": [
+    10,
+    50
+   ],
+   "hide_m": 482,
+   "joints": {},
+   "paint": {
+    "colour": "#1D1E20",
+    "dust": "#B08A6C"
+   }
+  },
+  {
    "id": "gibber_wagon",
    "category": "vehicles",
    "class": "hero_vehicle",
@@ -758,6 +814,34 @@
     50
    ],
    "hide_m": 156
+  },
+  {
+   "id": "light_bar_forty",
+   "category": "vehicles",
+   "class": "vehicle_part",
+   "folder": "vehicles/light_bar_forty",
+   "lods": [
+    "light_bar_forty.lod0.glb",
+    "light_bar_forty.lod1.glb",
+    "light_bar_forty.lod2.glb"
+   ],
+   "collision": "light_bar_forty.col.glb",
+   "size_m": [
+    1.044,
+    0.065,
+    0.062
+   ],
+   "origin": "under its feet, in the middle",
+   "switch_m": [
+    10,
+    50
+   ],
+   "hide_m": 261,
+   "joints": {},
+   "paint": {
+    "colour": "#1D1E20",
+    "dust": "#B08A6C"
+   }
   },
   {
    "id": "lorikeet_suv",
@@ -1185,6 +1269,62 @@
    "hide_m": 193
   },
   {
+   "id": "rack_platform",
+   "category": "vehicles",
+   "class": "vehicle_part",
+   "folder": "vehicles/rack_platform",
+   "lods": [
+    "rack_platform.lod0.glb",
+    "rack_platform.lod1.glb",
+    "rack_platform.lod2.glb"
+   ],
+   "collision": "rack_platform.col.glb",
+   "size_m": [
+    1.434,
+    0.165,
+    2.232
+   ],
+   "origin": "on the underside of the rails, in the middle",
+   "switch_m": [
+    10,
+    50
+   ],
+   "hide_m": 558,
+   "joints": {},
+   "paint": {
+    "colour": "#1D1E20",
+    "dust": "#B08A6C"
+   }
+  },
+  {
+   "id": "recovery_boards",
+   "category": "vehicles",
+   "class": "vehicle_part",
+   "folder": "vehicles/recovery_boards",
+   "lods": [
+    "recovery_boards.lod0.glb",
+    "recovery_boards.lod1.glb",
+    "recovery_boards.lod2.glb"
+   ],
+   "collision": "recovery_boards.col.glb",
+   "size_m": [
+    0.33,
+    0.093,
+    1.15
+   ],
+   "origin": "under the bottom board, in the middle",
+   "switch_m": [
+    10,
+    50
+   ],
+   "hide_m": 288,
+   "joints": {},
+   "paint": {
+    "colour": "#D9501A",
+    "dust": "#B08A6C"
+   }
+  },
+  {
    "id": "roo_sign",
    "category": "roads",
    "class": "roadside",
@@ -1206,6 +1346,34 @@
     50
    ],
    "hide_m": 894
+  },
+  {
+   "id": "spotlight_nine",
+   "category": "vehicles",
+   "class": "vehicle_part",
+   "folder": "vehicles/spotlight_nine",
+   "lods": [
+    "spotlight_nine.lod0.glb",
+    "spotlight_nine.lod1.glb",
+    "spotlight_nine.lod2.glb"
+   ],
+   "collision": "spotlight_nine.col.glb",
+   "size_m": [
+    0.257,
+    0.239,
+    0.107
+   ],
+   "origin": "under its foot",
+   "switch_m": [
+    10,
+    50
+   ],
+   "hide_m": 64,
+   "joints": {},
+   "paint": {
+    "colour": "#1D1E20",
+    "dust": "#B08A6C"
+   }
   },
   {
    "id": "stringybark_mover",
@@ -1310,6 +1478,34 @@
    "hide_m": 261
   },
   {
+   "id": "tent_hardshell",
+   "category": "vehicles",
+   "class": "vehicle_part",
+   "folder": "vehicles/tent_hardshell",
+   "lods": [
+    "tent_hardshell.lod0.glb",
+    "tent_hardshell.lod1.glb",
+    "tent_hardshell.lod2.glb"
+   ],
+   "collision": "tent_hardshell.col.glb",
+   "size_m": [
+    1.35,
+    0.174,
+    2.208
+   ],
+   "origin": "under its mounting rails, in the middle",
+   "switch_m": [
+    10,
+    50
+   ],
+   "hide_m": 552,
+   "joints": {},
+   "paint": {
+    "colour": "#2B2D2F",
+    "dust": "#B08A6C"
+   }
+  },
+  {
    "id": "touring_wheel",
    "category": "vehicles",
    "class": "wheel",
@@ -1410,6 +1606,34 @@
     50
    ],
    "hide_m": 193
+  },
+  {
+   "id": "uhf_aerial",
+   "category": "vehicles",
+   "class": "vehicle_part",
+   "folder": "vehicles/uhf_aerial",
+   "lods": [
+    "uhf_aerial.lod0.glb",
+    "uhf_aerial.lod1.glb",
+    "uhf_aerial.lod2.glb"
+   ],
+   "collision": "uhf_aerial.col.glb",
+   "size_m": [
+    0.044,
+    1.2,
+    0.044
+   ],
+   "origin": "under its foot",
+   "switch_m": [
+    10,
+    50
+   ],
+   "hide_m": 300,
+   "joints": {},
+   "paint": {
+    "colour": "#1D1E20",
+    "dust": "#B08A6C"
+   }
   },
   {
    "id": "wattle_sedan",

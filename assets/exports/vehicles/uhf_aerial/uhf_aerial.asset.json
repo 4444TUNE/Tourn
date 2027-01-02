@@ -1,0 +1,26 @@
+{
+ "id": "uhf_aerial",
+ "category": "vehicles",
+ "class": "vehicle_part",
+ "size_m": [
+  0.044,
+  1.2,
+  0.044
+ ],
+ "origin": "under its foot",
+ "references": [
+  "uhf-aerial"
+ ],
+ "sizes_from": "By eye: a common 1.2 m whip",
+ "licence": "own work",
+ "notes": "A 1.2 m UHF radio aerial: bracket foot, sprung base and whip.",
+ "paint": {
+  "colour": "#1D1E20",
+  "dust": "#B08A6C"
+ },
+ "joints": {},
+ "script": "assets/source/vehicles/uhf_aerial/uhf_aerial.py",
+ "uv": "unique",
+ "blender": "5.3.1",
+ "built_from": "64ba82b43d7b7544"
+}

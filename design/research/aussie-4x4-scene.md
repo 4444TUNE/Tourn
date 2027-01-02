@@ -76,3 +76,12 @@ What comes through every story is the same few things, and they are what this ga
 [club2]: https://www.club4x4.com.au/blog/4x4-mods-that-changed-how-we-travel-australia/
 [gu]: https://unsealed4x4.com.au/evil-gu-welcome-dark-side/
 [mistakes]: https://unsealed4x4.com.au/top-10-mistakes-people-make-when-modifying-a-4x4/
+
+## What is in the game so far
+
+The workshop (B at the wheel, or Vehicles then Workshop) fits these to the Patrol GQ, and each one shows on the car:
+steel winch bull bar, two 9-inch driving lights, platform rack, hard-shell tent, side awning, recovery boards, 40-inch light bar
+and a UHF aerial. Extra lights come on with high beam and throw further. Tyres, lifts, engine parts, diffs and paint are in the
+same list. A part with a shape of its own is only offered on a car it has been made to fit (`fit` in `vehicles.json`).
+
+Next: snorkel, rear bar with swing arms, sliders, trays and canopies, then the same gear on each new 4x4 as it is finished.

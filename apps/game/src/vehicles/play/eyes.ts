@@ -22,16 +22,31 @@ export class Eyes {
   private readonly at = new Vector3();
   private readonly look = new Vector3();
 
+  /** Standing back to look the vehicle over, as in the workshop: where from (rad round it, 0 is behind), and how much of the left of the screen is covered, in points. Null while driving. */
+  show: { turn: number; panel: number } | null = null;
+  private stood: number | null = null;
+
   constructor(private readonly camera: UniversalCamera, private readonly land: (x: number, z: number) => number) {}
 
   /** Jump straight to the right place instead of gliding there. */
   cut(): void { this.fresh = true; this.turn = 0; this.tilt = 0; }
   next(): Seat { this.seat = this.seat === 'chase' ? 'driver' : 'chase'; this.cut(); return this.seat; }
 
+  /** Walk round it, far enough back for all of it to fit in what is left of the screen. */
+  private stand(dt: number, d: Drivable, turn: number, tilt: number): void {
+    const s = this.show!, t = tune.show, c = this.camera, { length, height } = d.spec.data.dims, middle = d.look.root.position, canvas = c.getEngine().getRenderingCanvas(), wide = canvas?.clientWidth || 1, high = canvas?.clientHeight || 1;
+    s.turn += turn; this.tilt = clamp(this.tilt + tilt, -0.1, 0.9); this.stood ??= s.turn; this.stood += swing(this.stood, s.turn) * (1 - Math.exp(-dt / t.walk_s));
+    const fwd = new Vector3(0, 0, 1).applyRotationQuaternionInPlace(d.look.root.rotationQuaternion!), a = Math.atan2(-fwd.x, fwd.z) + this.stood, half = Math.tan((t.view_deg * Math.PI) / 360), tall = height + d.spec.lift + t.over_roof_m;
+    const back = Math.max((length * t.room) / (2 * half) / ((wide - s.panel) / high), (tall * t.room) / (2 * half)) + length * 0.25, flat = back * Math.cos(this.tilt), aside = (s.panel / high) * half * back, y = middle.y + tall * 0.46;
+    this.at.set(middle.x + Math.sin(a) * flat, 0, middle.z - Math.cos(a) * flat); this.at.y = Math.max(y + t.eyes_up_m + back * Math.sin(this.tilt), this.land(this.at.x, this.at.z) + tune.chase.over_ground_m);
+    c.upVector.set(0, 1, 0); c.fov = (t.view_deg * Math.PI) / 180; c.position.copyFrom(this.at); c.setTarget(this.look.set(middle.x + Math.cos(a) * aside, y, middle.z + Math.sin(a) * aside)); this.fresh = true;
+  }
+
   /** Once a picture. `turn` and `tilt` are how far the player moved the view, in radians. */
   update(dt: number, d: Drivable, turn: number, tilt: number): void {
     const v = d.sim, s = d.spec, c = this.camera, root = d.look.root, q = root.rotationQuaternion!;
-    this.rested = turn || tilt ? 0 : this.rested + dt;
+    if (this.show) { this.stand(dt, d, turn, tilt); return; }
+    this.stood = null; this.rested = turn || tilt ? 0 : this.rested + dt;
     if (this.rested > tune.chase.look_returns_s && v.kmh > 8) { const k = 1 - Math.exp(-dt / 0.35); this.turn += swing(this.turn, 0) * k; this.tilt -= this.tilt * k; }
     const fwd = new Vector3(0, 0, 1).applyRotationQuaternionInPlace(q), rate = (deg: number) => (deg * Math.PI) / 180;
     if (this.seat === 'driver') {

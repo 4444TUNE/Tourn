@@ -81,6 +81,8 @@ export interface Spec {
   lift: number;
   tank: number;
   guard: number;
+  /** High beam, times what the headlamps alone give. */
+  light: number;
   exhaustMm: number;
   /** Points of the body, chassis axes, that can touch the ground. */
   contacts: { x: number; y: number; z: number; what: 'belly' | 'nose' | 'tail' | 'roof' | 'peg' }[];
@@ -92,7 +94,7 @@ export interface Spec {
 
 /** A combined list of the parts' numbers. */
 function sum(parts: PartData[]) {
-  const e = { mass: 0, my: 0, mz: 0, lift: 0, rate: 1, damp: 1, bar: 1, travel: 1, power: 1, drag: 1, cooling: 1, brake: 1, shaft: 1, box: 1, clutch: 1, inertia: 1, boostBar: 0, cda: 0, downF: 0, downR: 0, tank: 0, guard: 0 };
+  const e = { mass: 0, my: 0, mz: 0, lift: 0, rate: 1, damp: 1, bar: 1, travel: 1, power: 1, drag: 1, cooling: 1, brake: 1, shaft: 1, box: 1, clutch: 1, inertia: 1, boostBar: 0, cda: 0, downF: 0, downR: 0, tank: 0, guard: 0, light: 0 };
   for (const { effect: p } of parts) {
     const m = p.mass ?? 0;
     e.mass += m; e.my += m * (p.at?.[0] ?? 0.6); e.mz += m * (p.at?.[1] ?? 0);
@@ -100,7 +102,7 @@ function sum(parts: PartData[]) {
     e.power *= p.power ?? 1; e.drag *= p.drag ?? 1; e.cooling *= p.cooling ?? 1; e.brake *= p.brake ?? 1;
     e.shaft *= p.shaft ?? 1; e.box *= p.boxRating ?? 1; e.clutch *= p.clutch ?? 1; e.inertia *= p.inertia ?? 1;
     e.boostBar += p.boostBar ?? 0; e.cda += p.cda ?? 0; e.downF += p.down?.[0] ?? 0; e.downR += p.down?.[1] ?? 0;
-    e.tank += p.tank ?? 0; e.guard = Math.max(e.guard, p.guard ?? 0);
+    e.tank += p.tank ?? 0; e.guard = Math.max(e.guard, p.guard ?? 0); e.light += p.light ?? 0;
   }
   return e;
 }
@@ -212,7 +214,7 @@ export function specOf(build: Build, c: Catalogue): Spec {
     boost, boostBar: boost ? Math.max(0, p.boostBar) : 0,
     shaft: v.drive.shaft * p.shaft, boxRating: gearbox.rating * p.box,
     cda: v.aero.cda + p.cda, down: [(v.aero.down?.[0] ?? 0) + p.downF, (v.aero.down?.[1] ?? 0) + p.downR],
-    intake: Math.max(last('intake') ?? 0, bike ? 0.6 : v.hull.nose[0] + 0.32) + up, lift, tank: v.tank + p.tank, guard: p.guard, exhaustMm: last('exhaustMm') ?? v.bay.exhaustMm,
+    intake: Math.max(last('intake') ?? 0, bike ? 0.6 : v.hull.nose[0] + 0.32) + up, lift, tank: v.tank + p.tank, guard: p.guard, light: 1 + p.light, exhaustMm: last('exhaustMm') ?? v.bay.exhaustMm,
     fitted: parts.flatMap((q) => (q.model && v.fit?.[q.model]) || []), contacts, ball: v.tow ? { y: v.tow.ball[0] + up, z: v.tow.ball[1] } : null,
   };
 }

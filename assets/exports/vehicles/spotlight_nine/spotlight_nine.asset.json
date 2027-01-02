@@ -1,0 +1,26 @@
+{
+ "id": "spotlight_nine",
+ "category": "vehicles",
+ "class": "vehicle_part",
+ "size_m": [
+  0.257,
+  0.239,
+  0.107
+ ],
+ "origin": "under its foot",
+ "references": [
+  "driving-light-sizes"
+ ],
+ "sizes_from": "Width and depth as published by the makers, quoted in search results; the shape by eye",
+ "licence": "own work",
+ "notes": "A 9-inch round LED driving light on its bracket.",
+ "paint": {
+  "colour": "#1D1E20",
+  "dust": "#B08A6C"
+ },
+ "joints": {},
+ "script": "assets/source/vehicles/spotlight_nine/spotlight_nine.py",
+ "uv": "unique",
+ "blender": "5.3.1",
+ "built_from": "1e88cd4785e3c0d9"
+}

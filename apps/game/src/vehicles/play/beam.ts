@@ -88,6 +88,6 @@ class Beam {
     // new vectors every time: Babylon only re-aims the pattern when these are replaced, not when they are changed in place
     this.light.position = new Vector3(side, h.nose[0] + d.spec.lift + 0.24, h.nose[1] + 0.12).applyRotationQuaternionInPlace(q).addInPlace(d.look.root.position);
     this.light.direction = new Vector3(0, 0, 1).applyRotationQuaternionInPlace(q); this.light.projectionTexture = high ? this.high : this.low; this.light.projectionTextureUpDirection = new Vector3(0, 1, 0).applyRotationQuaternionInPlace(q);
-    this.light.range = high ? tune.lamps.high_reach_m * 2 : tune.lamps.low_reach_m * 2.5; this.light.intensity = ROAD * needed(FAR) * (high ? 2 : 1) * this.night() * (both || d.spec.bike ? 1 : 0.55);
+    this.light.range = high ? tune.lamps.high_reach_m * 2 * d.spec.light : tune.lamps.low_reach_m * 2.5; this.light.intensity = ROAD * needed(FAR) * (high ? 2 * d.spec.light : 1) * this.night() * (both || d.spec.bike ? 1 : 0.55);
   }
 }

@@ -9,7 +9,7 @@ export class Picker {
   private readonly root = document.createElement('aside');
 
   /** `built` says whether a vehicle has its finished model yet: one that has not is driven in the tests, and not offered to anybody. */
-  constructor(parent: HTMLElement, c: Catalogue, private readonly choose: (id: string) => void, built: (id: string) => boolean = () => true) {
+  constructor(parent: HTMLElement, c: Catalogue, private readonly choose: (id: string) => void, built: (id: string) => boolean = () => true, shop?: () => void) {
     this.root.className = 'panel'; this.root.hidden = true; this.root.setAttribute('aria-label', 'Vehicles');
     const list = GROUPS.map(([name, kinds]) => {
       const rows = Object.entries(c.vehicles).filter(([id, v]) => kinds.includes(v.category) && built(id)).map(([id, v]) => {
@@ -18,10 +18,10 @@ export class Picker {
       });
       return rows.length ? `<h3>${name}</h3>${rows.join('')}` : '';
     });
-    this.root.innerHTML = `<header><h2>Vehicles</h2><button type="button" class="shut" aria-label="Close">×</button></header><div class="rows">${list.join('')}</div>`;
+    this.root.innerHTML = `<header><h2>Vehicles</h2>${shop ? '<button type="button" class="link">Workshop</button>' : ''}<button type="button" class="shut" aria-label="Close">×</button></header><div class="rows">${list.join('')}</div>`;
     this.root.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest('button'); if (!b) return;
-      if (b.dataset.id) this.choose(b.dataset.id); this.open = false;
+      if (b.dataset.id) this.choose(b.dataset.id); this.open = false; if (b.className === 'link') shop?.();
     });
     parent.append(this.root);
   }

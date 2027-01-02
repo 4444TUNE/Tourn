@@ -1024,6 +1024,116 @@
    "use": "link",
    "study": "How big the wheels and tyres are",
    "measured": false
+  },
+  {
+   "id": "norweld-tray-79",
+   "topic": "vehicles",
+   "title": "Single cab tray for the 79: 2526 x 1850 mm, headboard 1015 mm, 4 mm floor; dual cab 1826 x 1850 mm, as quoted in search results. The page itself has not been opened",
+   "url": "https://norweld.com.au/ute-trays/toyota/landcruiser-single-cab-79/",
+   "author": "Norweld",
+   "licence": "Facts and sizes only",
+   "use": "link",
+   "study": "How long, wide and high a 79's tray is",
+   "measured": false
+  },
+  {
+   "id": "base-tray-79",
+   "topic": "vehicles",
+   "title": "Single cab tray for the 79: 2325 x 1850 mm, headboard 930 mm, as quoted in search results. The page itself has not been opened",
+   "url": "https://chameleonamls.squarespace.com/base-trays-1",
+   "author": "Chameleon",
+   "licence": "Facts and sizes only",
+   "use": "link",
+   "study": "A second maker's sizes",
+   "measured": false
+  },
+  {
+   "id": "stonegate-tray",
+   "topic": "vehicles",
+   "title": "Dual cab aluminium tray with 240 mm sides, as quoted in search results. The page itself has not been opened",
+   "url": "https://www.stonegateindustries.com.au/product/1650mm-aluminium-black-powder-coated-dual-cab-ute-tray",
+   "author": "Stonegate Industries",
+   "licence": "Facts and sizes only",
+   "use": "link",
+   "study": "How high the drop sides are",
+   "measured": false
+  },
+  {
+   "id": "rack-platform-sizes",
+   "topic": "vehicles",
+   "title": "Roof platform 2128 x 1426 x 47 mm, 32.4 kg, as quoted in search results. The page itself has not been opened",
+   "url": "https://www.rhinorack.com/en-au/product/52104",
+   "author": "Rhino-Rack",
+   "licence": "Facts and sizes only",
+   "use": "link",
+   "study": "How big and heavy a full-length platform is",
+   "measured": false
+  },
+  {
+   "id": "recovery-board-sizes",
+   "topic": "vehicles",
+   "title": "Recovery boards 1150 x 330 mm, 85 mm for two stacked, 6.8 kg a pair, as quoted in search results. The page itself has not been opened",
+   "url": "https://www.dometic.com/en/product/maxtrax-mkii-red",
+   "author": "Dometic",
+   "licence": "Facts and sizes only",
+   "use": "link",
+   "study": "How big and heavy the boards are, and how they stack",
+   "measured": false
+  },
+  {
+   "id": "awning-sizes",
+   "topic": "vehicles",
+   "title": "2.5 x 2.5 m awning; packed for shipping 2620 x 150 x 150 mm, as quoted in search results. The page itself has not been opened",
+   "url": "https://www.quadratec.com/p/arb/touring-awning-2500mm-2500mm",
+   "author": "Quadratec",
+   "licence": "Facts and sizes only",
+   "use": "link",
+   "study": "How long and thick an awning is when rolled",
+   "measured": false
+  },
+  {
+   "id": "rooftop-tent-sizes",
+   "topic": "vehicles",
+   "title": "Hard-shell rooftop tent shut: 2170 x 1330 x 165 mm, 54.3 kg, as quoted in search results. The page itself has not been opened",
+   "url": "https://bcf.com.au/p/xtm-lightweight-hardtop-rooftop-tent/691595.html",
+   "author": "BCF",
+   "licence": "Facts and sizes only",
+   "use": "link",
+   "study": "How big and heavy a shut tent is",
+   "measured": false
+  },
+  {
+   "id": "driving-light-sizes",
+   "topic": "vehicles",
+   "title": "9-inch LED driving light 229 x 230 x 97 mm, as quoted in search results. The page itself has not been opened",
+   "url": "https://www.supercheapauto.com.au/p/hardkorr-hardkorr-xd-series-9in-led-driving-lights/726643.html",
+   "author": "Supercheap Auto",
+   "licence": "Facts and sizes only",
+   "use": "link",
+   "study": "How wide and deep a 9-inch light is",
+   "measured": false
+  },
+  {
+   "id": "uhf-aerial",
+   "topic": "vehicles",
+   "title": "UHF aerials on Australian touring cars, as quoted in search results. The page itself has not been opened",
+   "url": "https://www.4x4australia.com.au/",
+   "author": "4X4 Australia",
+   "licence": "Facts and sizes only",
+   "use": "link",
+   "study": "What an aerial looks like and where it goes",
+   "measured": false
+  },
+  {
+   "id": "scene-gu-build",
+   "topic": "vehicles",
+   "title": "A GU Patrol built for hard touring: winch bar with hoops, rear bar with swing arms",
+   "url": "https://unsealed4x4.com.au/evil-gu-welcome-dark-side/",
+   "author": "Unsealed 4X4",
+   "licence": "Copyright of the publisher: read only, no pictures kept",
+   "use": "link",
+   "study": "What goes on a Patrol's front and back, and in what order",
+   "measured": false
   }
  ]
 }

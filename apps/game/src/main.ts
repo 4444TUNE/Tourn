@@ -15,7 +15,7 @@ try {
   const game = await startGame(canvas, new URL('content', document.baseURI).href, map && MAPS.includes(map) ? map : 'test-ground', asked.has('traffic') ? Number(asked.get('traffic')) || 0 : undefined);
   if (import.meta.env.DEV || asked.has('bench')) window.tourn = game;
   const thumbs = matchMedia('(pointer: coarse)').matches;
-  if (game.driving) note.textContent = thumbs ? 'Left thumb steers. Pedals are on the right' : 'W A S D to drive, F to get out, V for another vehicle';
+  if (game.driving) note.textContent = thumbs ? 'Left thumb steers. Pedals are on the right' : 'W A S D to drive, F to get out, V for another vehicle, B for the workshop';
   else note.textContent = thumbs ? 'Left thumb walks, right thumb looks' : 'Click to look around. W A S D to walk, Shift to run';
   setTimeout(() => note.classList.add('gone'), 6000);
 } catch (e) {

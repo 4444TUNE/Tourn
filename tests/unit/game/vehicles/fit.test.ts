@@ -17,7 +17,7 @@ describe('parts', () => {
 
   it('each change the vehicle in a way you could measure', () => {
     for (const [id, p] of Object.entries(C.parts)) {
-      const on = IDS.filter((v) => !p.effect.tyre || C.vehicles[v]!.axles.every((a) => a.tyre !== p.effect.tyre)).map((v) => ({ v, b: ['', 'turbo-low', 'lift50', 'lift100'].map((extra) => stock(v, extra && extra !== id ? [extra] : [])).filter((b) => b.parts.every((q) => fits(q, stock(v), C).ok)).find((b) => fits(id, b, C).ok) })).find((x) => x.b);
+      const on = IDS.filter((v) => !p.effect.tyre || C.vehicles[v]!.axles.every((a) => a.tyre !== p.effect.tyre)).map((v) => ({ v, b: ['', 'turbo-low', 'lift50', 'lift100', 'roofrack', 'bullbar'].map((extra) => stock(v, extra && extra !== id ? [extra] : [])).filter((b) => b.parts.every((q) => fits(q, stock(v), C).ok)).find((b) => fits(id, b, C).ok) })).find((x) => x.b);
       if (id === 'tray-steel') continue;   // the plain tray every ute comes with
       expect(on, `${id} fits something`).toBeDefined();
       const { build: _a, id: _b, data: _c, ...before } = specOf(on!.b!, C), { build: _d, id: _e, data: _f, ...after } = specOf(fit(id, on!.b!, C), C);
@@ -31,6 +31,8 @@ describe('parts', () => {
     expect(fits('turbo-big', stock('gibber'), C).why).toMatch(/boosted/);
     expect(fits('tyres-mt35', stock('gibber'), C).why).toMatch(/50 mm of lift/);
     expect(fits('clutch-hd', stock('butcherbird'), C).why).toMatch(/automatic/);
+    expect(fits('spotties', stock('gibber'), C).why, 'lights need a bar to stand on').toMatch(/bull bar/);
+    expect(fits('spotties', stock('gibber', ['bullbar-ally']), C).ok, 'and either bar will do').toBe(true);
   });
 
   it('swap with whatever was in the same place, and take with them what relied on them', () => {

@@ -1,0 +1,27 @@
+{
+ "id": "gibber_bullbar",
+ "category": "vehicles",
+ "class": "vehicle_part",
+ "size_m": [
+  1.93,
+  0.754,
+  0.401
+ ],
+ "origin": "in the middle of the car's wheelbase, on the ground",
+ "references": [
+  "scene-gu-build",
+  "plates-wa"
+ ],
+ "sizes_from": "The nose it stands round is the wagon's own measured one; 60 mm tube, the folds and the winch's mouth by eye",
+ "licence": "own work",
+ "notes": "A folded steel winch bar with hoops, drawn round the nose of the Gibber Wagon.",
+ "paint": {
+  "colour": "#1D1E20",
+  "dust": "#B08A6C"
+ },
+ "joints": {},
+ "script": "assets/source/vehicles/gibber_bullbar/gibber_bullbar.py",
+ "uv": "unique",
+ "blender": "5.3.1",
+ "built_from": "e485a8ba67bd40b0"
+}

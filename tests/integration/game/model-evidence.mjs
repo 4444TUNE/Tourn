@@ -59,8 +59,10 @@ mkdirSync(out, { recursive: true });
 const { page, faults, close } = await openGame({ width: 1280, height: 720, scale: 1.5, map: 'test-ground' });
 page.setDefaultTimeout(180000); // a busy machine without a graphics card is slow
 // The places above suit a wagon 4.8 m long. Anything longer or shorter is looked at from as many times its own length, so a truck fits in the picture and a dirt bike fills it.
+const TOURING = ['bullbar', 'spotties', 'roofrack', 'boards', 'awning', 'rooftop-tent', 'light-bar', 'uhf']; // all the gear that has a shape of its own
 const big = about.dims.length / 4.81, tall = about.dims.height / 1.815, fit = ([x, y, z]) => [x * big, y * tall, z * big];
 if (id !== 'gibber') for (const v of Object.values(VIEWS)) if (v.from && v.to) { v.from = fit(v.from); v.to = fit(v.to); }
+if (about.fit) Object.assign(VIEWS, { 'touring': { from: fit([5.0, 2.2, 5.4]), to: fit([0, 1.1, 0]), gear: TOURING }, 'touring-rear': { from: fit([-4.4, 2.4, -5.0]), to: fit([0, 1.2, 0]), time: '12:00', gear: TOURING }, 'touring-night': { from: fit([-3.4, 1.9, 6.4]), to: fit([0, 1.1, 0]), time: 'night', beam: 'high', gear: TOURING } });
 const lamps = id !== 'magpiemx'; // a motocross bike has none
 for (const name of asked) if (name.startsWith('as-')) VIEWS[name] = asPhotographed(id, name.slice(3));
 
@@ -70,7 +72,7 @@ const stage = (view) => page.evaluate(async ({ s, id, pad, parts, colours }) => 
   if (sky.time !== time) await sky.setTime(time); scene.physicsEnabled = true;
   // one of its own colours, and undented: a fresh one whenever the last picture changed it
   if (driving.current) { const old = driving.current; driving.leave(); driving.fleet.remove(old); }
-  const d = driving.fleet.add({ vehicle: id, parts, colour: colours[s.colour ?? 0] }, ...(s.at ?? pad)); driving.enter(d);
+  const d = driving.fleet.add({ vehicle: id, parts: [...parts, ...(s.gear ?? [])], colour: colours[s.colour ?? 0] }, ...(s.at ?? pad)); driving.enter(d);
   const finished = () => d.look.casts.some((m) => m.skeleton), till = Date.now() + 120000; while (!finished() && Date.now() < till) await frame(); // its finished body may still be loading, and only that one has bones
   if (!finished()) throw new Error(`the finished body of ${id} never turned up: is it in assets/exports/index.json?`);
   d.doors.shut(); d.lamps.beam = s.beam ?? 'off'; if (s.signal) d.lamps.signal(s.signal); driving.eyes.seat = s.seat ?? 'chase'; driving.eyes.cut(); driving.eyes.turn = s.turn ?? 0; driving.eyes.tilt = s.tilt ?? 0;

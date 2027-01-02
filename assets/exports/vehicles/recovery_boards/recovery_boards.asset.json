@@ -1,0 +1,26 @@
+{
+ "id": "recovery_boards",
+ "category": "vehicles",
+ "class": "vehicle_part",
+ "size_m": [
+  0.33,
+  0.093,
+  1.15
+ ],
+ "origin": "under the bottom board, in the middle",
+ "references": [
+  "recovery-board-sizes"
+ ],
+ "sizes_from": "Length, width and stacked height as published by the makers, quoted in search results; teeth and handholds by eye",
+ "licence": "own work",
+ "notes": "A pair of recovery boards, nested, on their mounting pins.",
+ "paint": {
+  "colour": "#D9501A",
+  "dust": "#B08A6C"
+ },
+ "joints": {},
+ "script": "assets/source/vehicles/recovery_boards/recovery_boards.py",
+ "uv": "unique",
+ "blender": "5.3.1",
+ "built_from": "65e7d85d45f0ea13"
+}

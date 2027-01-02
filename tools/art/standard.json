@@ -55,6 +55,7 @@
     "motorbike":       {"lod_tris": [40000, 12000, 2000], "draws": 6,  "tex_px": 2048, "px_per_m": 1024, "hero": true,  "size_range_m": [1, 3],    "hulls": 6,  "glass": false, "file_kb": 6000},
     "boat":            {"lod_tris": [60000, 18000, 2500], "draws": 10, "tex_px": 2048, "px_per_m": 512,  "hero": true,  "size_range_m": [2, 30],   "hulls": 12, "glass": false, "file_kb": 8000},
     "caravan":         {"lod_tris": [30000, 9000, 1500],  "draws": 6,  "tex_px": 2048, "px_per_m": 512,  "hero": true,  "size_range_m": [2, 12],   "hulls": 8,  "glass": true,  "file_kb": 6000},
+    "vehicle_part":    {"lod_tris": [10000, 3000, 500],  "draws": 2,  "tex_px": 2048, "px_per_m": 256,  "hero": false, "size_range_m": [0.05, 4],"hulls": 6,  "glass": false, "file_kb": 2200},
     "wheel":           {"lod_tris": [12000, 3000, 600],   "draws": 1,  "tex_px": 1024, "px_per_m": 1024, "hero": true,  "size_range_m": [0.4, 1.4],"hulls": 1,  "glass": false, "file_kb": 1500},
     "character":       {"lod_tris": [25000, 10000, 2500], "draws": 2,  "tex_px": 2048, "px_per_m": 1024, "hero": true,  "size_range_m": [0.8, 2.1],"hulls": 1,  "glass": false, "file_kb": 5000},
     "animal":          {"lod_tris": [12000, 3500, 600],   "draws": 1,  "tex_px": 1024, "px_per_m": 512,  "hero": false, "size_range_m": [0.1, 3],  "hulls": 1,  "glass": false, "file_kb": 2000},

@@ -1,0 +1,26 @@
+{
+ "id": "light_bar_forty",
+ "category": "vehicles",
+ "class": "vehicle_part",
+ "size_m": [
+  1.044,
+  0.065,
+  0.062
+ ],
+ "origin": "under its feet, in the middle",
+ "references": [
+  "driving-light-sizes"
+ ],
+ "sizes_from": "A 40-inch bar by its name; its height and depth by eye",
+ "licence": "own work",
+ "notes": "A 40-inch single-row LED light bar on two feet.",
+ "paint": {
+  "colour": "#1D1E20",
+  "dust": "#B08A6C"
+ },
+ "joints": {},
+ "script": "assets/source/vehicles/light_bar_forty/light_bar_forty.py",
+ "uv": "unique",
+ "blender": "5.3.1",
+ "built_from": "320b9f2f4434aeff"
+}

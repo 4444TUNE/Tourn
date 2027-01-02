@@ -7,7 +7,8 @@ import { specOf, G } from './spec';
 import { headline } from './sim/engine';
 import type { AdapterData, Build, Catalogue, PartData, PartSlot } from './types';
 
-export interface Verdict { ok: boolean; why: string }
+/** `later` is for a no that another part would turn into a yes. */
+export interface Verdict { ok: boolean; why: string; later?: boolean }
 const yes: Verdict = { ok: true, why: '' };
 const no = (why: string): Verdict => ({ ok: false, why });
 
@@ -25,8 +26,9 @@ export function fits(partId: string, build: Build, c: Catalogue): Verdict {
   if (n.natural && (engine.boost || kit)) return no('This engine is already boosted');
   if (n.boosted && !engine.boost && !on.some((q) => q.effect.boost)) return no('Needs a boosted engine');
   if (n.transfer && !v.drive.transfer) return no('Needs a transfer case');
-  if (n.parts?.some((id) => !build.parts.includes(id))) return no(`Fit ${n.parts.map((id) => c.parts[id]?.name ?? id).join(' and ')} first`);
-  if (n.lift) { const lift = on.filter((q) => q.slot !== p.slot).reduce((s, q) => s + (q.effect.lift ?? 0), 0); if (lift + 1e-6 < n.lift) return no(`Needs ${n.lift * 1000} mm of lift to clear the guards`); }
+  const same = (a: string, b: string) => a === b || (!!c.parts[a]?.model && c.parts[a]!.model === c.parts[b]?.model);   // an alloy bar holds lights as well as a steel one
+  if (n.parts?.some((id) => !build.parts.some((q) => same(q, id)))) return { ...no(`Fit ${n.parts.map((id) => c.parts[id]?.name ?? id).join(' and ')} first`), later: true };
+  if (n.lift) { const lift = on.filter((q) => q.slot !== p.slot).reduce((s, q) => s + (q.effect.lift ?? 0), 0); if (lift + 1e-6 < n.lift) return { ...no(`Needs ${n.lift * 1000} mm of lift to clear the guards`), later: true }; }
   if (p.slot === 'clutch' && c.gearboxes[build.gearbox ?? v.gearbox]!.converter) return no('An automatic has no clutch to change');
   return yes;
 }

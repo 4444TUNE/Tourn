@@ -1,0 +1,26 @@
+{
+ "id": "rack_platform",
+ "category": "vehicles",
+ "class": "vehicle_part",
+ "size_m": [
+  1.434,
+  0.165,
+  2.232
+ ],
+ "origin": "on the underside of the rails, in the middle",
+ "references": [
+  "rack-platform-sizes"
+ ],
+ "sizes_from": "Length, width and depth of the rails as published by the makers, quoted in search results; the slats, corners and legs by eye",
+ "licence": "own work",
+ "notes": "A flat aluminium roof platform on six gutter legs, with a wind deflector.",
+ "paint": {
+  "colour": "#1D1E20",
+  "dust": "#B08A6C"
+ },
+ "joints": {},
+ "script": "assets/source/vehicles/rack_platform/rack_platform.py",
+ "uv": "unique",
+ "blender": "5.3.1",
+ "built_from": "15f79e602bddd8d9"
+}

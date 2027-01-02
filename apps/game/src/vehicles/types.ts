@@ -135,8 +135,8 @@ export interface VehicleData {
   class: { to100?: [number, number]; to60?: [number, number]; stop100?: [number, number]; stop60?: [number, number]; g: [number, number]; top: [number, number] };
 }
 
-/** A finished asset bolted to a vehicle, and where its origin goes: [x left, y up, z forward], chassis axes. */
-export interface Fitting { asset: string; at: [number, number, number] }
+/** A finished asset bolted to a vehicle, and where its origin goes: [x left, y up, z forward], chassis axes. `turn` is degrees about those same axes, for one that stands on its side. */
+export interface Fitting { asset: string; at: [number, number, number]; turn?: [number, number, number] }
 
 export interface EngineData {
   name: string;
@@ -228,7 +228,8 @@ export interface SurfaceData {
 
 export type PartSlot =
   | 'engine' | 'gearbox' | 'turbo' | 'supercharger' | 'intercooler' | 'exhaust' | 'intake' | 'tune' | 'radiator' | 'clutch'
-  | 'suspension' | 'tyres' | 'front-bar' | 'snorkel' | 'roof' | 'tray' | 'body' | 'diffs' | 'brakes' | 'shafts' | 'tow' | 'paint' | 'tank';
+  | 'suspension' | 'tyres' | 'front-bar' | 'snorkel' | 'roof' | 'tray' | 'body' | 'diffs' | 'brakes' | 'shafts' | 'tow' | 'paint' | 'tank'
+  | 'boards' | 'awning' | 'tent' | 'lights' | 'spots' | 'radio';
 
 /** What a fitted part does to the vehicle. Everything is optional; the build step adds these up. */
 export interface PartEffect {
@@ -252,6 +253,8 @@ export interface PartEffect {
   tank?: number;
   /** How well the front stands up to a hit, 0 to 1. */
   guard?: number;
+  /** Extra high beam, as a share of what the headlamps give: how much brighter, and how much further. */
+  light?: number;
   exhaustMm?: number;
 }
 

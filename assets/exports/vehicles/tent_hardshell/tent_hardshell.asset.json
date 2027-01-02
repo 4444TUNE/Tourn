@@ -1,0 +1,26 @@
+{
+ "id": "tent_hardshell",
+ "category": "vehicles",
+ "class": "vehicle_part",
+ "size_m": [
+  1.35,
+  0.174,
+  2.208
+ ],
+ "origin": "under its mounting rails, in the middle",
+ "references": [
+  "rooftop-tent-sizes"
+ ],
+ "sizes_from": "Length, width and height shut as published by the makers, quoted in search results; the rest by eye",
+ "licence": "own work",
+ "notes": "A hard-shell clamshell rooftop tent, shut for the road.",
+ "paint": {
+  "colour": "#2B2D2F",
+  "dust": "#B08A6C"
+ },
+ "joints": {},
+ "script": "assets/source/vehicles/tent_hardshell/tent_hardshell.py",
+ "uv": "unique",
+ "blender": "5.3.1",
+ "built_from": "a48933515ff7b8b3"
+}

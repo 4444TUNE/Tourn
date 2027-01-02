@@ -7,6 +7,7 @@
   },
   "lamps": { "flashes_per_minute": 90, "cancel_from": 0.22, "cancel_below": 0.06, "low_reach_m": 65, "high_reach_m": 170, "others_lit": 2, "others_reach_m": 220 },
   "chase": { "back_lengths": 0.95, "back_m": 1.5, "up_heights": 0.62, "up_m": 0.72, "view_deg": 56, "view_fast_deg": 66, "fast_kmh": 160, "settle_s": 0.16, "swing_s": 0.42, "look_returns_s": 1.6, "over_ground_m": 0.45 },
+  "show": { "view_deg": 38, "room": 1.12, "over_roof_m": 0.35, "eyes_up_m": 0.55, "walk_s": 0.3, "from_rad": 2.42 },
   "driver": { "eyes_over_seat_m": 0.62, "eyes_behind_seat_m": 0.16, "looks_down": 0.2, "view_deg": 72, "sway_m": 0.05 },
   "rider": { "eyes_over_seat_m": 0.72, "eyes_behind_seat_m": 0.24, "looks_down": 0.2, "view_deg": 78, "sway_m": 0.03 },
   "cabin": { "light": 3.4, "tint": 0.3, "shine": 0.35 },

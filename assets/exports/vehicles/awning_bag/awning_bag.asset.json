@@ -1,0 +1,26 @@
+{
+ "id": "awning_bag",
+ "category": "vehicles",
+ "class": "vehicle_part",
+ "size_m": [
+  0.25,
+  0.16,
+  2.62
+ ],
+ "origin": "at its back, in the middle, where the rack is",
+ "references": [
+  "awning-sizes"
+ ],
+ "sizes_from": "Length and thickness from the makers' shipping size, quoted in search results; straps and brackets by eye",
+ "licence": "own work",
+ "notes": "A 2.5 m awning rolled up in its bag, on two brackets. It goes on the left, the footpath side.",
+ "paint": {
+  "colour": "#3B3F3C",
+  "dust": "#B08A6C"
+ },
+ "joints": {},
+ "script": "assets/source/vehicles/awning_bag/awning_bag.py",
+ "uv": "unique",
+ "blender": "5.3.1",
+ "built_from": "1c9e1ed4756bc544"
+}
