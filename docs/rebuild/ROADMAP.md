@@ -73,4 +73,4 @@ Blender, so a base figure made with a Blender human generator will be tested fir
 2. The repository made private, and a decision on the game's licence.
 3. A phone to test on at step 18.
 4. A hosting budget before Milestone 4.
-5. Licences if real vehicle, brand or place-owner names are ever wanted.
+5. Licences for the real vehicle names before a paid or public release, or a release build made with `VITE_NAMES=own`.

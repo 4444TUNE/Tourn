@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { specOf } from '../../../../apps/game/src/vehicles/spec';
 import { CATEGORIES } from '../../../../apps/game/src/vehicles/types';
+import names from '../../../../apps/game/src/data/vehicles/names.json';
+import { PLAIN } from '../../../../apps/game/src/vehicles/catalogue';
+import { named, type Names } from '../../../../apps/game/src/vehicles/names';
 import { C, IDS, total } from './kit';
+
+const REAL = /toyota|nissan|ford\b|holden|mazda|mitsubishi|isuzu|subaru|honda|yamaha|kawasaki|suzuki|ktm|kenworth|mack\b|hino|lamborghini|cummins|barra|land ?cruiser|hilux|patrol|ranger|triton|d-max|commodore|falcon|brumby|ls[1-9]\b|td42|1hd|1vd|1hz|6bt/i;
 
 describe('the vehicle catalogue', () => {
   it('covers every category', () => {
@@ -26,10 +31,17 @@ describe('the vehicle catalogue', () => {
     for (const id of IDS) if (C.vehicles[id]!.axles.some((a) => a.track > 0)) expect(C.vehicles[id]!.seats[0]![0], id).toBeLessThan(-0.2); // x is to the left
   });
 
-  it('uses no real maker, model or engine name', () => {
-    const real = /toyota|nissan|ford\b|holden|mazda|mitsubishi|isuzu|subaru|honda|yamaha|kawasaki|suzuki|ktm|kenworth|mack\b|hino|cummins|barra|land ?cruiser|hilux|patrol|ranger|triton|d-max|commodore|falcon|brumby|ls[1-9]\b|td42|1hd|1vd|6bt/i;
-    const names = [C.vehicles, C.engines, C.gearboxes, C.parts, C.tyres].flatMap((t) => Object.entries(t).flatMap(([id, x]) => [id, x.name, 'blurb' in x ? x.blurb : '']));
-    expect(names.filter((n) => real.test(n))).toEqual([]);
+  it('goes by the real names, every vehicle, engine and gearbox', () => {
+    for (const [table, real] of [[PLAIN.vehicles, names.vehicles], [PLAIN.engines, names.engines], [PLAIN.gearboxes, names.gearboxes]]) expect(Object.keys(real!).sort()).toEqual(Object.keys(table!).sort());
+    expect(Object.keys(names.adapters).sort()).toEqual(PLAIN.adapters.map((a) => `${a.from}>${a.to}`).sort());
+    for (const id of IDS) { expect(C.vehicles[id]!.name, id).toBe((names.vehicles as Names['vehicles'])[id]!.name); expect(REAL.test(C.vehicles[id]!.name), C.vehicles[id]!.name).toBe(true); }
+    expect(new Set(IDS.map((id) => C.vehicles[id]!.name)).size, 'no two share a name').toBe(IDS.length);
+  });
+
+  it('keeps a full set of our own names, with no real one among them, for a release without a licence', () => {
+    const shown = [PLAIN.vehicles, PLAIN.engines, PLAIN.gearboxes, PLAIN.parts, PLAIN.tyres].flatMap((t) => Object.entries(t).flatMap(([id, x]) => [id, x.name, 'blurb' in x ? x.blurb : '', 'basis' in x ? x.basis : '']));
+    expect([...shown, ...PLAIN.adapters.map((a) => a.name)].filter((n) => REAL.test(n))).toEqual([]);
+    expect(named(PLAIN, null)).toBe(PLAIN);
   });
 });
 

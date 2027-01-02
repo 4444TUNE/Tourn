@@ -1,7 +1,7 @@
 # Vehicles, driving and traffic
 
 Status: the simulation, the modification rules, driving in the browser and traffic work and are tested. All seventeen
-vehicles have a body: one measured from photographs, sixteen lighter copies. See [What each vehicle looks like today](#what-each-vehicle-looks-like-today).
+vehicles have a body: one measured from photographs, sixteen lighter copies that are being rebuilt the same way. See [What each vehicle looks like today](#what-each-vehicle-looks-like-today).
 
 ## Overview
 
@@ -106,14 +106,16 @@ None is a maker's figure, and no real make is named.
 
 ## What each vehicle looks like today
 
-All seventeen can be driven, and all seventeen have a body and wheels of their own, built in Blender. Makers' names and
-badges are left off every one until there is a licence.
+All seventeen can be driven, and all seventeen have a body and wheels of their own, built in Blender. The game shows the cars'
+real names (owner, 2 January 2027). They come from `names.json`; a build made with `VITE_NAMES=own` leaves that file out and
+shows our own names, for a release without a licence. Logos and badges stay off the models until there is one.
 
 **The Gibber Wagon (`gibber`) is the measured one:** a 1989 Nissan Patrol GQ ST, worked out from photographs of real ones
 ([how](../art/measured/README.md)). It has a full cabin, engine bay, chassis and live axles, and seven things that open.
 
-**The other sixteen are lighter copies,** by the owner's choice of 1 January 2027: as close to the real car as possible from the
-outside, with less detail. Their length, width, height, wheelbase and tracks are the published ones wherever they could be
+**The other sixteen are lighter copies, and the owner has turned them down** (2 January 2027: "they look nothing like they are
+supposed to"). Every one is to be rebuilt off photographs at the Patrol's full detail, 4x4s first, with more 4x4s added: see
+[the 4x4 scene](../research/aussie-4x4-scene.md). Until its turn comes a vehicle keeps its lighter body. Their length, width, height, wheelbase and tracks are the published ones wherever they could be
 found ([table and sources](../art/measured/README.md#the-other-sixteen-published-sizes-drawn-by-eye)). Their shapes are drawn
 by eye and **have not been laid beside a photograph yet.**
 

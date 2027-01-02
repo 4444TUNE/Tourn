@@ -1,8 +1,8 @@
 {
-  "about": "Every vehicle in the game. Names and badges are our own. A finished body ('model') is a close copy of the real car it stands in for, without that maker's badges: the Gibber Wagon is built to sizes measured off the real one (design/art/measured); the rest have the real one's published length, width and height, with their shapes drawn by eye. Figures are simulated: set to behave like a general class of vehicle ('basis'), and the 'class' ranges are what the simulation is tested against. Axes: x left, y up from the ground, z forward from the middle of the wheelbase, metres.",
+  "about": "Every vehicle in the game, under our own names; names.json puts the real ones over them unless a build is made with VITE_NAMES=own. A finished body ('model') is a copy of the real car, built to sizes measured off photographs of it (design/art/measured); any still waiting for that is marked so in design/art/asset-register.md. Figures are simulated: set to behave like a general class of vehicle ('basis'), and the 'class' ranges are what the simulation is tested against. Axes: x left, y up from the ground, z forward from the middle of the wheelbase, metres.",
   "items": {
     "gibber": {
-      "name": "Gibber Wagon", "category": "4wd", "year": 1989, "basis": "Nissan Patrol GQ (Y60) long wagon, 1989 ST: size and shape measured, figures simulated. Live axles and coils at both ends, petrol six, part-time 4WD.",
+      "name": "Gibber Wagon", "category": "4wd", "year": 1989, "basis": "Long-wheelbase wagon of the late 80s. Live axles and coils at both ends, petrol six, part-time 4WD.",
       "blurb": "The bush classic. Coils all round, a lazy petrol six and room for a swag. Leans like a boat and goes nearly anywhere.",
       "kerb": 2230, "front": 0.52, "cg": 0.8, "dims": { "length": 4.81, "width": 1.93, "height": 1.815 },
       "axles": [

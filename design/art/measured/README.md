@@ -1,6 +1,6 @@
 # Measured cars
 
-Every vehicle copies a real one, without its maker's name or badges. **Only the Patrol GQ is measured from photographs.** On 1 January 2027 the owner asked for the other sixteen with less detail, as close to the real cars as they can be without that work: they are built to [published sizes](#the-other-sixteen-published-sizes-drawn-by-eye), and their shapes are drawn by eye. This folder holds the measurements the measured one is built from. Nothing here is a photograph: the photographs stay at their links, and only the points picked on them are kept.
+Every vehicle copies a real one, without its maker's logo or badges. Every one is to be measured from photographs, like the Patrol GQ (owner, 2 January 2027). The sixteen made before that decision were built to [published sizes](#the-other-sixteen-published-sizes-drawn-by-eye) with shapes drawn by eye; each is replaced as its turn comes. This folder holds the measurements the measured ones are built from. Nothing here is a photograph: the photographs stay at their links, and only the points picked on them are kept.
 
 ## How a car is measured
 

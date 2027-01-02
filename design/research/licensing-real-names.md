@@ -40,6 +40,13 @@ What that leaves open, *my reading*, not legal advice:
   any car maker" line in the game and on the store page, that risk is lower but not gone.
 - **See an IP lawyer before the first paid or public release with replica bodies in it** (section 4.5).
 
+## Owner's decision, 2 January 2027
+
+The owner wants the cars' **real names** in the game. They are in, in a data pack of their own (`apps/game/src/data/vehicles/names.json`),
+as section 4.1 suggests. A build made with `VITE_NAMES=own` leaves the pack out completely and shows our own names.
+Logos and badges are still off the models. **The advice below has not changed:** before a paid or public release, either hold a
+licence or ship the own-names build, and see an IP lawyer first.
+
 ---
 
 ## Bottom line

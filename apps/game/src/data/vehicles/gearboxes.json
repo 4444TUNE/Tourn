@@ -1,5 +1,5 @@
 {
-  "about": "Gearboxes. Fictional names; ratios are typical of each kind of box, not copied from one.",
+  "about": "Gearboxes, under our own names (names.json has the real ones); ratios are typical of each kind of box, not copied from one.",
   "items": {
     "gibber5":     { "name": "Gibber 5-speed manual",  "kind": "manual", "ratios": [4.06,2.36,1.49,1.0,0.86], "reverse": 4.0, "rating": 480, "bell": "gibber", "efficiency": 0.88, "shift": 0.42, "mass": 62, "length": 0.62, "price": 2600 },
     "banjo5":      { "name": "Banjo 5-speed manual",   "kind": "manual", "ratios": [3.95,2.21,1.42,1.0,0.85], "reverse": 4.0, "rating": 330, "bell": "banjo", "efficiency": 0.89, "shift": 0.38, "mass": 45, "length": 0.60, "price": 1700 },

@@ -1099,6 +1099,14 @@ After handover: "thats good but keep building i want a detailed game following t
 - References: SnowRunner (terrain as the challenge, winching), Pacific Drive (one car you keep and rebuild in a garage). *(guessed)*
 - View: 3D · Camera: chase behind the 4WD, drag to orbit, bonnet view on C.
 
+## The Australian dream
+*(Your words, 2 January 2027: "we want more 4x4 its a 4x4 oriented game … have a look online at the aussie 4x4 scene and just see what people do to their cars thats what we want we want this game to be about the australian dream")*
+
+The car you always wanted, built up in your own shed with your mates, and the whole country to take it to. Everything in the game serves that line:
+- **4x4s lead.** They come first in the list, get the most models and the deepest modifications. Road cars, trucks, bikes and boats are the life around them.
+- **Mods are the ones people really fit,** in the order that makes sense, with the mistakes people really make. What they are, with sizes and sources: [the Aussie 4x4 scene](research/aussie-4x4-scene.md).
+- **The reward is where it takes you:** a camp nobody else has found, the fridge cold, the convoy on the radio, and one day the lap.
+
 ## First minute
 Morning at a red-dirt roadhouse; the old wagon idles by the bowser. On-screen keys get you onto the bitumen; tacho and engine note answer the throttle. Onto gravel: the rear steps out, dust rises. At the "Beach track — 4WD only. Air down" sign, the first dune digs you in at road pressure. Air down to 18 psi, lock in 4WD low, and the same wagon crawls over: the setup changing the drive is the hook. *(guessed)*
 
@@ -1195,7 +1203,7 @@ Hardcore. Soft sand about 2–3 minutes in, then a creek. Bogging, stalling in d
 -
 
 ## Avoid
-- Real brand names, badges or logos on vehicles and engines without a licence (fictional equivalents) *(you said)*
+- Real badges or logos on models without a licence *(you said)*. Real names in the game's text are in, by your decision of 2 January 2027; a release build without a licence switches them to our own
 - Engine figures presented as factory-accurate (all labelled simulated) *(you said)*
 - Commercial maps or satellite imagery *(you said)*
 - Generic low-quality browser-game menus *(you said)*

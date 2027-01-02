@@ -165,5 +165,5 @@ engines never ship in the same build.
 - The height data, places, streaming maths, real sun and weather.
 - The multiplayer test server's protocol, rather than adding Colyseus. Colyseus was on the original wish list, but this
   protocol has already been measured at 1,500 players.
-- Fictional vehicle names. Real names need licences from the makers.
+- Fictional vehicle names, as a switch: since 2 January 2027 the game shows the real ones, and a build made with `VITE_NAMES=own` drops them for a release without licences from the makers.
 - The current game stays playable at its link until the new one passes the same first mission.

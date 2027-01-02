@@ -1,0 +1,121 @@
+{
+ "about": "The real makers' names, put over our own ones in vehicles.json, engines.json, gearboxes.json and adapters.json. On by default, as the owner asked on 2 January 2027. A build made with VITE_NAMES=own leaves this file out altogether, for a release without a licence. Names only: the figures in those files are simulated, shaped on cars like these, not any maker's specification.",
+ "vehicles": {
+  "gibber": {
+   "name": "Nissan Patrol GQ ST",
+   "basis": "1989 Nissan Patrol GQ (Y60) ST long wagon"
+  },
+  "troopy": {
+   "name": "Toyota LandCruiser 78 Troop Carrier",
+   "basis": "2004 Toyota LandCruiser 78 Series Troop Carrier (HZJ78)"
+  },
+  "monarch": {
+   "name": "Toyota LandCruiser 200",
+   "basis": "2016 Toyota LandCruiser 200 Series (VDJ200)"
+  },
+  "banjo": {
+   "name": "Toyota HiLux Single Cab",
+   "basis": "1998 Toyota HiLux 4x4 single cab, 2.7 petrol (RZN169)"
+  },
+  "kestrel": {
+   "name": "Toyota HiLux SR5",
+   "basis": "2019 Toyota HiLux SR5 double cab (GUN126)"
+  },
+  "lorikeet": {
+   "name": "Mazda CX-5",
+   "basis": "2018 Mazda CX-5 (KF), all-wheel drive"
+  },
+  "wattle": {
+   "name": "Toyota Camry",
+   "basis": "2007 Toyota Camry (ACV40)"
+  },
+  "currawong": {
+   "name": "Holden Commodore SS",
+   "basis": "2008 Holden Commodore VE SS"
+  },
+  "butcherbird": {
+   "name": "Ford Falcon XR6 Turbo",
+   "basis": "2010 Ford Falcon FG XR6 Turbo"
+  },
+  "kingfisher": {
+   "name": "Toyota 86",
+   "basis": "2013 Toyota 86 GTS (ZN6)"
+  },
+  "wedgetail": {
+   "name": "Lamborghini Huracán",
+   "basis": "2017 Lamborghini Huracán LP 610-4"
+  },
+  "brolga": {
+   "name": "Isuzu FSR",
+   "basis": "2014 Isuzu FSR 4x2 with a curtain-side body"
+  },
+  "stringybark": {
+   "name": "Kenworth T409",
+   "basis": "2012 Kenworth T409 6x4"
+  },
+  "bullocky": {
+   "name": "Ford F-350 Super Duty",
+   "basis": "2021 Ford F-350 dual rear wheel, converted to right-hand drive"
+  },
+  "magpie900": {
+   "name": "Yamaha MT-09",
+   "basis": "2021 Yamaha MT-09"
+  },
+  "magpiemx": {
+   "name": "Yamaha YZ450F",
+   "basis": "2022 Yamaha YZ450F"
+  },
+  "magpietrail": {
+   "name": "Yamaha TT-R230",
+   "basis": "2015 Yamaha TT-R230"
+  }
+ },
+ "engines": {
+  "coastline42": "Nissan TB42 4.2 petrol six",
+  "ironbark59": "Cummins 6BT 5.9 turbo-diesel",
+  "redline60": "Holden L98 6.0 V8",
+  "saltbush40t": "Ford Barra 4.0 turbo six",
+  "dingo27": "Toyota 3RZ-FE 2.7 petrol four",
+  "redgum42": "Toyota 1HZ 4.2 diesel six",
+  "kestrel28": "Toyota 1GD-FTV 2.8 turbo-diesel",
+  "monarch45": "Toyota 1VD-FTV 4.5 twin-turbo diesel V8",
+  "lorikeet25": "Mazda Skyactiv-G 2.5 petrol four",
+  "wattle24": "Toyota 2AZ-FE 2.4 petrol four",
+  "kingfisher20": "Toyota 4U-GSE 2.0 flat four",
+  "wedgetail52": "Lamborghini 5.2 V10",
+  "brolga77": "Isuzu 6HK1 7.8 turbo-diesel six",
+  "stringybark15": "Cummins ISX 14.9 turbo-diesel six",
+  "bullocky67": "Ford Power Stroke 6.7 turbo-diesel V8",
+  "magpie900": "Yamaha CP3 890 triple",
+  "magpie450": "Yamaha 450 single",
+  "magpie230": "Yamaha 230 single"
+ },
+ "gearboxes": {
+  "gibber5": "Nissan FS5R50A 5-speed manual",
+  "banjo5": "Toyota 5-speed manual",
+  "mulga5": "Toyota H151F 5-speed manual",
+  "kestrel6": "Aisin AC60F 6-speed auto",
+  "monarch6": "Aisin AB60F 6-speed auto",
+  "lorikeet6": "Mazda Skyactiv-Drive 6-speed auto",
+  "wattle5": "Toyota 5-speed auto",
+  "currawong6": "Tremec TR-6060 6-speed manual",
+  "butcher6": "ZF 6HP26 6-speed auto",
+  "kingfisher6": "Aisin AZ6 6-speed manual",
+  "wedgetail7": "Lamborghini LDF 7-speed twin-clutch",
+  "brolga6": "Allison 6-speed auto",
+  "stringybark12": "12-speed automated",
+  "bullocky10": "Ford TorqShift 10-speed auto",
+  "magpie6": "Yamaha 6-speed",
+  "magpiemx5": "Yamaha motocross 5-speed",
+  "magpietrail6": "Yamaha trail 6-speed"
+ },
+ "adapters": {
+  "sae3>gibber": "Adapter plate, Cummins 6BT to Patrol 5-speed",
+  "sae3>mulga": "Adapter plate, Cummins 6BT to LandCruiser 5-speed",
+  "v8>gibber": "Adapter plate, LS V8 to Patrol 5-speed",
+  "v8>mulga": "Adapter plate, LS V8 to LandCruiser 5-speed",
+  "saltbush>gibber": "Adapter plate, Barra to Patrol 5-speed",
+  "mulga>gibber": "Adapter plate, LandCruiser diesel to Patrol 5-speed",
+  "v8>kingfisher": "Adapter plate, LS V8 to Toyota 86 6-speed"
+ }
+}

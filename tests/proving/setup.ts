@@ -1,7 +1,7 @@
 /** Puts the parts together into one page once they have all run. */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import vehicles from '../../apps/game/src/data/vehicles/vehicles.json';
+import { CATALOGUE } from '../../apps/game/src/vehicles/catalogue';
 import trailers from '../../apps/game/src/data/vehicles/trailers.json';
 import course from '../../apps/game/src/data/test-ground.json';
 import type { Crossing } from '../../apps/game/src/vehicles/sim/bench';
@@ -9,7 +9,7 @@ import type { Hard, Soft } from '../../apps/game/src/vehicles/sim/proving';
 import { load } from './parts';
 
 const OUT = fileURLToPath(new URL('../../production/qa/evidence/vehicles/', import.meta.url));
-const V = vehicles.items as Record<string, { name: string; category: string }>, T = trailers.items as unknown as Record<string, { name: string }>;
+const V = CATALOGUE.vehicles, T = trailers.items as unknown as Record<string, { name: string }>;
 const n = (x: number | null, d = 1) => (x === null || !Number.isFinite(x) ? '–' : x.toFixed(d));
 const table = (head: string[], rows: string[][]) => [`| ${head.join(' | ')} |`, `|${head.map((_, i) => (i ? '--:' : '---')).join('|')}|`, ...rows.map((r) => `| ${r.join(' | ')} |`)].join('\n');
 const name = (id: string) => V[id]!.name;
