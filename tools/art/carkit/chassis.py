@@ -254,10 +254,13 @@ def pan(c, rows, half, tunnel=None, wells=(), inner=.50, ribs=()):
             c.add(rib("rib", (.052, long, -.010), (x, y, z_at(y)), m["under"]), both=True)
 
 
-def tub(c, y, z, r, inner, lip=.012, n=18, low=None, squash=1.0):
-    """The guard over a wheel, tall enough for full bump, from just behind the body's edge in to x = inner."""
+def tub(c, y, z, r, inner, lip=.012, n=18, low=None, squash=1.0, foot=None):
+    """The guard over a wheel, tall enough for full bump, from just behind the body's edge in to x = inner. It stops at foot, a height or (ahead, behind): the body's lower edge there."""
     q = {0: n, 1: n // 2, 2: 4}[c.detail]
-    arc = [(y - r * math.cos(math.pi * (.02 + .96 * i / q)), z + r * squash * math.sin(math.pi * (.02 + .96 * i / q))) for i in range(q + 1)]
+    feet = foot if isinstance(foot, (tuple, list)) else (foot, foot)
+    a0, a1 = (math.asin(max(.06, min(.95, (0 if e is None else e - z) / (r * squash)))) for e in feet)
+    turns = [a0 + (math.pi - a1 - a0) * i / q for i in range(q + 1)]
+    arc = [(y - r * math.cos(t), z + r * squash * math.sin(t)) for t in turns]
     low = low if low is not None else z + .24
     edge = lambda p, e: max(inner + .02, c.h.side(p, min(max(e, c.h.low + .03), z + r * .75))[0] - lip)
     o = b.grid("tub", [[(inner, p, e) for p, e in arc], [(edge(p, e), p, e) for p, e in arc]], c.m["under"], smooth=60)

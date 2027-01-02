@@ -5,6 +5,7 @@ and the record says so.
 """
 import math
 
+import bmesh
 from factory import bodywork as b
 from factory import carparts as c_
 from factory.shapes import box, lathe, sweep
@@ -45,6 +46,20 @@ def floor(c, rows, half, tunnel=(), tunnel_wide=(.112, .205), mat="carpet", sill
             c.add(box("scuff", (.030, (y1 - y0) * .8, .003), (x - .026, (y0 + y1) / 2, z + .0075), m["satin"], .001, 1), both=True)
 
 
+def bulkhead(c, y, half, z0, z1, kick=None, mat="carpet", lower="vinyl"):
+    """The cabin's side of the firewall, from the toe board's top at z0 up behind the dash to z1, and a kick panel each side from it back to the door's frame: kick (y back, z foot, z top[, how far in])."""
+    m = c.m
+    if c.far:
+        return
+    c.add(facing(b.grid("bulkhead", [[(-half, y, z), (half, y, z)] for z in (z0, z1)], m[mat]), (0, 1, 0)))
+    if kick:
+        y1, za, zb, *deep = kick
+        x = lambda yy, zz: c.h.side(yy, zz)[0] - (deep[0] if deep else .088)
+        ys = [y + (y1 - y) * i / 3 for i in range(4)]
+        c.add(facing(b.grid("kick_panel", [[(x(yy, zz), yy, zz) for yy in ys] for zz in (za, (za + zb) / 2, zb)], m[lower], smooth=40), (-1, 0, 0)), both=True)
+        c.add(facing(b.grid("kick_end", [[(half - .002, y + .002, zz), (x(y, zz), y + .002, zz)] for zz in (za, zb)], m[mat]), (0, 1, 0)), both=True)
+
+
 def headlining(c, half, y0, y1, deep=.030, rails=None, visors=None, lamp=None, grabs=()):
     """The cloth under the roof, sun visors, a lamp and grab handles. half is the roof's outline, from the middle round to the middle."""
     m = c.m
@@ -74,6 +89,19 @@ def rear_mirror(c, y, z, stem=(0, -.03, .05)):
     c.add(b.stand(facing(box("inside_glass", (.236, .002, .058), (0, .0115, 0), m["mirror"]), (0, 0, 0)), (0, y + .012, z), (8, 0, 9)))
 
 
+def cut_hole(o, xs, zs, y):
+    """Cut a window in a sheet that faces back: between two x and two z, where the sheet is behind `y`."""
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    for co, no in (((xs[0], 0, 0), (1, 0, 0)), ((xs[1], 0, 0), (1, 0, 0)), ((0, 0, zs[0]), (0, 0, 1)), ((0, y, 0), (0, 1, 0))):
+        near = [f for f in bm.faces if xs[0] - .3 < f.calc_center_median().x < xs[1] + .3]
+        bmesh.ops.bisect_plane(bm, geom=list({*near, *(e for f in near for e in f.edges), *(v for f in near for v in f.verts)}), plane_co=co, plane_no=no)
+    inside = [f for f in bm.faces if xs[0] < (q := f.calc_center_median()).x < xs[1] and zs[0] < q.z < zs[1] and q.y > y]
+    bmesh.ops.delete(bm, geom=inside, context="FACES")
+    bm.to_mesh(o.data)
+    bm.free()
+
+
 class Fascia:
     """A dashboard.
 
@@ -101,11 +129,13 @@ class Fascia:
             for f in o.data.polygons:
                 if f.center.z < split:
                     f.material_index = 1
+        hw, up, y0, y1 = hood
+        gy, gz = dial_y or (y0 + y1) / 2 - .012, dial_z or top[1] - .055
+        if not c.far:                                        # the dials sit in a hole in it, not behind it
+            cut_hole(o, (driver - hw + .004, driver + hw - .004), (gz - .064, top[1] + .2), gy - .03)
         c.add(o)
         self.wheel_at = (driver, wheel[0], wheel[1])
         self.column = wheel[3]
-        hw, up, y0, y1 = hood
-        gy, gz = dial_y or (y0 + y1) / 2 - .012, dial_z or top[1] - .055
         dials = dials or {"speed": (.060, .050), "revs": (-.060, .050)}
         self.dials = {n: (driver + dx, gy, gz) for n, (dx, r) in dials.items()}
         if c.far:

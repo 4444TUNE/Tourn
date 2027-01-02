@@ -4,11 +4,13 @@ import sys
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-sys.path.insert(0, os.path.join(ROOT, "tools/art/measure"))
+sys.path[:0] = [os.path.join(ROOT, "tools/art/measure"), os.path.join(ROOT, "tools/art/carkit")]
 try:
     import numpy as np
     import photofit
+    import pick
     import sight
+    import trace as tracing
 except ImportError:
     np = None
 
@@ -97,6 +99,32 @@ class Sight(unittest.TestCase):
     def test_the_rake_is_taken_out(self):
         got = sight.cut(self.lines()[0], "y", self.P[1], rake=.0155)
         self.assertAlmostEqual(got[2], self.P[2] - .0155 * self.P[1], 6)
+
+
+@unittest.skipIf(np is None, "needs numpy")
+class Tracing(unittest.TestCase):
+    """An edge picked on a photograph comes back as its place on the car's body."""
+
+    def test_a_place_on_each_face_comes_home_through_a_camera(self):
+        import hull as shapes
+        h = shapes.Hull(sides=[(-2, [(.4, .8), (1.0, .84), (1.7, .7)]), (2, [(.4, .8), (1.0, .84), (1.7, .7)])], line=[(-2.1, 1.0), (-1, 1.1), None, (-.6, 1.6), (2.1, 1.65)], crown=[(-2, .03), (2, .03)],
+                        nose=[(.4, -2.1), (1.1, -2.05)], nose_bow=[(.4, .04), (1.1, .04)], tail=[(.4, 2.1), (1.7, 2.05)], tail_bow=[(.4, .04), (1.7, .04)], corners={})
+        place = np.array([5.0, -6.0, 2.2])
+        cam = np.r_[photofit.untwist(photofit.aim(place, [0, 0, .9])), place, np.log(2400), 960, 600, .01]
+        for kind, a, b, at in (("S", .3, .8, h.side), ("S", 1.2, 1.3, h.side), ("F", .3, .8, h.front), ("T", .3, -1.5, h.top)):
+            uv, = photofit.project(cam, [at(a, b)])
+            hit, off = tracing.strike(h, sight.sight(cam, *uv))
+            got = tracing.place(h, hit)
+            self.assertEqual(got[0], kind)
+            self.assertLess(max(abs(got[1] - a), abs(got[2] - b)), .002, got)
+            self.assertEqual(off, 0.0)
+
+    def test_a_line_drawn_beside_an_edge_is_moved_onto_it(self):
+        a = np.zeros((80, 120, 3))
+        a[:, 60:] = 200
+        got, steep = pick.snap(a, [(56.0, 20.0), (57.0, 40.0), (63.0, 60.0)], 8)
+        self.assertLess(np.abs(got[:, 0] - 59.5).max(), 1.1, got)
+        self.assertTrue((steep > 100).all())
 
 
 if __name__ == "__main__":

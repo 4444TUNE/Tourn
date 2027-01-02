@@ -131,7 +131,7 @@ def front(c, x, y0, z, high, belt_side=-1):
     put("fan_hub", [(0, 0), (.065, .004), (.065, .034), (0, .044)], x, pump, y0 - .076, "alloy")
 
 
-def bay(c, edge, y_nose, y_wall, hub, axle_y, arch, e, tub=.47, z_low=.60, brace_z=None, deep=.030, booster=-.40, batteries=1, airbox=1, washer=-1, support=.70, radiator=(.66, .42), low=None, wall_half=None):
+def bay(c, edge, y_nose, y_wall, hub, axle_y, arch, e, tub=.47, z_low=.60, booster=-.40, batteries=1, airbox=1, washer=-1, radiator=(.66, .42), wall_half=None, cowl=None):
     """All that stands round the engine: radiator and its panel, firewall, inner guards, batteries, air cleaner, brakes, bottles and hoses.
 
     edge     places along the top of the guard from the nose back, where the bonnet shuts; the inner guard hangs from it
@@ -152,9 +152,13 @@ def bay(c, edge, y_nose, y_wall, hub, axle_y, arch, e, tub=.47, z_low=.60, brace
         rows.append([(x + .010, y, z - .016), (x - .036, y, z - .020), (x - .050, y, s), (tub, y, s), (tub - .008, y, z_low)])
     c.add(facing(b.grid("inner_guard", rows, m["paint_dark"], smooth=35), (-.5, 0, .5)), both=True)
     wide = wall_half or min(p[0] for p in line) - .03
+    ends = line[-1][0] - .004                                # as wide as the guards are apart where it meets them
     roof = lambda x, y: h.top(x, y)[2] - .030
-    xs = [wide * i / 4 for i in range(-4, 5)] if near else (-wide, 0, wide)
-    c.add(facing(b.grid("firewall", [[(x, y_wall, z_low - .04) for x in xs], [(x, y_wall, roof(x, y_wall) - .09) for x in xs], [(x, y_wall + .02, roof(x, y_wall) - .065) for x in xs], [(x, y_wall + .07, roof(x, y_wall) - .060) for x in xs]], m["paint_dark"], smooth=40), (0, -1, 0)))
+    xs = [ends * i / 4 for i in range(-4, 5)] if near else (-ends, 0, ends)
+    over = [(y_wall, .09), (y_wall + .02, .065), (y_wall + .07, .060)]
+    if cowl and cowl > y_wall + .07:                         # a gutter carries the rain to the fixed panel in front of the windscreen
+        over += [(cowl - .012, .060), (cowl + .004, .010), (cowl + .030, .006)]
+    c.add(facing(b.grid("firewall", [[(x, y_wall, z_low - .04) for x in xs]] + [[(x, y, roof(x, y) - drop) for x in xs] for y, drop in over], m["paint_dark"], smooth=40), (0, -1, .3)))
     # the panel the bonnet shuts on, and the walls beside the radiator
     tops = lambda x, y: h.top(x, y)[2] - .034
     face = lambda x: y_nose
