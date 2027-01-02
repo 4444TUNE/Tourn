@@ -5,6 +5,7 @@ Places are written the way they are read off a photograph, and turned into the s
 A third number is the radius of that corner. Everything is made for the car's left; `both` adds the right.
 """
 import math
+from contextlib import contextmanager
 
 import bmesh
 import factory as k
@@ -42,17 +43,28 @@ class Car:
         self.near, self.far = detail == 0, detail == 2
         self.n = {0: 4, 1: 2, 2: 0}[detail]
         self.steps = 2                                       # how finely a pressing's edge rolls over, close to; 1 where a car has many panels
+        self.bone = "body"                                   # what parts hang on unless they say otherwise
 
     # --- keeping parts --------------------------------------------------------------------------------------------------------------------------------------------
-    def add(self, part, bone="body", both=False):
-        """Keep a part, or a list of them. `both` adds their reflections, with left lamps turned into right ones."""
+    def add(self, part, bone=None, both=False):
+        """Keep a part, or a list of them. `both` adds their reflections, with left lamps turned into right ones, on the right-hand door if they hang on a left-hand one."""
+        bone = bone or self.bone
         for p in part if isinstance(part, (list, tuple)) else [part]:
             if p is None:
                 continue
             self.parts.append((bone, p))
             if both:
-                self.parts.append((bone, mirror(p)))
+                self.parts.append((bone[:-2] + "_r" if bone.endswith("_l") else bone, mirror(p)))
         return part
+
+    @contextmanager
+    def riding(self, bone):
+        """Everything added inside the `with` hangs on this bone: a door with all that is screwed to it."""
+        was, self.bone = self.bone, bone
+        try:
+            yield self
+        finally:
+            self.bone = was
 
     # --- places ---------------------------------------------------------------------------------------------------------------------------------------------------
     def at(self, p):
@@ -113,7 +125,7 @@ class Car:
         return [self.on([("s", *p) for p in run]) for run in h.pressed] + (h.shoulder(h.front_at, h.back_at) if shoulder else [])
 
     # --- sheet ----------------------------------------------------------------------------------------------------------------------------------------------------
-    def sheet(self, name, points, mat="paint", holes=(), chart="wrap", gap=GAP, both=True, bone="body", keep=True, **kw):
+    def sheet(self, name, points, mat="paint", holes=(), chart="wrap", gap=GAP, both=True, bone=None, keep=True, **kw):
         """One pressing. Outlines are nominal: each edge stands back by half a gap, so neighbours that share a line leave one between them."""
         skin = self.h.chart(chart)
         line, holes = self.on(points, chart), [self.on(q, chart) for q in holes]

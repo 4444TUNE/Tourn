@@ -9,7 +9,7 @@ SOIL = "#B08A6C"                                              # a little road du
 PAINTED = ("paint", "paint_dark")
 TRIM = ("black", "gloss", "satin", "grey", "void", "rubber", "chrome", "silver", "alu", "mirror", "plate", "plate_ink", "mesh", "steel", "deck", "wood")
 CABIN = ("vinyl", "dash", "soft", "cloth", "bolster", "carpet", "lining", "gauge", "ink", "needle", "screen", "belt")
-UNDER = ("frame", "cast", "alloy", "exhaust", "spring", "damper", "plated", "under", "core", "hose")
+UNDER = ("frame", "cast", "alloy", "exhaust", "spring", "damper", "plated", "under", "core", "hose", "battery", "bottle", "warn")
 LAMP = ("bowl", "beam", "lens_clear", "lens_amber", "lens_red", "red", "amber", "led", "smoke")
 
 
@@ -68,6 +68,7 @@ def materials(paint="#9AA0A6", dark=None, flake=.4, cloth=("#2A2B2D", "#3A3C3F")
         "screen": P("screen", "#212326", .10, 0, film=True, dust=0), "belt": k.woven("belt", "#26272A", "#333437", dust=.02, worn=.1),
         "frame": P("frame", "#242424", .6, .3, dust=.14, soil=SOIL), "cast": P("cast", "#57554F", .65, .2, dust=.12, soil=SOIL), "alloy": k.plated("alloy", "#A6A8A8", .42, .12, soil=SOIL), "exhaust": k.plated("exhaust", "#8F8A84", .36, .15, soil=SOIL), "spring": P("spring", "#30333A", .5, .1, dust=.14, soil=SOIL),
         "damper": P("damper", "#3A3E45", .5, .1, dust=.14, soil=SOIL), "plated": k.plated("plated", dust=.10, soil=SOIL), "under": P("under", "#272728", .8, .1, dust=.16, soil=SOIL), "core": P("core", "#33353A", .6, 0, dust=.08, soil=SOIL), "hose": k.rubber("hose", .10, soil=SOIL),
+        "battery": M("battery", "#232426", .5, .03, soil=SOIL), "bottle": M("bottle", "#C9CDC4", .45, .04, soil=SOIL), "warn": M("warn", "#8F1D16", .5, .02, soil=SOIL),
         "bowl": P("bowl", "#BDC1C4", .20, 0, flake=.8, dust=0, fade=0), "beam": smooth_lens("beam", "#C9D2D6", .03), "lens_clear": k.lens("lens_clear", "#C9CDD0", .009, .02, True, .8), "lens_amber": k.lens("lens_amber", amber, .007, .02, True, .6), "lens_red": k.lens("lens_red", red, .007, .02, True, .7),
         "red": smooth_lens("red", red), "amber": smooth_lens("amber", amber), "led": smooth_lens("led", "#E8EDF0"), "smoke": smooth_lens("smoke", "#242527"), "glass": k.glass("glass"),
     }
