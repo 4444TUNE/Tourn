@@ -74,8 +74,8 @@
       "blurb": "The tradie's favourite. Four doors, a tub, a punchy turbo-diesel and a six-speed auto. Settled on the highway, capable on the track.",
       "kerb": 2110, "front": 0.57, "cg": 0.73, "dims": { "length": 5.33, "width": 1.855, "height": 1.815 },
       "axles": [
-        { "z": 1.5425, "track": 1.535, "steer": true, "suspension": "independent", "hz": 1.4, "damp": [0.26, 0.45], "bump": 0.095, "droop": 0.11, "bar": 0.7, "rollCentre": 0.1, "spread": 1, "anti": 0.25, "unsprung": 95, "tyre": "at31" },
-        { "z": -1.5425, "track": 1.55, "suspension": "solid", "hz": 1.95, "damp": [0.24, 0.4], "bump": 0.115, "droop": 0.13, "bar": 0, "rollCentre": 0.55, "spread": 0.72, "anti": 0.5, "unsprung": 120, "tyre": "at31" }
+        { "z": 1.5425, "track": 1.535, "steer": true, "suspension": "independent", "hz": 1.5, "damp": [0.26, 0.45], "bump": 0.095, "droop": 0.11, "bar": 0.85, "rollCentre": 0.1, "spread": 1, "anti": 0.25, "unsprung": 95, "tyre": "at31" },
+        { "z": -1.5425, "track": 1.55, "suspension": "solid", "hz": 2.1, "damp": [0.24, 0.4], "bump": 0.115, "droop": 0.13, "bar": 0, "rollCentre": 0.55, "spread": 0.72, "anti": 0.5, "unsprung": 120, "tyre": "at31" }
       ],
       "drive": { "layout": "part-time", "final": 3.73, "rear": { "kind": "lsd", "preload": 40, "bias": 0.2 }, "transfer": { "high": 1.0, "low": 2.57, "rating": 7600 }, "shaft": 5200 },
       "engine": "kestrel28", "gearbox": "kestrel6", "steering": { "lock": 34, "ratio": 17 },
@@ -84,7 +84,7 @@
       "bay": { "length": 0.96, "width": 0.86, "height": 0.88, "mounts": "kestrel-four", "coolingKw": 74, "fuel": "diesel", "loom": "common-rail", "exhaustMm": 63, "at": [0.8, 1.42] },
       "tow": { "kg": 3500, "ball": [0.52, -2.88] }, "seats": [[-0.38, 0.8, 0.11], [0.38, 0.8, 0.11], [-0.38, 0.82, -0.78], [0.38, 0.82, -0.78]], "tank": 80,
       "colours": ["#eaeae8", "#202225", "#8e9396", "#7a1f1c", "#2a4f6e", "#c47a1c"], "parts": [], "model": { "body": "kestrel_ute", "wheel": "kestrel_wheel" },
-      "class": { "to100": [9, 12], "stop100": [43, 56], "g": [0.64, 0.8], "top": [170, 200] }
+      "class": { "to100": [10.5, 13.5], "stop100": [43, 56], "g": [0.64, 0.8], "top": [170, 200] }
     },
     "lorikeet": {
       "name": "Lorikeet AWD", "category": "suv", "year": 2018, "basis": "Mid-size family SUV: 2.5 petrol four across the bay, six-speed auto, front drive with the rear cut in by a clutch.",
@@ -294,6 +294,210 @@
       "seats": [[0, 0.87, -0.15]], "tank": 8,
       "colours": ["#2f7f4f", "#d9342b", "#e6e2d6", "#c8772e"], "parts": [], "model": { "body": "magpietrail_bike", "wheel": "magpietrail_wheel_front", "rear": "magpietrail_wheel_rear" },
       "class": { "to60": [3, 6], "stop60": [15, 27], "g": [0.55, 0.92], "top": [88, 112] }
+    },
+    "gidgee": {
+      "name": "Gidgee Trayback", "category": "ute", "year": 2013, "basis": "Single-cab work ute: live axles, coils in front and leaves behind, turbo-diesel V8, part-time 4WD.",
+      "blurb": "The one everybody in the scrub wants. A lazy turbo-diesel V8, live axles at both ends and a tray that will carry a bull. Built for stations, not for corners.",
+      "kerb": 2080, "front": 0.53, "cg": 0.79, "dims": { "length": 5.22, "width": 1.87, "height": 1.955 },
+      "axles": [
+        { "z": 1.59, "track": 1.555, "steer": true, "suspension": "solid", "hz": 1.5, "damp": [0.24, 0.42], "bump": 0.105, "droop": 0.14, "bar": 0.6, "rollCentre": 0.44, "spread": 0.6, "anti": 0.2, "unsprung": 135, "tyre": "at31" },
+        { "z": -1.59, "track": 1.46, "suspension": "solid", "hz": 2.05, "damp": [0.24, 0.42], "bump": 0.115, "droop": 0.12, "bar": 0, "rollCentre": 0.55, "spread": 0.72, "anti": 0.5, "unsprung": 130, "tyre": "at31" }
+      ],
+      "drive": { "layout": "part-time", "final": 3.91, "transfer": { "high": 1.0, "low": 2.49, "rating": 7600 }, "shaft": 5600 },
+      "engine": "gidgee45", "gearbox": "gidgee5",
+      "steering": { "lock": 33, "ratio": 19 }, "brakes": { "g": 0.98, "bias": 0.66, "park": 0.32, "abs": true }, "aids": { "traction": false, "stability": false }, "aero": { "cda": 1.5 },
+      "hull": { "belly": 0.36, "nose": [0.56, 2.45], "tail": [0.64, -2.77], "roof": [1.92, -0.55, 0.55], "halfWidth": 0.9 },
+      "bay": { "length": 1.14, "width": 0.94, "height": 0.9, "mounts": "gidgee-v8", "coolingKw": 82, "fuel": "diesel", "loom": "common-rail", "exhaustMm": 63, "at": [0.86, 1.42] },
+      "tow": { "kg": 3500, "ball": [0.55, -2.84] }, "seats": [[-0.37, 0.95, 0.2], [0.37, 0.95, 0.2]], "tank": 130,
+      "colours": ["#e9e7df", "#c4b083", "#8b8f91", "#4d5156", "#7c2320", "#3c4a3d"], "parts": ["tray-steel"], "model": { "body": "gidgee_ute", "wheel": "gidgee_wheel" },
+      "class": { "to100": [11, 15.5], "stop100": [47, 62], "g": [0.56, 0.76], "top": [150, 178] }
+    },
+    "gidgeetwin": {
+      "name": "Gidgee Double Cab", "category": "ute", "year": 2014, "basis": "Four-door work ute on the same live axles and turbo-diesel V8 as the single cab, part-time 4WD.",
+      "blurb": "The V8 trayback with a back seat for the kids and the dog. Same engine, same axles, a bit more to push around.",
+      "kerb": 2200, "front": 0.52, "cg": 0.79, "dims": { "length": 5.22, "width": 1.87, "height": 1.96 },
+      "axles": [
+        { "z": 1.59, "track": 1.555, "steer": true, "suspension": "solid", "hz": 1.5, "damp": [0.24, 0.42], "bump": 0.105, "droop": 0.14, "bar": 0.6, "rollCentre": 0.44, "spread": 0.6, "anti": 0.2, "unsprung": 135, "tyre": "at31" },
+        { "z": -1.59, "track": 1.46, "suspension": "solid", "hz": 2.0, "damp": [0.24, 0.42], "bump": 0.115, "droop": 0.12, "bar": 0, "rollCentre": 0.55, "spread": 0.72, "anti": 0.5, "unsprung": 130, "tyre": "at31" }
+      ],
+      "drive": { "layout": "part-time", "final": 3.91, "transfer": { "high": 1.0, "low": 2.49, "rating": 7600 }, "shaft": 5600 },
+      "engine": "gidgee45", "gearbox": "gidgee5",
+      "steering": { "lock": 33, "ratio": 19 }, "brakes": { "g": 0.98, "bias": 0.66, "park": 0.32, "abs": true }, "aids": { "traction": true, "stability": true }, "aero": { "cda": 1.52 },
+      "hull": { "belly": 0.36, "nose": [0.56, 2.45], "tail": [0.64, -2.77], "roof": [1.93, -1.3, 0.55], "halfWidth": 0.9 },
+      "bay": { "length": 1.14, "width": 0.94, "height": 0.9, "mounts": "gidgee-v8", "coolingKw": 82, "fuel": "diesel", "loom": "common-rail", "exhaustMm": 63, "at": [0.86, 1.42] },
+      "tow": { "kg": 3500, "ball": [0.55, -2.84] }, "seats": [[-0.37, 0.95, 0.2], [0.37, 0.95, 0.2], [-0.38, 0.97, -0.72], [0.38, 0.97, -0.72]], "tank": 130,
+      "colours": ["#e9e7df", "#4d5156", "#c4b083", "#7c2320", "#26435c"], "parts": ["tray-steel"], "model": { "body": "gidgee_twin", "wheel": "gidgee_wheel" },
+      "class": { "to100": [11.5, 16.5], "stop100": [47, 62], "g": [0.56, 0.76], "top": [150, 178] }
+    },
+    "pindan": {
+      "name": "Pindan Wagon", "category": "4wd", "year": 2002, "basis": "Long-wheelbase wagon around 2000: live axles on coils at both ends, 4.2 turbo-diesel six, part-time 4WD.",
+      "blurb": "The bush classic's big brother. Coils at each corner and the turbo-diesel six people keep for half a million kilometres. Flexes like a tent pole.",
+      "kerb": 2345, "front": 0.53, "cg": 0.81, "dims": { "length": 5.06, "width": 1.94, "height": 1.855 },
+      "axles": [
+        { "z": 1.485, "track": 1.605, "steer": true, "suspension": "solid", "hz": 1.35, "damp": [0.24, 0.42], "bump": 0.12, "droop": 0.16, "bar": 0.5, "rollCentre": 0.42, "spread": 0.62, "anti": 0.2, "unsprung": 138, "tyre": "at31" },
+        { "z": -1.485, "track": 1.625, "suspension": "solid", "hz": 1.45, "damp": [0.24, 0.42], "bump": 0.13, "droop": 0.17, "bar": 0.25, "rollCentre": 0.5, "spread": 0.7, "anti": 0.35, "unsprung": 132, "tyre": "at31" }
+      ],
+      "drive": { "layout": "part-time", "final": 4.11, "rear": { "kind": "lsd", "preload": 60, "bias": 0.25 }, "transfer": { "high": 1.0, "low": 2.02, "rating": 6800 }, "shaft": 4800 },
+      "engine": "pindan42", "gearbox": "gibber5",
+      "steering": { "lock": 33, "ratio": 19 }, "brakes": { "g": 1.0, "bias": 0.62, "park": 0.32, "abs": true }, "aids": { "traction": false, "stability": false }, "aero": { "cda": 1.32 },
+      "hull": { "belly": 0.34, "nose": [0.48, 2.24], "tail": [0.52, -2.62], "roof": [1.82, -2.3, 0.45], "halfWidth": 0.92 },
+      "bay": { "length": 1.12, "width": 0.86, "height": 0.86, "mounts": "gibber-six", "coolingKw": 66, "fuel": "diesel", "loom": "mechanical-diesel", "exhaustMm": 63, "at": [0.79, 1.33] },
+      "tow": { "kg": 3500, "ball": [0.49, -2.71] }, "seats": [[-0.4, 0.87, 0.1], [0.4, 0.87, 0.1], [-0.41, 0.89, -0.8], [0.41, 0.89, -0.8]], "tank": 125,
+      "colours": ["#e8e6de", "#9aa0a3", "#1f3a36", "#6a1b22", "#2b3a5b", "#b9a67f"], "parts": [], "model": { "body": "pindan_wagon", "wheel": "pindan_wheel" },
+      "class": { "to100": [14.5, 20], "stop100": [46, 60], "g": [0.6, 0.78], "top": [145, 172] }
+    },
+    "pindanute": {
+      "name": "Pindan Coil Cab", "category": "ute", "year": 2003, "basis": "Single-cab work ute around 2000: live axles on coils at both ends, 4.2 turbo-diesel six, part-time 4WD.",
+      "blurb": "A wagon's coils under a work ute. Rides better empty than anything with leaves, and there is half a tray to fill with toys.",
+      "kerb": 2030, "front": 0.55, "cg": 0.78, "dims": { "length": 5.06, "width": 1.93, "height": 1.875 },
+      "axles": [
+        { "z": 1.485, "track": 1.605, "steer": true, "suspension": "solid", "hz": 1.4, "damp": [0.24, 0.42], "bump": 0.12, "droop": 0.16, "bar": 0.5, "rollCentre": 0.42, "spread": 0.62, "anti": 0.2, "unsprung": 138, "tyre": "at31" },
+        { "z": -1.485, "track": 1.625, "suspension": "solid", "hz": 1.7, "damp": [0.24, 0.42], "bump": 0.125, "droop": 0.16, "bar": 0.2, "rollCentre": 0.5, "spread": 0.7, "anti": 0.35, "unsprung": 132, "tyre": "at31" }
+      ],
+      "drive": { "layout": "part-time", "final": 4.11, "rear": { "kind": "lsd", "preload": 60, "bias": 0.25 }, "transfer": { "high": 1.0, "low": 2.02, "rating": 6800 }, "shaft": 4800 },
+      "engine": "pindan42", "gearbox": "gibber5",
+      "steering": { "lock": 33, "ratio": 19 }, "brakes": { "g": 1.0, "bias": 0.65, "park": 0.32, "abs": true }, "aids": { "traction": false, "stability": false }, "aero": { "cda": 1.42 },
+      "hull": { "belly": 0.34, "nose": [0.48, 2.24], "tail": [0.62, -2.8], "roof": [1.84, -0.5, 0.45], "halfWidth": 0.92 },
+      "bay": { "length": 1.12, "width": 0.86, "height": 0.86, "mounts": "gibber-six", "coolingKw": 66, "fuel": "diesel", "loom": "mechanical-diesel", "exhaustMm": 63, "at": [0.79, 1.33] },
+      "tow": { "kg": 3500, "ball": [0.5, -2.86] }, "seats": [[-0.4, 0.87, 0.1], [0.4, 0.87, 0.1]], "tank": 95,
+      "colours": ["#e8e6de", "#9aa0a3", "#6a1b22", "#2b3a5b", "#1f3a36"], "parts": ["tray-steel"], "model": { "body": "pindan_ute", "wheel": "pindan_wheel" },
+      "class": { "to100": [13.5, 19.5], "stop100": [46, 60], "g": [0.58, 0.78], "top": [145, 172] }
+    },
+    "jarrah": {
+      "name": "Jarrah Wagon", "category": "4wd", "year": 1992, "basis": "Early-90s full-size wagon: live axles on coils at both ends, 4.2 turbo-diesel six, full-time 4WD.",
+      "blurb": "Round-eyed, soft and close to unbreakable. Coils, live axles and a turbo-diesel six that pulls from nothing. Plenty of people have never found a better tourer.",
+      "kerb": 2180, "front": 0.52, "cg": 0.8, "dims": { "length": 4.82, "width": 1.93, "height": 1.88 },
+      "axles": [
+        { "z": 1.425, "track": 1.595, "steer": true, "suspension": "solid", "hz": 1.35, "damp": [0.24, 0.42], "bump": 0.11, "droop": 0.15, "bar": 0.5, "rollCentre": 0.43, "spread": 0.61, "anti": 0.2, "unsprung": 135, "tyre": "at31" },
+        { "z": -1.425, "track": 1.6, "suspension": "solid", "hz": 1.45, "damp": [0.24, 0.42], "bump": 0.12, "droop": 0.16, "bar": 0.25, "rollCentre": 0.5, "spread": 0.7, "anti": 0.35, "unsprung": 130, "tyre": "at31" }
+      ],
+      "drive": { "layout": "awd", "final": 4.11, "frontShare": 0.45, "centre": { "kind": "lsd", "preload": 70, "bias": 0.35 }, "transfer": { "high": 1.0, "low": 2.49, "rating": 7200 }, "shaft": 5200 },
+      "engine": "jarrah42", "gearbox": "mulga5",
+      "steering": { "lock": 33, "ratio": 18.5 }, "brakes": { "g": 1.0, "bias": 0.62, "park": 0.32, "abs": false }, "aids": { "traction": false, "stability": false }, "aero": { "cda": 1.3 },
+      "hull": { "belly": 0.33, "nose": [0.47, 2.2], "tail": [0.52, -2.45], "roof": [1.84, -2.2, 0.4], "halfWidth": 0.91 },
+      "bay": { "length": 1.14, "width": 0.86, "height": 0.86, "mounts": "mulga-six", "coolingKw": 68, "fuel": "diesel", "loom": "mechanical-diesel", "exhaustMm": 63, "at": [0.79, 1.3] },
+      "tow": { "kg": 2500, "ball": [0.49, -2.55] }, "seats": [[-0.39, 0.87, 0.08], [0.39, 0.87, 0.08], [-0.4, 0.89, -0.82], [0.4, 0.89, -0.82]], "tank": 95,
+      "colours": ["#e9e7e0", "#7d1e26", "#26413c", "#b7a884", "#8f969b", "#223452"], "parts": [], "model": { "body": "jarrah_wagon", "wheel": "jarrah_wheel" },
+      "class": { "to100": [12.5, 17.5], "stop100": [46, 61], "g": [0.6, 0.78], "top": [155, 182] }
+    },
+    "karri": {
+      "name": "Karri Wagon", "category": "4wd", "year": 2002, "basis": "Late-90s full-size wagon with live axles at both ends, 4.2 diesel six with no turbo, full-time 4WD.",
+      "blurb": "The last of the big wagons with a live front axle. No turbo and no hurry, and no road too far from a phone.",
+      "kerb": 2340, "front": 0.52, "cg": 0.81, "dims": { "length": 4.89, "width": 1.94, "height": 1.89 },
+      "axles": [
+        { "z": 1.425, "track": 1.605, "steer": true, "suspension": "solid", "hz": 1.35, "damp": [0.24, 0.42], "bump": 0.115, "droop": 0.155, "bar": 0.5, "rollCentre": 0.43, "spread": 0.61, "anti": 0.2, "unsprung": 135, "tyre": "at31" },
+        { "z": -1.425, "track": 1.62, "suspension": "solid", "hz": 1.45, "damp": [0.24, 0.42], "bump": 0.125, "droop": 0.165, "bar": 0.25, "rollCentre": 0.5, "spread": 0.7, "anti": 0.35, "unsprung": 130, "tyre": "at31" }
+      ],
+      "drive": { "layout": "awd", "final": 4.3, "frontShare": 0.45, "centre": { "kind": "lsd", "preload": 70, "bias": 0.35 }, "transfer": { "high": 1.0, "low": 2.49, "rating": 7200 }, "shaft": 5200 },
+      "engine": "redgum42", "gearbox": "mulga5",
+      "steering": { "lock": 33, "ratio": 18.5 }, "brakes": { "g": 1.0, "bias": 0.62, "park": 0.32, "abs": true }, "aids": { "traction": false, "stability": false }, "aero": { "cda": 1.32 },
+      "hull": { "belly": 0.34, "nose": [0.48, 2.22], "tail": [0.52, -2.48], "roof": [1.86, -2.25, 0.4], "halfWidth": 0.92 },
+      "bay": { "length": 1.14, "width": 0.9, "height": 0.86, "mounts": "mulga-six", "coolingKw": 52, "fuel": "diesel", "loom": "mechanical-diesel", "exhaustMm": 57, "at": [0.8, 1.3] },
+      "tow": { "kg": 3500, "ball": [0.49, -2.58] }, "seats": [[-0.4, 0.88, 0.08], [0.4, 0.88, 0.08], [-0.41, 0.9, -0.82], [0.41, 0.9, -0.82]], "tank": 141,
+      "colours": ["#e9e7e0", "#a9adae", "#1f3c36", "#701c24", "#b39f75"], "parts": [], "model": { "body": "karri_wagon", "wheel": "karri_wheel" },
+      "class": { "to100": [17.5, 26], "stop100": [46, 61], "g": [0.6, 0.78], "top": [140, 165] }
+    },
+    "marri": {
+      "name": "Marri Turbo Wagon", "category": "4wd", "year": 2004, "basis": "Early-2000s full-size wagon: independent front, live rear on coils, 4.2 turbo-diesel six, five-speed auto, full-time 4WD.",
+      "blurb": "The long-haul wagon. The best diesel six of its day, an easy five-speed auto and a front end that steers straight all the way to the Cape.",
+      "kerb": 2560, "front": 0.53, "cg": 0.79, "dims": { "length": 4.89, "width": 1.94, "height": 1.89 },
+      "axles": [
+        { "z": 1.425, "track": 1.62, "steer": true, "suspension": "independent", "hz": 1.3, "damp": [0.24, 0.42], "bump": 0.1, "droop": 0.12, "bar": 0.65, "rollCentre": 0.09, "spread": 1, "anti": 0.3, "unsprung": 110, "tyre": "at31" },
+        { "z": -1.425, "track": 1.615, "suspension": "solid", "hz": 1.4, "damp": [0.24, 0.42], "bump": 0.12, "droop": 0.155, "bar": 0.35, "rollCentre": 0.49, "spread": 0.71, "anti": 0.4, "unsprung": 130, "tyre": "at31" }
+      ],
+      "drive": { "layout": "awd", "final": 3.91, "frontShare": 0.42, "centre": { "kind": "lsd", "preload": 70, "bias": 0.35 }, "transfer": { "high": 1.0, "low": 2.49, "rating": 8000 }, "shaft": 6000 },
+      "engine": "marri42", "gearbox": "marri5",
+      "steering": { "lock": 34, "ratio": 17.5 }, "brakes": { "g": 1.03, "bias": 0.61, "park": 0.32, "abs": true }, "aids": { "traction": true, "stability": true }, "aero": { "cda": 1.28 },
+      "hull": { "belly": 0.32, "nose": [0.47, 2.24], "tail": [0.52, -2.5], "roof": [1.87, -2.25, 0.38], "halfWidth": 0.92 },
+      "bay": { "length": 1.14, "width": 0.92, "height": 0.86, "mounts": "mulga-six", "coolingKw": 84, "fuel": "diesel", "loom": "common-rail", "exhaustMm": 63, "at": [0.8, 1.3] },
+      "tow": { "kg": 3500, "ball": [0.49, -2.6] }, "seats": [[-0.4, 0.86, 0.08], [0.4, 0.86, 0.08], [-0.41, 0.88, -0.82], [0.41, 0.88, -0.82]], "tank": 141,
+      "colours": ["#e9e7e0", "#a9adae", "#2b3138", "#6e6a55", "#33465a"], "parts": [], "model": { "body": "marri_wagon", "wheel": "karri_wheel" },
+      "class": { "to100": [10.5, 14.5], "stop100": [45, 58], "g": [0.62, 0.79], "top": [165, 195] }
+    },
+    "tuart": {
+      "name": "Tuart V6 Wagon", "category": "4wd", "year": 2022, "basis": "Current full-size wagon: twin-turbo diesel V6, ten-speed auto, independent front, live rear on coils, full-time 4WD.",
+      "blurb": "The new one. Two cylinders fewer than the V8 before it, quicker everywhere, and there is still a live axle at the back where it counts.",
+      "kerb": 2580, "front": 0.52, "cg": 0.77, "dims": { "length": 4.98, "width": 1.98, "height": 1.95 },
+      "axles": [
+        { "z": 1.425, "track": 1.667, "steer": true, "suspension": "independent", "hz": 1.35, "damp": [0.26, 0.46], "bump": 0.105, "droop": 0.13, "bar": 0.7, "rollCentre": 0.09, "spread": 1, "anti": 0.3, "unsprung": 108, "tyre": "at31" },
+        { "z": -1.425, "track": 1.668, "suspension": "solid", "hz": 1.45, "damp": [0.26, 0.46], "bump": 0.125, "droop": 0.17, "bar": 0.45, "rollCentre": 0.47, "spread": 0.74, "anti": 0.4, "unsprung": 132, "tyre": "at31" }
+      ],
+      "drive": { "layout": "awd", "final": 3.31, "frontShare": 0.4, "centre": { "kind": "lsd", "preload": 70, "bias": 0.35 }, "transfer": { "high": 1.0, "low": 2.64, "rating": 9500 }, "shaft": 7600 },
+      "engine": "tuart33", "gearbox": "tuart10",
+      "steering": { "lock": 34, "ratio": 16 }, "brakes": { "g": 1.07, "bias": 0.6, "park": 0.32, "abs": true }, "aids": { "traction": true, "stability": true }, "aero": { "cda": 1.2 },
+      "hull": { "belly": 0.31, "nose": [0.46, 2.37], "tail": [0.55, -2.6], "roof": [1.93, -2.2, 0.3], "halfWidth": 0.95 },
+      "bay": { "length": 0.98, "width": 0.98, "height": 0.9, "mounts": "tuart-v6", "coolingKw": 98, "fuel": "diesel", "loom": "common-rail", "exhaustMm": 76, "at": [0.82, 1.32] },
+      "tow": { "kg": 3500, "ball": [0.5, -2.7] }, "seats": [[-0.41, 0.86, 0.06], [0.41, 0.86, 0.06], [-0.42, 0.88, -0.84], [0.42, 0.88, -0.84]], "tank": 110,
+      "colours": ["#ecebe7", "#1f2124", "#85898c", "#6b5a44", "#5b1f24", "#2c3f33"], "parts": [], "model": { "body": "tuart_wagon", "wheel": "tuart_wheel" },
+      "class": { "to100": [6.8, 8.8], "stop100": [43, 55], "g": [0.64, 0.82], "top": [195, 218] }
+    },
+    "goshawk": {
+      "name": "Goshawk Dual-Cab", "category": "ute", "year": 2019, "basis": "Late-2010s dual-cab ute: five-cylinder 3.2 turbo-diesel, six-speed auto, independent front, leaf-sprung live rear, part-time 4WD.",
+      "blurb": "Square-jawed, quiet inside and full of grunt. Five cylinders give it a warble nothing else has. Every second job site has one.",
+      "kerb": 2230, "front": 0.56, "cg": 0.74, "dims": { "length": 5.426, "width": 1.86, "height": 1.848 },
+      "axles": [
+        { "z": 1.61, "track": 1.56, "steer": true, "suspension": "independent", "hz": 1.4, "damp": [0.26, 0.45], "bump": 0.095, "droop": 0.115, "bar": 0.7, "rollCentre": 0.1, "spread": 1, "anti": 0.25, "unsprung": 98, "tyre": "at31" },
+        { "z": -1.61, "track": 1.56, "suspension": "solid", "hz": 1.9, "damp": [0.24, 0.42], "bump": 0.115, "droop": 0.135, "bar": 0, "rollCentre": 0.55, "spread": 0.72, "anti": 0.5, "unsprung": 122, "tyre": "at31" }
+      ],
+      "drive": { "layout": "part-time", "final": 3.73, "rear": { "kind": "locker", "preload": 40, "bias": 0.2 }, "transfer": { "high": 1.0, "low": 2.72, "rating": 7800 }, "shaft": 5400 },
+      "engine": "goshawk32", "gearbox": "goshawk6",
+      "steering": { "lock": 34, "ratio": 16.5 }, "brakes": { "g": 1.05, "bias": 0.66, "park": 0.32, "abs": true }, "aids": { "traction": true, "stability": true }, "aero": { "cda": 1.17 },
+      "hull": { "belly": 0.3, "nose": [0.5, 2.52], "tail": [0.6, -2.9], "roof": [1.84, -1.1, 0.42], "halfWidth": 0.92 },
+      "bay": { "length": 1.0, "width": 0.88, "height": 0.9, "mounts": "goshawk-five", "coolingKw": 80, "fuel": "diesel", "loom": "common-rail", "exhaustMm": 63, "at": [0.82, 1.48] },
+      "tow": { "kg": 3500, "ball": [0.53, -2.99] }, "seats": [[-0.38, 0.83, 0.14], [0.38, 0.83, 0.14], [-0.38, 0.85, -0.78], [0.38, 0.85, -0.78]], "tank": 80,
+      "colours": ["#ecebe7", "#1f2124", "#8b9094", "#c45e1a", "#1f4f86", "#6d1a1e"], "parts": [], "model": { "body": "goshawk_ute", "wheel": "goshawk_wheel" },
+      "class": { "to100": [9.3, 12.6], "stop100": [43, 56], "g": [0.64, 0.8], "top": [168, 195] }
+    },
+    "plover": {
+      "name": "Plover Dual-Cab", "category": "ute", "year": 2019, "basis": "Late-2010s dual-cab ute, short in the wheelbase: 2.4 turbo-diesel, six-speed auto, independent front, leaf-sprung live rear, selectable 4WD.",
+      "blurb": "The sharp value pick. Shorter between the axles than its rivals, so it turns where they need two goes at it.",
+      "kerb": 2000, "front": 0.57, "cg": 0.72, "dims": { "length": 5.305, "width": 1.815, "height": 1.795 },
+      "axles": [
+        { "z": 1.5, "track": 1.52, "steer": true, "suspension": "independent", "hz": 1.45, "damp": [0.26, 0.45], "bump": 0.09, "droop": 0.105, "bar": 0.75, "rollCentre": 0.1, "spread": 1, "anti": 0.25, "unsprung": 92, "tyre": "at29" },
+        { "z": -1.5, "track": 1.515, "suspension": "solid", "hz": 2.0, "damp": [0.24, 0.42], "bump": 0.11, "droop": 0.125, "bar": 0, "rollCentre": 0.55, "spread": 0.72, "anti": 0.5, "unsprung": 116, "tyre": "at29" }
+      ],
+      "drive": { "layout": "part-time", "final": 3.69, "rear": { "kind": "locker", "preload": 40, "bias": 0.2 }, "transfer": { "high": 1.0, "low": 2.57, "rating": 7000 }, "shaft": 4900 },
+      "engine": "plover24", "gearbox": "plover6",
+      "steering": { "lock": 35, "ratio": 17 }, "brakes": { "g": 1.05, "bias": 0.66, "park": 0.32, "abs": true }, "aids": { "traction": true, "stability": true }, "aero": { "cda": 1.13 },
+      "hull": { "belly": 0.28, "nose": [0.48, 2.42], "tail": [0.58, -2.86], "roof": [1.79, -1.0, 0.45], "halfWidth": 0.9 },
+      "bay": { "length": 0.92, "width": 0.86, "height": 0.88, "mounts": "plover-four", "coolingKw": 70, "fuel": "diesel", "loom": "common-rail", "exhaustMm": 60, "at": [0.79, 1.4] },
+      "tow": { "kg": 3500, "ball": [0.51, -2.95] }, "seats": [[-0.37, 0.8, 0.12], [0.37, 0.8, 0.12], [-0.37, 0.82, -0.76], [0.37, 0.82, -0.76]], "tank": 75,
+      "colours": ["#ecebe7", "#26282b", "#9a9fa2", "#9c1f22", "#2b5a86", "#c8641c"], "parts": [], "model": { "body": "plover_ute", "wheel": "plover_wheel" },
+      "class": { "to100": [9.2, 12.4], "stop100": [43, 56], "g": [0.64, 0.81], "top": [165, 192] }
+    },
+    "corella": {
+      "name": "Corella Dual-Cab", "category": "ute", "year": 2021, "basis": "Current dual-cab ute: 3.0 turbo-diesel four, six-speed auto, independent front, leaf-sprung live rear with a locker, part-time 4WD.",
+      "blurb": "Truck-company engine in a neat dual cab. Not the fastest, never the thirstiest, and it will still be going when the others are traded in.",
+      "kerb": 2130, "front": 0.56, "cg": 0.73, "dims": { "length": 5.28, "width": 1.88, "height": 1.81 },
+      "axles": [
+        { "z": 1.5625, "track": 1.57, "steer": true, "suspension": "independent", "hz": 1.3, "damp": [0.26, 0.45], "bump": 0.095, "droop": 0.11, "bar": 0.55, "rollCentre": 0.1, "spread": 1, "anti": 0.25, "unsprung": 95, "tyre": "at31" },
+        { "z": -1.5625, "track": 1.57, "suspension": "solid", "hz": 1.75, "damp": [0.24, 0.42], "bump": 0.115, "droop": 0.13, "bar": 0, "rollCentre": 0.55, "spread": 0.72, "anti": 0.5, "unsprung": 118, "tyre": "at31" }
+      ],
+      "drive": { "layout": "part-time", "final": 3.73, "rear": { "kind": "locker", "preload": 40, "bias": 0.2 }, "transfer": { "high": 1.0, "low": 2.48, "rating": 7200 }, "shaft": 5000 },
+      "engine": "corella30", "gearbox": "corella6",
+      "steering": { "lock": 34, "ratio": 16.5 }, "brakes": { "g": 1.06, "bias": 0.66, "park": 0.32, "abs": true }, "aids": { "traction": true, "stability": true }, "aero": { "cda": 1.15 },
+      "hull": { "belly": 0.3, "nose": [0.49, 2.45], "tail": [0.6, -2.83], "roof": [1.8, -1.05, 0.43], "halfWidth": 0.93 },
+      "bay": { "length": 0.96, "width": 0.88, "height": 0.9, "mounts": "corella-four", "coolingKw": 74, "fuel": "diesel", "loom": "common-rail", "exhaustMm": 63, "at": [0.81, 1.43] },
+      "tow": { "kg": 3500, "ball": [0.52, -2.92] }, "seats": [[-0.38, 0.82, 0.12], [0.38, 0.82, 0.12], [-0.38, 0.84, -0.78], [0.38, 0.84, -0.78]], "tank": 76,
+      "colours": ["#ecebe7", "#c2631d", "#26282b", "#8f9497", "#2a4a6b", "#6f1c20"], "parts": [], "model": { "body": "corella_ute", "wheel": "corella_wheel" },
+      "class": { "to100": [9.6, 13], "stop100": [43, 56], "g": [0.64, 0.81], "top": [165, 192] }
+    },
+    "boab": {
+      "name": "Boab V8 Wagon", "category": "4wd", "year": 2020, "basis": "Full-size petrol wagon: 5.6 V8, seven-speed auto, independent suspension at all four corners, full-time 4WD.",
+      "blurb": "A big soft petrol V8 that goes like a sports sedan and drinks like a shearer. Independent all round, so it floats over the bumps the others clatter through.",
+      "kerb": 2812, "front": 0.53, "cg": 0.78, "dims": { "length": 5.175, "width": 1.995, "height": 1.94 },
+      "axles": [
+        { "z": 1.5375, "track": 1.695, "steer": true, "suspension": "independent", "hz": 1.3, "damp": [0.27, 0.48], "bump": 0.11, "droop": 0.13, "bar": 0.35, "rollCentre": 0.1, "spread": 1, "anti": 0.3, "unsprung": 112, "tyre": "at31" },
+        { "z": -1.5375, "track": 1.695, "suspension": "independent", "hz": 1.4, "damp": [0.27, 0.48], "bump": 0.12, "droop": 0.14, "bar": 0.3, "rollCentre": 0.13, "spread": 1, "anti": 0.35, "unsprung": 112, "tyre": "at31" }
+      ],
+      "drive": { "layout": "awd", "final": 3.36, "frontShare": 0.4, "centre": { "kind": "lsd", "preload": 70, "bias": 0.35 }, "rear": { "kind": "locker", "preload": 60, "bias": 0.25 }, "transfer": { "high": 1.0, "low": 2.68, "rating": 8800 }, "shaft": 7200 },
+      "engine": "boab56", "gearbox": "boab7",
+      "steering": { "lock": 34, "ratio": 16.5 }, "brakes": { "g": 1.07, "bias": 0.58, "park": 0.32, "abs": true }, "aids": { "traction": true, "stability": true }, "aero": { "cda": 1.25 },
+      "hull": { "belly": 0.31, "nose": [0.48, 2.46], "tail": [0.56, -2.71], "roof": [1.91, -2.3, 0.35], "halfWidth": 0.95 },
+      "bay": { "length": 1.0, "width": 1.0, "height": 0.9, "mounts": "boab-v8", "coolingKw": 130, "fuel": "petrol", "loom": "petrol-ecu", "exhaustMm": 76, "at": [0.82, 1.42] },
+      "tow": { "kg": 3500, "ball": [0.5, -2.81] }, "seats": [[-0.43, 0.88, 0.1], [0.43, 0.88, 0.1], [-0.43, 0.9, -0.84], [0.43, 0.9, -0.84]], "tank": 140,
+      "colours": ["#ecebe7", "#1e2023", "#8d9296", "#4b3a30", "#23364d"], "parts": [], "model": { "body": "boab_wagon", "wheel": "boab_wheel" },
+      "class": { "to100": [6, 8.2], "stop100": [43, 55], "g": [0.64, 0.82], "top": [205, 232] }
     }
   }
 }

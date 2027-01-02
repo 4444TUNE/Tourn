@@ -1,7 +1,7 @@
 /**
  * Finished vehicles: the bodies and wheels built in Blender, brought in once each and shown as many times as there are
  * vehicles. The moving parts are bones: axles ride up and down, the steering wheel and needles turn, doors and lids open.
- * The tyres are an asset of their own, sized to whatever is fitted.
+ * The tyres are an asset of their own, sized to whatever is fitted, and so is everything bolted on: a tray, a bar, a rack.
  */
 import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
 import '@babylonjs/loaders/glTF/2.0';
@@ -20,6 +20,7 @@ import type { AssetEntry, Catalogue, Joint } from '../../assets/catalogue';
 import type { GroundLight } from '../../world/bounce';
 import type { Point } from '../sim/damage';
 import type { Spec } from '../spec';
+import type { Fitting } from '../types';
 import tune from '../../data/driving.json';
 import { Backlit, Hemmed, Indoors, Pane, Repaint, paintjob, paneShare } from './coat';
 import { GLOW, LampStrip, worn } from './lens';
@@ -82,6 +83,9 @@ class Master {
   }
 }
 
+/** Something that bolts on, loaded and out of sight: its meshes at each level, and whether it has no brake lens of its own. */
+interface Extra { entry: AssetEntry; levels: Mesh[][]; shared: boolean }
+
 /** The middle of the box round everything that hangs on each bone. */
 function middles(l: Level): Map<string, Vector3> {
   const box = new Map<string, [Vector3, Vector3]>(), names = new Map(l.skeleton.bones.map((b) => [b.getIndex(), b.name]));
@@ -99,6 +103,7 @@ function middles(l: Level): Map<string, Vector3> {
 export class Models {
   private readonly loads = new Map<string, Promise<void>>();
   private readonly done = new Map<string, Master>();
+  private readonly extras = new Map<string, Extra>();
 
   /** @param light lights them from the ground they stand on, where the map has that. */
   constructor(private readonly scene: Scene, private readonly catalogue: Catalogue, private readonly light: GroundLight | null = null) {}
@@ -106,8 +111,26 @@ export class Models {
   /** Whether this vehicle has a finished model at all. */
   has(spec: Spec): boolean { const m = spec.data.model; return !!m && [m.body, m.wheel, m.rear ?? m.wheel].every((id) => this.catalogue.has(id)); }
 
-  /** Bring one in. Asking twice costs nothing. */
-  load(spec: Spec): Promise<void> {
+  /** What is bolted to it that has a finished model. */
+  private bolted(spec: Spec): Fitting[] { return spec.fitted.filter((f) => this.catalogue.has(f.asset)); }
+
+  /** Bring one in, with all that is bolted to it. Asking twice costs nothing. */
+  async load(spec: Spec): Promise<void> { await Promise.all([this.bare(spec), ...this.bolted(spec).map((f) => this.extra(f.asset))]); }
+
+  private extra(id: string): Promise<void> {
+    let going = this.loads.get(id);
+    if (!going) {
+      const entry = this.catalogue.get(id);
+      going = Promise.all(entry.lods.map((f) => this.meshes(entry, f))).then((all) => {
+        const levels = all.map((l) => { l.skeleton?.dispose(); for (const m of l.meshes) { m.skeleton = null; if (covers(m) === 'glass') glaze(m.material as PBRMaterial); } return l.meshes; });
+        this.extras.set(id, { entry, levels, shared: !worn('brakeLeft', 1, levels[0]!.map((m) => m.getVerticesData(VertexBuffer.UV2Kind))) });
+      });
+      this.loads.set(id, going); going.catch(() => this.loads.delete(id));
+    }
+    return going;
+  }
+
+  private bare(spec: Spec): Promise<void> {
     const m = spec.data.model!, id = key(m); let going = this.loads.get(id);
     if (!going) {
       const b = this.catalogue.get(m.body), wheels = [m.wheel, ...(m.rear ? [m.rear] : [])].map(async (w): Promise<Wheel> => { const entry = this.catalogue.get(w); return { entry, views: await Promise.all(entry.lods.map((f) => this.wheel(entry, f))) }; });
@@ -119,7 +142,8 @@ export class Models {
 
   /** One of them, ready to drive, or null while it is still loading. */
   make(spec: Spec): Look | null {
-    const m = spec.data.model, master = m && this.done.get(key(m)); return master ? finished(spec, master, this.scene, this.light) : null;
+    const m = spec.data.model, master = m && this.done.get(key(m)), on = this.bolted(spec).map(({ asset, at }) => ({ ...this.extras.get(asset)!, at }));
+    return master && on.every((x) => x.levels) ? finished(spec, master, on, this.scene, this.light) : null;
   }
 
   private async meshes(entry: AssetEntry, file: string): Promise<{ meshes: Mesh[]; skeleton: Skeleton | undefined }> {
@@ -163,10 +187,10 @@ export function again(m: PBRMaterial, name: string, scene: Scene): PBRMaterial {
 }
 
 /** One finished vehicle in the world. */
-function finished(spec: Spec, master: Master, scene: Scene, light: GroundLight | null): Look {
+function finished(spec: Spec, master: Master, on: readonly (Extra & Pick<Fitting, 'at'>)[], scene: Scene, light: GroundLight | null): Look {
   const { entry, levels } = master, joints = entry.joints ?? {}, root = new TransformNode(spec.id, scene); root.rotationQuaternion = Quaternion.Identity();
   const body = new TransformNode(`${spec.id} body`, scene); body.parent = root; body.position.y = spec.lift;
-  const strip = new LampStrip(scene, 1, master.shared), own: PBRMaterial[] = [], job = paintjob(spec.build.colour ?? spec.data.colours[0]!), colour = job.join('/');
+  const strip = new LampStrip(scene, 1, master.shared && on.every((x) => x.shared)), own: PBRMaterial[] = [], job = paintjob(spec.build.colour ?? spec.data.colours[0]!), colour = job.join('/');
 
   // the skin: paint shared by everything of one colour, lamps and dials each vehicle's own
   const skeleton = levels[0]!.skeleton.clone(`${spec.id} bones`, `${spec.id} bones`);
@@ -180,6 +204,7 @@ function finished(spec: Spec, master: Master, scene: Scene, light: GroundLight |
     return was;
   };
   strip.texture.coordinatesIndex = 1;
+  const bolted = on.map(({ entry: made, levels: ls, at }) => ls.map((l) => l.map((m) => { const c = m.clone(`${spec.id} ${made.id} ${covers(m)}`, body, true, false); c.position.set(...at); c.isVisible = true; c.isPickable = false; c.receiveShadows = true; c.material = dress(m); return c; })));
   const shells = levels.map((l) => l.meshes.map((m) => { const c = m.clone(`${spec.id} ${covers(m)}`, body, true, false); c.isVisible = true; c.isPickable = false; c.receiveShadows = true; c.skeleton = skeleton; c.material = dress(m); return c; }));
 
   let shut = true; // the sun gets into the edges of the doors as soon as one of them is open
@@ -206,8 +231,8 @@ function finished(spec: Spec, master: Master, scene: Scene, light: GroundLight |
   };
   const axes = new Map(Object.entries(joints).map(([n, j]) => [n, Vector3.FromArray(j.axis).normalize()])), swung = new Map<string, number>();
 
-  const views = [...shells.flat(), ...hubs.flatMap((h) => h.views.flat())]; let level = -2;
-  const show = (n: number) => { if (n === level) return; level = n; shells.forEach((s, i) => s.forEach((m) => m.setEnabled(i === n))); hubs.forEach((h) => h.views.forEach((pair, i) => pair.forEach((v) => v.setEnabled(i === Math.min(n, h.views.length - 1) && n >= 0)))); };
+  const views = [...shells.flat(), ...bolted.flat(2), ...hubs.flatMap((h) => h.views.flat())]; let level = -2;
+  const show = (n: number) => { if (n === level) return; level = n; shells.forEach((s, i) => s.forEach((m) => m.setEnabled(i === n))); bolted.forEach((ls) => ls.forEach((l, i) => l.forEach((m) => m.setEnabled(i === Math.min(n, ls.length - 1) && n >= 0)))); hubs.forEach((h) => h.views.forEach((pair, i) => pair.forEach((v) => v.setEnabled(i === Math.min(n, h.views.length - 1) && n >= 0)))); };
   show(0);
   let panels: Panels | null = null; const tip = new Quaternion();
 

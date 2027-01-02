@@ -8,10 +8,11 @@ const GROUPS: [string, Category[]][] = [['4WDs', ['4wd']], ['Utes', ['ute']], ['
 export class Picker {
   private readonly root = document.createElement('aside');
 
-  constructor(parent: HTMLElement, c: Catalogue, private readonly choose: (id: string) => void) {
+  /** `built` says whether a vehicle has its finished model yet: one that has not is driven in the tests, and not offered to anybody. */
+  constructor(parent: HTMLElement, c: Catalogue, private readonly choose: (id: string) => void, built: (id: string) => boolean = () => true) {
     this.root.className = 'panel'; this.root.hidden = true; this.root.setAttribute('aria-label', 'Vehicles');
     const list = GROUPS.map(([name, kinds]) => {
-      const rows = Object.entries(c.vehicles).filter(([, v]) => kinds.includes(v.category)).map(([id, v]) => {
+      const rows = Object.entries(c.vehicles).filter(([id, v]) => kinds.includes(v.category) && built(id)).map(([id, v]) => {
         const s = specOf({ vehicle: id, parts: [...v.parts] }, c), top = headline(s.engine);
         return `<button type="button" data-id="${id}"><b>${v.name}</b><small>${Math.round(top.kw)} kW &nbsp;·&nbsp; ${Math.round(v.kerb).toLocaleString('en-AU')} kg</small></button>`;
       });

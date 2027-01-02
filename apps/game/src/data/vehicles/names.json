@@ -68,6 +68,54 @@
   "magpietrail": {
    "name": "Yamaha TT-R230",
    "basis": "2015 Yamaha TT-R230"
+  },
+  "gidgee": {
+   "name": "Toyota LandCruiser 79 Single Cab",
+   "basis": "2013 Toyota LandCruiser 79 Series GXL single cab chassis (VDJ79R)"
+  },
+  "gidgeetwin": {
+   "name": "Toyota LandCruiser 79 Double Cab",
+   "basis": "2014 Toyota LandCruiser 79 Series GXL double cab chassis (VDJ79R)"
+  },
+  "pindan": {
+   "name": "Nissan Patrol GU",
+   "basis": "2002 Nissan Patrol GU (Y61) 4.2 turbo-diesel wagon"
+  },
+  "pindanute": {
+   "name": "Nissan Patrol GU Ute",
+   "basis": "2003 Nissan Patrol GU (Y61) ST 4.2 turbo-diesel coil cab"
+  },
+  "jarrah": {
+   "name": "Toyota LandCruiser 80",
+   "basis": "1992 Toyota LandCruiser 80 Series turbo-diesel (HDJ80)"
+  },
+  "karri": {
+   "name": "Toyota LandCruiser 105",
+   "basis": "2002 Toyota LandCruiser 105 Series GXL (HZJ105)"
+  },
+  "marri": {
+   "name": "Toyota LandCruiser 100",
+   "basis": "2004 Toyota LandCruiser 100 Series GXL turbo-diesel (HDJ100)"
+  },
+  "tuart": {
+   "name": "Toyota LandCruiser 300",
+   "basis": "2022 Toyota LandCruiser 300 Series GXL (FJA300)"
+  },
+  "goshawk": {
+   "name": "Ford Ranger Wildtrak",
+   "basis": "2019 Ford Ranger Wildtrak 3.2 double cab (PX III)"
+  },
+  "plover": {
+   "name": "Mitsubishi Triton GLS",
+   "basis": "2019 Mitsubishi Triton GLS double cab (MR)"
+  },
+  "corella": {
+   "name": "Isuzu D-MAX X-Terrain",
+   "basis": "2021 Isuzu D-MAX X-Terrain crew cab"
+  },
+  "boab": {
+   "name": "Nissan Patrol Y62",
+   "basis": "2020 Nissan Patrol Y62 Ti"
   }
  },
  "engines": {
@@ -88,7 +136,16 @@
   "bullocky67": "Ford Power Stroke 6.7 turbo-diesel V8",
   "magpie900": "Yamaha CP3 890 triple",
   "magpie450": "Yamaha 450 single",
-  "magpie230": "Yamaha 230 single"
+  "magpie230": "Yamaha 230 single",
+  "gidgee45": "Toyota 1VD-FTV 4.5 turbo-diesel V8 (70 Series)",
+  "pindan42": "Nissan TD42T 4.2 turbo-diesel six",
+  "jarrah42": "Toyota 1HD-T 4.2 turbo-diesel six",
+  "marri42": "Toyota 1HD-FTE 4.2 turbo-diesel six",
+  "tuart33": "Toyota F33A-FTV 3.3 twin-turbo diesel V6",
+  "goshawk32": "Ford 3.2 turbo-diesel five",
+  "plover24": "Mitsubishi 4N15 2.4 turbo-diesel",
+  "corella30": "Isuzu 4JJ3-TCX 3.0 turbo-diesel",
+  "boab56": "Nissan VK56VD 5.6 V8"
  },
  "gearboxes": {
   "gibber5": "Nissan FS5R50A 5-speed manual",
@@ -107,7 +164,14 @@
   "bullocky10": "Ford TorqShift 10-speed auto",
   "magpie6": "Yamaha 6-speed",
   "magpiemx5": "Yamaha motocross 5-speed",
-  "magpietrail6": "Yamaha trail 6-speed"
+  "magpietrail6": "Yamaha trail 6-speed",
+  "gidgee5": "Toyota H152F 5-speed manual",
+  "marri5": "Aisin A750F 5-speed auto",
+  "tuart10": "Toyota 10-speed auto",
+  "goshawk6": "Ford 6R80 6-speed auto",
+  "plover6": "Mitsubishi 6-speed auto",
+  "corella6": "Aisin 6-speed auto (D-MAX)",
+  "boab7": "Jatco 7-speed auto"
  },
  "adapters": {
   "sae3>gibber": "Adapter plate, Cummins 6BT to Patrol 5-speed",

@@ -2,7 +2,7 @@
  * A build (model, parts, load) worked out into the numbers the simulation runs on: total mass and where it sits, how
  * it is spread over the wheels, spring rates in N/m, brake torques in N m. Nothing here knows about time or the world.
  */
-import type { Axle, Build, Catalogue, Diff, Drivetrain, EngineData, GearboxData, PartData, TyreData, VehicleData } from './types';
+import type { Axle, Build, Catalogue, Diff, Drivetrain, EngineData, Fitting, GearboxData, PartData, TyreData, VehicleData } from './types';
 
 export const G = 9.81;
 /** kg of an average driver, aboard in every class figure. */
@@ -86,6 +86,8 @@ export interface Spec {
   contacts: { x: number; y: number; z: number; what: 'belly' | 'nose' | 'tail' | 'roof' | 'peg' }[];
   /** Ball or turntable, chassis axes. */
   ball: { y: number; z: number } | null;
+  /** What the fitted parts look like, for the parts that show. */
+  fitted: Fitting[];
 }
 
 /** A combined list of the parts' numbers. */
@@ -112,7 +114,8 @@ const get = <T>(table: Record<string, T>, id: string, what: string): T => {
 /** Work out a build. Throws when it names something the catalogue does not have. */
 export function specOf(build: Build, c: Catalogue): Spec {
   const v = get(c.vehicles, build.vehicle, 'vehicle');
-  const parts = [...v.parts, ...build.parts].map((id) => get(c.parts, id, 'part'));
+  const added = build.parts.map((id) => get(c.parts, id, 'part')), came = v.parts.map((id) => get(c.parts, id, 'part')).filter((p) => !added.some((q) => q.slot === p.slot)); // a part fitted takes the place of the one it came with
+  const parts = [...came, ...added];
   const stockEngine = get(c.engines, v.engine, 'engine'), stockBox = get(c.gearboxes, v.gearbox, 'gearbox');
   const engine = get(c.engines, build.engine ?? v.engine, 'engine'), gearbox = get(c.gearboxes, build.gearbox ?? v.gearbox, 'gearbox');
   const p = sum(parts);
@@ -210,6 +213,6 @@ export function specOf(build: Build, c: Catalogue): Spec {
     shaft: v.drive.shaft * p.shaft, boxRating: gearbox.rating * p.box,
     cda: v.aero.cda + p.cda, down: [(v.aero.down?.[0] ?? 0) + p.downF, (v.aero.down?.[1] ?? 0) + p.downR],
     intake: Math.max(last('intake') ?? 0, bike ? 0.6 : v.hull.nose[0] + 0.32) + up, lift, tank: v.tank + p.tank, guard: p.guard, exhaustMm: last('exhaustMm') ?? v.bay.exhaustMm,
-    contacts, ball: v.tow ? { y: v.tow.ball[0] + up, z: v.tow.ball[1] } : null,
+    fitted: parts.flatMap((q) => (q.model && v.fit?.[q.model]) || []), contacts, ball: v.tow ? { y: v.tow.ball[0] + up, z: v.tow.ball[1] } : null,
   };
 }

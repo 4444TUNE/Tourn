@@ -129,9 +129,14 @@ export interface VehicleData {
   parts: string[];
   /** Its finished models, by asset id; `rear` is the wheel behind the front axle, where that is a different one. A vehicle without a model is drawn as a test chassis. */
   model?: { body: string; wheel: string; rear?: string };
+  /** What each kind of part looks like on this vehicle, by the part's own `model`. A part with no entry here still works; it just does not show. */
+  fit?: Record<string, Fitting[]>;
   /** What this class of vehicle does on dry asphalt: the range the simulation has to land in. */
   class: { to100?: [number, number]; to60?: [number, number]; stop100?: [number, number]; stop60?: [number, number]; g: [number, number]; top: [number, number] };
 }
+
+/** A finished asset bolted to a vehicle, and where its origin goes: [x left, y up, z forward], chassis axes. */
+export interface Fitting { asset: string; at: [number, number, number] }
 
 export interface EngineData {
   name: string;

@@ -61,6 +61,20 @@ describe('a build worked out', () => {
     expect(bar.axleLoads[1]!, 'and it lifts the back').toBeLessThan(bare.axleLoads[1]!);
   });
 
+  it('wears what is fitted: a new tray in place of the old one, and nothing for a part with no shape here', () => {
+    const tray = { asset: 'a_tray', at: [0, 1, -1] as [number, number, number] }, box = { asset: 'a_box', at: [0, 1, -1.2] as [number, number, number] };
+    const c = { ...C, vehicles: { ...C.vehicles, gidgee: { ...C.vehicles['gidgee']!, fit: { tray_steel: [tray], canopy: [tray, box] } } } };
+    expect(specOf({ vehicle: 'gidgee', parts: [] }, c).fitted).toEqual([tray]);
+    expect(specOf({ vehicle: 'gidgee', parts: ['tray-steel', 'snorkel'] }, c).fitted).toEqual([tray]);
+    expect(specOf({ vehicle: 'gidgee', parts: ['canopy-ally'] }, c).fitted).toEqual([tray, box]);
+  });
+
+  it('carries a part once, however often it is listed: one that came with the vehicle is not weighed again', () => {
+    const c = { ...C, vehicles: { ...C.vehicles, gibber: { ...C.vehicles['gibber']!, parts: ['bullbar'] } } }, stock = specOf({ vehicle: 'gibber', parts: [] }, c);
+    expect(specOf({ vehicle: 'gibber', parts: ['bullbar'] }, c).mass).toBeCloseTo(stock.mass, 6);
+    expect(specOf({ vehicle: 'gibber', parts: ['bullbar-ally'] }, c).mass - stock.mass, 'the alloy one goes on instead of the steel one').toBeCloseTo(C.parts['bullbar-ally']!.effect.mass! - C.parts['bullbar']!.effect.mass!, 6);
+  });
+
   it('will not build something the catalogue does not have', () => {
     expect(() => specOf({ vehicle: 'unicorn', parts: [] }, C)).toThrow(/unicorn/);
     expect(() => specOf({ vehicle: 'gibber', parts: ['flux'] }, C)).toThrow(/flux/);

@@ -5,6 +5,7 @@ import { Hud } from '../ui/hud';
 import { Pads, type PadButton } from '../ui/pads';
 import { Picker } from '../ui/picker';
 import { CATALOGUE } from '../vehicles/catalogue';
+import { specOf } from '../vehicles/spec';
 import { Beams } from '../vehicles/play/beam';
 import type { Drivable } from '../vehicles/play/drivable';
 import { Eyes } from '../vehicles/play/eyes';
@@ -35,7 +36,7 @@ export class Driving {
   constructor(private readonly w: FleetWorld, private readonly input: Input, private readonly walker: Walker, screen: HTMLElement) {
     this.fleet = new Fleet(w); this.eyes = new Eyes(walker.camera, w.land); this.beams = new Beams(w.scene, () => w.sky.dark);
     this.traffic = new Traffic(this.fleet, w.net, () => w.sky.dark, () => (this.current ? null : walker.feet), () => (this.current ? this.current.sim.pos : walker.feet));
-    this.hud = new Hud(screen); this.picker = new Picker(screen, CATALOGUE, (id) => this.change(id));
+    this.hud = new Hud(screen); this.picker = new Picker(screen, CATALOGUE, (id) => this.change(id), (id) => !w.models || w.models.has(specOf({ vehicle: id, parts: [] }, CATALOGUE)));
     const act: Record<PadButton, () => void> = { seat: () => this.seat(), view: () => { if (this.current) this.eyes.next(); }, lights: () => { this.current?.lamps.next(); }, list: () => { this.picker.open = !this.picker.open; }, left: () => this.current?.lamps.signal('left'), right: () => this.current?.lamps.signal('right'), door: () => this.door() };
     this.pads = new Pads(screen, (b) => act[b]()); input.pads = this.pads;
     input.on('KeyF', 3, act.seat); input.on('KeyC', 8, act.view); input.on('KeyL', 12, act.lights); input.on('KeyV', 9, act.list); input.on('KeyQ', 4, act.left); input.on('KeyE', 5, act.right);

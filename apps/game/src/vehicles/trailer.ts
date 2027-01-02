@@ -70,7 +70,7 @@ export function trailerSpec(id: string, c: Catalogue, load = 0, at?: [number, nu
   return {
     id, build: { vehicle: id, parts: [] }, data, engine: NO_ENGINE as unknown as Spec['engine'], gearbox: NO_BOX as unknown as Spec['gearbox'], drive: data.drive, bike: false, mass, sprung: mass - axleMass * n, cgY, cgZ,
     inertia: { x: yaw, y: yaw, z: mass * (0.36 * W) ** 2 * (t.dims.height > 2 ? 1.6 : 1) }, wheelbase: arm, wheels, axles, driven2: [], driven4: [], centre: { kind: 'open' }, axleLoads: t.axles.map(() => onAxle),
-    power: 1, engineDrag: 1, cooling: 1, clutch: 1, flywheel: 1, boost: undefined, boostBar: 0, shaft: 1e9, boxRating: 1, cda: t.cda, down: [0, 0], intake: 9, lift: 0, tank: 0, guard: 0, exhaustMm: 0, contacts, ball: { y: t.ball[0], z: t.ball[1] },
+    power: 1, engineDrag: 1, cooling: 1, clutch: 1, flywheel: 1, boost: undefined, boostBar: 0, shaft: 1e9, boxRating: 1, cda: t.cda, down: [0, 0], intake: 9, lift: 0, tank: 0, guard: 0, exhaustMm: 0, contacts, fitted: [], ball: { y: t.ball[0], z: t.ball[1] },
   };
 }
 
