@@ -29,7 +29,7 @@ desktop and phone settings. It is scored 0 to 5 on eight points:
   never copied as textures.
 - No bare boxes. Every hard edge is bevelled or has a baked rounded edge.
 - Things that open on the real object are separate parts: doors, bonnet, tailgate, wheels, glass, lights.
-- Vehicles are exact replicas of real cars, measured, but without the maker's name, logo or badges until there is a licence.
+- Vehicles copy real cars, without the maker's name, logo or badges until there is a licence. The Gibber Wagon is an exact, measured replica; the other sixteen are lighter copies at published sizes (owner's decision, 1 January 2027).
 
 **Materials**
 - Physically based: colour, roughness, metal, normal and shade textures. No pure black or pure white.

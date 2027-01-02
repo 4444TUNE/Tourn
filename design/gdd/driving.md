@@ -1,7 +1,7 @@
 # Vehicles, driving and traffic
 
-Status: the simulation, the modification rules, driving in the browser and traffic work and are tested. One vehicle of
-seventeen, the Gibber Wagon, has a finished body. The rest are the open part: see [What each vehicle looks like today](#what-each-vehicle-looks-like-today).
+Status: the simulation, the modification rules, driving in the browser and traffic work and are tested. All seventeen
+vehicles have a body: one measured from photographs, sixteen lighter copies. See [What each vehicle looks like today](#what-each-vehicle-looks-like-today).
 
 ## Overview
 
@@ -106,14 +106,42 @@ None is a maker's figure, and no real make is named.
 
 ## What each vehicle looks like today
 
-All seventeen can be driven. **One has a finished body:** the Gibber Wagon (`gibber`), our own design of an early-90s boxy
-touring wagon. It has a full cabin, engine bay, chassis, live axles, working lamps and seven things that open, and it sits
-on a separate wheel, `touring_wheel`, so other wheels can go on it.
+All seventeen can be driven, and all seventeen have a body and wheels of their own, built in Blender. Makers' names and
+badges are left off every one until there is a licence.
 
-The other sixteen are drawn as a test chassis: an open frame at its true size with its real wheels, suspension, seats,
-right-hand wheel, dash, mirrors and working lamps. It is for the test ground only and must not ship. Bodies are built in
-Blender one at a time, with the car kit in `tools/art/factory/bodywork.py` and `carparts.py`, and go through
+**The Gibber Wagon (`gibber`) is the measured one:** a 1989 Nissan Patrol GQ ST, worked out from photographs of real ones
+([how](../art/measured/README.md)). It has a full cabin, engine bay, chassis and live axles, and seven things that open.
+
+**The other sixteen are lighter copies,** by the owner's choice of 1 January 2027: as close to the real car as possible from the
+outside, with less detail. Their length, width, height, wheelbase and tracks are the published ones wherever they could be
+found ([table and sources](../art/measured/README.md#the-other-sixteen-published-sizes-drawn-by-eye)). Their shapes are drawn
+by eye and **have not been laid beside a photograph yet.**
+
+| Vehicle | Copy of |
+|---|---|
+| `troopy` Mulga Troop Carrier | 2004 Toyota LandCruiser 78 Troop Carrier |
+| `monarch` Monarch V8 Wagon | 2016 Toyota LandCruiser 200 |
+| `banjo` Banjo Single-Cab | 1998 Toyota Hilux 4x4 single cab, steel tray |
+| `kestrel` Kestrel Dual-Cab | 2019 Toyota Hilux SR5 |
+| `lorikeet` Lorikeet AWD | 2018 Mazda CX-5 |
+| `wattle` Wattle Sedan | 2007 Toyota Camry |
+| `currawong` Currawong V8 | 2008 Holden Commodore VE SS |
+| `butcherbird` Butcherbird Turbo Six | 2010 Ford Falcon FG XR6 Turbo |
+| `kingfisher` Kingfisher Coupe | 2013 Toyota 86 |
+| `wedgetail` Wedgetail V10 | 2017 Lamborghini Huracán |
+| `brolga` Brolga Eight-Pallet | 2014 Isuzu F-series, drop-side tray |
+| `stringybark` Stringybark Prime Mover | 2012 Kenworth T409 6x4, sleeper |
+| `bullocky` Bullocky Tow Rig | 2021 Ford F-350 crew cab, dual rears |
+| `magpie900` Magpie 890 | 2021 Yamaha MT-09 |
+| `magpiemx` Magpie MX 450 | 2022 Yamaha YZ450F |
+| `magpietrail` Magpie Trail 230 | 2015 Yamaha TTR230 |
+
+On these sixteen the doors, bonnets and tailgates do not open, and there is no engine under a bonnet; on the three bikes the
+engine is there to be seen. Headlamps, tail and stop lamps, indicators, reversing lamps, steering wheel, dials and suspension work as
+they do on the Gibber, and so do the bikes' forks and swingarms. The MX bike has no lamps, like the real one. A vehicle whose body is not in the catalogue falls back to the test chassis, an open frame at its true size, which must not ship.
+
+New ones are made with the shared kit in `tools/art/carkit/`, one recipe each in `assets/source/vehicles/`, and go through
 `design/art/approval.md`.
 
-Known gaps on the finished one: mirrors show sky and ground, not what is behind you; bars, racks, lifts and other parts
+Known gaps on all of them: mirrors show sky and ground, not what is behind you; bars, racks, lifts and other parts
 change how it drives but not yet how it looks; a bigger tyre scales the whole wheel, rim and all.
